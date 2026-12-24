@@ -102,11 +102,11 @@ The earlier position-balanced downstack evidence commit passed GitLab pipeline [
 
 ### Evidence-based key-moment navigation
 
-The review provides **Previous** and **Next** controls that jump to the nearest replay placement identified by an explicit measured event:
+The review provides **Previous** and **Next** controls that jump to the nearest replay placement identified by an explicit measured event among the evenly sampled review placements (maximum 200). This keeps the destination visible and selectable in the move list even for long replays:
 - any confirmed line clear, labelled by the number of lines;
 - a hole-count increase or reduction when the before/after board geometry is comparable;
 - a maximum-column-height change when the hole count is unchanged and geometry is comparable.
 
 Line-clear placements are not also labelled with hole/height deltas because row compaction prevents attributing those changes to the lock alone. Non-comparable observations are excluded. No arbitrary severity threshold, quality grade or best-move claim is used. The navigator reports the current key moment or the next available moment and disables navigation at either end.
 
-Unit tests cover event classification and previous/next cursor boundaries. Browser E2E for the new controls is pending; the current CI quota is exhausted, so this increment must not be described as runtime-validated.
+Unit tests cover event classification and previous/next cursor boundaries. The seeded Sprint browser E2E journey checks next/previous navigation, the selected move and tick position. Browser E2E for this new increment is pending; the current CI quota is exhausted, so this increment must not be described as runtime-validated.
