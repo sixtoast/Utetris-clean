@@ -1,3 +1,11 @@
+## 2026-12-24 — assess Blockfish maintenance and solver alternatives
+
+- Reviewed Blockfish's formal release history separately from repository activity. The release age is a valid maintenance concern, but GitHub's organisation listing reports later source activity (13 July 2025), so the source should not be described as untouched for five years.
+- Compared Cold Clear 2, Tetr Online, Zetris and ZetrisV2. None is established by the available evidence as a direct Cheese downstack replacement; their objectives and/or coaching outputs differ.
+- Added [DOWNSTACK_SOLVER_RESEARCH.md](DOWNSTACK_SOLVER_RESEARCH.md) with evidence, licensing notes, fit assessment and a fair benchmark approach.
+- Decision: implement bounded route analysis in UTetris's canonical simulation engine; retain Blockfish as an optional, ruleset-aligned external benchmark. No dependency, external code or service added.
+- Source review only: no candidate was executed or benchmarked. PR #10 remains open/unmerged; no exact-head test run is claimed.
+
 ## 2026-12-24 — distinguish downstack clear objective from run survival
 
 - Preserved the existing training rule: clearing the target original-garbage row completes the clear objective, even if the same lock also tops out.
