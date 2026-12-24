@@ -42,6 +42,9 @@ describe("local practice progress", () => {
     assert.equal(progress.attempts[1].elapsedTicks, 0);
     assert.equal(progress.attempts[0].scenarioId, "legacy-random");
     assert.equal(progress.attempts[0].scenarioVersion, 0);
+    assert.equal(summariseDownstackPracticeWindow(progress, {
+      ...direct10, randomiserVersion: "xoshiro128**-v2",
+    }).attempts, 1);
     assert.deepEqual(parsePracticeProgress(serializePracticeProgress(progress)), progress);
   });
 
@@ -307,8 +310,9 @@ describe("cross-run downstack evidence", () => {
     boardMarker: number,
     witnessWindow: 1 | 2 | 3,
     garbageRowsTarget: 10 | 18 | 100 = 10,
-    simulationBuildId = "sim-build-a",
+    rulesetId = "CHEESE",
     rulesetVersion = "v1",
+    randomiserVersion = "xoshiro128**-v1",
   ) => {
     const board = Array<number>(400).fill(0);
     board[boardMarker] = 1;
@@ -316,10 +320,9 @@ describe("cross-run downstack evidence", () => {
     garbageMask[390] = 1;
     return JSON.stringify({
       version: 2,
-      simulationBuildId,
-      rulesetId: "CHEESE",
+      rulesetId,
       rulesetVersion,
-      randomiserVersion: "xoshiro128**-v1",
+      randomiserVersion,
       seed: [seedWord, "9abcdef0", "0badc0de", "c001d00d"],
       board,
       garbageMask,
@@ -348,15 +351,16 @@ describe("cross-run downstack evidence", () => {
       outcome: "passed" | "failed" | "abandoned" | "unverified",
       finishedAt: number,
       target: 10 | 18 | 100 = 10,
-      build = "sim-build-a",
+      rulesetId = "CHEESE",
       rulesetVersion = "v1",
+      randomiserVersion = "xoshiro128**-v1",
     ) => {
       progress = recordPracticeAttempt(progress, {
         exercise: "downstack",
         outcome,
         scenarioId: "replay-downstack",
         scenarioVersion: 1,
-        scenarioKey: makeScenarioKey(seed, marker, witnessWindow, target, build, rulesetVersion),
+        scenarioKey: makeScenarioKey(seed, marker, witnessWindow, target, rulesetId, rulesetVersion, randomiserVersion),
         elapsedTicks: 20,
         finishedAt,
         placementsUsed: outcome === "passed" ? 1 : 2,
@@ -371,13 +375,13 @@ describe("cross-run downstack evidence", () => {
     add("42345678", 5, 1, "unverified", 140);
     add("52345678", 6, 2, "passed", 150);
     add("62345678", 7, 1, "passed", 160, 18);
-    add("72345678", 8, 1, "passed", 170, 10, "sim-build-b");
-    add("82345678", 9, 1, "passed", 180, 10, "sim-build-a", "v2");
+    add("72345678", 8, 1, "passed", 170, 10, "OTHER-CHEESE");
+    add("82345678", 9, 1, "passed", 180, 10, "CHEESE", "v2");
+    add("92345678", 10, 1, "passed", 190, 10, "CHEESE", "v1", "xoshiro128**-v2");
 
     const direct10 = {
       witnessWindow: 1 as const,
       garbageRowsTarget: 10 as const,
-      simulationBuildId: "sim-build-a",
       rulesetId: "CHEESE",
       rulesetVersion: "v1",
       randomiserVersion: "xoshiro128**-v1",
@@ -418,7 +422,7 @@ describe("cross-run downstack evidence", () => {
       ...direct10, garbageRowsTarget: 100, garbageGeneratorVersion: "cheese-race-v1",
     }).attempts, 0);
     assert.equal(summariseDownstackPracticeWindow(progress, {
-      ...direct10, simulationBuildId: "sim-build-b",
+      ...direct10, rulesetId: "OTHER-CHEESE",
     }).attempts, 1);
     assert.equal(summariseDownstackPracticeWindow(progress, {
       ...direct10, rulesetVersion: "v2",
@@ -428,7 +432,7 @@ describe("cross-run downstack evidence", () => {
 
   it("rejects malformed versioned replay identities", () => {
     const valid = JSON.parse(makeScenarioKey("12345678", 1, 1)) as Record<string, unknown>;
-    const malformed = { ...valid, simulationBuildId: "" };
+    const malformed = { ...valid, rulesetId: "" };
     const invalid = parsePracticeProgress(JSON.stringify({ attempts: [{
       exercise: "downstack", outcome: "failed", scenarioId: "replay-downstack",
       scenarioVersion: 1, scenarioKey: JSON.stringify(malformed), elapsedTicks: 10,
