@@ -1,3 +1,15 @@
+## 2026-12-24 — Interactive replay game review added to the downstack evidence branch
+
+- Researched Chess.com's published Game Review and Analysis interaction model: move-by-move navigation, key moments, coach feedback, board-linked variations and retry opportunities. Used it as an interaction reference, not as a source for copied branding or unsupported scoring.
+- Added `apps/web/src/replay-review.ts` to turn canonical replay stacking observations into narrowly scoped coaching labels. The labels report line clears, measured hole-count changes or maximum-column-height changes; they do not claim move quality.
+- Added a selectable move list for imported and verified live Sprint replays. Selecting a lock seeks the deterministic replay to its post-lock tick and updates the board and coach panel. The list is bounded to 200 evenly distributed placements for very long replays.
+- Added unit tests for factual labels, line-clear geometry exclusions and bounded sampling, plus a seeded Sprint browser E2E assertion for selection and board navigation.
+- Added [REPLAY_GAME_REVIEW.md](REPLAY_GAME_REVIEW.md) and updated the focused-practice implementation, task list, roadmap and project-state record.
+- The earlier position-balanced downstack evidence commit passed GitLab Beta pipeline [3244391568](https://gitlab.com/six-group5701852/utetris/-/pipelines/3244391568) on mirror commit `b7f79ff2082614e28a55111c5ee1d674da11f48d`. The interactive review commits were added after that run and are **not yet CI-validated**. Run the exact updated branch through GitLab Beta and inspect any failures before treating the feature as validated.
+- No merge, deployment, local test run or physical-device test is claimed.
+
+---
+
 ## 2026-12-24 — Downstack cross-run evidence separates retries from position coverage
 
 - Added a position-balanced companion measure to the existing attempt-weighted cross-run pass rate: for each exact replay-derived position, retain the earliest completed outcome still present in the bounded local history.
