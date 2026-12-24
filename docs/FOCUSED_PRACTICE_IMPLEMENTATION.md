@@ -128,3 +128,12 @@ The labels are deliberately not accuracy grades or strategic verdicts. Line-clea
 ## Interactive replay analysis
 
 The first move-by-move review and sampled alternative-board comparison are documented in [REPLAY_GAME_REVIEW.md](REPLAY_GAME_REVIEW.md). Players can select a lock, inspect the resulting replay board and compare the observed landing with bounded geometric alternatives. These are untimed next-piece flexibility comparisons, not optimal-move grades. Final exact-source GitLab Beta pipeline `3244443066` passed 519 simulation tests, 70 web tests, production build and 54/54 Chromium E2E tests, including the live-Cheese comparison. No production deployment or physical iPhone/mobile Safari validation is claimed.
+
+
+## Replay placement retry
+
+The interactive replay review now offers a one-placement retry from the selected move's exact pre-lock state. It preserves the board, active piece, queue, held piece, HOLD-used state and Cheese garbage/refill metadata, while resetting run clocks and repeat timing for a fresh attempt.
+
+The retry uses the canonical simulation and ordinary keyboard/touch controls. After one lock, the recorded retry inputs are re-executed through the canonical tick engine. The result is compared with the original replay's locked piece pose, line-clear count and complete resulting board. A matching result is described as reproducing the original landing; a different result is shown as an alternative landing with board metrics, not a mistake grade.
+
+The player can return to the original replay review at the selected tick. Retry attempts do not update Sprint run history, personal bests, Foundations baselines or persisted practice history. This is an analysis exercise, not a strategic best-move solver.
