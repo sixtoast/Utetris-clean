@@ -1,6 +1,6 @@
 ## 2026-12-24 — first bounded multi-piece downstack search prototype
 
-- Implemented `inspectMultiPieceDownstackRoute` in `packages/sim-core/src/replay-downstack.ts`: one-to-five known-piece search, deterministic candidate sampling, node budget, board/provenance state deduplication, reproducible landing/input-path witnesses and explicit incomplete-search wording.
+- Implemented `inspectMultiPieceDownstackRoute` in `packages/sim-core/src/replay-downstack.ts`: one-to-five known-piece search, deterministic candidate sampling, a hard cap on total discovered states including queued frontier entries, board/provenance state deduplication, reproducible landing/input-path witnesses and explicit incomplete-search wording.
 - Optional 100L refill uses the exact supplied hole sequence, generated-row cursor and already-cleared-row count, preserving the canonical clear-objective-before-top-out/refill ordering. It does not invent pieces or garbage holes.
 - This stops at the first original-garbage clear. It does not yet model HOLD, compare full route costs, continue through subsequent clears or appear in replay UI.
 - Regression tests were added but have not run. This is implemented source, not validated behaviour. Continue downstack work; do not advance to finesse.
