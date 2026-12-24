@@ -955,7 +955,7 @@ test("completes a live seeded 40-line Sprint through replay capture and baseline
   await expect(page.locator("#replay-move-review-retry")).toBeEnabled();
   await page.locator("#replay-move-review-retry").click();
   await expect(page.locator("#topbar-mode-label")).toHaveText("REPLAY PLACEMENT RETRY");
-  await expect(page.locator("#complete-line-status")).toHaveText("IN PROGRESS · 0 / 1 PLACEMENTS");
+  await expect(page.locator("#complete-line-status")).toHaveText("IN PROGRESS · 0 / 1 PLACEMENTS LOCKED");
   await page.keyboard.press("Space");
   await expect(page.locator("#complete-line-status")).toHaveText(/MATCHED ORIGINAL LANDING|ALTERNATIVE LANDING · REVIEW THE RESULT/);
   await expect(page.locator("#complete-line-feedback")).toContainText("Original:");
