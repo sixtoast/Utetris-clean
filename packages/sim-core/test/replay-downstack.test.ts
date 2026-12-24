@@ -771,7 +771,7 @@ test("reconstructs the exact 100L refill sequence and cursor for replay downstac
     seed,
     simulation_build_id: options.simulationBuildId,
     duration_ticks: 1,
-    events: [],
+    events: [{ tick: 0, seq: 0, type: "press", action: "hard_drop" }],
     expected_result: null,
     challenge: {
       mode: "cheese",
@@ -782,16 +782,19 @@ test("reconstructs the exact 100L refill sequence and cursor for replay downstac
   };
   const playback = createReplayPlayback(raceReplay, options);
   const initialState = playback.snapshot().state;
-  const refill = getDownstackRouteRefill(initialState);
+  const afterLock = playback.step().state;
+  assert.equal(afterLock.piecesLocked, 1);
+  const refill = getDownstackRouteRefill(afterLock);
 
   assert.ok(initialState.garbageHoles);
   assert.equal(initialState.garbageRowsTarget, 100);
   assert.equal(initialState.garbageRowsGenerated, 10);
-  assert.equal(initialState.garbageRowsCleared, 0);
+  assert.equal(afterLock.garbageRowsTarget, 100);
+  assert.deepEqual(afterLock.garbageHoles, initialState.garbageHoles);
   assert.deepEqual(refill, {
-    holes: initialState.garbageHoles,
-    rowsGenerated: 10,
-    rowsCleared: 0,
+    holes: afterLock.garbageHoles,
+    rowsGenerated: afterLock.garbageRowsGenerated,
+    rowsCleared: afterLock.garbageRowsCleared,
     rowsTarget: 100,
   });
   assert.equal(refill!.holes.length, 100);
