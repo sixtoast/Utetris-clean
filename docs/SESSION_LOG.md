@@ -1,3 +1,16 @@
+## 2026-12-24 — Replay review retry correctness and recovery
+
+- Continued PR #10 on `feat/downstack-position-first-attempt-evidence`.
+- Corrected replay-placement scenario preparation to preserve the exact pre-lock HOLD-used flag. This matters because the retry must not grant an extra HOLD that was unavailable in the recorded position. Existing unit coverage now exercises the held piece and HOLD-used state alongside Cheese garbage provenance and the 100L refill sequence.
+- Made the replay retry action visible after a placement has been reviewed, and gave a top-out-before-lock a specific explanation and retry path. Added a browser assertion for the completed retry action and corrected the expected placement-progress label.
+- Updated `REPLAY_GAME_REVIEW.md`, `FOCUSED_PRACTICE_IMPLEMENTATION.md`, `ROADMAP.md`, `TASKS.md` and this session log. The retry still does not update Sprint runs, personal bests, Foundations baselines or persisted practice history.
+- PR #10: https://github.com/sixtoast/Utetris-clean/pull/10. Branch head before the final documentation sync: `64b810f4df934de66d70f9fb3b9de5fb1fc523d6`; newer commits now include the HOLD-state and retry-action fixes.
+- Previous alternative-comparison snapshot passed GitLab Beta pipeline [3244443066](https://gitlab.com/six-group5701852/utetris/-/pipelines/3244443066): 519 simulation tests, 70 web tests, production build and 54/54 Chromium E2E. The subsequent retry increment pipeline [3244499666](https://gitlab.com/six-group5701852/utetris/-/pipelines/3244499666) was rejected before runner startup due to exhausted GitLab CI quota. The latest corrections have not been run in CI or locally.
+- The Vercel free daily deployment limit also blocked a fresh preview; the available preview predates the retry work. No merge or production deployment was performed. Physical iPhone/mobile Safari validation remains outstanding.
+- Next: when no-cost CI quota is available, validate the exact latest PR head; review the move-review/retry journey on a current preview and a narrow mobile viewport. Then continue key-moment navigation and progressive downstack coaching. Do not move on to finesse until the downstack completion standard is met.
+
+---
+
 ## 2026-12-24 — Replay retry validation blocked by free-tier quotas
 
 - The guided replay placement retry and return-to-review flow are implemented in PR #10, with unit coverage for Cheese/100L state and a seeded Sprint E2E path.
