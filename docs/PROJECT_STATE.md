@@ -1,3 +1,11 @@
+## 2026-12-24 — community-informed garbage-opening coaching
+
+- Reviewed Tetris Concept, TETRIS-FAQ Cheese guidance and How to Tetris, alongside Blockfish, four-tris and Fumen as community tools/references.
+- Replay review now prioritises a concrete access warning when a lock fills previously empty cells in a surviving original-garbage row and the next piece has no direct clear. The coach names the affected columns and explains the possible extra upstack cost.
+- The message is a cue rather than a move grade. A changed opening does not alone prove a mistake; the existing bounded untimed search cannot prove route non-existence or optimality.
+- Blockfish is not integrated: it is a separate Rust Cheese solver under LGPL-2.1 and is not a drop-in engine dependency. No external code/dependency was added.
+- Added a focused unit assertion for affected-column explanation. Exact-head validation remains pending; no test execution is claimed.
+
 ## 2026-12-24 — distinguish downstack clear objective from run survival
 
 - Preserved the existing training rule: clearing the target original-garbage row completes the clear objective, even if the same lock also tops out.
