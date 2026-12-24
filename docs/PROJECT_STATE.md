@@ -12,7 +12,7 @@ The clean repository contains the verified 152-file source snapshot from legacy 
 
 No legacy branch history was recreated. The focused worker changes from old PR #268 and prepared-training work from old PRs #213–#217 are consolidated in clean PR #1 on `feat/cheese-downstack-worker`. PR #1 adds off-thread Cheese downstack analysis, two deterministic lessons, progressive hints, replayable solutions and concrete replay-placement comparisons. The replay-position jump (#262) and original-garbage opening-change feedback (#267) were already present in the baseline and were not duplicated.
 
-The latest PR head is `95d16c5dcf18d279ab8cfe088ed661c2e82220d7`. Its source has been synced to the GitLab Beta mirror and passed the complete Node 22, Vite and Chromium validation pipeline. PR #1 is still open and unmerged pending final merge checks.
+The latest PR head is `690e7eaa26cf657a99b53d633a093b549c6f5862`. Its source has been synced to the GitLab Beta mirror and passed the complete Node 22, Vite and Chromium validation pipeline. PR #1 is still open and unmerged pending final merge checks.
 
 ## Player-facing implementation present in the port
 
@@ -27,7 +27,7 @@ These capabilities are present in the clean port. The current PR head passed Git
 ## Validation and release state
 
 - **Port integrity:** verified; the 152-file source snapshot matches legacy main by Git blob SHA. The GitLab validation mirror contains the 157-file PR source tree; the latest changed client and E2E files were synced from GitHub.
-- **CI:** passed on GitLab Beta pipeline [3243672060](https://gitlab.com/six-group5701852/utetris/-/pipelines/3243672060), mirror commit `2c5a1979be0d3f108f1d0678cd7c219d91e8d198`, corresponding to GitHub PR #1 head `95d16c5dcf18d279ab8cfe088ed661c2e82220d7`.
+- **CI:** passed on GitLab Beta pipeline [3243672060](https://gitlab.com/six-group5701852/utetris/-/pipelines/3243672060), mirror commit `2c5a1979be0d3f108f1d0678cd7c219d91e8d198`, corresponding to GitHub PR #1 head `690e7eaa26cf657a99b53d633a093b549c6f5862`.
 - **Simulation tests:** 519 passed, 0 failed.
 - **Web input tests:** passed.
 - **Production build:** passed.
