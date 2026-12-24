@@ -1,3 +1,8 @@
+## 2026-12-24 — Sprint keyboard-start focus coverage
+
+- [x] Extend the Sprint start/pause/resume browser test to start from the visible overlay using Enter, then assert focus transfers to the visible pause control.
+- [ ] Execute the focused browser test and broader suite on the exact PR head; physical iPhone validation remains separate.
+
 ## 2026-12-24 — balanced Sprint and downstack workstreams
 
 - [ ] Audit the complete Sprint player journey against the v0.1 ruleset and existing tests: start/restart/pause/resume, timer/result semantics, input/focus, replay capture/review, local records and responsive controls.
