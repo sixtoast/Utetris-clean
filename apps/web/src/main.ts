@@ -1882,6 +1882,16 @@ replayMoveReviewRetryButton.addEventListener("click", () => {
   replayPlaybackPreviousFrameTime = null;
   const before = replayPlayback.seek(selected.tick);
   const after = replayPlayback.seek(selected.tick + 1);
+  replayPlaybackSnapshot = after;
+  replayRetryReturnState = {
+    playback: replayPlayback,
+    snapshot: after,
+    mode: currentMode,
+    cheeseHeight: cheeseGarbageHeight,
+    lastReplay,
+    exportReplayHidden: exportReplayButton.hidden,
+    viewAnalysisHidden: viewAnalysisButton.hidden,
+  };
   try {
     const scenario = createReplayPlacementScenario(
       before.state,
@@ -1891,6 +1901,7 @@ replayMoveReviewRetryButton.addEventListener("click", () => {
       after.state.linesCleared - before.state.linesCleared,
     );
     startTrainingScenario(scenario);
+    pauseButton.focus();
   } catch (error) {
     replayMoveReviewExplanation.textContent =
       "This replay position cannot be retried safely: " +
@@ -1923,6 +1934,15 @@ let completeLineInitialLines = 0;
 let completeLineInitialGarbageRows = 0;
 let completeLineScenario: PreparedTrainingScenario | null = null;
 let lastReplay: ReplayRecord | null = null;
+let replayRetryReturnState: {
+  playback: ReplayPlaybackSession;
+  snapshot: ReplayPlaybackSnapshot;
+  mode: GameMode;
+  cheeseHeight: 10 | 18 | 100;
+  lastReplay: ReplayRecord | null;
+  exportReplayHidden: boolean;
+  viewAnalysisHidden: boolean;
+} | null = null;
 const pendingEvents = new Map<number, PendingInput[]>();
 const physicallyHeld = new Set<string>();
 
@@ -2382,6 +2402,7 @@ function replayInitialStateForTraining(scenario: PreparedTrainingScenario): NonN
 }
 
 function startTrainingScenario(scenario: PreparedTrainingScenario): void {
+  if (scenario.id !== "replay-placement") replayRetryReturnState = null;
   const replayDownstack = scenario.id === "replay-downstack";
   const replayPlacement = scenario.id === "replay-placement";
   const replayCheesePosition = replayDownstack || (replayPlacement && scenario.initialState.garbageMask !== undefined);
@@ -2400,6 +2421,7 @@ function startTrainingScenario(scenario: PreparedTrainingScenario): void {
   }
   renderModeSelection();
   completeLineScenario = scenario;
+  completeLineReturnButton.textContent = replayPlacement ? "RETURN TO REPLAY REVIEW" : "RETURN TO SPRINT";
   currentSeed = scenario.seed;
   recordedEvents = [];
   if (!replayDownstack) lastReplay = null;
@@ -2439,7 +2461,7 @@ function startTrainingScenario(scenario: PreparedTrainingScenario): void {
     replayResultBoardWrap.hidden = true;
     exportReplayButton.hidden = true;
     viewAnalysisButton.hidden = true;
-    replayAnalyticsElement.replaceChildren();
+    if (!replayPlacement) replayAnalyticsElement.replaceChildren();
   }
   restartButton.disabled = false;
   pauseButton.disabled = false;
@@ -2804,6 +2826,43 @@ completeLineHintButton.addEventListener("click", () => {
   if (completeLineHintButton.disabled) completeLineHintButton.textContent = "ALL HINTS REVEALED";
 });
 completeLineReturnButton.addEventListener("click", () => {
+  if (completeLineScenario?.id === "replay-placement" && replayRetryReturnState) {
+    if (completeLineTrainingActive && !window.confirm("Leave this placement retry? It will not be recorded as a Sprint run.")) return;
+    const saved = replayRetryReturnState;
+    replayRetryReturnState = null;
+    currentMode = saved.mode;
+    cheeseGarbageHeight = saved.cheeseHeight;
+    simulation = null;
+    previewState = saved.snapshot.state;
+    completeLineTrainingMode = false;
+    completeLineTrainingActive = false;
+    completeLineScenario = null;
+    paused = false;
+    replayPlayback = saved.playback;
+    replayPlaybackSnapshot = saved.snapshot;
+    replayPlaybackRunning = false;
+    replayPlaybackAccumulator = 0;
+    replayPlaybackPreviousFrameTime = null;
+    lastReplay = saved.lastReplay;
+    replayImportResult.hidden = false;
+    replayPlaybackControls.hidden = false;
+    replayScrubLabel.hidden = false;
+    replayScrub.hidden = false;
+    replayResultBoardWrap.hidden = false;
+    exportReplayButton.hidden = saved.exportReplayHidden;
+    viewAnalysisButton.hidden = saved.viewAnalysisHidden;
+    restartButton.disabled = true;
+    pauseButton.disabled = true;
+    replayPlayButton.textContent = "PLAY";
+    statusElement.textContent = "REPLAY REVIEW";
+    statusElement.className = "status-ready";
+    completeLineReturnButton.textContent = "RETURN TO SPRINT";
+    renderModeSelection();
+    renderReplayPlayback(saved.snapshot);
+    render();
+    replayResultBoardWrap.scrollIntoView({ behavior: "smooth", block: "center" });
+    return;
+  }
   if (completeLineTrainingActive && !window.confirm(completeLineScenario?.id === "replay-downstack" ? "Leave this practice attempt? It will be recorded as abandoned in your local practice history." : "Leave this lesson? It will not be counted as a Sprint run.")) return;
   startRun("sprint");
 });
