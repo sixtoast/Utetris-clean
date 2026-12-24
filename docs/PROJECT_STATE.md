@@ -28,7 +28,7 @@ These capabilities are present in the transferred source. They have **not yet be
 - **Local tests:** not run in this environment.
 - **Build:** not run in this environment.
 - **Browser E2E:** not run in this environment.
-- **CircleCI:** configuration copied, but the owner has exhausted its usage budget; do not trigger more CircleCI runs. The connected GitLab Beta project is currently a blank starter repository, so no GitLab validation has run yet.
+- **CircleCI:** configuration copied, but the owner has exhausted its usage budget; do not trigger more CircleCI runs. The connected GitLab Beta now mirrors all 156 files from the PR head on `validation/utetris-clean`; the Git blob IDs of the package manifest, main client, prepared lesson scenarios, replay placement analyser and browser E2E suite match the GitHub source exactly. A no-cost GitLab pipeline configuration is present on that mirror branch, but GitLab rejected pipeline creation because account identity verification is required before CI jobs can run. No jobs ran and no test/build result is claimed.
 - **Physical iPhone/mobile Safari:** not tested.
 - **Deployment:** none from the clean repository. No deployment is authorised without explicit approval.
 
