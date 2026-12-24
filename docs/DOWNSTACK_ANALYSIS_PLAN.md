@@ -114,8 +114,19 @@ The prototype now retains multiple distinct terminal board/provenance witnesses 
 - Each route has factual comparison data: placements to first clear, total lines, original-garbage rows, rows cleared without original-garbage provenance, remaining garbage rows/openings, occupied cells above remaining openings, initial/final/peak aggregate height and explicit peak/final height deltas, initial/peak/final maximum height and initial/final holes.
 - These measurements are descriptive, not a weighted score. Rows without original-garbage provenance are **not automatically classified as residue above a particular hole**. Occupied cells above surviving openings are a geometric observation, not a proven extra-piece penalty.
 - Candidate/node/route limits and untimed movement remain explicit. The search still does not model HOLD, gravity, DAS/ARR or lock-delay timing.
-- This remains a simulation-core prototype. No replay-review UI integration, exact replay-position adapter, residue lineage analysis or real-run corpus evaluation is implemented.
+- This remains a simulation-core prototype. No replay-review UI integration, exact replay-position adapter or real-run corpus evaluation is implemented; the residue trace is a simulation-core helper only.
 - Regression fixtures were added for two distinct routes from one starting position and route-cap truncation. Tests are authored but have not been executed.
+
+## Third bounded search increment — original-hole residue trace
+
+Added `inspectDownstackRouteResidue` to trace player-built cells above each initially open original-garbage hole through route snapshots.
+
+- Tracks each original garbage row and each initially open column independently.
+- Follows the row through cleared-row compaction and 100L refill using the route step's exact `clearedRows` and `garbageRowsFed` data.
+- Counts player-built (non-original-garbage) cells above the tracked hole at every placement, records whether the hole remains open, and identifies when those cells disappear after a line clear above the garbage row.
+- Distinguishes a garbage row being cleared, residue clearing before that row, residue remaining, no player residue observed, and a row shifting out of the board.
+- This is an observed row/column trace, not proof that residue required a specific number of extra pieces. It does not yet compare a counterfactual route without the residue or integrate the trace into replay coaching.
+- Regression fixtures cover a T placement that clears a player-built row above an original garbage hole and a surviving original row tracked through a bottom-row clear plus 100L refill. Tests are authored but not executed.
 
 ## Validation and acceptance criteria
 
@@ -134,7 +145,7 @@ The feature is not complete merely because a search function or panel exists. Co
 - **A. Research-backed specification:** this document and the links above. Complete.
 - **B. Route search design:** complete for the current bounded prototype. The search is breadth-first by known-piece depth, deduplicates states by board/provenance plus observable line-clear and peak-height history, samples a deterministic maximum number of landings per state, and enforces explicit node/candidate/route caps. The prototype lives in `packages/sim-core/src/replay-downstack.ts` as `inspectMultiPieceDownstackRoute`.
 - **C. Five-piece route witnesses:** partially implemented. The helper accepts one to five exact known pieces and returns reproducible landing/input-path and post-resolution board/provenance snapshots up to the first original-garbage clear. For 100L, callers must supply the exact hole sequence and generated-row cursor; the helper feeds only those recorded holes. HOLD is not searched, and the caller must provide the actual post-HOLD piece sequence. Unit fixtures have been authored but not executed.
-- **D. Route-cost comparison:** partially implemented in the simulation core. Multiple route witnesses now expose comparable piece counts, line/garbage clears, remaining openings, residue-above-opening geometry and peak/final stack metrics. Exact residue lineage and proof that residue costs an additional placement remain outstanding; no single grade is produced.
+- **D. Route-cost comparison:** partially implemented in the simulation core. Multiple route witnesses now expose comparable piece counts, line/garbage clears, remaining openings, residue-above-opening geometry and peak/final stack metrics. The first original-hole residue trace is implemented, but counterfactual proof of additional placement cost and replay coach integration remain outstanding; no single grade is produced.
 - **E. Replay coach integration:** show board-centred alternatives, exact tick navigation and canonical-engine retry.
 - **F. Varied-run evaluation:** validate across 10L/18L/100L corpora and compare selected 100L positions with Blockfish where fair.
 - **G. Downstack completion review:** publish evidence and remaining limitations before considering the next training priority.
