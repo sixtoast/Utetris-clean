@@ -578,6 +578,37 @@ function renderDownstackPositionHistory(element: HTMLElement, scenarioKey: strin
   }
 }
 
+function describeDownstackPracticeHistory(scenarioKey: string): string {
+  const summary = summariseComparablePracticeAttempts(
+    practiceProgress, "downstack", "replay-downstack", 1, scenarioKey,
+  );
+  const recommendation = recommendPracticeRepeat(
+    practiceProgress, "downstack", "replay-downstack", 1, scenarioKey,
+  );
+  if (summary.completedAttempts === 0) {
+    const excluded = [
+      summary.abandoned > 0 ? summary.abandoned + " abandoned" : "",
+      summary.unverified > 0 ? summary.unverified + " unverified" : "",
+    ].filter(Boolean).join(" and ");
+    return "No completed attempts on this exact position yet." +
+      (excluded ? " " + excluded + " attempt(s) are excluded from repeat guidance." : "");
+  }
+  const best = summary.bestPassPlacements === null || summary.bestPassPlacements === undefined
+    ? ""
+    : " Best pass: " + summary.bestPassPlacements + " piece(s).";
+  const result = "This exact position: " + summary.passes + "/" +
+    summary.completedAttempts + " completed attempts passed; " + summary.failures + " failed." + best;
+  if (recommendation.status === "repeat-exercise") {
+    return result + " Repeat this exact position: " + recommendation.failures +
+      " of your last " + recommendation.completedAttempts + " completed attempts did not clear original garbage.";
+  }
+  if (recommendation.status === "insufficient-evidence") {
+    return result + " " + recommendation.completedAttempts +
+      "/" + PRACTICE_RECOMMENDATION_SAMPLE_SIZE + " comparable completed attempts.";
+  }
+  return result + " These recent attempts do not currently trigger a repeat prompt.";
+}
+
 function refreshDownstackPositionHistory(): void {
   for (const element of replayAnalyticsElement.querySelectorAll<HTMLElement>("[data-downstack-position-history]")) {
     const scenarioKey = element.dataset.downstackPositionHistory;
@@ -1884,7 +1915,8 @@ function finishRun(): void {
     completeLineHintButton.disabled = true;
     completeLineStatusElement.textContent = "NOT COMPLETED";
     completeLineFeedbackElement.textContent = completeLineScenario?.id === "replay-downstack"
-      ? "The stack topped out before an original-garbage row was cleared. Retry the same replay-derived board and queue; this attempt is not recorded as a Sprint run."
+      ? "The stack topped out before an original-garbage row was cleared. Retry the same replay-derived board and queue; this attempt is not recorded as a Sprint run. " +
+        describeDownstackPracticeHistory(completeLineScenario.scenarioKey)
       : "The stack topped out before the lesson objective was completed. Retry the lesson; this attempt is not recorded as a Sprint run.";
     statusElement.textContent = "LESSON NOT COMPLETED";
     statusElement.className = "status-ready";
@@ -2118,7 +2150,9 @@ function startTrainingScenario(scenario: PreparedTrainingScenario): void {
   const target = scenario.id === "replay-downstack" ? scenario.targetGarbageRows : scenario.targetLines;
   const unit = scenario.id === "replay-downstack" ? "ORIGINAL GARBAGE ROWS" : "LINES";
   completeLineStatusElement.textContent = `IN PROGRESS · 0 / ${target} ${unit} CLEARED`;
-  completeLineFeedbackElement.textContent = scenario.hintSteps[0];
+  completeLineFeedbackElement.textContent = scenario.id === "replay-downstack"
+    ? scenario.hintSteps[0] + " " + describeDownstackPracticeHistory(scenario.scenarioKey)
+    : scenario.hintSteps[0];
   completeLineHintButton.disabled = false;
   completeLineHintButton.textContent = "REVEAL NEXT HINT";
   overlay.classList.add("is-hidden");
@@ -2147,7 +2181,7 @@ function finishCompleteLineTraining(): void {
   completeLineHintButton.textContent = "LESSON COMPLETE";
   if (scenario.id === "replay-downstack") {
     completeLineStatusElement.textContent = `PASSED · ${result.progress} / ${result.target} ORIGINAL GARBAGE ROWS CLEARED`;
-    completeLineFeedbackElement.textContent = "You cleared an original-garbage row from a position taken from your own Cheese replay. The challenge used the same board and upcoming queue; it did not change your original run or Sprint records.";
+    completeLineFeedbackElement.textContent = "You cleared an original-garbage row from a position taken from your own Cheese replay. The challenge used the same board and upcoming queue; it did not change your original run or Sprint records. " + describeDownstackPracticeHistory(scenario.scenarioKey);
     statusElement.textContent = "DOWNSTACK PRACTICE COMPLETE";
     statusElement.className = "status-complete";
     return;
@@ -3203,7 +3237,10 @@ function frame(now: number): void {
           pauseButton.disabled = true;
           completeLineHintButton.disabled = true;
           completeLineStatusElement.textContent = "NOT COMPLETED";
-          completeLineFeedbackElement.textContent = objective.message;
+          completeLineFeedbackElement.textContent = objective.message +
+            (completeLineScenario.id === "replay-downstack"
+              ? " " + describeDownstackPracticeHistory(completeLineScenario.scenarioKey)
+              : "");
           statusElement.textContent = "LESSON NOT COMPLETED";
           statusElement.className = "status-ready";
         }
