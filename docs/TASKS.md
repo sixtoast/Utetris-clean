@@ -1,7 +1,7 @@
 ## 2026-12-24 — implement first bounded multi-piece downstack search
 
 - Added `inspectMultiPieceDownstackRoute` to the simulation package. It searches one to five exact known pieces, deduplicates board/provenance states, and enforces configurable node and per-state candidate caps.
-- Route witnesses preserve each landing/input path and post-resolution board + original-garbage mask. Optional 100L refill uses only the supplied deterministic hole sequence and generated-row cursor.
+- Route witnesses preserve each landing/input path and post-resolution board + original-garbage mask. Optional 100L refill uses only the supplied deterministic hole sequence, generated-row cursor and already-cleared-row count; it preserves the canonical engine's clear-objective-before-top-out/refill ordering.
 - Search stops at the first original-garbage clear; it does not yet compare complete routes, measure residue cost, search HOLD or integrate with replay review. No route within a bounded search is not described as impossible.
 - Added unit tests for a multi-piece witness with a five-piece preview, exact refill, budget-limited no-route wording and the five-piece horizon. Tests are authored but **not executed**; no runtime or CI validation is claimed.
 - Continue on PR #10's existing branch. Next: validate this core increment, then add multi-route comparison and integrate it into selected replay positions.
