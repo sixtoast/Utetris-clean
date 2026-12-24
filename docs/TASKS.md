@@ -1,3 +1,11 @@
+## 2026-12-24 — balanced Sprint and downstack workstreams
+
+- [ ] Audit the complete Sprint player journey against the v0.1 ruleset and existing tests: start/restart/pause/resume, timer/result semantics, input/focus, replay capture/review, local records and responsive controls.
+- [x] Fix the evidenced focus loss when the start overlay is hidden; transfer focus to the visible pause control and update its E2E expectation.
+- [ ] Run the focused Sprint E2E and broader exact-head suite when a free runner is available; verify on a physical iPhone separately.
+- [ ] Close downstack's existing real-run/human-review and validation gaps without adding solver depth or synthetic-only work unless a concrete blocker requires it.
+- [ ] After Sprint audit, select the next highest-value solo-play milestone from the roadmap; do not wait for downstack completion to make unrelated player-facing improvements.
+
 ## 2026-12-24 — Sprint start focus hand-off
 
 - [x] When starting from the visible run overlay, move keyboard focus to the visible pause control after the overlay is hidden.
