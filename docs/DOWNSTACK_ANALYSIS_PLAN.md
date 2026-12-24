@@ -1,3 +1,10 @@
+## 2026-12-24 — genuine five-placement route fixture added
+
+- Added a second synthetic route-depth fixture with one original-garbage cell and nine open cells in the target row. The known queue is four O pieces followed by an I: the four O placements fill eight open cells, then a vertical I fills the final cell and clears the original-garbage row.
+- The test asserts the exact five-piece sequence, that the first four placements do not clear the row, that the fifth does, and that search counters stay within the configured budget.
+- This proves only the intended synthetic route shape if the test passes; it is not yet executed and does not establish natural Cheese performance. The search may still truncate on more complex real boards.
+- Post-lock 100L replay refill-state coverage is also authored but unexecuted. End-to-end proof that a sampled replay route uses the next generated hole, varied-run evaluation and runtime validation remain outstanding.
+
 ## 2026-12-24 — 100L replay refill-state seam covered
 
 - Extracted `getDownstackRouteRefill` as the single adapter helper that copies the exact 100L hole sequence and carries the generated-row cursor, already-cleared-row count and 100L target into bounded route search. It returns `null` when any required field is absent; it does not invent a refill queue.
@@ -21,7 +28,7 @@
 
 # Downstack Analysis and Coaching Plan
 
-**Status:** specification and bounded search prototype implemented; multi-route comparisons and original-hole residue tracing are in the simulation package; sampled four-/five-piece witnesses are connected to replay review. A genuine four-placement helper fixture and a replay-reconstructed 100L refill-state adapter test are authored but unexecuted. A genuine five-placement fixture, post-lock 100L route/refill integration, varied-run evaluation and execution validation remain outstanding.  
+**Status:** specification and bounded search prototype implemented; multi-route comparisons and original-hole residue tracing are in the simulation package; sampled four-/five-piece witnesses are connected to replay review. Genuine four- and five-placement synthetic helper fixtures and a post-lock replay-reconstructed 100L refill-state adapter test are authored but unexecuted. End-to-end proof that a sampled 100L replay route consumes the next generated hole, varied-run evaluation and execution validation remain outstanding.  
 **Owner priority:** finish downstack coaching before moving to finesse, lookahead, T-spins or openers.  
 **Scope:** replay analysis and guided practice for Cheese 10L, 18L and 100L. No live multiplayer, paid service or mandatory external dependency.
 
