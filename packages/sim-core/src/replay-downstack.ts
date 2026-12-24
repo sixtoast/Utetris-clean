@@ -1146,6 +1146,11 @@ export function getDownstackRouteRefill(
  */
 export function inspectReplayPositionMultiPieceDownstackRoute(
   state: SimulationState,
+  searchOptions: {
+    maxNodes?: number;
+    maxCandidatesPerNode?: number;
+    maxRoutes?: number;
+  } = {},
 ): MultiPieceDownstackRouteResult | null {
   if (state.status !== "active" || !state.garbageMask) return null;
   const pieces = [
@@ -1163,9 +1168,9 @@ export function inspectReplayPositionMultiPieceDownstackRoute(
     pieces,
     {
       initialPieceState: state.activePiece,
-      maxNodes: DEFAULT_DOWNSTACK_ROUTE_NODE_BUDGET,
-      maxCandidatesPerNode: DEFAULT_DOWNSTACK_ROUTE_CANDIDATES_PER_NODE,
-      maxRoutes: DEFAULT_DOWNSTACK_ROUTE_LIMIT,
+      maxNodes: searchOptions.maxNodes ?? DEFAULT_DOWNSTACK_ROUTE_NODE_BUDGET,
+      maxCandidatesPerNode: searchOptions.maxCandidatesPerNode ?? DEFAULT_DOWNSTACK_ROUTE_CANDIDATES_PER_NODE,
+      maxRoutes: searchOptions.maxRoutes ?? DEFAULT_DOWNSTACK_ROUTE_LIMIT,
       ...(refill ? { refill } : {}),
     },
   );
