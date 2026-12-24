@@ -235,8 +235,16 @@ test("falls back to main-thread Cheese coaching when a worker response cannot be
   });
 
   await page.locator("#mode-cheese-button").click();
+  await page.evaluate(() => {
+    const api = (window as Window & {
+      __UTETRIS_E2E__?: { schedule(events: Array<{ tick: number; input: unknown }>): void };
+    }).__UTETRIS_E2E__;
+    if (!api) throw new Error("E2E-only deterministic input seam is unavailable");
+    api.schedule([{ tick: 0, input: { type: "press", action: "hard_drop" } }]);
+  });
   await page.locator("#start-button").click();
   await expect(page.locator("#run-status")).toHaveText("RUNNING");
+  await expect(page.locator("#pieces-locked")).toHaveText("1");
   await expect(page.locator("#downstack-live-coach")).toBeVisible();
   await expect(page.locator("#downstack-live-count")).toContainText("reachable landings clear garbage");
   await expect(page.locator("#downstack-live-advice")).not.toBeEmpty();
