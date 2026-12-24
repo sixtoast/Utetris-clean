@@ -522,3 +522,7 @@ kbd{font-family:var(--mono);font-size:9px;color:#c0cbe0;border:1px solid rgba(14
 .replay-move-review-alternative-cell{min-width:0;min-height:0;border-radius:1px;background:rgba(75,96,133,.08)}
 .replay-move-review-alternative-cell.is-filled{background:linear-gradient(145deg,#566b91,#354768);border:1px solid rgba(170,197,239,.2)}
 @media(max-width:600px){.replay-move-review-alternatives{padding:9px}.replay-move-review-alternatives-boards{grid-template-columns:repeat(2,minmax(0,1fr))}.replay-move-review-alternative{padding:6px}}
+
+.replay-move-review-retry{justify-self:start;min-height:38px;margin-top:3px;padding-inline:14px;font-size:9px;letter-spacing:.07em}
+.replay-move-review-retry:disabled{opacity:.45;cursor:not-allowed}
+@media(max-width:600px){.replay-move-review-retry{width:100%;min-height:42px}}
