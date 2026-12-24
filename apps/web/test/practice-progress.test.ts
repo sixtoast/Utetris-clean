@@ -7,6 +7,7 @@ import {
   summarisePracticeExercise,
   summariseComparablePracticeAttempts,
   recommendPracticeRepeat,
+  type PracticeScenarioId,
 } from "../src/practice-progress.ts";
 
 describe("local practice progress", () => {
@@ -115,6 +116,65 @@ describe("comparable practice evidence", () => {
   });
 });
 
+
+
+  it("compares replay-derived downstack attempts only for the exact same board and queue identity", () => {
+    const positionA = "replay-downstack-position:0123456789abcdef";
+    const positionB = "replay-downstack-position:fedcba9876543210";
+    let progress = parsePracticeProgress(null);
+    const addAttempt = (scenarioId: string, outcome: "passed" | "failed", finishedAt: number) => {
+      progress = recordPracticeAttempt(progress, {
+        exercise: "replay-downstack",
+        outcome,
+        scenarioId: scenarioId as PracticeScenarioId,
+        scenarioVersion: 1,
+        elapsedTicks: 100,
+        finishedAt,
+      });
+    };
+    addAttempt(positionA, "failed", 100);
+    addAttempt(positionB, "failed", 95);
+    addAttempt(positionA, "failed", 90);
+    addAttempt(positionA, "passed", 85);
+
+    assert.deepEqual(summariseComparablePracticeAttempts(
+      progress, "replay-downstack", positionA, 1,
+    ), {
+      completedAttempts: 3,
+      passes: 1,
+      failures: 2,
+      abandoned: 0,
+      unverified: 0,
+      passRatePercent: 100 / 3,
+      averagePassTicks: 100,
+      bestPassTicks: 100,
+    });
+    assert.equal(
+      recommendPracticeRepeat(progress, "replay-downstack", positionA, 1).status,
+      "repeat-exercise",
+    );
+    assert.equal(
+      recommendPracticeRepeat(progress, "replay-downstack", positionB, 1).status,
+      "insufficient-evidence",
+    );
+    assert.equal(summarisePracticeExercise(progress, "replay-downstack").attempts, 4);
+  });
+
+  it("rejects malformed replay-downstack position identities and unsupported versions", () => {
+    const validBase = {
+      exercise: "replay-downstack",
+      outcome: "passed",
+      elapsedTicks: 10,
+      finishedAt: 100,
+    };
+    const progress = parsePracticeProgress(JSON.stringify({ attempts: [
+      { ...validBase, scenarioId: "replay-downstack-position:0123456789abcdef", scenarioVersion: 1 },
+      { ...validBase, scenarioId: "replay-downstack-position:xyz", scenarioVersion: 1 },
+      { ...validBase, scenarioId: "replay-downstack-position:0123456789abcdef", scenarioVersion: 2 },
+    ] }));
+    assert.equal(progress.attempts.length, 1);
+    assert.equal(progress.attempts[0].exercise, "replay-downstack");
+  });
 
 describe("evidence-limited practice recommendations", () => {
   it("suggests repeating only after two failures in the three most recent comparable completed attempts", () => {
