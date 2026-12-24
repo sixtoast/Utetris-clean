@@ -1,6 +1,10 @@
-export type PracticeExerciseId = "hold-swap" | "rotation-placement";
+export type PracticeExerciseId = "hold-swap" | "rotation-placement" | "replay-downstack";
 export type PracticeAttemptOutcome = "passed" | "failed" | "abandoned" | "unverified";
-export type PracticeScenarioId = "hold-swap-foundation" | "rotation-placement-foundation" | "legacy-random";
+export type PracticeScenarioId =
+  | "hold-swap-foundation"
+  | "rotation-placement-foundation"
+  | "legacy-random"
+  | `replay-downstack-position:${string}`;
 
 export type PracticeAttempt = {
   exercise: PracticeExerciseId;
@@ -33,12 +37,27 @@ function safeInteger(value: unknown, maximum: number): number {
 function parseAttempt(value: unknown): PracticeAttempt | null {
   if (typeof value !== "object" || value === null || Array.isArray(value)) return null;
   const item = value as Record<string, unknown>;
-  if (item.exercise !== "hold-swap" && item.exercise !== "rotation-placement") return null;
+  if (
+    item.exercise !== "hold-swap" &&
+    item.exercise !== "rotation-placement" &&
+    item.exercise !== "replay-downstack"
+  ) return null;
   if (item.outcome !== "passed" && item.outcome !== "failed" && item.outcome !== "abandoned" && item.outcome !== "unverified") return null;
-  const legacy = (item.scenarioId === undefined && item.scenarioVersion === undefined) || (item.scenarioId === "legacy-random" && item.scenarioVersion === 0);
-  const expectedScenario = item.exercise === "hold-swap" ? "hold-swap-foundation" : "rotation-placement-foundation";
+  const legacy = item.exercise !== "replay-downstack" &&
+    ((item.scenarioId === undefined && item.scenarioVersion === undefined) ||
+      (item.scenarioId === "legacy-random" && item.scenarioVersion === 0));
+  const expectedScenario = item.exercise === "hold-swap"
+    ? "hold-swap-foundation"
+    : item.exercise === "rotation-placement"
+      ? "rotation-placement-foundation"
+      : null;
   const scenarioVersion = item.scenarioVersion;
-  if (!legacy && (
+  const validDownstackScenario = item.exercise === "replay-downstack" &&
+    typeof item.scenarioId === "string" &&
+    /^replay-downstack-position:[0-9a-f]{16}$/.test(item.scenarioId) &&
+    scenarioVersion === 1;
+  if (item.exercise === "replay-downstack" && !validDownstackScenario) return null;
+  if (!legacy && item.exercise !== "replay-downstack" && (
     item.scenarioId !== expectedScenario ||
     typeof scenarioVersion !== "number" ||
     !Number.isSafeInteger(scenarioVersion) ||
@@ -48,7 +67,7 @@ function parseAttempt(value: unknown): PracticeAttempt | null {
   return {
     exercise: item.exercise,
     outcome: item.outcome,
-    scenarioId: legacy ? "legacy-random" : expectedScenario,
+    scenarioId: legacy ? "legacy-random" : item.scenarioId as PracticeScenarioId,
     scenarioVersion: legacy ? 0 : scenarioVersion as number,
     elapsedTicks: safeInteger(item.elapsedTicks, MAX_TICKS),
     finishedAt: safeInteger(item.finishedAt, MAX_TIMESTAMP),
