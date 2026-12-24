@@ -1351,6 +1351,36 @@ function renderCheeseDownstackCoaching(
           return opening + " could not be followed to a final row in this route.";
         }).join(" ")
       : "";
+    const seenFirstPlacements = new Set<string>();
+    const distinctFirstPlacementComparisons = multiRoute
+      ? multiRoute.comparisons.filter((comparison, index) => {
+          const first = multiRoute.routes[index]?.[0]?.landing;
+          if (!first) return false;
+          const key = first.type + ":" + first.orientation + ":" + first.x + ":" + first.y;
+          if (seenFirstPlacements.has(key)) return false;
+          seenFirstPlacements.add(key);
+          return true;
+        })
+      : [];
+    const openAfterFirstCounts = distinctFirstPlacementComparisons.map((comparison) =>
+      comparison.firstPlacementOpeningAccess.filter((opening) => opening.status === "still-open").length,
+    );
+    const coveredAfterFirstCounts = distinctFirstPlacementComparisons.map((comparison) =>
+      comparison.firstPlacementOpeningAccess.filter((opening) => opening.status === "covered-by-first-placement").length,
+    );
+    const placementCounts = distinctFirstPlacementComparisons.map((comparison) =>
+      comparison.placementsToFirstGarbageClear,
+    );
+    const routeCounterfactualText = distinctFirstPlacementComparisons.length > 1
+      ? " Same starting board and exact preview, different first-placement witnesses: " +
+        distinctFirstPlacementComparisons.length + " distinct first placements left between " +
+        Math.min(...openAfterFirstCounts) + " and " + Math.max(...openAfterFirstCounts) +
+        " initially open garbage holes accessible, while covering between " +
+        Math.min(...coveredAfterFirstCounts) + " and " + Math.max(...coveredAfterFirstCounts) +
+        " of those holes. Their demonstrated routes reached a garbage clear in " +
+        Math.min(...placementCounts) + "–" + Math.max(...placementCounts) +
+        " placements. These are retained, bounded witnesses, not an exhaustive counterfactual or proof that one first move is better."
+      : "";
     const multiRouteText = multiRoute?.route && multiRoute.route.length >= 4
       ? " Bounded " + multiRoute.route.length + "-piece recovery witness: " +
         multiRoute.pieces.slice(0, multiRoute.route.length).join(" → ") +
@@ -1360,7 +1390,7 @@ function renderCheeseDownstackCoaching(
         (multiRoute.searchComplete
           ? "The retained deduplicated search completed within its limits; the route is not timed or optimal."
           : "The search hit candidate-sampling, node-budget or route-count limits; this is a witness, not a best-route verdict.") +
-        residueEvidenceText
+        routeCounterfactualText + residueEvidenceText
       : "";
     const recovery = observation.threePieceRecovery;
     const recoveryText = recovery
