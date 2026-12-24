@@ -104,6 +104,19 @@ The first core increment adds `inspectMultiPieceDownstackRoute` to `packages/sim
 
 Tests authored cover a multi-piece witness with a five-piece preview, exact 100L refill-hole handling, budget-limited no-route wording, queued-frontier state caps and rejection of previews longer than five. **These tests have not been executed.**
 
+## Second bounded search increment — route alternatives and comparisons
+
+The prototype now retains multiple distinct terminal board/provenance witnesses rather than returning immediately on the first garbage clear.
+
+- Each route stops at its first demonstrated original-garbage clear. Routes are discovered breadth-first by piece depth, then by deterministic candidate order.
+- Equivalent terminal board + provenance states at the same piece depth are represented once; different-depth routes remain distinct because placement count is part of the comparison.
+- The default result cap is eight distinct routes (hard maximum 32). Reaching the cap sets `routeLimitReached` and makes `searchComplete` false.
+- Each route has factual comparison data: placements to first clear, total lines, original-garbage rows, rows cleared without original-garbage provenance, remaining garbage rows/openings, occupied cells above remaining openings, initial/final/peak aggregate height, initial/peak/final maximum height and final holes.
+- These measurements are descriptive, not a weighted score. Rows without original-garbage provenance are **not automatically classified as residue above a particular hole**. Occupied cells above surviving openings are a geometric observation, not a proven extra-piece penalty.
+- Candidate/node/route limits and untimed movement remain explicit. The search still does not model HOLD, gravity, DAS/ARR or lock-delay timing.
+- This remains a simulation-core prototype. No replay-review UI integration, exact replay-position adapter, residue lineage analysis or real-run corpus evaluation is implemented.
+- Regression fixtures were added for two distinct routes from one starting position and route-cap truncation. Tests are authored but have not been executed.
+
 ## Validation and acceptance criteria
 
 The feature is not complete merely because a search function or panel exists. Completion requires:
@@ -121,7 +134,7 @@ The feature is not complete merely because a search function or panel exists. Co
 - **A. Research-backed specification:** this document and the links above. Complete.
 - **B. Route search design:** complete for the first prototype. The search is breadth-first by known-piece depth, deduplicates equivalent board/provenance states per depth, samples a deterministic maximum number of landings per state, and enforces explicit node/candidate caps. The prototype lives in `packages/sim-core/src/replay-downstack.ts` as `inspectMultiPieceDownstackRoute`.
 - **C. Five-piece route witnesses:** partially implemented. The helper accepts one to five exact known pieces and returns reproducible landing/input-path and post-resolution board/provenance snapshots up to the first original-garbage clear. For 100L, callers must supply the exact hole sequence and generated-row cursor; the helper feeds only those recorded holes. HOLD is not searched, and the caller must provide the actual post-HOLD piece sequence. Unit fixtures have been authored but not executed.
-- **D. Route-cost comparison:** measure residue, hole access and temporary-upstack trade-offs over identical queue windows; do not produce a single grade.
+- **D. Route-cost comparison:** partially implemented in the simulation core. Multiple route witnesses now expose comparable piece counts, line/garbage clears, remaining openings, residue-above-opening geometry and peak/final stack metrics. Exact residue lineage and proof that residue costs an additional placement remain outstanding; no single grade is produced.
 - **E. Replay coach integration:** show board-centred alternatives, exact tick navigation and canonical-engine retry.
 - **F. Varied-run evaluation:** validate across 10L/18L/100L corpora and compare selected 100L positions with Blockfish where fair.
 - **G. Downstack completion review:** publish evidence and remaining limitations before considering the next training priority.
