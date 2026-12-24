@@ -508,3 +508,17 @@ kbd{font-family:var(--mono);font-size:9px;color:#c0cbe0;border:1px solid rgba(14
 .replay-move-review-tag{overflow:hidden;color:inherit;font-family:var(--mono);font-size:7px;letter-spacing:.03em;text-overflow:ellipsis;white-space:nowrap}
 .replay-move-review-footnote{margin:10px 0 0;color:#71819c;font-size:9px;line-height:1.5}
 @media(max-width:600px){.replay-move-review{padding:11px}.replay-move-review-heading h3{font-size:14px}.replay-move-review-list{grid-template-columns:repeat(2,minmax(0,1fr));max-height:230px}.replay-move-review-entry{padding:6px 5px;grid-template-columns:20px 17px minmax(0,1fr)}.replay-move-review-tag{font-size:6px}}
+
+.replay-move-review-alternatives{margin-top:12px;padding:12px;border:1px solid rgba(114,139,184,.18);border-radius:7px;background:rgba(8,14,28,.52)}
+.replay-move-review-alternatives[hidden]{display:none}
+.replay-move-review-alternatives-heading{display:grid;gap:5px}
+.replay-move-review-alternatives-heading>strong{color:#e2edf9;font-size:12px}
+.replay-move-review-alternatives>p{margin:7px 0 10px;color:#9eafc7;font-size:10px;line-height:1.55}
+.replay-move-review-alternatives-boards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.replay-move-review-alternative{display:grid;align-content:start;gap:6px;min-width:0;padding:8px;border:1px solid rgba(114,139,184,.14);border-radius:6px;background:rgba(30,43,68,.28)}
+.replay-move-review-alternative>strong{color:#bcd0e8;font-family:var(--mono);font-size:8px;letter-spacing:.06em}
+.replay-move-review-alternative>span{min-height:34px;color:#8293ad;font-size:8px;line-height:1.4}
+.replay-move-review-alternative-board{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));grid-template-rows:repeat(20,minmax(0,1fr));gap:1px;width:100%;aspect-ratio:1/2;padding:4px;border:1px solid rgba(114,139,184,.16);border-radius:4px;background:#080e1c}
+.replay-move-review-alternative-cell{min-width:0;min-height:0;border-radius:1px;background:rgba(75,96,133,.08)}
+.replay-move-review-alternative-cell.is-filled{background:linear-gradient(145deg,#566b91,#354768);border:1px solid rgba(170,197,239,.2)}
+@media(max-width:600px){.replay-move-review-alternatives{padding:9px}.replay-move-review-alternatives-boards{grid-template-columns:repeat(2,minmax(0,1fr))}.replay-move-review-alternative{padding:6px}}
