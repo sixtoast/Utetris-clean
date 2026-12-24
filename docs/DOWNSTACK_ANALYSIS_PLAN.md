@@ -1,3 +1,10 @@
+## 2026-12-24 — alternative route outcomes shown beside first-placement boards
+
+- Each retained alternative first-placement board now includes the outcome of its complete bounded witness: original-garbage rows cleared, placements to first clear, total lines cleared, peak maximum-height increase and remaining holes.
+- This prevents the first-placement snapshot from being mistaken for the whole route. Players can inspect the immediate board while seeing the demonstrated continuation's measurable outcome.
+- These remain bounded retained witnesses from one exact starting board and preview, not all legal alternatives or a quality score. Lower height or fewer holes is not automatically a better route; the display does not rank moves.
+- The underlying route-comparison metrics already have simulation assertions. The new UI copy has not been browser-tested; build/E2E remain unavailable and mobile rendering remains unverified.
+
 ## 2026-12-24 — alternative first-placement boards added to replay review
 
 - The longer-route replay review now displays up to three distinct retained first-placement alternatives from the same sampled search, alongside the existing board-by-board snapshots for the first demonstrated route.
