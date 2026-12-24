@@ -84,9 +84,9 @@ The review uses `inspectReplayStacking` from the canonical replay inspection pat
 
 ## Planned progression
 
-The current slice establishes the move-list / board / coach interaction, a bounded comparison of the observed landing against two geometric alternatives, and a one-placement retry that compares the new landing with the original replay. The next useful increments are:
+The current slice establishes the move-list / board / coach interaction, a bounded comparison of the observed landing against two geometric alternatives, a one-placement retry that compares the new landing with the original replay, and direct previous/next navigation across evidence-based key moments. The key-moment navigator identifies line clears, comparable hole-count changes, and isolated maximum-height changes; it deliberately avoids arbitrary thresholds, grades and strategic claims. The next useful increments are:
 
-1. Identify key moments from defensible replay evidence (for example a line-clear opportunity, a blocked original-garbage opening or a verified route) and provide direct navigation to them.
+1. Add key moments tied to replay-derived downstack opportunities, blocked original-garbage openings and verified one-to-three-piece route witnesses, with direct navigation to the exact tick.
 2. Improve retry coaching with progressive, evidence-backed hints and clearer explanations of how a different landing changes the resulting position.
 3. Add a run-level progress graph only when its plotted values have clear, validated meanings. Do not invent an evaluation score or accuracy percentage.
 4. Expand coaching explanations across stacking and downstacking before considering later advanced modules.
@@ -98,3 +98,15 @@ Do not move on to finesse training while the downstack coaching priority and its
 The helper has unit coverage for hole increases, hole reductions, stack-height changes, line-clear geometry exclusions and bounded sampling. Browser E2E asserts that seeded live Sprint and Cheese runs expose the review list, that selecting a placement updates the tick position and selected state, and that sampled moves open a concrete board comparison. A new E2E path now retries a selected Sprint placement, verifies the one-lock feedback, checks the retry remains actionable and returns to the same replay position; unit tests cover preserved HOLD availability, Cheese and 100L refill state. A follow-up fix makes the retry action visible after a completed placement and gives top-out retries a specific recovery message. Exact-source CI for the latest retry increment is blocked: GitLab pipeline [3244499666](https://gitlab.com/six-group5701852/utetris/-/pipelines/3244499666) was rejected before a runner started because the project's CI quota was exhausted. No test failure was reported, but the retry increment has not been validated. The previous comparison snapshot passed GitLab Beta pipeline [3244443066](https://gitlab.com/six-group5701852/utetris/-/pipelines/3244443066): 519 simulation tests, 70 web tests, production build and 54/54 Chromium E2E tests. A new Vercel preview for the retry branch was also blocked by the free daily deployment limit; the newest available preview is an earlier commit and is not suitable for testing this retry.
 
 The earlier position-balanced downstack evidence commit passed GitLab pipeline [3244391568](https://gitlab.com/six-group5701852/utetris/-/pipelines/3244391568).
+
+
+### Evidence-based key-moment navigation
+
+The review provides **Previous** and **Next** controls that jump to the nearest replay placement identified by an explicit measured event:
+- any confirmed line clear, labelled by the number of lines;
+- a hole-count increase or reduction when the before/after board geometry is comparable;
+- a maximum-column-height change when the hole count is unchanged and geometry is comparable.
+
+Line-clear placements are not also labelled with hole/height deltas because row compaction prevents attributing those changes to the lock alone. Non-comparable observations are excluded. No arbitrary severity threshold, quality grade or best-move claim is used. The navigator reports the current key moment or the next available moment and disables navigation at either end.
+
+Unit tests cover event classification and previous/next cursor boundaries. Browser E2E for the new controls is pending; the current CI quota is exhausted, so this increment must not be described as runtime-validated.
