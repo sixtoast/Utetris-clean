@@ -558,8 +558,9 @@ function renderPracticeHistory(): void {
       { window: 3 as const, label: "THREE-PIECE RECOVERY" },
     ];
     const generatorLabels = [
-      { version: CHEESE_GARBAGE_GENERATOR_VERSION, label: "CHEESE 10L/18L" },
-      { version: CHEESE_RACE_GARBAGE_GENERATOR_VERSION, label: "CHEESE RACE 100L" },
+      { version: CHEESE_GARBAGE_GENERATOR_VERSION, target: 10, label: "CHEESE 10L" },
+      { version: CHEESE_GARBAGE_GENERATOR_VERSION, target: 18, label: "CHEESE 18L" },
+      { version: CHEESE_RACE_GARBAGE_GENERATOR_VERSION, target: 100, label: "CHEESE RACE 100L" },
     ];
     for (const generator of generatorLabels) {
       for (const item of windowLabels) {
@@ -568,12 +569,14 @@ function renderPracticeHistory(): void {
           rulesetVersion: RULESET_VERSION,
           randomiserVersion: RANDOMISER_VERSION,
           garbageGeneratorVersion: generator.version,
+          garbageRowsTarget: generator.target,
         });
         if (summary.attempts === 0) continue;
         const evidenceRow = document.createElement("div");
         evidenceRow.className = "practice-history-row";
         evidenceRow.dataset.downstackWindowHistory = String(item.window);
         evidenceRow.dataset.downstackGeneratorVersion = generator.version;
+        evidenceRow.dataset.downstackTargetRows = String(generator.target);
         const evidenceName = document.createElement("strong");
         evidenceName.textContent = generator.label + " · " + item.label;
         const evidenceDetail = document.createElement("span");
