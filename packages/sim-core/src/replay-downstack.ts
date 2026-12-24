@@ -1221,8 +1221,21 @@ export function inspectReplayDownstackOpportunities(
         const knownPieces = after.state.status === "active"
           ? [after.state.activePiece.type, ...after.state.queue.pending.slice(0, MAX_DOWNSTACK_ROUTE_HORIZON - 1)]
           : [];
+        const routeRefill = after.state.garbageHoles &&
+          after.state.garbageRowsGenerated !== undefined &&
+          after.state.garbageRowsCleared !== undefined &&
+          after.state.garbageRowsTarget !== undefined
+          ? {
+              holes: after.state.garbageHoles,
+              rowsGenerated: after.state.garbageRowsGenerated,
+              rowsCleared: after.state.garbageRowsCleared,
+              rowsTarget: after.state.garbageRowsTarget,
+            }
+          : undefined;
+        const refillStateAvailable = after.state.garbageHoles === undefined || routeRefill !== undefined;
         const multiPieceRoute = after.state.status === "active" &&
           knownPieces.length >= 4 &&
+          refillStateAvailable &&
           (nextPiece?.placementsClearingGarbage ?? 0) === 0 &&
           (twoPieceSetup?.setupRoutes ?? 0) === 0 &&
           !threePieceRecovery?.example
@@ -1235,16 +1248,7 @@ export function inspectReplayDownstackOpportunities(
                 maxNodes: DEFAULT_DOWNSTACK_ROUTE_NODE_BUDGET,
                 maxCandidatesPerNode: DEFAULT_DOWNSTACK_ROUTE_CANDIDATES_PER_NODE,
                 maxRoutes: DEFAULT_DOWNSTACK_ROUTE_LIMIT,
-                ...(after.state.garbageHoles
-                  ? {
-                      refill: {
-                        holes: after.state.garbageHoles,
-                        rowsGenerated: after.state.garbageRowsGenerated ?? 0,
-                        rowsCleared: after.state.garbageRowsCleared ?? 0,
-                        rowsTarget: after.state.garbageRowsTarget ?? after.state.garbageHoles.length,
-                      },
-                    }
-                  : {}),
+                ...(routeRefill ? { refill: routeRefill } : {}),
               },
             )
           : null;
