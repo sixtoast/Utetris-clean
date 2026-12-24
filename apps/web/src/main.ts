@@ -535,7 +535,6 @@ function renderPracticeHistory(): void {
   const downstackAttempts = practiceProgress.attempts.filter((attempt) => attempt.exercise === "replay-downstack");
   const downstackPositions = new Set(downstackAttempts.map((attempt) => attempt.scenarioId)).size;
   const downstackFailed = downstackAttempts.filter((attempt) => attempt.outcome === "failed").length;
-  const downstackCompleted = downstackSummary.passes + downstackFailed;
   const downstackAbandoned = downstackAttempts.filter((attempt) => attempt.outcome === "abandoned").length;
   const downstackUnverified = downstackAttempts.filter((attempt) => attempt.outcome === "unverified").length;
   const downstackRow = document.createElement("div");
