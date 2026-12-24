@@ -249,6 +249,21 @@ describe("replay-derived downstack practice evidence", () => {
       passes: 1,
       failures: 0,
     });
+    assert.deepEqual(
+      summariseComparablePracticeAttempts(progress, "downstack", "replay-downstack", 1),
+      {
+        completedAttempts: 0,
+        passes: 0,
+        failures: 0,
+        abandoned: 0,
+        unverified: 0,
+        passRatePercent: null,
+        averagePassTicks: null,
+        bestPassTicks: null,
+        bestPassPlacements: null,
+      },
+      "downstack evidence must never be pooled across different board/queue positions",
+    );
     assert.deepEqual(parsePracticeProgress(serializePracticeProgress(progress)), progress);
   });
 
