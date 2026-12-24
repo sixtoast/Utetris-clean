@@ -590,7 +590,8 @@ function renderPracticeHistory(): void {
           const rate = Math.round(summary.passRatePercent ?? 0);
           evidenceDetail.textContent =
             summary.passes + "/" + summary.completedAttempts + " PASSED · " + rate + "% · " +
-            summary.distinctSeeds + " SEEDS · " + summary.distinctPositions + " POSITIONS" +
+            summary.distinctSeeds + " SEEDS · " + summary.distinctPositions + " POSITIONS · " +
+            "FIRST COMPLETED PER POSITION " + summary.positionFirstPasses + "/" + summary.positionFirstCompletedAttempts +
             (summary.abandoned > 0 ? " · " + summary.abandoned + " ABANDONED" : "") +
             (summary.unverified > 0 ? " · " + summary.unverified + " UNVERIFIED" : "");
         }
