@@ -108,7 +108,7 @@ export function createFourLineWellScenario(
     title: "Clear the four-line well",
     objective: "Move the vertical I into the open column, then clear four lines.",
     hintSteps: [
-      "The stack has a one-cell-wide opening running down its right side.",
+      "The stack has a one-cell-wide opening running through the middle.",
       "The vertical I is currently one column left of that opening. Move it right once.",
       "Then hard-drop. The I piece will fill the four missing cells and clear all four rows.",
     ],
