@@ -4,7 +4,7 @@ import test from "node:test";
 import { BOARD_HEIGHT, BOARD_WIDTH, createEmptyBoard } from "../src/board.ts";
 import { getDownstackRouteRefill, inspectDownstackPlacementImpact, inspectDownstackRouteResidue, inspectGarbageOpeningChanges, inspectMultiPieceDownstackRoute, inspectNextPieceGarbageOpportunities, inspectReplayDownstackOpportunities, inspectThreePieceRecoveryRoute, inspectTwoPieceSetupRoutes } from "../src/replay-downstack.ts";
 import { createReplayPlayback, REPLAY_SCHEMA_VERSION, type ReplayRecord } from "../src/replay.ts";
-import { RANDOMISER_VERSION, RULESET_ID, RULESET_VERSION } from "../src/simulation.ts";
+import { CHEESE_RACE_GARBAGE_GENERATOR_VERSION, RANDOMISER_VERSION, RULESET_ID, RULESET_VERSION } from "../src/simulation.ts";
 import type { SeedWordsHex } from "../src/randomiser.ts";
 
 const seed = ["12345678", "9abcdef0", "0badf00d", "c001d00d"] as unknown as SeedWordsHex;
@@ -776,7 +776,7 @@ test("reconstructs the exact 100L refill sequence and cursor for replay downstac
       mode: "cheese",
       garbage_height: 10,
       garbage_rows_target: 100,
-      garbage_generator_version: "utetris.cheese-garbage-queue-v1",
+      garbage_generator_version: CHEESE_RACE_GARBAGE_GENERATOR_VERSION,
     },
   };
   const playback = createReplayPlayback(raceReplay, options);
