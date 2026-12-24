@@ -1,3 +1,9 @@
+## 2026-12-24 — alternative route outcomes added to replay review
+
+- Alternative first-placement panels now pair the post-lock board with the full retained witness outcome: original-garbage rows cleared, placements to first clear, total lines, peak maximum-height increase and remaining holes.
+- This is descriptive evidence, not a ranking or recommendation. All alternatives share the same sampled start/preview and remain subject to node/candidate/route caps.
+- UI source updated in commit `df1dad1e4cb46f33cf6b6b2f2499e8be9bf92fc0`. No browser test, build or E2E was run; no merge/deployment.
+
 ## 2026-12-24 — primary route excluded from alternative board strip
 
 - Corrected the alternative first-placement strip to exclude the primary displayed route before collecting alternatives. It now shows up to three genuinely different first landings, including a single alternative when only one is retained.
