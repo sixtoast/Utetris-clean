@@ -1903,8 +1903,9 @@ replayMoveReviewRetryButton.addEventListener("click", () => {
     startTrainingScenario(scenario);
     pauseButton.focus();
   } catch (error) {
+    replayRetryReturnState = null;
     replayMoveReviewExplanation.textContent =
-      "This replay position cannot be retried safely: " +
+      "This replay position cannot be retried safely: "
       (error instanceof Error ? error.message : "the prepared state was invalid") + ".";
   }
 });
@@ -2857,6 +2858,8 @@ completeLineReturnButton.addEventListener("click", () => {
     statusElement.textContent = "REPLAY REVIEW";
     statusElement.className = "status-ready";
     completeLineReturnButton.textContent = "RETURN TO SPRINT";
+    completeLineStatusElement.textContent = "REPLAY REVIEW RESTORED";
+    completeLineFeedbackElement.textContent = "The original replay is restored at the selected post-lock position. Select another placement or continue reviewing the run.";
     renderModeSelection();
     renderReplayPlayback(saved.snapshot);
     render();
