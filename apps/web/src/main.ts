@@ -1165,22 +1165,27 @@ function renderCheeseDownstackCoaching(
   const alternativeFocus = alternativesWithMoreOptions[0];
   const noClearFocus = noImmediateClear[0];
   const openingFocus = changedOpenings[0];
-  const focusObservation = alternativeFocus ?? blockedAndNoClear ?? setupFocus ??
+  const focusObservation = blockedAndNoClear ?? alternativeFocus ?? setupFocus ??
     recoveryFocus ?? noClearFocus ?? openingFocus ?? observations[0];
 
   let focusTitle = "Review the post-clear field";
   let focusDetail = "Check what the next preview can do on the board after this lock. This replay did not surface a stronger cue in the sampled positions.";
-  if (alternativeFocus?.placementImpact) {
+  if (blockedAndNoClear?.nextPiece) {
+    const blockedColumns = [...new Set(blockedAndNoClear.openingChanges.flatMap(change => change.blockedColumns))]
+      .sort((left, right) => left - right)
+      .map(column => column + 1);
+    focusTitle = "Check access to the next garbage opening";
+    focusDetail = "At tick " + blockedAndNoClear.tick + ", your lock filled previously empty cells in a surviving original-garbage row" +
+      (blockedColumns.length > 0 ? " at column(s) " + blockedColumns.join(", ") : "") +
+      ". The next " + blockedAndNoClear.nextPiece.piece +
+      " had no immediate garbage-clearing landing. Community downstack guidance warns that covering a route can leave extra pieces to clear before reaching the garbage; inspect the next previews and whether a setup keeps access open. This is a cue to inspect, not a mistake verdict.";
+  } else if (alternativeFocus?.placementImpact) {
     const impact = alternativeFocus.placementImpact;
     focusTitle = "Compare your landing with the sampled alternatives";
     focusDetail = "At tick " + alternativeFocus.tick + ", your " + impact.lockedPiece +
       " landing left " + impact.actualNextPieceClearOptions + " direct garbage-clearing option(s) for the next " +
       impact.nextPiece + ". " + impact.alternativeLandingsWithMoreOptions +
       " sampled alternative landing(s) left more immediate options. This is a local comparison, not proof that an alternative was better overall.";
-  } else if (blockedAndNoClear?.nextPiece) {
-    focusTitle = "Check access to the next garbage opening";
-    focusDetail = "At tick " + blockedAndNoClear.tick + ", your lock filled previously empty cells in a surviving original-garbage row, and the next " +
-      blockedAndNoClear.nextPiece.piece + " had no immediate garbage-clearing landing. Review the remaining opening and queue; this is a cue to inspect, not a mistake verdict.";
   } else if (setupFocus?.nextPiece && setupFocus.twoPieceSetup) {
     focusTitle = "Use the preview to build a two-piece route";
     focusDetail = "At tick " + setupFocus.tick + ", the next " + setupFocus.nextPiece.piece +
