@@ -93,11 +93,11 @@ The first core increment adds `inspectMultiPieceDownstackRoute` to `packages/sim
 
 - Searches the exact supplied sequence of one to five pieces, in piece-depth order.
 - Uses existing SRS placement enumeration, canonical lock geometry and garbage-provenance line clearing.
-- Deduplicates equivalent board + garbage-mask states at each depth.
+- The initial single-witness version deduplicated equivalent board + garbage-mask states at each depth; the current multi-route version also preserves distinct line-clear and peak-height histories.
 - Default limits are 96 total discovered board/queue states (including queued frontier states) and 12 deterministically sampled landing candidates per expanded state; callers may raise them within hard caps (512 states and 128 candidates per state). This caps both search work and retained frontier memory, rather than limiting only the number of states eventually expanded.
 - A found witness records each piece, landing pose, input path, resulting board and garbage mask, lines cleared, original-garbage rows cleared, refill rows fed, remaining garbage rows and top-out status.
 - 100L refill is reproduced only when the exact replay hole sequence, generated-row cursor and target are supplied. No future garbage holes are invented.
-- Search stops at the first demonstrated original-garbage clear. It does not yet compare alternative full routes, calculate residue cost or continue through subsequent clears.
+- Each returned route stops at the first demonstrated original-garbage clear. The initial version returned the first witness; the second increment collects multiple distinct witnesses and descriptive comparisons. It still does not calculate proven residue cost or continue through subsequent clears.
 - HOLD is not searched. The supplied piece sequence is treated as exact; callers must derive the post-HOLD sequence from replay state.
 - A missing route returns `not-found-within-search` with budget/sampling completeness flags. It never claims that a route is impossible. A found witness is not a fastest or optimal route.
 - This is a simulation-package prototype only. Replay review, route comparison UI and corpus evaluation are not yet connected.
@@ -132,7 +132,7 @@ The feature is not complete merely because a search function or panel exists. Co
 ## Delivery stages
 
 - **A. Research-backed specification:** this document and the links above. Complete.
-- **B. Route search design:** complete for the first prototype. The search is breadth-first by known-piece depth, deduplicates equivalent board/provenance states per depth, samples a deterministic maximum number of landings per state, and enforces explicit node/candidate caps. The prototype lives in `packages/sim-core/src/replay-downstack.ts` as `inspectMultiPieceDownstackRoute`.
+- **B. Route search design:** complete for the current bounded prototype. The search is breadth-first by known-piece depth, deduplicates states by board/provenance plus observable line-clear and peak-height history, samples a deterministic maximum number of landings per state, and enforces explicit node/candidate/route caps. The prototype lives in `packages/sim-core/src/replay-downstack.ts` as `inspectMultiPieceDownstackRoute`.
 - **C. Five-piece route witnesses:** partially implemented. The helper accepts one to five exact known pieces and returns reproducible landing/input-path and post-resolution board/provenance snapshots up to the first original-garbage clear. For 100L, callers must supply the exact hole sequence and generated-row cursor; the helper feeds only those recorded holes. HOLD is not searched, and the caller must provide the actual post-HOLD piece sequence. Unit fixtures have been authored but not executed.
 - **D. Route-cost comparison:** partially implemented in the simulation core. Multiple route witnesses now expose comparable piece counts, line/garbage clears, remaining openings, residue-above-opening geometry and peak/final stack metrics. Exact residue lineage and proof that residue costs an additional placement remain outstanding; no single grade is produced.
 - **E. Replay coach integration:** show board-centred alternatives, exact tick navigation and canonical-engine retry.
