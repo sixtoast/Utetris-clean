@@ -872,6 +872,14 @@ test("completes a live seeded 40-line Sprint through replay capture and baseline
   await expect(page.locator("#replay-tick-position")).toContainText("TICK 0 /");
   await expect(page.locator("#replay-result-summary")).toContainText("VERIFIED LIVE SPRINT");
   await expect(page.locator("#replay-analytics")).toContainText("LINES CLEARED");
+  await expect(page.locator("#replay-move-review")).toBeVisible();
+  const moveReviewEntries = page.locator("#replay-move-review-list .replay-move-review-entry");
+  await expect(moveReviewEntries.first()).toBeVisible();
+  const firstReviewTick = await moveReviewEntries.first().getAttribute("data-review-tick");
+  await moveReviewEntries.first().click();
+  await expect(moveReviewEntries.first()).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("#replay-tick-position")).toContainText("TICK " + (Number(firstReviewTick) + 1));
+  await expect(page.locator("#replay-move-review-headline")).not.toHaveText("Choose a move to inspect its board state.");
   await expect(page.locator("#line-clear-drill")).toBeVisible();
   await expect(page.locator("#line-clear-drill-status")).toHaveText("PASSED · 1 / 1 CONFIRMED LINE CLEARS");
   await expect(page.locator("#line-clear-drill-feedback")).toContainText("line(s)");
