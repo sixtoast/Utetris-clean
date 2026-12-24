@@ -44,7 +44,7 @@ The clean port and the replay-derived downstack coaching increment are merged an
 
 ## Current product priorities
 
-1. Continue downstack coaching using sustained Cheese runs, real piece sequences, garbage patterns and replay evidence. PR #2 merged replay-level next-practice focus, replay-derived one-to-three-piece practice from the exact board/queue, and concrete input-path examples. This is a meaningful step, not a validated skill grade or completion standard.
+1. Continue downstack coaching using sustained Cheese runs, real piece sequences, garbage patterns and replay evidence. PR #2 merged replay-level next-practice focus, replay-derived one-to-three-piece practice from the exact board/queue, and concrete input-path examples. The current working branch `feat/downstack-attempt-history` adds local outcome history and a cautious repeat prompt for the same exact challenge position; it is not yet merged or CI-validated. This is repeatability evidence, not cross-run skill grading or a completion standard.
 2. Define and validate a defensible downstack completion standard. Current observations are bounded and untimed; they are not a validated skill grade, optimal-route solver or complete adaptive lesson.
 3. Only after downstack coaching is complete, move to finesse, then lookahead, then T-spins/openers and other advanced modules.
 4. Keep improving the complete player journey: start, play, controls, feedback, finish, results and restart.
