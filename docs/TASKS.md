@@ -1,3 +1,10 @@
+## 2026-12-24 — synthetic route depth and outcome reporting
+
+- [x] Report each found witness's placement depth.
+- [x] Report each run's Cheese target, confirmed lock count, original garbage rows cleared and terminal status.
+- [ ] Execute and inspect the diagnostic output; distinguish route discovery from actual garbage-clearing outcomes.
+- [ ] Add varied real player replays and human review.
+
 ## 2026-12-24 — measurable solver-guided trace coverage
 
 - [x] Count route-guided, direct-clear-guided and fallback placements in the synthetic corpus.
