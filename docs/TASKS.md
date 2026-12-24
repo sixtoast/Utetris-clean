@@ -1,3 +1,11 @@
+## 2026-12-24 — connect bounded longer routes to replay review
+
+- Sampled Cheese replay positions now run the bounded four-/five-piece route search only when no direct, two-piece or three-piece witness was found and at least four exact upcoming pieces are available.
+- The first search piece starts from the replay's actual active pose; future HOLD is not searched. For 100L, the search receives the exact hole sequence and generated/cleared row cursors from replay state.
+- Replay review can identify a four-/five-piece recovery key moment and display the post-lock board after each placement in a horizontally scrollable five-stage sequence.
+- Search budgets remain bounded (96 nodes, 12 candidates per node, eight route witnesses; at most eight replay positions). It runs during replay analysis, not the live input loop.
+- Added tests for key-moment labelling and replay evidence exposure. Tests are authored but **not executed**; exact 100L replay integration still needs a dedicated fixture.
+
 ## 2026-12-24 — correct covered-hole tracing and final-state reporting
 
 - Changed residue tracing to enumerate original hole columns from garbage provenance, including holes currently covered by player-built cells. Added `initialHoleOpen` to distinguish a covered hole from cells stacked above it.
