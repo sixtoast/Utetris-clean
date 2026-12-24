@@ -3,7 +3,7 @@
 - Added `inspectMultiPieceDownstackRoute` to the simulation package. It searches one to five exact known pieces, deduplicates board/provenance states, and enforces configurable caps on total discovered states (including queued frontier states) and per-state candidate sampling, preventing the frontier from growing beyond the node budget.
 - Route witnesses preserve each landing/input path and post-resolution board + original-garbage mask. Optional 100L refill uses only the supplied deterministic hole sequence, generated-row cursor and already-cleared-row count; it preserves the canonical engine's clear-objective-before-top-out/refill ordering.
 - Search stops at the first original-garbage clear; it does not yet compare complete routes, measure residue cost, search HOLD or integrate with replay review. No route within a bounded search is not described as impossible.
-- Added unit tests for a multi-piece witness with a five-piece preview, exact refill, budget-limited no-route wording and the five-piece horizon. Tests are authored but **not executed**; no runtime or CI validation is claimed.
+- Added unit tests for a multi-piece witness with a five-piece preview, exact refill, budget-limited no-route wording, queued-frontier state caps and the five-piece horizon. Tests are authored but **not executed**; no runtime or CI validation is claimed.
 - Continue on PR #10's existing branch. Next: validate this core increment, then add multi-route comparison and integrate it into selected replay positions.
 
 ## 2026-12-24 — assess Blockfish maintenance and solver alternatives
