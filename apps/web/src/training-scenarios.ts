@@ -41,6 +41,8 @@ export type ReplayDownstackScenario = PreparedTrainingScenarioBase & {
   targetGarbageRows: 1;
   initialGarbageRowsCleared: number;
   sourceTick: number;
+  /** Exact, versioned identity used to compare repeat attempts on this position only. */
+  scenarioKey: string;
 };
 
 export type PreparedTrainingScenario =
@@ -136,6 +138,37 @@ export function createFourLineWellScenario(
 }
 
 /**
+ * Create a stable identity for one exact replay-derived practice position.
+ * Different boards, garbage provenance, queues, ruleset builds or placement
+ * windows must never be mixed in the same progress summary.
+ */
+export function createReplayDownstackScenarioKey(
+  source: SimulationState,
+  maxPlacements: 1 | 2 | 3,
+  simulationBuildId: string,
+): string {
+  return JSON.stringify({
+    version: 1,
+    simulationBuildId,
+    rulesetId: source.rulesetId,
+    rulesetVersion: source.rulesetVersion,
+    randomiserVersion: source.randomiserVersion,
+    seed: [...source.seed],
+    board: Array.from(source.board),
+    garbageMask: source.garbageMask ? Array.from(source.garbageMask) : null,
+    garbageRowsTarget: source.garbageRowsTarget ?? null,
+    garbageRowsCleared: source.garbageRowsCleared ?? null,
+    garbageGeneratorVersion: source.garbageGeneratorVersion ?? null,
+    garbageHoles: source.garbageHoles ? [...source.garbageHoles] : null,
+    garbageRowsGenerated: source.garbageRowsGenerated ?? null,
+    activePiece: { ...source.activePiece },
+    queue: { pending: [...source.queue.pending], randomState: [...source.queue.randomState] },
+    heldPiece: source.heldPiece,
+    maxPlacements,
+  });
+}
+
+/**
  * Build a bounded downstack challenge from a real Cheese replay position.
  * The exact board, garbage provenance and upcoming queue are preserved, while
  * run-local clocks and lock counters restart for a clean practice attempt.
@@ -144,6 +177,7 @@ export function createReplayDownstackScenario(
   source: SimulationState,
   sourceTick: number,
   maxPlacements: 1 | 2 | 3,
+  simulationBuildId = "unversioned",
 ): ReplayDownstackScenario {
   if (
     source.status !== "active" ||
@@ -201,6 +235,7 @@ export function createReplayDownstackScenario(
     targetGarbageRows: 1,
     initialGarbageRowsCleared: source.garbageRowsCleared,
     sourceTick,
+    scenarioKey: createReplayDownstackScenarioKey(source, maxPlacements, simulationBuildId),
   };
 }
 
