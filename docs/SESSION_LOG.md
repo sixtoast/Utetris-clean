@@ -1,3 +1,12 @@
+## 2026-12-24 — validation and handover for multi-route comparison prototype
+
+- Code and regression-test changes were present at branch head `88b26b94c323fcbe8c282f511676a8055e3fabb6`; subsequent documentation-only updates brought the branch to `8a675e793e0ec1fc7aa17a755c602bd2c1a6bae1` before this log entry.
+- Rechecked the GitLab validation mirror. Its corresponding branch still points to older commit `3c421fb6407fc7d2de1e85d5f6c510d9e8e652ef`, which does not contain this multi-route implementation. Its last pipeline, [3244563783](https://gitlab.com/six-group5701852/utetris/-/pipelines/3244563783), failed before runner startup with `ci_quota_exceeded`; it is not evidence about this source head.
+- GitHub Actions has no runs for the current source head. TestMu HyperExecute has no jobs and the connected HyperExecute tools expose no job-submission operation. Vercel's status is a build-rate-limit failure, not a test result.
+- Therefore unit tests, production build and browser E2E remain **not run** on the exact source head. No runtime validation is claimed.
+- PR #10 remains open and unmerged; latest mergeability check reported `mergeable: false`. The repository has 12 branches; no new branch or PR was created. No merge or deployment was performed.
+- Next: secure a free validation runner for the exact head, resolve any reported mergeability issue, then implement exact residue-lineage and extra-placement analysis before replay-review integration.
+
 ## 2026-12-24 — collect and compare bounded downstack route alternatives
 
 - Continued on PR #10's existing branch after re-reading `AGENTS.md`, project state, tasks, the downstack plan and current simulation implementation. No new branch or PR.
