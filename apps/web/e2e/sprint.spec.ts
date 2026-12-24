@@ -1716,7 +1716,7 @@ test("captures and verifies a terminal 100L Cheese replay with the queued challe
   page.once("dialog", (dialog) => dialog.accept());
   await page.locator("#restart-button").click();
   await expect(page.locator("#complete-line-status")).toContainText("IN PROGRESS");
-  await expect(page.locator("[data-downstack-position-history]")).toContainText("1 ABANDONED");
+  await expect(page.locator("[data-downstack-position-history]").filter({ hasText: "1 ABANDONED" })).toContainText("1 ABANDONED");
   const history = await page.evaluate(() => JSON.parse(
     localStorage.getItem("utetris.practice-progress.v1") ?? "{\"attempts\":[]}",
   ));
