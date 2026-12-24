@@ -1,3 +1,17 @@
+## 2026-12-24 — Replay review links key moments to real downstack evidence
+
+- Continued the existing PR #10 branch; no new branch or PR created.
+- Extended key-moment classification with Cheese replay evidence from inspectReplayDownstackOpportunities, not predetermined piece permutations.
+- Added navigable moment types for a reproducible immediate original-garbage clear, a two-piece setup witness, a bounded three-piece recovery witness, and an original-garbage opening narrowed or fully blocked by the observed lock.
+- Route evidence takes precedence over generic line-clear/hole/height events at the same tick. A downstack event is included only when its exact tick exists in the sampled move list; this prevents navigation to an unselectable position.
+- The status area now explains the active or upcoming moment. Detail copy states the queue sequence, route length, number of bounded witnesses or blocked openings, and rows cleared where available. It explicitly calls routes untimed geometric witnesses rather than fastest/best moves.
+- Added unit tests for direct, two-piece, three-piece, blocked and narrowed evidence, route precedence, move-number preservation and ignoring unsampled ticks. Extended the seeded 100L Cheese E2E to assert that the key-moment navigator and its explanation are available.
+- Updated REPLAY_GAME_REVIEW.md, TASKS.md, PROJECT_STATE.md, ROADMAP.md and this session log.
+- Runtime validation remains blocked by GitLab runner/quota availability. No tests were run for this increment. No merge or deployment; physical iPhone/mobile Safari validation remains outstanding.
+- Next: validate the exact latest PR head when no-cost CI is available, then improve the coach's progressive route explanations and add replay-derived practice prompts tied to selected key moments. Continue to withhold finesse until the downstack completion standard is met.
+
+---
+
 ## 2026-12-24 — Replay review adds evidence-based key-moment navigation
 
 - Continued the existing PR #10 branch; no new branch or PR created.
