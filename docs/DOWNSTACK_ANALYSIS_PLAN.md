@@ -94,7 +94,7 @@ The first core increment adds `inspectMultiPieceDownstackRoute` to `packages/sim
 - Searches the exact supplied sequence of one to five pieces, in piece-depth order.
 - Uses existing SRS placement enumeration, canonical lock geometry and garbage-provenance line clearing.
 - Deduplicates equivalent board + garbage-mask states at each depth.
-- Default limits are 96 expanded search nodes and 12 deterministically sampled landing candidates per node; callers may raise them within hard caps (512 nodes and 128 candidates per node).
+- Default limits are 96 total discovered board/queue states (including queued frontier states) and 12 deterministically sampled landing candidates per expanded state; callers may raise them within hard caps (512 states and 128 candidates per state). This caps both search work and retained frontier memory, rather than limiting only the number of states eventually expanded.
 - A found witness records each piece, landing pose, input path, resulting board and garbage mask, lines cleared, original-garbage rows cleared, refill rows fed, remaining garbage rows and top-out status.
 - 100L refill is reproduced only when the exact replay hole sequence, generated-row cursor and target are supplied. No future garbage holes are invented.
 - Search stops at the first demonstrated original-garbage clear. It does not yet compare alternative full routes, calculate residue cost or continue through subsequent clears.
