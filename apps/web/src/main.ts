@@ -28,7 +28,7 @@ import { isReplayStepDisabled } from "./replay-controls.ts";
 import { DEFAULT_SPRINT_FOUNDATIONS_PROGRESS, parseSprintFoundationsProgress, serializeSprintFoundationsProgress } from "./sprint-foundations.ts";
 import { parsePracticeProgress, recordPracticeAttempt, serializePracticeProgress, summariseComparablePracticeAttempts, recommendPracticeRepeat, PRACTICE_RECOMMENDATION_SAMPLE_SIZE, PRACTICE_RECOMMENDATION_FAILURE_THRESHOLD, type PracticeExerciseId, type PracticeAttemptOutcome } from "./practice-progress.ts";
 import { getPracticeScenario } from "./practice-scenarios.ts";
-import { createCompleteTheLineScenario, createFourLineWellScenario, evaluateTrainingScenarioObjective, type PreparedTrainingScenario } from "./training-scenarios.ts";
+import { createCompleteTheLineScenario, createFourLineWellScenario, createReplayDownstackScenario, evaluateTrainingScenarioObjective, type PreparedTrainingScenario } from "./training-scenarios.ts";
 import { verifySprintFoundationsReplay } from "./sprint-foundations-verification.ts";
 
 declare const __UTETRIS_SIMULATION_BUILD_ID__: string;
@@ -881,6 +881,23 @@ function renderCheeseDownstackCoaching(
     });
     replayAnalyticsElement.append(reviewButton);
 
+    if (observation.practiceState && observation.practicePlacements) {
+      const practiceButton = document.createElement("button");
+      practiceButton.type = "button";
+      practiceButton.className = "replay-review-jump";
+      practiceButton.dataset.downstackPracticeTick = String(observation.tick);
+      practiceButton.textContent = "PRACTISE THIS POSITION · " + observation.practicePlacements + " PIECE(S)";
+      practiceButton.addEventListener("click", () => {
+        if (!observation.practiceState || !observation.practicePlacements) return;
+        startTrainingScenario(createReplayDownstackScenario(
+          observation.practiceState,
+          observation.tick,
+          observation.practicePlacements,
+        ));
+      });
+      replayAnalyticsElement.append(practiceButton);
+    }
+
     if (recovery?.example) {
       const example = recovery.example;
       const route = document.createElement("div");
@@ -1409,6 +1426,7 @@ let completeLineTrainingMode = false;
 let completeLineTrainingActive = false;
 let completeLineHintIndex = 0;
 let completeLineInitialLines = 0;
+let completeLineInitialGarbageRows = 0;
 let completeLineScenario: PreparedTrainingScenario | null = null;
 let lastReplay: ReplayRecord | null = null;
 const pendingEvents = new Map<number, PendingInput[]>();
@@ -1681,11 +1699,15 @@ function finishRun(): void {
     pauseButton.disabled = true;
     completeLineHintButton.disabled = true;
     completeLineStatusElement.textContent = "NOT COMPLETED";
-    completeLineFeedbackElement.textContent = "The stack topped out before the lesson objective was completed. Retry the lesson; this attempt is not recorded as a Sprint run.";
+    completeLineFeedbackElement.textContent = completeLineScenario?.id === "replay-downstack"
+      ? "The stack topped out before an original-garbage row was cleared. Retry the same replay-derived board and queue; this attempt is not recorded as a Sprint run."
+      : "The stack topped out before the lesson objective was completed. Retry the lesson; this attempt is not recorded as a Sprint run.";
     statusElement.textContent = "LESSON NOT COMPLETED";
     statusElement.className = "status-ready";
-    overlayTitle.textContent = "Lesson ended.";
-    overlayCopy.textContent = "The prepared lesson ended before its objective was completed. Retry to restore the same starting board.";
+    overlayTitle.textContent = "Practice ended.";
+    overlayCopy.textContent = completeLineScenario?.id === "replay-downstack"
+      ? "The replay-derived challenge ended before its objective was completed. Retry to restore the exact board and upcoming queue."
+      : "The prepared lesson ended before its objective was completed. Retry to restore the same starting board.";
     startButton.innerHTML = 'RETRY LESSON <span>→</span>';
     overlay.classList.remove("is-hidden");
     return;
@@ -1851,20 +1873,21 @@ function replayInitialStateForTraining(scenario: PreparedTrainingScenario): NonN
 }
 
 function startTrainingScenario(scenario: PreparedTrainingScenario): void {
+  const replayDownstack = scenario.id === "replay-downstack";
   if (simulation?.status === "active" && !holdPracticeMode && !rotationPracticeMode && !completeLineTrainingMode) {
     completeLineStatusElement.textContent = "FINISH YOUR SPRINT FIRST";
-    completeLineFeedbackElement.textContent = "A lesson cannot interrupt an active Sprint.";
+    completeLineFeedbackElement.textContent = "A lesson cannot interrupt an active run.";
     return;
   }
   if ((holdPracticeActive || rotationPracticeActive || completeLineTrainingActive) &&
       !window.confirm("Leave the current practice attempt? It will be recorded as abandoned where supported.")) return;
   abandonActivePractice();
-  currentMode = "sprint";
+  currentMode = replayDownstack ? "cheese" : "sprint";
   renderModeSelection();
   completeLineScenario = scenario;
   currentSeed = scenario.seed;
   recordedEvents = [];
-  lastReplay = null;
+  if (!replayDownstack) lastReplay = null;
   simulation = scenario.initialState;
   previewState = simulation;
   holdPracticeActive = false;
@@ -1877,6 +1900,7 @@ function startTrainingScenario(scenario: PreparedTrainingScenario): void {
   completeLineTrainingActive = true;
   completeLineHintIndex = 0;
   completeLineInitialLines = simulation.linesCleared;
+  completeLineInitialGarbageRows = simulation.garbageRowsCleared ?? 0;
   paused = false;
   eventSequence = 0;
   accumulator = 0;
@@ -1885,28 +1909,34 @@ function startTrainingScenario(scenario: PreparedTrainingScenario): void {
   physicallyHeld.clear();
   for (const event of e2ePreloadedEvents) enqueueAt(event.input, event.tick);
   e2ePreloadedEvents = [];
-  replayPlaybackRunning = false;
-  replayPlayback = null;
-  replayPlaybackSnapshot = null;
-  replayImportResult.hidden = true;
-  replayPlaybackControls.hidden = true;
-  replayScrubLabel.hidden = true;
-  replayScrub.hidden = true;
-  replayResultBoardWrap.hidden = true;
-  exportReplayButton.hidden = true;
-  viewAnalysisButton.hidden = true;
-  replayAnalyticsElement.replaceChildren();
+  if (!replayDownstack) {
+    replayPlaybackRunning = false;
+    replayPlayback = null;
+    replayPlaybackSnapshot = null;
+    replayImportResult.hidden = true;
+    replayPlaybackControls.hidden = true;
+    replayScrubLabel.hidden = true;
+    replayScrub.hidden = true;
+    replayResultBoardWrap.hidden = true;
+    exportReplayButton.hidden = true;
+    viewAnalysisButton.hidden = true;
+    replayAnalyticsElement.replaceChildren();
+  }
   restartButton.disabled = false;
   pauseButton.disabled = false;
   pauseButton.textContent = "PAUSE RUN";
   pauseButton.setAttribute("aria-label", "Pause training lesson");
   pauseButton.setAttribute("aria-pressed", "false");
-  completeLineStatusElement.textContent = `IN PROGRESS · 0 / ${scenario.targetLines} LINES CLEARED`;
+  const target = replayDownstack ? scenario.targetGarbageRows : scenario.targetLines;
+  const unit = replayDownstack ? "ORIGINAL GARBAGE ROWS" : "LINES";
+  completeLineStatusElement.textContent = `IN PROGRESS · 0 / ${target} ${unit} CLEARED`;
   completeLineFeedbackElement.textContent = scenario.hintSteps[0];
   completeLineHintButton.disabled = false;
   completeLineHintButton.textContent = "REVEAL NEXT HINT";
   overlay.classList.add("is-hidden");
-  statusElement.textContent = scenario.id === "four-line-well" ? "FOUR-LINE WELL LESSON" : "LINE-CLEAR LESSON";
+  statusElement.textContent = replayDownstack
+    ? "REPLAY DOWNSTACK PRACTICE"
+    : scenario.id === "four-line-well" ? "FOUR-LINE WELL LESSON" : "LINE-CLEAR LESSON";
   statusElement.className = "status-running";
   render();
 }
@@ -1926,6 +1956,13 @@ function finishCompleteLineTraining(): void {
   pauseButton.disabled = true;
   completeLineHintButton.disabled = true;
   completeLineHintButton.textContent = "LESSON COMPLETE";
+  if (scenario.id === "replay-downstack") {
+    completeLineStatusElement.textContent = `PASSED · ${result.progress} / ${result.target} ORIGINAL GARBAGE ROWS CLEARED`;
+    completeLineFeedbackElement.textContent = "You cleared an original-garbage row from a position taken from your own Cheese replay. The challenge used the same board and upcoming queue; it did not change your original run or Sprint records.";
+    statusElement.textContent = "DOWNSTACK PRACTICE COMPLETE";
+    statusElement.className = "status-complete";
+    return;
+  }
   completeLineStatusElement.textContent = `PASSED · ${scenario.targetLines} / ${scenario.targetLines} LINES CLEARED`;
   completeLineFeedbackElement.textContent = scenario.id === "four-line-well"
     ? "Why it worked: you moved the vertical I into the one-cell well before dropping. It filled the missing cell in each of the four rows, so all four lines cleared together. Watch the solution replay to review the movement."
@@ -2881,19 +2918,34 @@ function render(): void {
   const terminal = simulation ? getSimulationResult(simulation) : null;
   const ticks = simulation?.elapsedTicks ?? 0;
   const lines = simulation?.linesCleared ?? 0;
-  const objectiveProgress = completeLineTrainingMode ? lines : currentMode === "cheese" ? (simulation?.garbageRowsCleared ?? previewState.garbageRowsCleared ?? 0) : lines;
-  const objectiveTarget = completeLineTrainingMode ? (completeLineScenario?.targetLines ?? 1) : currentMode === "cheese" ? (simulation?.garbageRowsTarget ?? previewState.garbageRowsTarget ?? cheeseGarbageHeight) : 40;
+  const replayDownstackTraining = completeLineTrainingMode && completeLineScenario?.id === "replay-downstack";
+  const objectiveProgress = completeLineTrainingMode && completeLineScenario
+    ? replayDownstackTraining
+      ? Math.max(0, (simulation?.garbageRowsCleared ?? completeLineInitialGarbageRows) - completeLineInitialGarbageRows)
+      : lines
+    : currentMode === "cheese"
+      ? (simulation?.garbageRowsCleared ?? previewState.garbageRowsCleared ?? 0)
+      : lines;
+  const objectiveTarget = completeLineTrainingMode && completeLineScenario
+    ? replayDownstackTraining ? completeLineScenario.targetGarbageRows : completeLineScenario.targetLines
+    : currentMode === "cheese"
+      ? (simulation?.garbageRowsTarget ?? previewState.garbageRowsTarget ?? cheeseGarbageHeight)
+      : 40;
   timerElement.innerHTML = `${formatTime(ticks).slice(0, 5)}<span>${formatTime(ticks).slice(5)}</span>`;
   getElement<HTMLElement>("pieces-locked").textContent = String(simulation?.piecesLocked ?? 0);
   bestElement.textContent = currentMode === "cheese" ? "--:--.--" : lastSavedBest ? formatTime(lastSavedBest) : "--:--.--";
   linesElement.textContent = String(objectiveProgress);
   if (completeLineTrainingMode && completeLineScenario) {
     modePillTitle.textContent = "TRAINING";
-    modePillSubtitle.textContent = `${completeLineScenario.targetLines}-LINE LESSON`;
-    topbarModeLabel.textContent = completeLineScenario.id === "four-line-well" ? "FOUR-LINE WELL LESSON" : "COMPLETE THE LINE";
+    modePillSubtitle.textContent = replayDownstackTraining
+      ? `DOWNSTACK · ${completeLineScenario.maxPlacements} PIECES`
+      : `${completeLineScenario.targetLines}-LINE LESSON`;
+    topbarModeLabel.textContent = replayDownstackTraining
+      ? "REPLAY DOWNSTACK PRACTICE"
+      : completeLineScenario.id === "four-line-well" ? "FOUR-LINE WELL LESSON" : "COMPLETE THE LINE";
     boardRulesetElement.textContent = `${completeLineScenario.id.toUpperCase()} · V1`;
-    objectiveTotalElement.textContent = String(completeLineScenario.targetLines);
-    objectiveUnitElement.textContent = "LINES CLEARED";
+    objectiveTotalElement.textContent = String(objectiveTarget);
+    objectiveUnitElement.textContent = replayDownstackTraining ? "ORIGINAL GARBAGE ROWS" : "LINES CLEARED";
   }
   getElement<HTMLElement>("lines-left").textContent = String(Math.max(0, objectiveTarget - objectiveProgress));
   const percent = Math.min(100, (objectiveProgress / objectiveTarget) * 100);
@@ -2953,7 +3005,10 @@ function frame(now: number): void {
       if (completeLineTrainingActive && completeLineScenario) {
         const objective = evaluateTrainingScenarioObjective(completeLineScenario, completeLineInitialLines, simulation);
         if (objective.status === "passed") finishCompleteLineTraining();
-        else if (simulation.piecesLocked > beforeTick.piecesLocked) {
+        else if (
+          completeLineScenario.id !== "replay-downstack" &&
+          simulation.piecesLocked > beforeTick.piecesLocked
+        ) {
           completeLineTrainingActive = false;
           paused = true;
           pauseButton.disabled = true;
