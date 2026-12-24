@@ -1,6 +1,6 @@
-export type PracticeExerciseId = "hold-swap" | "rotation-placement";
+export type PracticeExerciseId = "hold-swap" | "rotation-placement" | "downstack";
 export type PracticeAttemptOutcome = "passed" | "failed" | "abandoned" | "unverified";
-export type PracticeScenarioId = "hold-swap-foundation" | "rotation-placement-foundation" | "legacy-random";
+export type PracticeScenarioId = "hold-swap-foundation" | "rotation-placement-foundation" | "replay-downstack" | "legacy-random";
 
 export type PracticeAttempt = {
   exercise: PracticeExerciseId;
@@ -9,6 +9,10 @@ export type PracticeAttempt = {
   scenarioVersion: number;
   elapsedTicks: number;
   finishedAt: number;
+  /** Present only for a replay-derived downstack position. */
+  scenarioKey?: string;
+  placementsUsed?: number;
+  garbageRowsCleared?: number;
 };
 
 export type PracticeProgress = {
@@ -33,8 +37,41 @@ function safeInteger(value: unknown, maximum: number): number {
 function parseAttempt(value: unknown): PracticeAttempt | null {
   if (typeof value !== "object" || value === null || Array.isArray(value)) return null;
   const item = value as Record<string, unknown>;
-  if (item.exercise !== "hold-swap" && item.exercise !== "rotation-placement") return null;
   if (item.outcome !== "passed" && item.outcome !== "failed" && item.outcome !== "abandoned" && item.outcome !== "unverified") return null;
+
+  if (item.exercise === "downstack") {
+    if (
+      item.scenarioId !== "replay-downstack" ||
+      typeof item.scenarioVersion !== "number" ||
+      !Number.isSafeInteger(item.scenarioVersion) ||
+      item.scenarioVersion < 1 ||
+      item.scenarioVersion > MAX_SCENARIO_VERSION ||
+      typeof item.scenarioKey !== "string" ||
+      item.scenarioKey.length < 1 ||
+      item.scenarioKey.length > 4096 ||
+      typeof item.placementsUsed !== "number" ||
+      !Number.isSafeInteger(item.placementsUsed) ||
+      item.placementsUsed < 0 ||
+      item.placementsUsed > 3 ||
+      typeof item.garbageRowsCleared !== "number" ||
+      !Number.isSafeInteger(item.garbageRowsCleared) ||
+      item.garbageRowsCleared < 0 ||
+      item.garbageRowsCleared > 1000
+    ) return null;
+    return {
+      exercise: "downstack",
+      outcome: item.outcome,
+      scenarioId: "replay-downstack",
+      scenarioVersion: item.scenarioVersion,
+      scenarioKey: item.scenarioKey,
+      elapsedTicks: safeInteger(item.elapsedTicks, MAX_TICKS),
+      finishedAt: safeInteger(item.finishedAt, MAX_TIMESTAMP),
+      placementsUsed: item.placementsUsed,
+      garbageRowsCleared: item.garbageRowsCleared,
+    };
+  }
+
+  if (item.exercise !== "hold-swap" && item.exercise !== "rotation-placement") return null;
   const legacy = (item.scenarioId === undefined && item.scenarioVersion === undefined) || (item.scenarioId === "legacy-random" && item.scenarioVersion === 0);
   const expectedScenario = item.exercise === "hold-swap" ? "hold-swap-foundation" : "rotation-placement-foundation";
   const scenarioVersion = item.scenarioVersion;
@@ -116,6 +153,7 @@ export type ComparablePracticeSummary = {
   passRatePercent: number | null;
   averagePassTicks: number | null;
   bestPassTicks: number | null;
+  bestPassPlacements?: number | null;
 };
 
 /**
@@ -127,11 +165,13 @@ export function summariseComparablePracticeAttempts(
   exercise: PracticeExerciseId,
   scenarioId: PracticeScenarioId,
   scenarioVersion: number,
+  scenarioKey?: string,
 ): ComparablePracticeSummary {
   const comparable = progress.attempts.filter((attempt) =>
     attempt.exercise === exercise &&
     attempt.scenarioId === scenarioId &&
-    attempt.scenarioVersion === scenarioVersion
+    attempt.scenarioVersion === scenarioVersion &&
+    (scenarioKey === undefined || attempt.scenarioKey === scenarioKey)
   );
   const passes = comparable.filter((attempt) => attempt.outcome === "passed");
   const failures = comparable.filter((attempt) => attempt.outcome === "failed");
@@ -148,6 +188,11 @@ export function summariseComparablePracticeAttempts(
       ? Math.round(passTicks.reduce((total, ticks) => total + ticks, 0) / passTicks.length)
       : null,
     bestPassTicks: passTicks.length > 0 ? Math.min(...passTicks) : null,
+    ...(exercise === "downstack" ? {
+      bestPassPlacements: passes.length > 0
+        ? Math.min(...passes.map((attempt) => attempt.placementsUsed ?? 3))
+        : null,
+    } : {}),
   };
 }
 
@@ -173,11 +218,13 @@ export function recommendPracticeRepeat(
   exercise: PracticeExerciseId,
   scenarioId: PracticeScenarioId,
   scenarioVersion: number,
+  scenarioKey?: string,
 ): PracticeRepeatRecommendation {
   const recent = progress.attempts.filter((attempt) =>
     attempt.exercise === exercise &&
     attempt.scenarioId === scenarioId &&
     attempt.scenarioVersion === scenarioVersion &&
+    (scenarioKey === undefined || attempt.scenarioKey === scenarioKey) &&
     attempt.outcome !== "abandoned" &&
     attempt.outcome !== "unverified"
   ).slice(0, PRACTICE_RECOMMENDATION_SAMPLE_SIZE);
