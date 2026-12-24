@@ -1,3 +1,9 @@
+## 2026-12-24 — solver-guided Cheese replay evaluation authored
+
+- Added a nine-case synthetic replay corpus (three fixed seeds × 10L/18L/100L). For up to three locks per case, the policy prefers a bounded multi-piece route's first input path, then a direct garbage-clear witness, then a hard-drop fallback.
+- Paths run through the canonical simulation tick engine; the generated event stream is replayed and the replay-derived coach observations are checked for deterministic repeatability.
+- These are solver-guided synthetic traces, not human play or evidence of strategic quality. The test is authored, not executed; no test/build/E2E result is claimed.
+
 ## 2026-12-24 — alternative route outcomes added to replay review
 
 - Alternative first-placement panels now pair the post-lock board with the full retained witness outcome: original-garbage rows cleared, placements to first clear, total lines, peak maximum-height increase and remaining holes.
