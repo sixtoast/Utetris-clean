@@ -9,9 +9,9 @@ The ambition is a complete, polished learning and solo-competition platform. Del
 
 - **Repository:** the clean `sixtoast/Utetris-clean` repository contains a verified 152-file port from legacy `sixtoast/UTetris` main commit `ec10b90b13c5505a7a1b2b0cd3423c4bc692c4b2`. All transferred file blob SHAs match; seven original images were preserved. The old repository remains untouched as a fallback.
 - **Implementation present:** deterministic simulation, Sprint browser client, keyboard/touch controls, profile/progress, replay capture/import/playback/analysis, practice drills, prepared scenarios, Cheese Race 10L/18L/100L, fixtures and tests.
-- **Validation:** source transfer is verified. Tests, build and browser E2E have not yet been run against the clean repository. CircleCI configuration is present, but no check results are reported yet. Physical iPhone/mobile Safari validation remains outstanding.
+- **Validation:** source transfer is verified. Tests, build and browser E2E have not yet been run against the clean repository. CircleCI usage budget is exhausted, so no pipeline is being triggered; runtime validation remains outstanding. Physical iPhone/mobile Safari validation remains outstanding.
 - **Current training priority:** complete downstack coaching through sustained Cheese practice and replay evidence. Current analysis is bounded and untimed, not a validated grade or optimal-route solver. Do not advance to finesse until downstack has a defensible, validated completion standard.
-- **Legacy work:** old PRs #213–#217 and #268 have not been ported. Review them selectively against the clean mainline; do not copy stacked branch history or merge unreviewed code.
+- **Legacy work:** the focused worker changes from old PR #268 are ported into clean PR #1, which remains open and unvalidated. Old PRs #213–#217 remain deferred because the active product priority is downstack coaching; review and port them only after that priority is resolved. Do not copy stacked branch history or merge unreviewed code.
 - **Release control:** no deployment has been made from the clean repository. Do not deploy or enable production auto-deployment without explicit owner approval.
 - **Working method:** keep one active feature branch wherever possible; finish and integrate coherent player-facing changes before starting another.
 
