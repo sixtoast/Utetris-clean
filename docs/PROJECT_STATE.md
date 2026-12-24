@@ -12,7 +12,7 @@ The clean repository contains the verified 152-file source snapshot from legacy 
 
 No legacy branch history was recreated. The focused worker changes from old PR #268 and prepared-training work from old PRs #213–#217 are consolidated in clean PR #1 on `feat/cheese-downstack-worker`. PR #1 adds off-thread Cheese downstack analysis, two deterministic lessons, progressive hints, replayable solutions and concrete replay-placement comparisons. The replay-position jump (#262) and original-garbage opening-change feedback (#267) were already present in the baseline and were not duplicated.
 
-The latest PR head is `690e7eaa26cf657a99b53d633a093b549c6f5862`. Its source has been synced to the GitLab Beta mirror and passed the complete Node 22, Vite and Chromium validation pipeline. PR #1 is still open and unmerged pending final merge checks.
+PR #1 was squash-merged into `main` at `9177af15045eb129db71729165e2845b7f88e852` after the source-matched GitLab Beta mirror passed the complete Node 22, Vite and Chromium validation pipeline.
 
 ## Player-facing implementation present in the port
 
@@ -37,13 +37,12 @@ These capabilities are present in the clean port. The current PR head passed Git
 - **Deployment:** none from the clean repository. No deployment is authorised without explicit approval.
 - **CI constraints:** CircleCI usage budget remains exhausted; do not trigger CircleCI. GitLab Beta is the approved no-cost validation route.
 
-The clean PR head is CI-validated, but it is not yet merged, deployed, physically device-tested or production-ready.
+The clean port is merged and CI-validated, but it is not deployed, physically device-tested or production-ready.
 
 ## Current product priorities
 
-1. Complete final head/merge checks and merge clean PR #1, which contains the CI-validated worker improvement, prepared-board lessons and replay-placement comparisons.
-2. Continue the downstack coaching work using sustained Cheese runs, real piece sequences, garbage patterns and replay evidence.
-3. Define and validate a defensible downstack completion standard. Current observations are bounded and untimed; they are not a validated skill grade, optimal-route solver or complete adaptive lesson.
+1. Continue downstack coaching using sustained Cheese runs, real piece sequences, garbage patterns and replay evidence.
+2. Define and validate a defensible downstack completion standard. Current observations are bounded and untimed; they are not a validated skill grade, optimal-route solver or complete adaptive lesson.
 4. Only after downstack coaching is complete, move to finesse, then lookahead, then T-spins/openers and other advanced modules.
 5. Keep improving the complete player journey: start, play, controls, feedback, finish, results and restart.
 
