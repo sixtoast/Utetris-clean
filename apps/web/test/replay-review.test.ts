@@ -61,6 +61,21 @@ test("samples review placements across the whole run and preserves original move
   assert.throws(() => sampleReplayMoveReview(observations, 501), /from 1 to 500/);
 });
 
+test("retains exact downstack evidence ticks in the bounded move list for long replays", () => {
+  const observations = Array.from({ length: 401 }, (_, index) =>
+    observation({ tick: index * 3, holesDelta: 0, maxHeightDelta: 0 }),
+  );
+  const sampled = sampleReplayMoveReview(observations, 200, [12, 300, 900]);
+  assert.equal(sampled.length, 200);
+  assert.deepEqual(
+    sampled.filter(entry => [12, 300, 900].includes(entry.tick)).map(entry => entry.tick),
+    [12, 300, 900],
+  );
+  assert.equal(sampled[0]?.moveNumber, 1);
+  assert.equal(sampled.at(-1)?.moveNumber, 401);
+
+});
+
 
 test("identifies key moments only from explicit replay evidence", () => {
   const moments = identifyReplayKeyMoments([

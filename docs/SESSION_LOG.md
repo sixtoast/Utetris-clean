@@ -2684,3 +2684,18 @@ This entry is a durable checkpoint. Update its commit reference after the contin
 - Cloudflare Pages production auto-deploy remains disabled; preview deployments remain enabled. The documentation branch has built as a preview only. No rollback or production deployment was performed during this follow-up.
 - Manual desktop gameplay and physical iPhone/mobile Safari validation remain outstanding. No production-readiness or physical-device acceptance is claimed.
 - Corrected the project-state and roadmap checkpoint so neither describes the already-passed mainline browser E2E as pending.
+
+
+---
+
+## 2026-12-24 — Retain downstack key moments in long replay lists
+
+**Repository:** `sixtoast/Utetris-clean`  
+**Branch:** `feat/downstack-position-first-attempt-evidence`  
+**Base:** `d76214eb3101488c510aa89f8a7f3b764cae48ba`
+
+- Fixed a mismatch between the independently sampled Cheese downstack evidence ticks and the 200-entry replay move list: required evidence ticks are now retained in the move list, with remaining slots sampled across the run.
+- Preserved chronological order, original move numbers and the 200-entry DOM bound.
+- Added a 401-placement unit test that asserts all required evidence ticks remain selectable.
+- No simulation rules, replay format, scoring, profiles, paid services or deployment changed.
+- No local or CI tests were run. Exact-head validation remains blocked by CI quota exhaustion; no merge is claimed.

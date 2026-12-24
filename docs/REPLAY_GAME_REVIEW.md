@@ -84,7 +84,7 @@ The review uses `inspectReplayStacking` from the canonical replay inspection pat
 
 ## Planned progression
 
-The current slice establishes the move-list / board / coach interaction, a bounded comparison of the observed landing against two geometric alternatives, a one-placement retry that compares the new landing with the original replay, and direct previous/next navigation across evidence-based key moments. The key-moment navigator identifies line clears, comparable hole-count changes, isolated maximum-height changes, and (for Cheese replays) exact replay-derived downstack evidence: a direct original-garbage clear witness, a two-piece setup witness, a bounded three-piece recovery witness, or an original-garbage opening that was narrowed or fully blocked. Route evidence takes precedence over generic geometry events at the same tick. Every destination must match a sampled move-list entry; no missing or unsampled route is presented as a navigable event. These are untimed geometric witnesses, not fastest or best routes. The next useful increments are:
+The current slice establishes the move-list / board / coach interaction, a bounded comparison of the observed landing against two geometric alternatives, a one-placement retry that compares the new landing with the original replay, and direct previous/next navigation across evidence-based key moments. The key-moment navigator identifies line clears, comparable hole-count changes, isolated maximum-height changes, and (for Cheese replays) exact replay-derived downstack evidence: a direct original-garbage clear witness, a two-piece setup witness, a bounded three-piece recovery witness, or an original-garbage opening that was narrowed or fully blocked. Route evidence takes precedence over generic geometry events at the same tick. Every downstack key-moment tick is retained in the bounded move list, so each evidence-backed destination remains selectable even in long runs. Remaining entries are sampled across the run; no unsampled route is presented as a navigable event. These are untimed geometric witnesses, not fastest or best routes. The next useful increments are:
 
 1. Add key moments tied to replay-derived downstack opportunities, blocked original-garbage openings and verified one-to-three-piece route witnesses, with direct navigation to the exact tick.
 2. Improve retry coaching with progressive, evidence-backed hints and clearer explanations of how a different landing changes the resulting position.
@@ -110,3 +110,10 @@ The review provides **Previous** and **Next** controls that jump to the nearest 
 Line-clear placements are not also labelled with hole/height deltas because row compaction prevents attributing those changes to the lock alone. Non-comparable observations are excluded. No arbitrary severity threshold, quality grade or best-move claim is used. The navigator reports the current key moment or the next available moment and disables navigation at either end.
 
 Unit tests cover event classification and previous/next cursor boundaries. The seeded Sprint browser E2E journey checks next/previous navigation, the selected move and tick position. Browser E2E for this new increment is pending; the current CI quota is exhausted, so this increment must not be described as runtime-validated.
+
+
+### Long-run key-moment retention
+
+When a Cheese replay exceeds the 200-placement review limit, the move-list sampler reserves entries for the exact ticks used by the downstack key-moment analysis, then distributes its remaining entries across the run. This keeps the coach's evidence, move-list selection and replay-board position aligned without increasing the DOM limit. Original move numbers are preserved. A unit test covers required ticks in a 401-placement replay.
+
+**Validation status:** this focused change has not been run locally or in CI. Exact-head validation remains required before merge.

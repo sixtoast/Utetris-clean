@@ -954,7 +954,11 @@ function renderReplayMoveReview(
   observations: readonly ReplayStackingObservation[],
   downstackEvidence: readonly ReplayDownstackKeyMomentEvidence[] = [],
 ): void {
-  replayMoveReviewEntries = sampleReplayMoveReview(observations);
+  replayMoveReviewEntries = sampleReplayMoveReview(
+    observations,
+    200,
+    downstackEvidence.map(evidence => evidence.tick),
+  );
   replayKeyMoments = identifyReplayKeyMoments(replayMoveReviewEntries, downstackEvidence);
   replayKeyMomentNav.hidden = replayKeyMoments.length === 0;
   replayKeyMomentStatus.textContent = replayKeyMoments.length + " EVIDENCE-BASED MOMENTS";

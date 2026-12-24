@@ -87,25 +87,44 @@ export function describeReplayPlacement(
 export function sampleReplayMoveReview(
   observations: readonly ReplayMoveReviewSource[],
   maximum = 200,
+  requiredTicks: readonly number[] = [],
 ): ReplayMoveReview[] {
   if (!Number.isSafeInteger(maximum) || maximum < 1 || maximum > 500) {
     throw new RangeError("Replay review sample size must be an integer from 1 to 500");
   }
-  const selected = observations.length <= maximum
-    ? observations
-    : maximum === 1
-      ? [observations[Math.floor((observations.length - 1) / 2)]]
-      : Array.from({ length: maximum }, (_, index) =>
-          observations[Math.round(index * (observations.length - 1) / (maximum - 1))],
-        );
+  let selectedIndices: number[];
+  if (observations.length <= maximum) {
+    selectedIndices = Array.from({ length: observations.length }, (_, index) => index);
+  } else {
+    const required = [...new Set(requiredTicks)]
+      .map(tick => observations.findIndex(observation => observation.tick === tick))
+      .filter(index => index >= 0)
+      .slice(0, maximum);
+    const selected = new Set(required);
+    const remaining = Array.from({ length: observations.length }, (_, index) => index)
+      .filter(index => !selected.has(index));
+    const slots = maximum - selected.size;
+    const sampledRemaining = slots >= remaining.length
+      ? remaining
+      : slots === 1
+        ? [remaining[Math.floor((remaining.length - 1) / 2)]]
+        : Array.from({ length: slots }, (_, index) =>
+            remaining[Math.round(index * (remaining.length - 1) / (slots - 1))],
+          );
+    for (const index of sampledRemaining) selected.add(index);
+    selectedIndices = [...selected].sort((a, b) => a - b);
+  }
 
-  return selected.flatMap((observation) => observation
-    ? [{
-        ...observation,
-        moveNumber: observations.indexOf(observation) + 1,
-        insight: describeReplayPlacement(observation),
-      }]
-    : []);
+  return selectedIndices.flatMap(index => {
+    const observation = observations[index];
+    return observation
+      ? [{
+          ...observation,
+          moveNumber: index + 1,
+          insight: describeReplayPlacement(observation),
+        }]
+      : [];
+  });
 }
 
 

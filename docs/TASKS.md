@@ -54,3 +54,8 @@ Old-repository PRs #213–#217 and #268 were selectively consolidated into clean
 - Bots are approved as a future offline/solo feature.
 - R0 budget; no paid services or deployments without explicit approval.
 - Do not claim CI, build, browser, mobile or production validation that has not occurred.
+
+
+## Long-run replay key-moment alignment — PR #10
+
+The 200-placement move-list sampler now reserves the exact ticks used by the Cheese downstack key-moment analysis, then samples the remaining slots across the replay. This keeps every bounded downstack key moment selectable on long runs without increasing the list cap; original move numbers remain intact. A 401-placement unit test was added. Validation has not run locally or in CI; keep PR #10 open until exact-head checks pass.
