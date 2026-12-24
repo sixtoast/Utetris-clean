@@ -1,3 +1,9 @@
+## 2026-12-24 — evaluation fixture reports route-policy coverage
+
+- The nine-case solver-guided replay test now counts placements selected from a multi-piece route witness, direct-clear witness, or hard-drop fallback, and emits the distribution as a test diagnostic. It checks that the three categories account for every replay-derived lock observation and that at least one placement is witness-guided.
+- Replay execution now raises its per-case duration ceiling to the actual deterministic run duration instead of inheriting the unrelated 20-tick unit-test default. This avoids rejecting a valid multi-lock replay solely because a witness input path takes more than 20 ticks.
+- These counts measure only the synthetic policy's fixture coverage. They do not measure player performance, route optimality or coaching effectiveness. Test remains authored, not executed.
+
 ## 2026-12-24 — solver-guided garbage-directed replay traces authored
 
 - Added a deterministic synthetic replay corpus that starts from canonical 10L, 18L and 100L Cheese states across three fixed seeds. At each of up to three locks, it prefers the first step of the bounded multi-piece route witness, then an immediate garbage-clearing placement witness, and only then a hard-drop fallback.
