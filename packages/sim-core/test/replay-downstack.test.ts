@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { BOARD_HEIGHT, BOARD_WIDTH, createEmptyBoard } from "../src/board.ts";
-import { inspectDownstackPlacementImpact, inspectDownstackRouteResidue, inspectGarbageOpeningChanges, inspectMultiPieceDownstackRoute, inspectNextPieceGarbageOpportunities, inspectReplayDownstackOpportunities, inspectThreePieceRecoveryRoute, inspectTwoPieceSetupRoutes } from "../src/replay-downstack.ts";
+import { getDownstackRouteRefill, inspectDownstackPlacementImpact, inspectDownstackRouteResidue, inspectGarbageOpeningChanges, inspectMultiPieceDownstackRoute, inspectNextPieceGarbageOpportunities, inspectReplayDownstackOpportunities, inspectThreePieceRecoveryRoute, inspectTwoPieceSetupRoutes } from "../src/replay-downstack.ts";
 import { createReplayPlayback, REPLAY_SCHEMA_VERSION, type ReplayRecord } from "../src/replay.ts";
 import { RANDOMISER_VERSION, RULESET_ID, RULESET_VERSION } from "../src/simulation.ts";
 import type { SeedWordsHex } from "../src/randomiser.ts";
@@ -759,6 +759,47 @@ test("reports when the requested number of route witnesses truncates comparisons
   assert.equal(result.routeLimit, 1);
   assert.equal(result.routeLimitReached, true);
   assert.equal(result.searchComplete, false);
+});
+
+test("reconstructs the exact 100L refill sequence and cursor for replay downstack search", () => {
+  const raceReplay: ReplayRecord = {
+    replay_schema_version: REPLAY_SCHEMA_VERSION,
+    ruleset_id: RULESET_ID,
+    ruleset_version: RULESET_VERSION,
+    randomiser_version: RANDOMISER_VERSION,
+    seed,
+    simulation_build_id: options.simulationBuildId,
+    duration_ticks: 1,
+    events: [],
+    expected_result: null,
+    challenge: {
+      mode: "cheese",
+      garbage_height: 10,
+      garbage_rows_target: 100,
+      garbage_generator_version: "utetris.cheese-garbage-queue-v1",
+    },
+  };
+  const playback = createReplayPlayback(raceReplay, options);
+  const initialState = playback.snapshot().state;
+  const refill = getDownstackRouteRefill(initialState);
+
+  assert.ok(initialState.garbageHoles);
+  assert.equal(initialState.garbageRowsTarget, 100);
+  assert.equal(initialState.garbageRowsGenerated, 10);
+  assert.equal(initialState.garbageRowsCleared, 0);
+  assert.deepEqual(refill, {
+    holes: initialState.garbageHoles,
+    rowsGenerated: 10,
+    rowsCleared: 0,
+    rowsTarget: 100,
+  });
+  assert.equal(refill!.holes.length, 100);
+  assert.deepEqual(getDownstackRouteRefill({
+    garbageHoles: undefined,
+    garbageRowsGenerated: undefined,
+    garbageRowsCleared: undefined,
+    garbageRowsTarget: 10,
+  }), null);
 });
 
 test("applies the exact supplied 100L refill hole after a route clears original garbage", () => {
