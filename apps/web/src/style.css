@@ -537,3 +537,6 @@ kbd{font-family:var(--mono);font-size:9px;color:#c0cbe0;border:1px solid rgba(14
 .replay-key-moment-controls>span{color:#b8c8dc;font-family:var(--mono);font-size:8px;line-height:1.45;text-align:center}
 .replay-move-review-entry[data-key-moment="true"] .replay-move-review-tag::after{content:" · KEY MOMENT";color:#70e2e9}
 @media(max-width:420px){.replay-key-moment-controls{grid-template-columns:1fr 1fr}.replay-key-moment-controls>span{grid-column:1/-1;grid-row:1}.replay-key-moment-controls button{min-height:42px}}
+
+.replay-key-moment-detail{margin:0;color:#91a7bf;font-size:9px;line-height:1.55;text-align:center}
+.replay-key-moment-detail[hidden]{display:none}
