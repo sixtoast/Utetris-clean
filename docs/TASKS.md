@@ -5,9 +5,8 @@
 
 ## Highest priority — clean port validation
 
-- [ ] Confirm CircleCI is enabled for the clean repository and inspect the first run.
-- [ ] Run the deterministic simulation and web-input tests.
-- [ ] Run the browser build and E2E suite; fix meaningful failures before feature work.
+- [ ] Runtime validation is currently blocked: no local checkout/runner is available, and the owner has exhausted the CircleCI usage budget. Do not trigger CircleCI or substitute a paid CI service.
+- [ ] When a no-cost validation path is available, run the deterministic simulation and web-input tests, then the browser build and E2E suite; fix meaningful failures before merging.
 - [ ] Validate the complete desktop player journey. Physical iPhone/mobile Safari testing remains a separate, uncompleted acceptance step.
 
 The source transfer itself is complete and verified: 152 files, including all seven original incoming images, match the legacy main tree by Git blob SHA. This is not a substitute for runtime validation.
