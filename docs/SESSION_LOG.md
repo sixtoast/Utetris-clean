@@ -1,3 +1,16 @@
+## 2026-12-24 — Replay review adds guided placement retry
+
+- Added a Retry this placement action to the selected replay move. It starts from the exact pre-lock board, active piece, queue, held piece and HOLD-used state.
+- Cheese and Cheese Race retry scenarios preserve original-garbage provenance, garbage counters, generator identity, and the 100L refill-hole sequence. Run clocks and input-repeat timing restart for a clean attempt.
+- A retry is limited to one piece lock. Its inputs are re-executed through the canonical simulation tick engine; the resulting locked piece pose, line-clear count and complete post-lock board are compared with the selected original replay move.
+- The coach reports whether the original landing was reproduced or a different landing was made, including hole and maximum-height context when the resulting boards differ. It does not assign a best-move or mistake grade.
+- Retry does not alter Sprint run history, personal bests, Foundations baselines or persisted practice history. The player can return to the original replay at the selected tick.
+- Added unit tests for exact Cheese state, HOLD-used state and 100L refill metadata, plus a seeded live Sprint browser journey covering retry, feedback, unchanged run records and return to review.
+- Updated the replay-review specification, focused-practice implementation, active tasks, project state and roadmap. Exact-source GitLab Beta validation is pending for this increment; the previous comparison snapshot passed pipeline [3244443066](https://gitlab.com/six-group5701852/utetris/-/pipelines/3244443066).
+- No merge or production deployment performed. Physical iPhone/mobile Safari validation remains outstanding.
+
+---
+
 ## 2026-12-24 — Selected replay positions compare observed and alternative landings
 
 - Extended the move-by-move replay review with a position-comparison workspace linked to the selected placement.
