@@ -337,7 +337,9 @@ export function summariseDownstackPracticeWindow(
   // completed attempt per exact position so retries cannot dominate this view.
   const earliestCompletedByPosition = new Map<string, { attempt: PracticeAttempt; index: number }>();
   for (let index = 0; index < attempts.length; index += 1) {
-    const { attempt } = attempts[index];
+    const entry = attempts[index];
+    if (!entry) continue;
+    const { attempt } = entry;
     if (attempt.outcome !== "passed" && attempt.outcome !== "failed") continue;
     const key = attempt.scenarioKey!;
     const existing = earliestCompletedByPosition.get(key);
