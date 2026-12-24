@@ -1207,7 +1207,7 @@ function renderCheeseDownstackCoaching(
       ". The route uses only the known preview and the exact recorded 100L refill sequence when available. " +
       (route.searchComplete
         ? "The retained deduplicated search completed within its limits, but this is not a timed or optimal recommendation."
-        : "The search was sampled or budget-limited, so this is one demonstrated witness, not proof that no other or better route exists.");
+        : "The search hit candidate-sampling, node-budget or route-count limits, so this is one demonstrated witness, not proof that no other or better route exists.");
   } else if (noClearFocus?.nextPiece) {
     focusTitle = "Plan beyond the immediate clear";
     focusDetail = "At tick " + noClearFocus.tick + ", no immediate garbage clear was found for the next " +
@@ -1331,7 +1331,7 @@ function renderCheeseDownstackCoaching(
         " landing candidates. " +
         (multiRoute.searchComplete
           ? "The retained deduplicated search completed within its limits; the route is not timed or optimal."
-          : "The search was sampled or budget-limited; this is a witness, not a best-route verdict.")
+          : "The search hit candidate-sampling, node-budget or route-count limits; this is a witness, not a best-route verdict.")
       : "";
     const recovery = observation.threePieceRecovery;
     const recoveryText = recovery
