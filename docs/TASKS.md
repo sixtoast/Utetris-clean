@@ -1,3 +1,9 @@
+## 2026-12-24 — alternative route outcome context
+
+- [x] Show each retained alternative's first-placement board together with its complete bounded witness outcome (garbage rows, placements, lines, peak maximum-height increase and remaining holes).
+- [ ] Browser-verify the route panel at desktop and narrow widths; then expand garbage-directed trace coverage and human review.
+- [ ] Run exact-head unit tests, production build and E2E when a free runner is available.
+
 ## 2026-12-24 — primary route excluded from alternative board strip
 
 - Corrected the alternative first-placement strip to exclude the primary displayed route before collecting alternatives. It now shows up to three genuinely different first landings, including a single alternative when only one is retained.
