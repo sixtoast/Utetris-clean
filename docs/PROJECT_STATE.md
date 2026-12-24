@@ -10,7 +10,7 @@
 
 The clean repository now contains 152 files from the source commit. File paths and Git blob SHAs were compared against the source tree; all transferred files match exactly. This includes the application, deterministic simulation core, tests, fixtures, documentation, CircleCI configuration and all seven original incoming images. The historical `docs/SESSION_LOG.md` was deliberately excluded. The original repository has not been modified and remains the fallback.
 
-No legacy branches or open PRs have been recreated. The focused worker changes from old PR #268 are now ported into clean PR #1 on `feat/cheese-downstack-worker`; that PR remains open and has not been runtime-validated. Old PRs #213–#217 remain deferred because downstack coaching is the current product priority. Do not recreate their stacked branch history or port them wholesale. The clean repository has one migration commit on `main`.
+No legacy branches or open PRs have been recreated. The focused worker changes from old PR #268 are ported into clean PR #1 on `feat/cheese-downstack-worker`; that PR remains open and has not been runtime-validated. The replay-position jump from old PR #262 and original-garbage opening-change feedback from old PR #267 are already present in the clean baseline, so they do not need duplicate ports. Old PRs #213–#217 remain deferred because they add prepared training lessons and placement-comparison UI rather than resolving the current downstack priority. Do not recreate their stacked branch history or port them wholesale. The clean repository has one migration commit on `main`.
 
 ## Player-facing implementation present in the port
 
