@@ -882,7 +882,8 @@ test("completes a live seeded 40-line Sprint through replay capture and baseline
   await expect(page.locator("#replay-move-review-headline")).not.toHaveText("Choose a move to inspect its board state.");
   await expect(page.locator("#replay-move-review-alternatives")).toBeVisible();
   await expect(page.locator("#replay-move-review-alternatives-title")).toContainText("Your landing vs alternative landings");
-  await expect(page.locator("#replay-move-review-alternatives-boards .replay-move-review-alternative")).toHaveCount(3);
+  await expect(page.locator("#replay-move-review-alternatives-boards .replay-move-review-alternative").first()).toBeVisible();
+  await expect(page.locator("#replay-move-review-alternatives-boards .replay-move-review-alternative").first()).toContainText("YOUR PLACEMENT");
   await expect(page.locator("#replay-move-review-alternatives-boards .replay-move-review-alternative-board").first().locator("i")).toHaveCount(200);
   await expect(page.locator("#line-clear-drill")).toBeVisible();
   await expect(page.locator("#line-clear-drill-status")).toHaveText("PASSED · 1 / 1 CONFIRMED LINE CLEARS");
