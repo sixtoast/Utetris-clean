@@ -1849,13 +1849,16 @@ function finishRun(): void {
   const result = getSimulationResult(simulation);
   if (!result) return;
   if (completeLineTrainingMode) {
+    const repeatPrompt = completeLineScenario?.id === "replay-downstack"
+      ? recordReplayDownstackPracticeOutcome("failed")
+      : "";
     completeLineTrainingActive = false;
     paused = true;
     pauseButton.disabled = true;
     completeLineHintButton.disabled = true;
     completeLineStatusElement.textContent = "NOT COMPLETED";
     completeLineFeedbackElement.textContent = completeLineScenario?.id === "replay-downstack"
-      ? "The stack topped out before an original-garbage row was cleared. Retry the same replay-derived board and queue; this attempt is not recorded as a Sprint run."
+      ? "The stack topped out before an original-garbage row was cleared. Retry the same replay-derived board and queue; this attempt is not recorded as a Sprint run." + (repeatPrompt ? " " + repeatPrompt : "")
       : "The stack topped out before the lesson objective was completed. Retry the lesson; this attempt is not recorded as a Sprint run.";
     statusElement.textContent = "LESSON NOT COMPLETED";
     statusElement.className = "status-ready";
@@ -2040,6 +2043,8 @@ function startTrainingScenario(scenario: PreparedTrainingScenario): void {
   currentMode = replayDownstack ? "cheese" : "sprint";
   renderModeSelection();
   completeLineScenario = scenario;
+  completeLinePracticeOutcomeRecorded = false;
+  completeLinePracticeRepeatPrompt = "";
   currentSeed = scenario.seed;
   recordedEvents = [];
   if (!replayDownstack) lastReplay = null;
@@ -2116,8 +2121,9 @@ function finishCompleteLineTraining(): void {
   completeLineHintButton.disabled = true;
   completeLineHintButton.textContent = "LESSON COMPLETE";
   if (scenario.id === "replay-downstack") {
+    const repeatPrompt = recordReplayDownstackPracticeOutcome("passed");
     completeLineStatusElement.textContent = `PASSED · ${result.progress} / ${result.target} ORIGINAL GARBAGE ROWS CLEARED`;
-    completeLineFeedbackElement.textContent = "You cleared an original-garbage row from a position taken from your own Cheese replay. The challenge used the same board and upcoming queue; it did not change your original run or Sprint records.";
+    completeLineFeedbackElement.textContent = "You cleared an original-garbage row from a position taken from your own Cheese replay. The challenge used the same board and upcoming queue; it did not change your original run or Sprint records." + (repeatPrompt ? " " + repeatPrompt : " This exact position is tracked separately from other replay boards.");
     statusElement.textContent = "DOWNSTACK PRACTICE COMPLETE";
     statusElement.className = "status-complete";
     return;
@@ -3167,12 +3173,15 @@ function frame(now: number): void {
           statusElement.textContent = "LESSON NOT COMPLETED";
           statusElement.className = "status-ready";
         } else if (objective.status === "failed") {
+          const repeatPrompt = completeLineScenario.id === "replay-downstack"
+            ? recordReplayDownstackPracticeOutcome("failed")
+            : "";
           completeLineTrainingActive = false;
           paused = true;
           pauseButton.disabled = true;
           completeLineHintButton.disabled = true;
           completeLineStatusElement.textContent = "NOT COMPLETED";
-          completeLineFeedbackElement.textContent = objective.message;
+          completeLineFeedbackElement.textContent = objective.message + (repeatPrompt ? " " + repeatPrompt : "");
           statusElement.textContent = "LESSON NOT COMPLETED";
           statusElement.className = "status-ready";
         }
