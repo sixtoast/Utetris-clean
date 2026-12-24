@@ -8,9 +8,11 @@
 
 ## Current status
 
-The clean repository now contains 152 files from the source commit. File paths and Git blob SHAs were compared against the source tree; all transferred files match exactly. This includes the application, deterministic simulation core, tests, fixtures, documentation, CircleCI configuration and all seven original incoming images. The historical `docs/SESSION_LOG.md` was deliberately excluded. The original repository has not been modified and remains the fallback.
+The clean repository contains the verified 152-file source snapshot from legacy main commit `ec10b90b13c5505a7a1b2b0cd3423c4bc692c4b2`; paths and Git blob SHAs were compared, including all seven original images. The historical `docs/SESSION_LOG.md` was deliberately excluded. The original repository remains untouched as a fallback.
 
-No legacy branches or open PRs have been recreated. The old repository's PRs #213–#217 and #268 remain unported and require selective review; they must not be merged or copied wholesale. The clean repository has one migration commit on `main`.
+No legacy branch history was recreated. The focused worker changes from old PR #268 and prepared-training work from old PRs #213–#217 are consolidated in clean PR #1 on `feat/cheese-downstack-worker`. PR #1 adds off-thread Cheese downstack analysis, two deterministic lessons, progressive hints, replayable solutions and concrete replay-placement comparisons. The replay-position jump (#262) and original-garbage opening-change feedback (#267) were already present in the baseline and were not duplicated.
+
+The latest PR head is `690e7eaa26cf657a99b53d633a093b549c6f5862`. Its source has been synced to the GitLab Beta mirror and passed the complete Node 22, Vite and Chromium validation pipeline. PR #1 is still open and unmerged pending final merge checks.
 
 ## Player-facing implementation present in the port
 
@@ -20,23 +22,26 @@ No legacy branches or open PRs have been recreated. The old repository's PRs #21
 - Focused practice drills, prepared scenarios and Cheese Race 10L/18L/100L modes.
 - Stacking and downstack observations, including original-garbage provenance and replay review.
 
-These capabilities are present in the transferred source. They have **not yet been revalidated in the clean repository**.
+These capabilities are present in the clean port. The current PR head passed GitLab CI, including deterministic simulation/web-input tests, the production build and all 54 browser E2E tests. This does not establish physical-device or production readiness.
 
 ## Validation and release state
 
-- **Port integrity:** verified; 152/152 expected files present with matching Git blob SHAs.
-- **Local tests:** not run in this environment.
-- **Build:** not run in this environment.
-- **Browser E2E:** not run in this environment.
-- **CircleCI:** configuration copied; no check results are currently reported for the clean repository, so project activation and execution are unconfirmed.
+- **Port integrity:** verified; the 152-file source snapshot matches legacy main by Git blob SHA. The GitLab validation mirror contains the 157-file PR source tree; the latest changed client and E2E files were synced from GitHub.
+- **CI:** passed on GitLab Beta pipeline [3243672060](https://gitlab.com/six-group5701852/utetris/-/pipelines/3243672060), mirror commit `2c5a1979be0d3f108f1d0678cd7c219d91e8d198`, corresponding to GitHub PR #1 head `690e7eaa26cf657a99b53d633a093b549c6f5862`.
+- **Simulation tests:** 519 passed, 0 failed.
+- **Web input tests:** passed.
+- **Production build:** passed.
+- **Browser E2E:** 54 passed, 0 failed, using Chromium and one Playwright worker. This includes the worker deserialisation-fallback path, pause/resume focus, replay playback, seeded Sprint and Cheese runs, mobile layouts, and both prepared lessons.
+- **Local tests:** not run; validation evidence is from the GitLab CI runner.
 - **Physical iPhone/mobile Safari:** not tested.
 - **Deployment:** none from the clean repository. No deployment is authorised without explicit approval.
+- **CI constraints:** CircleCI usage budget remains exhausted; do not trigger CircleCI. GitLab Beta is the approved no-cost validation route.
 
-Do not describe the clean repository as CI-validated, production-ready or physically device-tested until those checks have actually occurred.
+The clean PR head is CI-validated, but it is not yet merged, deployed, physically device-tested or production-ready.
 
 ## Current product priorities
 
-1. Re-establish a reliable build and proportionate test validation in the clean repository.
+1. Complete final head/merge checks and merge clean PR #1, which contains the CI-validated worker improvement, prepared-board lessons and replay-placement comparisons.
 2. Continue the downstack coaching work using sustained Cheese runs, real piece sequences, garbage patterns and replay evidence.
 3. Define and validate a defensible downstack completion standard. Current observations are bounded and untimed; they are not a validated skill grade, optimal-route solver or complete adaptive lesson.
 4. Only after downstack coaching is complete, move to finesse, then lookahead, then T-spins/openers and other advanced modules.

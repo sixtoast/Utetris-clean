@@ -49,7 +49,7 @@ The second exercise asks the player to rotate the active piece and then lock tha
 - Rotation verifies an orientation change followed by locking the same piece; it does not grade whether the chosen rotation or placement was strategically best.
 - Cross-session skill assessment, calibrated ratings and adaptive learning remain unimplemented.
 - Future comparisons must also check ruleset and simulation-build compatibility; scenario identity alone is not sufficient.
-- Soft-drop, hard-drop, finesse, stacking and queue-planning practice remain future work, each requiring a suitable objective and evidence model.
+- Finesse, advanced stacking, T-spin, perfect-clear, opener and queue-planning practice remain future work, each requiring a suitable objective and evidence model.
 - Browser E2E covers both exercise success paths, absence of Sprint-stat side effects, and local practice-history persistence/reset. PR #180 local history and its practice-history browser E2E are merged; CircleCI `test` and `browser-e2e` both passed on merge SHA `fbf99dc59579462e47935376dc9dcb021903c5dc`.
 
 The next priority is to validate these repeatable scenarios in a real player journey, then define a skill-specific assessment only where the metric and opportunity are defensible.
@@ -58,3 +58,23 @@ The next priority is to validate these repeatable scenarios in a real player jou
 ## Hole-avoidance evidence denominator
 
 The replay-backed hole-avoidance drill reports both the numerator and denominator: successful placements that did not increase the hole count, divided by all confirmed non-line-clearing locks with comparable before/after geometry. Confirmed line-clearing locks are counted separately as excluded opportunities because row compaction changes the board. When there are no eligible placements, the UI says **Not assessed** rather than implying a failed attempt. This remains a narrow observation about buried empty cells, not a complete stacking assessment or skill grade.
+
+
+### Replay placement alternatives and board previews
+
+Ported from the prepared-training PR stack. Replay review now identifies the actual locked pose and retains the resulting 10×40 board for the observed placement plus concrete minimum/maximum next-piece continuation examples. The inspector renders compact previews of the visible lower 20 rows and reports holes and maximum column height alongside the untimed next-piece landing counts.
+
+These examples are descriptive geometric evidence only. They are not ranked moves, strategic recommendations, simulated alternative input animations, or proof of timed reachability or survivability. The UI displays one eligible comparison to keep the replay inspector compact.
+
+### Prepared-board lessons
+
+Ported from the prepared-training PR stack. Two deterministic, versioned board-state lessons are available in Sprint Foundations:
+
+- **Complete the line:** fill a four-cell gap with the prepared horizontal I piece to clear one row.
+- **Clear the four-line well:** move a vertical I one column into a one-cell well and clear four rows.
+
+Both use the canonical simulation and ordinary keyboard/touch inputs. Progressive hints, explicit failed-placement feedback, retry and return-to-Sprint controls are included. Passing creates a solution replay from the exact prepared board, active piece and queue, which can be played, stepped, reset and scrubbed using the existing replay controls. Lesson runs do not create Sprint results or update Sprint records.
+
+The objective is checked against actual simulation line-clear and piece-lock counts. Each lesson permits one placement; a lock without the required clear fails immediately. These are introductory scenarios, not a complete learning path or adaptive skill assessment.
+
+**Clean-repository status:** implemented on `feat/cheese-downstack-worker`; runtime validation and merge are still pending. Static inspection is not being represented as a passing test or browser run.

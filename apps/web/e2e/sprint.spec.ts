@@ -176,7 +176,7 @@ test("starts Cheese with a seeded garbage field and tracks original garbage rows
   await expect(page.locator("#hold-piece")).toBeVisible();
   await expect(page.locator("#downstack-live-coach")).toBeVisible();
   await expect(page.locator("#downstack-live-title")).toContainText("CURRENT PIECE");
-  await expect(page.locator("#downstack-live-count")).toContainText("reachable landings");
+  await expect(page.locator("#downstack-live-count")).toContainText("reachable landings clear garbage");
   await expect(page.locator("#downstack-live-advice")).not.toBeEmpty();
   await expect(page.locator("#downstack-live-setup")).not.toBeEmpty();
 
@@ -194,6 +194,67 @@ test("starts Cheese with a seeded garbage field and tracks original garbage rows
     cells.map((cell) => cell.classList.contains("is-garbage")).join("|"),
   );
   expect(restartedGarbageField).toBe(initialGarbageField);
+});
+
+test("refreshes live Cheese downstack coaching after a piece locks", async ({ page }) => {
+  await page.locator("#mode-cheese-button").click();
+  await page.evaluate(() => {
+    const api = (window as Window & {
+      __UTETRIS_E2E__?: {
+        schedule(events: Array<{ tick: number; input: unknown }>): void;
+      };
+    }).__UTETRIS_E2E__;
+    if (!api) throw new Error("E2E-only deterministic input seam is unavailable");
+    api.schedule([{ tick: 0, input: { type: "press", action: "hard_drop" } }]);
+  });
+
+  await page.locator("#start-button").click();
+  await expect(page.locator("#pieces-locked")).toHaveText("1");
+  await expect(page.locator("#downstack-live-coach")).toBeVisible();
+  await expect(page.locator("#downstack-live-title")).toContainText("CURRENT PIECE");
+  // The coach starts analysing the new board after the lock. Wait for its
+  // completed result rather than accepting the transient loading message.
+  await expect(page.locator("#downstack-live-count")).toContainText("reachable landings clear garbage");
+  await expect(page.locator("#downstack-live-advice")).not.toBeEmpty();
+  await expect(page.locator("#downstack-live-setup")).not.toBeEmpty();
+});
+
+test("falls back to main-thread Cheese coaching when a worker response cannot be deserialised", async ({ page }) => {
+  // The page fixture has already loaded the app, so install the fake on the
+  // current document rather than addInitScript (which only affects future loads).
+  await page.evaluate(() => {
+    (window as Window & { __utetrisWorkerFailureCount?: number }).__utetrisWorkerFailureCount = 0;
+    Object.defineProperty(window, "Worker", {
+      configurable: true,
+      value: class extends EventTarget {
+        postMessage(): void {
+          (window as Window & { __utetrisWorkerFailureCount?: number }).__utetrisWorkerFailureCount! += 1;
+          queueMicrotask(() => this.dispatchEvent(new MessageEvent("messageerror")));
+        }
+        terminate(): void {}
+      },
+    });
+  });
+
+  await page.locator("#mode-cheese-button").click();
+  await page.evaluate(() => {
+    const api = (window as Window & {
+      __UTETRIS_E2E__?: { schedule(events: Array<{ tick: number; input: unknown }>): void };
+    }).__UTETRIS_E2E__;
+    if (!api) throw new Error("E2E-only deterministic input seam is unavailable");
+    api.schedule([{ tick: 0, input: { type: "press", action: "hard_drop" } }]);
+  });
+  await page.locator("#start-button").click();
+  await expect(page.locator("#run-status")).toHaveText("RUNNING");
+  await expect(page.locator("#pieces-locked")).toHaveText("1");
+  await expect(page.locator("#downstack-live-coach")).toBeVisible();
+  await expect(page.locator("#downstack-live-count")).toContainText("reachable landings clear garbage");
+  await expect(page.locator("#downstack-live-advice")).not.toBeEmpty();
+
+  const workerRequests = await page.evaluate(() =>
+    (window as Window & { __utetrisWorkerFailureCount?: number }).__utetrisWorkerFailureCount ?? 0,
+  );
+  expect(workerRequests).toBe(1);
 });
 
 test("offers the established 18-line Cheese Race practice length", async ({ page }) => {
@@ -233,7 +294,8 @@ test("starts, pauses and resumes the Sprint from visible controls and the keyboa
   await expect(status).toHaveText("PAUSED");
   await expect(pause).toHaveText("RESUME RUN");
   await expect(pause).toHaveAttribute("aria-pressed", "true");
-  await expect(pause).toBeFocused();
+  // The pause overlay exposes the primary resume action; focus moves there.
+  await expect(start).toBeFocused();
   const pausedTimer = await page.locator("#timer").innerText();
   await page.waitForTimeout(250);
   await expect(page.locator("#timer")).toHaveText(pausedTimer);
@@ -1260,7 +1322,8 @@ test("clean-stacking drill passes only when a confirmed lock does not add holes"
   await expect(page.locator("#clean-stack-drill-feedback")).toContainText("not a complete stacking assessment or skill rating");
   await expect(page.locator("#placement-continuation-status")).toHaveText("GEOMETRIC CONTINUATION · 1 / 1 SAMPLED LOCKS");
   await expect(page.locator("#placement-continuation-feedback")).toContainText("next ");
-  await expect(page.locator("#placement-continuation-feedback")).toContainText("do not establish strategic quality or survivability");
+  await expect(page.locator("#placement-continuation-feedback")).toContainText("not ranked moves");
+  await expect(page.locator("#placement-continuation-feedback")).toContainText("does not prove timed reachability or survivability");
   const reviewButton = page.locator(".replay-review-jump");
   await expect(reviewButton).toBeVisible();
   await expect(reviewButton).toHaveAttribute("data-review-tick", /^\d+$/);
@@ -1622,4 +1685,108 @@ test("captures and verifies a terminal 100L Cheese replay with the queued challe
   expect(Number.isSafeInteger(reviewTick)).toBe(true);
   await reviewButton.click();
   await expect(page.locator("#replay-tick-position")).toContainText(`TICK ${reviewTick + 1} /`);
+});
+
+
+test("prepared line-clear lesson verifies the objective and replays its exact solution", async ({ page }) => {
+  await page.evaluate(() => {
+    const api = (window as Window & { __UTETRIS_E2E__?: { schedule(events: Array<{ tick: number; input: unknown }>): void } }).__UTETRIS_E2E__;
+    if (!api) throw new Error("E2E-only deterministic input seam is unavailable");
+    api.schedule([{ tick: 0, input: { type: "press", action: "hard_drop" } }]);
+  });
+  await page.locator("#start-complete-line").click();
+  await expect(page.locator("#topbar-mode-label")).toHaveText("COMPLETE THE LINE");
+  await expect(page.locator("#objective-total")).toHaveText("1");
+  await expect(page.locator("#run-status")).toHaveText("LESSON COMPLETE");
+  await expect(page.locator("#lines-left")).toHaveText("0");
+  await expect(page.locator("#complete-line-status")).toHaveText("PASSED · 1 / 1 LINES CLEARED");
+  await expect(page.locator("#complete-line-feedback")).toContainText("filled all four empty cells");
+  await expect(page.locator("#replay-import-status")).toContainText("exact prepared lesson board");
+  const saved = await page.evaluate(() => ({
+    progress: localStorage.getItem("utetris.local-progress.v1"),
+    best: localStorage.getItem("utetris.sprint40.personal-best.v1"),
+    foundations: localStorage.getItem("utetris.sprint-foundations.v1"),
+  }));
+  expect(saved.progress).toBeNull();
+  expect(saved.best).toBeNull();
+  expect(saved.foundations).toBeNull();
+  await expect(page.locator("#replay-tick-position")).toHaveText("TICK 0 / 1");
+  await expect(page.locator("#replay-result-board .is-locked")).toHaveCount(6);
+  await page.locator("#replay-step-button").click();
+  await expect(page.locator("#replay-tick-position")).toHaveText("TICK 1 / 1");
+  await expect(page.locator("#replay-result-board .is-locked")).toHaveCount(0);
+  await page.locator("#restart-button").click();
+  await expect(page.locator("#run-status")).toHaveText("LINE-CLEAR LESSON");
+  await expect(page.locator("#complete-line-status")).toHaveText("IN PROGRESS · 0 / 1 LINES CLEARED");
+  await expect(page.locator("#board .is-locked")).toHaveCount(6);
+  await expect(page.locator("#board .is-active")).toHaveCount(4);
+});
+
+test("prepared line-clear lesson explains a misplaced placement and permits retry", async ({ page }) => {
+  await page.evaluate(() => {
+    const api = (window as Window & { __UTETRIS_E2E__?: { schedule(events: Array<{ tick: number; input: unknown }>): void } }).__UTETRIS_E2E__;
+    if (!api) throw new Error("E2E-only deterministic input seam is unavailable");
+    api.schedule([
+      { tick: 0, input: { type: "key_down", control: "left" } },
+      { tick: 0, input: { type: "press", action: "hard_drop" } },
+    ]);
+  });
+  await page.locator("#start-complete-line").click();
+  await expect(page.locator("#run-status")).toHaveText("LESSON NOT COMPLETED");
+  await expect(page.locator("#complete-line-status")).toHaveText("NOT COMPLETED · PLACEMENT DID NOT CLEAR");
+  await expect(page.locator("#complete-line-feedback")).toContainText("target row stayed uncleared");
+  await page.locator("#restart-button").click();
+  await expect(page.locator("#run-status")).toHaveText("LINE-CLEAR LESSON");
+  await expect(page.locator("#complete-line-status")).toHaveText("IN PROGRESS · 0 / 1 LINES CLEARED");
+  await expect(page.locator("#board .is-locked")).toHaveCount(6);
+});
+
+test("four-line well lesson verifies its movement, four-line clear and solution replay", async ({ page }) => {
+  await page.evaluate(() => {
+    const api = (window as Window & { __UTETRIS_E2E__?: { schedule(events: Array<{ tick: number; input: unknown }>): void } }).__UTETRIS_E2E__;
+    if (!api) throw new Error("E2E-only deterministic input seam is unavailable");
+    api.schedule([
+      { tick: 0, input: { type: "key_down", control: "right" } },
+      { tick: 0, input: { type: "key_up", control: "right" } },
+      { tick: 0, input: { type: "press", action: "hard_drop" } },
+    ]);
+  });
+  await page.locator("#start-four-line-well").click();
+  await expect(page.locator("#run-status")).toHaveText("LESSON COMPLETE");
+  await expect(page.locator("#topbar-mode-label")).toHaveText("FOUR-LINE WELL LESSON");
+  await expect(page.locator("#lines-cleared")).toHaveText("4");
+  await expect(page.locator("#complete-line-status")).toHaveText("PASSED · 4 / 4 LINES CLEARED");
+  await expect(page.locator("#complete-line-feedback")).toContainText("one-cell well");
+  await expect(page.locator("#replay-import-status")).toContainText("exact prepared lesson board");
+  await expect(page.locator("#replay-tick-position")).toHaveText("TICK 0 / 1");
+  await page.locator("#replay-step-button").click();
+  await expect(page.locator("#replay-tick-position")).toHaveText("TICK 1 / 1");
+});
+
+test("four-line well lesson explains a premature drop and restores the prepared board on retry", async ({ page }) => {
+  await page.evaluate(() => {
+    const api = (window as Window & { __UTETRIS_E2E__?: { schedule(events: Array<{ tick: number; input: unknown }>): void } }).__UTETRIS_E2E__;
+    if (!api) throw new Error("E2E-only deterministic input seam is unavailable");
+    api.schedule([{ tick: 0, input: { type: "press", action: "hard_drop" } }]);
+  });
+  await page.locator("#start-four-line-well").click();
+  await expect(page.locator("#run-status")).toHaveText("LESSON NOT COMPLETED");
+  await expect(page.locator("#complete-line-feedback")).toContainText("Move it one column right");
+  await page.locator("#restart-button").click();
+  await expect(page.locator("#run-status")).toHaveText("FOUR-LINE WELL LESSON");
+  await expect(page.locator("#complete-line-status")).toHaveText("IN PROGRESS · 0 / 4 LINES CLEARED");
+  await expect(page.locator("#board .is-active")).toHaveCount(4);
+});
+
+test("replay placement comparison renders the observed board and concrete alternatives", async ({ page }) => {
+  await page.locator("#replay-file-input").setInputFiles({
+    name: "golden-replay.json", mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify(buildGoldenReplay())),
+  });
+  await expect(page.locator("#replay-import-status")).toContainText("Verified golden-replay.json");
+  await expect(page.locator("#placement-continuation")).toBeVisible();
+  await expect(page.locator("#placement-board-comparison .placement-board-panel").first()).toContainText("YOUR PLACEMENT");
+  await expect(page.locator("#placement-board-comparison .placement-board-panel").first()).toContainText("holes · max height");
+  const previewCells = await page.locator("#placement-board-comparison .placement-board-cell").count();
+  expect(previewCells).toBeGreaterThanOrEqual(200);
 });
