@@ -1,3 +1,13 @@
+## 2026-12-24 — first bounded multi-piece downstack search prototype
+
+- Re-read `AGENTS.md`, the downstack specification, project state, tasks, latest session notes and existing canonical placement/garbage-provenance code before implementation. Continued on the existing PR #10 branch; no new branch or PR.
+- Added `inspectMultiPieceDownstackRoute` to `packages/sim-core/src/replay-downstack.ts`. It searches the supplied exact one-to-five-piece sequence in piece-depth order, deduplicates board + provenance states, samples candidates deterministically and enforces configurable node/candidate budgets.
+- Each found step records the piece, landing pose, untimed input path, post-resolution board and garbage mask, lines cleared, original-garbage rows cleared, 100L refill rows fed, remaining garbage rows and top-out status.
+- 100L refill is applied only from the exact supplied hole sequence/cursor/target. The search does not generate hidden future pieces or holes. HOLD is not searched; the caller must supply the replay's actual post-HOLD sequence.
+- The prototype stops at the first original-garbage clear. It does not yet compare complete routes, compute residue cost, continue after the clear, or integrate with replay review. No route within a bounded search is explicitly not proof that none exists; found routes are not ranked or called optimal.
+- Added tests for a multi-piece witness with a five-piece preview, exact 100L refill, budget-limited no-route wording and horizon validation. Tests have not been executed. No test/build/E2E/CI result is claimed.
+- Next: obtain a safe no-cost validation path for this exact head, fix any failures, then add route-cost comparisons for natural residue removal and useful temporary upstack before wiring route inspection into the Chess.com-style replay coach.
+
 ## 2026-12-24 — Blockfish maintenance assessment and alternatives review
 
 - Rechecked the concern that Blockfish's last formal release is old. The repository's release history and source activity are distinct; the GitHub organisation listing reports Blockfish updated 13 July 2025. This reduces the force of the “five years untouched” claim but does not prove current solver quality, compatibility or release support.
