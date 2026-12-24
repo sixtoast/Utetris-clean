@@ -147,7 +147,10 @@ export function getReplayDownstackScenarioKey(
   maxPlacements: 1 | 2 | 3,
 ): string {
   return JSON.stringify({
-    version: 1,
+    version: 2,
+    rulesetId: source.rulesetId,
+    rulesetVersion: source.rulesetVersion,
+    randomiserVersion: source.randomiserVersion,
     seed: [...source.seed],
     board: Array.from(source.board),
     garbageMask: source.garbageMask ? Array.from(source.garbageMask) : null,
