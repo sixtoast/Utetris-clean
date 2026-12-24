@@ -1,3 +1,14 @@
+## 2026-12-24 — Replay retry validation blocked by free-tier quotas
+
+- The guided replay placement retry and return-to-review flow are implemented in PR #10, with unit coverage for Cheese/100L state and a seeded Sprint E2E path.
+- GitHub head at this checkpoint: branch `feat/downstack-position-first-attempt-evidence`; the source-matched GitLab mirror has the same blobs for the 11 files changed in the retry increment.
+- GitLab Beta pipeline [3244499666](https://gitlab.com/six-group5701852/utetris/-/pipelines/3244499666) was rejected immediately with `ci_quota_exceeded`; no runner started and no tests ran. This is a quota blocker, not a reported test failure.
+- A new Vercel preview for the current branch was rejected with HTTP 402 because the free daily deployment allowance had been reached. The newest available preview predates the later retry-verification and return-flow fixes, so it is not treated as current validation.
+- Local tests were not run. Do not merge PR #10 or claim the retry increment is CI-validated until an exact-head validation run is available.
+- No production deployment or merge was performed. Physical iPhone/mobile Safari validation remains outstanding.
+
+---
+
 ## 2026-12-24 — Replay review adds guided placement retry
 
 - Added a Retry this placement action to the selected replay move. It starts from the exact pre-lock board, active piece, queue, held piece and HOLD-used state.
