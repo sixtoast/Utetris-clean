@@ -1138,6 +1138,39 @@ export function getDownstackRouteRefill(
   };
 }
 
+/**
+ * Search from one exact post-lock replay state. The active piece and preview
+ * are copied from that state; 100L refill is enabled only when its full cursor
+ * is present. This seam is exported so replay-to-solver fidelity can be tested
+ * without depending on a lucky random Cheese seed.
+ */
+export function inspectReplayPositionMultiPieceDownstackRoute(
+  state: SimulationState,
+): MultiPieceDownstackRouteResult | null {
+  if (state.status !== "active" || !state.garbageMask) return null;
+  const pieces = [
+    state.activePiece.type,
+    ...state.queue.pending.slice(0, MAX_DOWNSTACK_ROUTE_HORIZON - 1),
+  ];
+  if (pieces.length < 4) return null;
+
+  const refill = getDownstackRouteRefill(state);
+  if (state.garbageHoles !== undefined && refill === null) return null;
+
+  return inspectMultiPieceDownstackRoute(
+    state.board,
+    state.garbageMask,
+    pieces,
+    {
+      initialPieceState: state.activePiece,
+      maxNodes: DEFAULT_DOWNSTACK_ROUTE_NODE_BUDGET,
+      maxCandidatesPerNode: DEFAULT_DOWNSTACK_ROUTE_CANDIDATES_PER_NODE,
+      maxRoutes: DEFAULT_DOWNSTACK_ROUTE_LIMIT,
+      ...(refill ? { refill } : {}),
+    },
+  );
+}
+
 function hasCheeseLock(before: SimulationState, after: SimulationState): boolean {
   return after.piecesLocked === before.piecesLocked + 1 && Boolean(before.garbageMask && after.garbageMask);
 }
@@ -1247,29 +1280,11 @@ export function inspectReplayDownstackOpportunities(
               : threePieceRecovery?.example
                 ? 3
                 : null;
-        const knownPieces = after.state.status === "active"
-          ? [after.state.activePiece.type, ...after.state.queue.pending.slice(0, MAX_DOWNSTACK_ROUTE_HORIZON - 1)]
-          : [];
-        const routeRefill = getDownstackRouteRefill(after.state);
-        const refillStateAvailable = after.state.garbageHoles === undefined || routeRefill !== null;
         const multiPieceRoute = after.state.status === "active" &&
-          knownPieces.length >= 4 &&
-          refillStateAvailable &&
           (nextPiece?.placementsClearingGarbage ?? 0) === 0 &&
           (twoPieceSetup?.setupRoutes ?? 0) === 0 &&
           !threePieceRecovery?.example
-          ? inspectMultiPieceDownstackRoute(
-              after.state.board,
-              after.state.garbageMask!,
-              knownPieces,
-              {
-                initialPieceState: after.state.activePiece,
-                maxNodes: DEFAULT_DOWNSTACK_ROUTE_NODE_BUDGET,
-                maxCandidatesPerNode: DEFAULT_DOWNSTACK_ROUTE_CANDIDATES_PER_NODE,
-                maxRoutes: DEFAULT_DOWNSTACK_ROUTE_LIMIT,
-                ...(routeRefill ? { refill: routeRefill } : {}),
-              },
-            )
+          ? inspectReplayPositionMultiPieceDownstackRoute(after.state)
           : null;
         observations.push({
           tick,
