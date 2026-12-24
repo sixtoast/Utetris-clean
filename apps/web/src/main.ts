@@ -26,7 +26,7 @@ import { measureStackingBoard } from "../../../packages/sim-core/src/replay-stac
 import { inspectGarbageOpenings, inspectNextPieceGarbageOpportunities, inspectTwoPieceSetupRoutes, inspectThreePieceRecoveryRoute, inspectReplayDownstackOpportunities } from "../../../packages/sim-core/src/replay-downstack.ts";
 import { isReplayStepDisabled } from "./replay-controls.ts";
 import { DEFAULT_SPRINT_FOUNDATIONS_PROGRESS, parseSprintFoundationsProgress, serializeSprintFoundationsProgress } from "./sprint-foundations.ts";
-import { parsePracticeProgress, recordPracticeAttempt, serializePracticeProgress, summariseComparablePracticeAttempts, recommendPracticeRepeat, PRACTICE_RECOMMENDATION_SAMPLE_SIZE, PRACTICE_RECOMMENDATION_FAILURE_THRESHOLD, type PracticeExerciseId, type PracticeAttemptOutcome } from "./practice-progress.ts";
+import { parsePracticeProgress, recordPracticeAttempt, serializePracticeProgress, summarisePracticeExercise, summariseComparablePracticeAttempts, recommendPracticeRepeat, PRACTICE_RECOMMENDATION_SAMPLE_SIZE, PRACTICE_RECOMMENDATION_FAILURE_THRESHOLD, type PracticeExerciseId, type PracticeAttemptOutcome } from "./practice-progress.ts";
 import { getPracticeScenario } from "./practice-scenarios.ts";
 import { createCompleteTheLineScenario, createFourLineWellScenario, createReplayDownstackScenario, evaluateTrainingScenarioObjective, type PreparedTrainingScenario } from "./training-scenarios.ts";
 import { verifySprintFoundationsReplay } from "./sprint-foundations-verification.ts";
@@ -531,9 +531,33 @@ function renderPracticeHistory(): void {
     row.append(name, detail);
     practiceHistoryRowsElement.append(row);
   }
-  practiceCoachingRecommendationElement.textContent = repeatPrompts.length > 0
+  const downstackSummary = summarisePracticeExercise(practiceProgress, "replay-downstack");
+  const downstackAttempts = practiceProgress.attempts.filter((attempt) => attempt.exercise === "replay-downstack");
+  const downstackPositions = new Set(downstackAttempts.map((attempt) => attempt.scenarioId)).size;
+  const downstackCompleted = downstackAttempts.filter((attempt) =>
+    attempt.outcome === "passed" || attempt.outcome === "failed",
+  ).length;
+  const downstackAbandoned = downstackAttempts.filter((attempt) => attempt.outcome === "abandoned").length;
+  const downstackUnverified = downstackAttempts.filter((attempt) => attempt.outcome === "unverified").length;
+  const downstackRow = document.createElement("div");
+  downstackRow.className = "practice-history-row";
+  const downstackName = document.createElement("strong");
+  downstackName.textContent = "DOWNSTACK POSITIONS";
+  const downstackDetail = document.createElement("span");
+  downstackDetail.textContent = downstackSummary.attempts === 0
+    ? "NOT PRACTISED"
+    : `${downstackSummary.passes} PASSED · ${downstackCompleted} COMPLETED · ${downstackPositions} EXACT POSITIONS · ${downstackAbandoned} ABANDONED · ${downstackUnverified} UNVERIFIED · LAST ${(downstackSummary.lastOutcome ?? "none").toUpperCase()}`;
+  downstackRow.append(downstackName, downstackDetail);
+  practiceHistoryRowsElement.append(downstackRow);
+  const downstackAttemptsUnused = downstackAttempts;
+  const downstackPositions = new Set(downstackAttempts.map((attempt) => attempt.scenarioId)).size;
+  const downstackNote = downstackAttempts.length > 0
+    ? `DOWNSTACK · ${downstackPositions} EXACT REPLAY POSITION(S) TRACKED SEPARATELY. Repeat prompts compare only the same board and queue; different positions are not pooled into a skill score.`
+    : "DOWNSTACK · REPLAY-DERIVED POSITIONS WILL BE TRACKED SEPARATELY; NO SKILL SCORE IS CALCULATED.";
+  const recommendation = repeatPrompts.length > 0
     ? `NEXT PRACTICE · ${repeatPrompts.join(" ")} This prompt is limited to these exact exercise objectives; it is not a wider skill assessment.`
     : `NO REPEAT PROMPT YET · ${evidenceGaps.join(" · ") || "Recent comparable attempts do not meet the repeat rule."} A prompt requires at least ${PRACTICE_RECOMMENDATION_FAILURE_THRESHOLD} unsuccessful results in the ${PRACTICE_RECOMMENDATION_SAMPLE_SIZE} most recent comparable completed attempts. Abandoned attempts are excluded; this is not a skill rating.`;
+  practiceCoachingRecommendationElement.textContent = `${recommendation} ${downstackNote}`;
 }
 
 function savePracticeProgress(): void {
