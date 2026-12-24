@@ -27,7 +27,7 @@ import { deriveReplayAnalytics } from "../../../packages/sim-core/src/replay-ana
 import { inspectReplayHoldSwaps, inspectReplayRotationPlacements, inspectReplayLineClears, inspectReplayMultiLineClears, inspectReplayHardDrops, inspectReplaySoftDrops, inspectReplayHorizontalRepeats, inspectReplayCleanStackPlacements } from "../../../packages/sim-core/src/replay-drills.ts";
 import { inspectReplayPlacementOpportunities } from "../../../packages/sim-core/src/replay-placement-opportunity.ts";
 import { inspectReplayStacking, measureStackingBoard, type ReplayStackingObservation } from "../../../packages/sim-core/src/replay-stacking.ts";
-import { findAdjacentReplayKeyMoment, identifyReplayKeyMoments, sampleReplayMoveReview, type ReplayKeyMoment, type ReplayMoveReview } from "./replay-review.ts";
+import { findAdjacentReplayKeyMoment, identifyReplayKeyMoments, sampleReplayMoveReview, type ReplayKeyMoment, type ReplayMoveReview, type ReplayDownstackKeyMomentEvidence } from "./replay-review.ts";
 import { inspectGarbageOpenings, inspectNextPieceGarbageOpportunities, inspectTwoPieceSetupRoutes, inspectThreePieceRecoveryRoute, inspectReplayDownstackOpportunities } from "../../../packages/sim-core/src/replay-downstack.ts";
 import { isReplayStepDisabled } from "./replay-controls.ts";
 import { DEFAULT_SPRINT_FOUNDATIONS_PROGRESS, parseSprintFoundationsProgress, serializeSprintFoundationsProgress } from "./sprint-foundations.ts";
@@ -299,6 +299,7 @@ ROOT.innerHTML = `
                 <span id="replay-key-moment-status" aria-live="polite">NO KEY MOMENT SELECTED</span>
                 <button id="replay-key-moment-next" class="secondary-button" type="button" disabled>NEXT →</button>
               </div>
+              <p id="replay-key-moment-detail" class="replay-key-moment-detail" hidden></p>
             </div>
             <div id="replay-move-review-list" class="replay-move-review-list" role="group" aria-label="Piece placement review"></div>
             <section id="replay-move-review-alternatives" class="replay-move-review-alternatives" aria-label="Selected placement alternatives" hidden>
@@ -831,6 +832,7 @@ const replayKeyMomentNav = getElement<HTMLElement>("replay-key-moment-nav");
 const replayKeyMomentPrevious = getElement<HTMLButtonElement>("replay-key-moment-previous");
 const replayKeyMomentNext = getElement<HTMLButtonElement>("replay-key-moment-next");
 const replayKeyMomentStatus = getElement<HTMLElement>("replay-key-moment-status");
+const replayKeyMomentDetail = getElement<HTMLElement>("replay-key-moment-detail");
 let replayKeyMoments: ReplayKeyMoment[] = [];
 let replayMoveReviewEntries: ReplayMoveReview[] = [];
 let replayMoveReviewSelectedTick: number | null = null;
@@ -948,9 +950,12 @@ function renderReplayPlayback(snapshot: ReplayPlaybackSnapshot): void {
   syncReplayMoveReview(snapshot);
 }
 
-function renderReplayMoveReview(observations: readonly ReplayStackingObservation[]): void {
+function renderReplayMoveReview(
+  observations: readonly ReplayStackingObservation[],
+  downstackEvidence: readonly ReplayDownstackKeyMomentEvidence[] = [],
+): void {
   replayMoveReviewEntries = sampleReplayMoveReview(observations);
-  replayKeyMoments = identifyReplayKeyMoments(replayMoveReviewEntries);
+  replayKeyMoments = identifyReplayKeyMoments(replayMoveReviewEntries, downstackEvidence);
   replayKeyMomentNav.hidden = replayKeyMoments.length === 0;
   replayKeyMomentStatus.textContent = replayKeyMoments.length + " EVIDENCE-BASED MOMENTS";
   replayMoveReviewSelectedTick = null;
@@ -1012,11 +1017,14 @@ function syncReplayMoveReview(snapshot: ReplayPlaybackSnapshot | null): void {
   const nextMoment = findAdjacentReplayKeyMoment(replayKeyMoments, snapshot.processedTicks, "next");
   replayKeyMomentPrevious.disabled = !previousMoment;
   replayKeyMomentNext.disabled = !nextMoment;
+  const activeMoment = currentMomentIndex >= 0 ? replayKeyMoments[currentMomentIndex] : nextMoment;
   replayKeyMomentStatus.textContent = currentMomentIndex >= 0
     ? "KEY MOMENT " + (currentMomentIndex + 1) + " OF " + replayKeyMoments.length + " · " + replayKeyMoments[currentMomentIndex]!.label
     : nextMoment
       ? "NEXT: MOVE " + nextMoment.moveNumber + " · " + nextMoment.label
       : "END OF KEY MOMENTS · " + replayKeyMoments.length + " FOUND";
+  replayKeyMomentDetail.textContent = activeMoment?.detail ?? "";
+  replayKeyMomentDetail.hidden = !activeMoment;
   if (nextSelectedTick === replayMoveReviewSelectedTick) return;
   replayMoveReviewSelectedTick = nextSelectedTick;
   for (const button of replayMoveReviewList.querySelectorAll<HTMLButtonElement>("[data-review-tick]")) {
@@ -1796,7 +1804,7 @@ replayFileInput.addEventListener("change", async () => {
       const initialCheese = session.reset();
       replayPlayback = session;
       replayPlaybackSnapshot = initialCheese;
-      renderReplayMoveReview(moveReview.observations);
+      renderReplayMoveReview(moveReview.observations, downstackObservations);
       for (const element of [
         holdDrillElement, rotationDrillElement, lineClearDrillElement,
         multiLineClearDrillElement, hardDropDrillElement, dasArrDrillElement,
@@ -2232,7 +2240,7 @@ function finishCheeseRun(result: NonNullable<ReturnType<typeof getSimulationResu
     replayPlaybackPreviousFrameTime = null;
     const replayStart = replayPlayback.reset();
     replayPlaybackSnapshot = replayStart;
-    renderReplayMoveReview(moveReview.observations);
+    renderReplayMoveReview(moveReview.observations, downstackObservations);
     renderReplayPlayback(replayStart);
     replayPlaybackControls.hidden = false;
     replayScrubLabel.hidden = false;
