@@ -1,3 +1,9 @@
+## 2026-12-24 — original-hole residue tracing
+
+- Added `inspectDownstackRouteResidue` to track player-built cells above each initial garbage-row opening through route line clears and 100L refill compaction.
+- It records hole openness and residue counts per placement, and identifies residue removed by a line clear above the tracked garbage row. It does not yet prove an extra-piece penalty or appear in replay UI.
+- Regression fixtures are authored for natural residue removal and refill row tracking; tests have not run.
+
 ## 2026-12-24 — bounded route alternatives and factual comparisons
 
 - Extended the multi-piece downstack search to collect distinct route witnesses (default eight, maximum 32) and compare them from the same initial board and known queue. Each route ends at its first original-garbage clear.
