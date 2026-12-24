@@ -1,3 +1,10 @@
+## Fourth residue-trace correction — covered holes and final-state semantics
+
+- Residue tracing now enumerates original hole columns from the garbage-provenance mask, not only currently empty cells. A hole remains traceable when a player-built cell covers it before the route begins.
+- Each trace records `initialHoleOpen` separately from player-built cells above the hole. This distinguishes a covered hole from residue stacked above it.
+- The `status` field now describes the latest observed board. `residueClearedAtPlacement` and `residueClearedByLineClear` preserve the first historical residue-clear event, even if a later placement rebuilds residue. A later rebuild therefore returns `residue-remains` rather than a stale cleared status.
+- Added fixtures for a covered original hole with no route and for residue being rebuilt after a natural line-clear removal. Tests are authored but not executed.
+
 # Downstack Analysis and Coaching Plan
 
 **Status:** specification complete; bounded multi-piece search prototype implemented in the simulation package, not yet integrated into replay UI or validated by execution.  
