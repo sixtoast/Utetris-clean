@@ -116,7 +116,7 @@ For sampled replay positions with a direct clear witness, review now displays th
 
 ## Interactive replay game review
 
-The first move-by-move review slice is documented in [REPLAY_GAME_REVIEW.md](REPLAY_GAME_REVIEW.md). It is inspired by the interaction pattern of Chess.com Game Review and Analysis: a replay board, a chronological move list, contextual coaching and direct navigation to a selected decision.
+The first move-by-move review slice is documented in [REPLAY_GAME_REVIEW.md](REPLAY_GAME_REVIEW.md). It is inspired by the interaction pattern of Chess.com Game Review and Analysis: a replay board, a chronological move list, contextual coaching and direct navigation to a selected decision. It is available for imported replays and verified live Sprint and Cheese runs.
 
 For each confirmed piece lock, UTetris can show the move number, piece, simulation tick and a factual label derived from replay-measured line clears, buried-hole count and maximum column height. Selecting a list entry seeks the existing deterministic replay to the post-lock state and updates the board and coach explanation. The list displays all locks up to 200; longer runs are evenly sampled and explicitly labelled as sampled. The feature is available for imported replays and verified live Sprint replays.
 
