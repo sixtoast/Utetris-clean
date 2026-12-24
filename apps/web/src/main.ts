@@ -1323,6 +1323,34 @@ function renderCheeseDownstackCoaching(
     const multiRoute = observation.multiPieceRoute?.status === "found"
       ? observation.multiPieceRoute
       : null;
+    const routeComparison = multiRoute?.comparisons[0];
+    const residueTraces = routeComparison?.residueTraces ?? [];
+    const residueWithInitialCover = residueTraces.filter((trace) => trace.initialPlayerCellsAboveHole > 0);
+    const residueEvidenceText = residueWithInitialCover.length > 0
+      ? " Per-hole residue trace for this displayed route: " +
+        residueWithInitialCover.map((trace) => {
+          const opening = "column " + (trace.holeColumn + 1) +
+            " of original garbage row " + (trace.initialGarbageRow + 1);
+          if (trace.garbageRowClearedAtPlacement !== null) {
+            return opening + " was cleared at placement " + trace.garbageRowClearedAtPlacement +
+              "; this does not by itself establish whether covering it earlier was efficient.";
+          }
+          if (trace.residueClearedAtPlacement !== null && trace.residueClearedByLineClear) {
+            return opening + " had " + trace.initialPlayerCellsAboveHole +
+              " player cell(s) above it initially; a line clear removed that residue at placement " +
+              trace.residueClearedAtPlacement + ".";
+          }
+          if (trace.finalPlayerCellsAboveHole !== null && trace.finalPlayerCellsAboveHole > 0) {
+            return opening + " still has " + trace.finalPlayerCellsAboveHole +
+              " player cell(s) above the hole after the displayed route.";
+          }
+          if (trace.residueClearedAtPlacement !== null) {
+            return opening + " no longer had residue above it after placement " +
+              trace.residueClearedAtPlacement + "; the exact cause is not established.";
+          }
+          return opening + " could not be followed to a final row in this route.";
+        }).join(" ")
+      : "";
     const multiRouteText = multiRoute?.route && multiRoute.route.length >= 4
       ? " Bounded " + multiRoute.route.length + "-piece recovery witness: " +
         multiRoute.pieces.slice(0, multiRoute.route.length).join(" → ") +
@@ -1331,7 +1359,8 @@ function renderCheeseDownstackCoaching(
         " landing candidates. " +
         (multiRoute.searchComplete
           ? "The retained deduplicated search completed within its limits; the route is not timed or optimal."
-          : "The search hit candidate-sampling, node-budget or route-count limits; this is a witness, not a best-route verdict.")
+          : "The search hit candidate-sampling, node-budget or route-count limits; this is a witness, not a best-route verdict.") +
+        residueEvidenceText
       : "";
     const recovery = observation.threePieceRecovery;
     const recoveryText = recovery
