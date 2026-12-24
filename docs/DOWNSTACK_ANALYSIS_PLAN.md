@@ -35,7 +35,7 @@
 
 # Downstack Analysis and Coaching Plan
 
-**Status:** specification and bounded search prototype implemented; multi-route comparisons and original-hole residue tracing are in the simulation package; sampled four-/five-piece witnesses are connected to replay review. Genuine four- and five-placement synthetic helper fixtures and a post-lock replay-reconstructed 100L refill-state adapter test are authored but unexecuted. The replay-position adapter now has a synthetic test for consuming the exact next 100L generated hole, but it is unexecuted and not a natural Cheese board. Varied-run evaluation, realistic route-cost comparisons, human review and execution validation remain outstanding.  
+**Status:** specification and bounded search prototype implemented; multi-route comparisons and original-hole residue tracing are in the simulation package; sampled four-/five-piece witnesses are connected to replay review. Genuine four- and five-placement synthetic helper fixtures and a post-lock replay-reconstructed 100L refill-state adapter test are authored but unexecuted. The replay-position adapter now has an authored, unexecuted fixture using a realistic nine-garbage-cell/one-hole Cheese row and verifying consumption of the exact next 100L generated hole; varied-run evaluation remains outstanding. Varied-run evaluation, realistic route-cost comparisons, human review and execution validation remain outstanding.  
 **Owner priority:** finish downstack coaching before moving to finesse, lookahead, T-spins or openers.  
 **Scope:** replay analysis and guided practice for Cheese 10L, 18L and 100L. No live multiplayer, paid service or mandatory external dependency.
 
