@@ -1,3 +1,9 @@
+## 2026-12-24 — correct covered-hole tracing and final-state reporting
+
+- Changed residue tracing to enumerate original hole columns from garbage provenance, including holes currently covered by player-built cells. Added `initialHoleOpen` to distinguish a covered hole from cells stacked above it.
+- Changed trace status to describe the latest board while preserving the first historical residue-clear placement separately. Later placements that rebuild residue now report `residue-remains`.
+- Added regression fixtures for a covered original hole and residue rebuilt after a natural clear. Tests are authored but **not executed**.
+
 ## 2026-12-24 — trace residue above original garbage holes
 
 - Added `inspectDownstackRouteResidue` to follow each initial original-garbage row and open column through route snapshots, line-clear compaction and 100L refill.
