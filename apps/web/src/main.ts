@@ -488,7 +488,7 @@ function renderSprintFoundations(): void {
 
 function renderPracticeHistory(): void {
   practiceHistoryRowsElement.replaceChildren();
-  const exercises: [PracticeExerciseId, string][] = [
+  const exercises: [Exclude<PracticeExerciseId, "replay-downstack">, string][] = [
     ["hold-swap", "HOLD SWAP"],
     ["rotation-placement", "ROTATE AND PLACE"],
   ];
@@ -561,7 +561,7 @@ function savePracticeProgress(): void {
   catch { /* Practice remains usable when local storage is unavailable. */ }
 }
 
-function recordPracticeOutcome(exercise: PracticeExerciseId, outcome: PracticeAttemptOutcome): void {
+function recordPracticeOutcome(exercise: Exclude<PracticeExerciseId, "replay-downstack">, outcome: PracticeAttemptOutcome): void {
   const scenario = getPracticeScenario(exercise);
   practiceProgress = recordPracticeAttempt(practiceProgress, {
     exercise,
