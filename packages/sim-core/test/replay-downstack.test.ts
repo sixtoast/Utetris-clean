@@ -141,6 +141,8 @@ test("records actual Cheese board openings and the real next piece after a lock"
   }
 });
 
+// Scripted alternating one-cell movement + hard drops exercise the canonical replay path;
+// these controlled traces are not presented as human play or a skill-quality benchmark.
 test("analyses deterministic multi-lock Cheese replays across 10L, 18L and 100L", () => {
   const seeds = [
     seed,
