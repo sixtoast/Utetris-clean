@@ -1,3 +1,9 @@
+## 2026-12-24 — Sprint start focus hand-off
+
+- Fixed the keyboard focus hand-off when a run starts from the board overlay. The overlay's Start button becomes visibility-hidden, so focus now moves to the visible pause control on the next animation frame. Restarts initiated elsewhere do not take focus away from their initiating control.
+- Updated the Sprint start/pause/resume E2E assertion to check the visible pause control after starting. The test has not been executed; no build, E2E, merge or deployment result is claimed.
+- This is a small Sprint accessibility/reliability fix while the broader downstack evidence work remains open. Next product priority is a wider Sprint completion audit and the next meaningful solo-play/training milestone, not another round of synthetic downstack-only instrumentation.
+
 ## 2026-12-24 — synthetic corpus route depth and outcomes
 
 - Extended the nine-case test diagnostic to report each discovered route witness depth and each run's target, confirmed locks, original-garbage rows cleared and terminal status. Existing policy counters still distinguish multi-piece route, direct-clear and fallback placements.
