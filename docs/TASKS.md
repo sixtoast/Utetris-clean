@@ -10,7 +10,7 @@
 - [x] Run web input tests: passed.
 - [x] Build the production web application: passed.
 - [x] Run Chromium Playwright E2E: 54 passed, 0 failed, including worker fallback, pause/resume focus, replay playback, mobile layouts, Cheese races and both prepared lessons.
-- [ ] Recheck that the GitHub PR head is still `95d16c5dcf18d279ab8cfe088ed661c2e82220d7`, that the validation mirror source matches, and that GitHub reports the PR mergeable; then merge and verify the resulting `main` commit.
+- [ ] Recheck that the GitHub PR head is still `690e7eaa26cf657a99b53d633a093b549c6f5862`, that the validation mirror source matches, and that GitHub reports the PR mergeable; then merge and verify the resulting `main` commit.
 - [ ] Validate the complete player journey on a physical iPhone/mobile Safari. This remains a separate acceptance step.
 
 Successful CI evidence: [GitLab pipeline 3243672060](https://gitlab.com/six-group5701852/utetris/-/pipelines/3243672060), mirror commit `2c5a1979be0d3f108f1d0678cd7c219d91e8d198`. The GitLab mirror SHA differs from the GitHub PR head SHA; it contains the synced source tree. No local tests were run. CircleCI usage is exhausted; do not trigger CircleCI or use paid CI.
