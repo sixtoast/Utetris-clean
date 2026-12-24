@@ -4,7 +4,8 @@ import test from "node:test";
 import { BOARD_HEIGHT, BOARD_WIDTH, createEmptyBoard } from "../src/board.ts";
 import { getDownstackRouteRefill, inspectDownstackPlacementImpact, inspectDownstackRouteResidue, inspectGarbageOpeningChanges, inspectMultiPieceDownstackRoute, inspectNextPieceGarbageOpportunities, inspectReplayDownstackOpportunities, inspectThreePieceRecoveryRoute, inspectTwoPieceSetupRoutes } from "../src/replay-downstack.ts";
 import { createReplayPlayback, REPLAY_SCHEMA_VERSION, type ReplayRecord } from "../src/replay.ts";
-import { CHEESE_RACE_GARBAGE_GENERATOR_VERSION, RANDOMISER_VERSION, RULESET_ID, RULESET_VERSION } from "../src/simulation.ts";
+import { CHEESE_RACE_GARBAGE_GENERATOR_VERSION } from "../src/cheese-garbage.ts";
+import { RANDOMISER_VERSION, RULESET_ID, RULESET_VERSION } from "../src/simulation.ts";
 import type { SeedWordsHex } from "../src/randomiser.ts";
 
 const seed = ["12345678", "9abcdef0", "0badf00d", "c001d00d"] as unknown as SeedWordsHex;
