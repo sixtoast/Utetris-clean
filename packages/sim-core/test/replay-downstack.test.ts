@@ -870,7 +870,7 @@ test("routes an exact post-lock replay position through five known pieces and co
     activePiece: { type: "O" as const, orientation: 0 as const, x: 3, y: 0 },
     queue: {
       ...afterLock.queue,
-      pending: ["O", "O", "O", "I"] as const,
+      pending: ["O", "O", "O", "I"] as typeof afterLock.queue.pending,
     },
     garbageRowsTarget: 100,
     garbageRowsGenerated: 10,
@@ -878,7 +878,7 @@ test("routes an exact post-lock replay position through five known pieces and co
     garbageHoles: holes,
   };
 
-  const result = inspectReplayPositionMultiPieceDownstackRoute(position);
+  const result = inspectReplayPositionMultiPieceDownstackRoute(position, { maxNodes: 512, maxCandidatesPerNode: 128, maxRoutes: 1 });
 
   assert.equal(result?.status, "found");
   assert.deepEqual(result?.pieces, ["O", "O", "O", "O", "I"]);
