@@ -3,17 +3,17 @@
 **Last updated:** 2026-12-24  
 **Canonical repository:** `sixtoast/Utetris-clean`
 
-## Highest priority — finish and merge clean port PR #1
+## Completed — clean port PR #1 merged
 
 - [x] Sync the latest PR source to the GitLab Beta mirror.
 - [x] Run deterministic simulation tests: 519 passed, 0 failed.
 - [x] Run web input tests: passed.
 - [x] Build the production web application: passed.
 - [x] Run Chromium Playwright E2E: 54 passed, 0 failed, including worker fallback, pause/resume focus, replay playback, mobile layouts, Cheese races and both prepared lessons.
-- [ ] Recheck that the GitHub PR head is still `690e7eaa26cf657a99b53d633a093b549c6f5862`, that the validation mirror source matches, and that GitHub reports the PR mergeable; then merge and verify the resulting `main` commit.
+- [x] Verify the source-matched GitLab validation mirror, merge PR #1 at its exact head SHA, and confirm the resulting `main` commit `9177af15045eb129db71729165e2845b7f88e852`.
 - [ ] Validate the complete player journey on a physical iPhone/mobile Safari. This remains a separate acceptance step.
 
-Successful CI evidence: [GitLab pipeline 3243672060](https://gitlab.com/six-group5701852/utetris/-/pipelines/3243672060), mirror commit `2c5a1979be0d3f108f1d0678cd7c219d91e8d198`. The GitLab mirror SHA differs from the GitHub PR head SHA; it contains the synced source tree. No local tests were run. CircleCI usage is exhausted; do not trigger CircleCI or use paid CI.
+Successful CI evidence: [pipeline 3243672060](https://gitlab.com/six-group5701852/utetris/-/pipelines/3243672060) validated the code changes and [pipeline 3243688950](https://gitlab.com/six-group5701852/utetris/-/pipelines/3243688950) revalidated the final documentation update. No local tests were run. CircleCI usage is exhausted; do not trigger CircleCI or use paid CI.
 
 The source transfer itself is complete and verified: 152 files, including all seven original incoming images, match the legacy main tree by Git blob SHA.
 
@@ -30,7 +30,7 @@ After downstack coaching is complete:
 
 ## Legacy PR review
 
-Old-repository PRs #213–#217 and #268 have been selectively consolidated into clean PR #1. The prepared lessons and replay-placement visual comparisons are implemented on the existing feature branch. The full GitLab CI pipeline has passed; complete final PR/head checks and merge next. Do not recreate old branches or import unrelated stacked-branch changes.
+Old-repository PRs #213–#217 and #268 were selectively consolidated into clean PR #1 and squash-merged at `9177af15045eb129db71729165e2845b7f88e852`. The prepared lessons and replay-placement visual comparisons are now part of `main`. Do not recreate old branches or import unrelated stacked-branch changes.
 
 ## Ongoing constraints
 
