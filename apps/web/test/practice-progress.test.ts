@@ -6,6 +6,7 @@ import {
   serializePracticeProgress,
   summarisePracticeExercise,
   summariseComparablePracticeAttempts,
+  summariseDownstackPracticeWindow,
   recommendPracticeRepeat,
 } from "../src/practice-progress.ts";
 
