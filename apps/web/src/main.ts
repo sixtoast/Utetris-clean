@@ -1533,7 +1533,12 @@ function renderCheeseDownstackCoaching(
           }
           const note = document.createElement("span");
           note.className = "replay-analytics-note";
-          note.textContent = stillOpen + " holes remain open · " + covered + " covered by first placement";
+          note.textContent = stillOpen + " holes remain open · " + covered + " covered by first placement. " +
+            "ROUTE WITNESS · " + comparison.originalGarbageRowsCleared + " original-garbage row(s) cleared in " +
+            comparison.placementsToFirstGarbageClear + " placement(s) · " + comparison.totalLinesCleared +
+            " total line(s) · peak maximum height " +
+            (comparison.peakMaxHeightIncrease > 0 ? "+" : "") + comparison.peakMaxHeightIncrease +
+            " · " + comparison.finalHoles + " hole(s) remain in the resulting board.";
           panel.append(label, board, note);
           routeVisual.append(panel);
         }
