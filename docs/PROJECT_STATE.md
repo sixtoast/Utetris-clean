@@ -1,3 +1,8 @@
+## 2026-12-24 — Sprint keyboard-start focus coverage
+
+- The Sprint start/pause/resume E2E now starts the run by focusing the visible Start button and pressing Enter. It then asserts that the run starts and focus moves to the visible pause control, covering the keyboard-start path as well as subsequent pause/resume behaviour.
+- This test change is authored but not executed. It does not establish browser or device validation.
+
 ## 2026-12-24 — Sprint start focus hand-off
 
 - Starting a run from the overlay now transfers focus to the visible pause control after the overlay is hidden. The old Start button is inside a visibility-hidden overlay and cannot reliably retain focus.
