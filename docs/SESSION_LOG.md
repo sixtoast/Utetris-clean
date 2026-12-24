@@ -642,6 +642,13 @@
 - Improved replay focus selection so a recorded covered opening plus no immediate next-piece clear takes priority over generic alternative counts. Coach text names the covered columns and explains the possible extra upstack needed before reaching garbage, without calling the move a mistake.
 - Added regression coverage for exact affected-column text. Tests/build/E2E were not run; CI remains quota-blocked. PR #10 remains unmerged and undeployed.
 
+## 2026-12-24 — specify multi-piece downstack analysis
+
+- Added `docs/DOWNSTACK_ANALYSIS_PLAN.md` defining bounded search over up to five known previews, original-garbage row tracking, real residue cost, temporary-upstack/dirty-route comparisons, replay board stepping and acceptance criteria.
+- Rechecked community sources: Tetris Concept explains pieces-per-garbage-row and residue that may clear naturally; TETRIS-FAQ recommends planning around five previews; How to Tetris' advanced guide warns against universal "never cover holes" rules; Blockfish's README describes a 100L Cheese placement-evaluation bot and its repo declares LGPL-2.1; Four-tris references include randomized Cheese training.
+- Updated replay-review and roadmap docs. Explicitly corrected the coaching nuance: a covered opening is only a cue to inspect; it can be cleared naturally or be part of a better dirty/temporary-upstack continuation.
+- Documentation/specification only. No five-piece search, cost engine, external code or dependency was added. Exact-head tests/build/E2E remain unrun; PR #10 remains open and unmerged.
+
 # UTetris Session Log
 
 ## 2026-12-23 — PR #254 merged; 18L Cheese Race added
