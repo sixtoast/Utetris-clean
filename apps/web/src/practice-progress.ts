@@ -231,7 +231,7 @@ function parseReplayDownstackIdentity(scenarioKey: string): ReplayDownstackIdent
     const activePiece = identity.activePiece;
     const queue = identity.queue;
     const witnessWindow = identity.maxPlacements;
-    const minimumPendingPieces = witnessWindow === 1 || witnessWindow === 2 || witnessWindow === 3 ? witnessWindow - 1 : 0;
+    const minimumPendingPieces = witnessWindow === 1 || witnessWindow === 2 || witnessWindow === 3 ? Math.max(5, witnessWindow - 1) : 5;
     const rulesetId = identity.rulesetId;
     const rulesetVersion = identity.rulesetVersion;
     const randomiserVersion = identity.randomiserVersion;
@@ -246,9 +246,9 @@ function parseReplayDownstackIdentity(scenarioKey: string): ReplayDownstackIdent
       typeof garbageRowsTarget !== "number" || !Number.isSafeInteger(garbageRowsTarget) || garbageRowsTarget < 1 || garbageRowsTarget > 1000 ||
       !Array.isArray(seed) || seed.length !== 4 ||
       !seed.every((word) => typeof word === "string" && /^[0-9a-f]{8}$/i.test(word)) ||
-      !Array.isArray(board) || board.length !== 200 ||
+      !Array.isArray(board) || board.length !== 400 ||
       !board.every((cell) => typeof cell === "number" && Number.isSafeInteger(cell) && cell >= 0 && cell <= 255) ||
-      !Array.isArray(garbageMask) || garbageMask.length !== 200 ||
+      !Array.isArray(garbageMask) || garbageMask.length !== 400 ||
       !garbageMask.every((cell) => cell === 0 || cell === 1) ||
       typeof activePiece !== "object" || activePiece === null || Array.isArray(activePiece) ||
       !PIECE_IDS.has(String((activePiece as Record<string, unknown>).type)) ||
@@ -260,7 +260,7 @@ function parseReplayDownstackIdentity(scenarioKey: string): ReplayDownstackIdent
       typeof queue !== "object" || queue === null || Array.isArray(queue) ||
       !Array.isArray((queue as Record<string, unknown>).pending) ||
       ((queue as Record<string, unknown>).pending as unknown[]).length < minimumPendingPieces ||
-      ((queue as Record<string, unknown>).pending as unknown[]).length > 64 ||
+      ((queue as Record<string, unknown>).pending as unknown[]).length > 11 ||
       !((queue as Record<string, unknown>).pending as unknown[]).every((piece) => typeof piece === "string" && PIECE_IDS.has(piece)) ||
       !Array.isArray((queue as Record<string, unknown>).randomState) ||
       ((queue as Record<string, unknown>).randomState as unknown[]).length !== 4 ||
