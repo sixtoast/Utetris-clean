@@ -5,7 +5,7 @@ import { BOARD_HEIGHT, BOARD_WIDTH, createEmptyBoard } from "../src/board.ts";
 import { getDownstackRouteRefill, inspectReplayPositionMultiPieceDownstackRoute, inspectDownstackPlacementImpact, inspectDownstackRouteResidue, inspectGarbageOpeningChanges, inspectMultiPieceDownstackRoute, inspectNextPieceGarbageOpportunities, inspectReplayDownstackOpportunities, inspectThreePieceRecoveryRoute, inspectTwoPieceSetupRoutes } from "../src/replay-downstack.ts";
 import { createReplayPlayback, REPLAY_SCHEMA_VERSION, type ReplayRecord } from "../src/replay.ts";
 import { CHEESE_RACE_GARBAGE_GENERATOR_VERSION } from "../src/cheese-garbage.ts";
-import { RANDOMISER_VERSION, RULESET_ID, RULESET_VERSION } from "../src/simulation.ts";
+import { createCheeseRaceSimulation, createCheeseSimulation, RANDOMISER_VERSION, RULESET_ID, RULESET_VERSION } from "../src/simulation.ts";
 import type { SeedWordsHex } from "../src/randomiser.ts";
 
 const seed = ["12345678", "9abcdef0", "0badf00d", "c001d00d"] as unknown as SeedWordsHex;
@@ -519,6 +519,47 @@ test("finds a genuine five-placement recovery route across four O setups and a v
   assert.equal(result.pieces.length, 5);
   assert.ok(result.nodesExpanded <= result.nodeBudget);
   assert.ok(result.nodesDiscovered <= result.nodeBudget);
+});
+
+test("evaluates a deterministic seeded Cheese position corpus across 10L, 18L and 100L", () => {
+  const seeds = [
+    seed,
+    ["87654321", "0fedcba9", "c3d2e1f0", "8796a5b4"],
+    ["a1b2c3d4", "10293847", "55667788", "90abcdef"],
+    ["0f1e2d3c", "4b5a6978", "12345678", "9abcdef0"],
+  ] as const;
+  const cases = seeds.flatMap((caseSeed, seedIndex) => [
+    { label: `10L-seed-${seedIndex + 1}`, state: createCheeseSimulation(caseSeed, 10) },
+    { label: `18L-seed-${seedIndex + 1}`, state: createCheeseSimulation(caseSeed, 18) },
+    { label: `100L-seed-${seedIndex + 1}`, state: createCheeseRaceSimulation(caseSeed, 10) },
+  ]);
+
+  assert.equal(cases.length, 12);
+  for (const item of cases) {
+    assert.equal(item.state.status, "active", item.label);
+    assert.ok(item.state.garbageMask, item.label);
+    assert.ok(item.state.queue.pending.length >= 3, item.label);
+
+    const first = inspectReplayPositionMultiPieceDownstackRoute(item.state);
+    const second = inspectReplayPositionMultiPieceDownstackRoute(item.state);
+    assert.ok(first, item.label);
+    assert.ok(second, item.label);
+    assert.equal(first.status, second.status, item.label);
+    assert.deepEqual(first.pieces, second.pieces, item.label);
+    assert.deepEqual(first.route, second.route, item.label);
+    assert.deepEqual(first.comparisons, second.comparisons, item.label);
+    assert.equal(first.nodesDiscovered, second.nodesDiscovered, item.label);
+    assert.ok(first.nodesDiscovered <= first.nodeBudget, item.label);
+    assert.ok(first.nodesExpanded <= first.nodeBudget, item.label);
+    assert.ok(first.candidatesExamined <= first.nodeBudget * first.candidatesPerNode, item.label);
+    assert.equal(first.pieces.length, Math.min(5, item.state.queue.pending.length + 1), item.label);
+
+    if (item.label.startsWith("100L")) {
+      assert.equal(first.nodeBudget, 96, item.label);
+      assert.equal(item.state.garbageHoles?.length, 100, item.label);
+      assert.equal(item.state.garbageRowsGenerated, 10, item.label);
+    }
+  }
 });
 
 test("tracks an original garbage hole even when a player placement currently covers it", () => {
