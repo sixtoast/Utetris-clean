@@ -135,6 +135,15 @@ Added `inspectDownstackRouteResidue` to trace player-built cells above each init
 - This is an observed row/column trace, not proof that residue required a specific number of extra pieces. It does not yet compare a counterfactual route without the residue or integrate the trace into replay coaching.
 - Regression fixtures cover a T placement that clears a player-built row above an original garbage hole and a surviving original row tracked through a bottom-row clear plus 100L refill. Tests are authored but not executed.
 
+## Fifth increment — replay integration for four-/five-piece routes
+
+- Cheese replay analysis now attempts the bounded one-to-five-known-piece route search at sampled post-lock positions only when no direct, two-piece or three-piece witness was found and at least four exact upcoming pieces are available.
+- The first piece uses the replay's actual active-piece pose, so a previously performed HOLD is already reflected. The search does not perform or invent a future HOLD.
+- 100L searches receive the replay state's exact hole sequence, generated-row cursor, cleared-row count and target. 10L/18L runs omit refill state.
+- A four-/five-piece witness is added to replay key-moment evidence and its post-lock board snapshots are shown as a horizontally scrollable sequence. The UI labels the result as a bounded untimed witness, not a best route.
+- The search is limited to eight sampled replay positions, 96 discovered/expanded nodes, 12 landing candidates per node and eight route witnesses. It runs only as part of replay analysis, not the live input loop.
+- Regression tests were added for the four-piece key-moment label and replay evidence exposure. Tests are authored but not executed. Exact 100L replay-position integration still needs a dedicated fixture and runtime verification.
+
 ## Validation and acceptance criteria
 
 The feature is not complete merely because a search function or panel exists. Completion requires:
