@@ -7,6 +7,7 @@ import {
   createCompleteTheLineScenario,
   createFourLineWellScenario,
   createReplayDownstackScenario,
+  createReplayPlacementScenario,
   getReplayDownstackScenarioKey,
   evaluateCompleteTheLineObjective,
   evaluateTrainingScenarioObjective,
@@ -119,6 +120,62 @@ test("dropping before moving into the well fails the one-placement lesson", () =
   assert.equal(next.piecesLocked, 1);
   assert.equal(next.linesCleared, 0);
   assert.equal(result.status, "failed");
+});
+
+test("replay placement retry preserves the exact Cheese position and original landing", () => {
+  const source = createCheeseSimulation([
+    "12345678", "9abcdef0", "0badf00d", "c001d00d",
+  ] as unknown as SeedWordsHex, 10);
+  const expectedPlacement = { ...source.activePiece };
+  const expectedBoard = source.board.slice();
+  const scenario = createReplayPlacementScenario(
+    source,
+    42,
+    expectedPlacement,
+    expectedBoard,
+    0,
+  );
+
+  assert.equal(scenario.id, "replay-placement");
+  assert.equal(scenario.sourceTick, 42);
+  assert.deepEqual(scenario.expectedPlacement, expectedPlacement);
+  assert.deepEqual(scenario.expectedBoard, expectedBoard);
+  assert.equal(scenario.expectedLinesCleared, 0);
+  assert.deepEqual(scenario.initialState.board, source.board);
+  assert.deepEqual(scenario.initialState.garbageMask, source.garbageMask);
+  assert.deepEqual(scenario.initialState.queue.pending, source.queue.pending);
+  assert.deepEqual(scenario.initialState.queue.randomState, source.queue.randomState);
+  assert.equal(scenario.initialState.garbageRowsTarget, source.garbageRowsTarget);
+  assert.equal(scenario.initialState.garbageRowsCleared, source.garbageRowsCleared);
+  assert.equal(scenario.initialState.nextTick, 0);
+  assert.equal(scenario.initialState.elapsedTicks, 0);
+  assert.equal(scenario.initialState.piecesLocked, 0);
+});
+
+test("replay placement retry objective completes after exactly one confirmed lock", () => {
+  const source = createCheeseSimulation([
+    "12345678", "9abcdef0", "0badf00d", "c001d00d",
+  ] as unknown as SeedWordsHex, 10);
+  const scenario = createReplayPlacementScenario(
+    source,
+    0,
+    { ...source.activePiece },
+    source.board.slice(),
+    0,
+  );
+  const before = evaluateTrainingScenarioObjective(scenario, 0, scenario.initialState);
+  assert.equal(before.status, "in-progress");
+  assert.equal(before.unit, "placements");
+  assert.equal(before.progress, 0);
+
+  const after = advanceSimulationTick(scenario.initialState, [
+    { tick: 0, seq: 0, type: "press", action: "hard_drop" },
+  ]);
+  const completed = evaluateTrainingScenarioObjective(scenario, 0, after);
+  assert.equal(after.piecesLocked, 1);
+  assert.equal(completed.status, "passed");
+  assert.equal(completed.progress, 1);
+  assert.equal(completed.target, 1);
 });
 
 test("replay-derived downstack practice preserves the exact Cheese board, garbage and queue", () => {
