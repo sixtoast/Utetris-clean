@@ -2203,6 +2203,9 @@ function togglePause(): void {
     // focus sequence has settled if focus was displaced.
     requestAnimationFrame(focusResumeAction);
     window.setTimeout(focusResumeAction, 50);
+    // The overlay has a 180 ms visibility transition. Retry after it settles
+    // so the resume button is focusable even when the first attempt is early.
+    window.setTimeout(focusResumeAction, 220);
     statusElement.textContent = "PAUSED";
     statusElement.className = "status-ready";
   } else {
