@@ -1702,6 +1702,10 @@ test("captures and verifies a terminal 100L Cheese replay with the queued challe
   await expect(practiceButton).toBeVisible();
   const scenarioKey = await practiceButton.getAttribute("data-downstack-scenario-key");
   expect(scenarioKey).toBeTruthy();
+  const scenarioIdentity = JSON.parse(scenarioKey!);
+  const witnessWindow = Number(await practiceButton.getAttribute("data-downstack-witness-window"));
+  expect(witnessWindow).toBe(scenarioIdentity.maxPlacements);
+  const garbageGeneratorVersion = scenarioIdentity.garbageGeneratorVersion as string;
   await practiceButton.click();
   await expect(page.locator("#topbar-mode-label")).toHaveText("REPLAY DOWNSTACK PRACTICE");
   await expect(page.locator("#objective-total")).toHaveText("1");
@@ -1736,6 +1740,11 @@ test("captures and verifies a terminal 100L Cheese replay with the queued challe
   await expect(page.locator("#practice-history-rows")).toContainText("REPLAY DOWNSTACK");
   await expect(page.locator("#practice-history-rows")).toContainText("1 EXACT POSITION");
   await expect(page.locator("#practice-history-rows")).toContainText("1 ABANDONED");
+  const windowHistory = page.locator(
+    `[data-downstack-window-history="${witnessWindow}"][data-downstack-generator-version="${garbageGeneratorVersion}"]`,
+  );
+  await expect(windowHistory).toContainText("NO COMPLETED ATTEMPTS");
+  await expect(windowHistory).toContainText("1 ABANDONED");
 });
 
 
