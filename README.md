@@ -38,6 +38,7 @@ UTetris aims to bring the depth and progression of a chess-learning platform to 
 | [Project state](docs/PROJECT_STATE.md) | Current status, active work, open questions and recovery instructions |
 | [Task backlog](docs/TASKS.md) | Tracked tasks, priorities, dependencies and acceptance criteria |
 | [Continuity protocol](docs/CONTINUITY_PROTOCOL.md) | Rules for preserving work across context resets |
+| [Session log](docs/SESSION_LOG.md) | Complete dated development history and handovers |
 
 ## Current status — 2026-12-24
 
