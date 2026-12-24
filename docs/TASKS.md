@@ -1,3 +1,10 @@
+## 2026-12-24 — trace residue above original garbage holes
+
+- Added `inspectDownstackRouteResidue` to follow each initial original-garbage row and open column through route snapshots, line-clear compaction and 100L refill.
+- Records player-built cells above each hole, whether the hole remains open, and whether residue disappears after a line clear above the tracked garbage row. It distinguishes garbage-row clear, residue-cleared-before-garbage, residue remaining, no observed residue and row shifted out.
+- Added fixtures for a reproducible T placement clearing a player-built row above a garbage hole and for an uncleared row tracked through a bottom-row clear plus refill. Tests are authored but **not executed**.
+- This is exact row/column observation, not yet proof of extra placements avoided/required; no counterfactual route comparison or replay UI integration yet.
+
 ## 2026-12-24 — collect and compare bounded downstack route alternatives
 
 - Extended `inspectMultiPieceDownstackRoute` to retain up to eight distinct terminal board/provenance witnesses by default (hard cap 32), rather than returning immediately on the first original-garbage clear. Each witness stops at its first garbage clear and routes are discovered by piece depth.
