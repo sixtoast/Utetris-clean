@@ -149,6 +149,7 @@ test("replay downstack identity compares the exact board, queue and witness wind
     "12345678", "9abcdef0", "0badf00d", "c001d00d",
   ] as unknown as SeedWordsHex, 10);
   const first = getReplayDownstackScenarioKey(source, 2);
+  const identity = JSON.parse(first) as Record<string, unknown>;
   const samePositionAtAnotherTick = createReplayDownstackScenario(source, 999, 2).scenarioKey;
   const differentWindow = getReplayDownstackScenarioKey(source, 3);
   const changedBoard = { ...source, board: source.board.slice() };
@@ -156,6 +157,10 @@ test("replay downstack identity compares the exact board, queue and witness wind
   const differentBoard = getReplayDownstackScenarioKey(changedBoard, 2);
 
   assert.equal(first, samePositionAtAnotherTick);
+  assert.equal(identity.version, 2);
+  assert.equal(identity.rulesetId, source.rulesetId);
+  assert.equal(identity.rulesetVersion, source.rulesetVersion);
+  assert.equal(identity.randomiserVersion, source.randomiserVersion);
   assert.notEqual(first, differentWindow);
   assert.notEqual(first, differentBoard);
 });
