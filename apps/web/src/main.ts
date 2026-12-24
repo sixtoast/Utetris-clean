@@ -1931,8 +1931,8 @@ function startTrainingScenario(scenario: PreparedTrainingScenario): void {
   pauseButton.textContent = "PAUSE RUN";
   pauseButton.setAttribute("aria-label", "Pause training lesson");
   pauseButton.setAttribute("aria-pressed", "false");
-  const target = replayDownstack ? scenario.targetGarbageRows : scenario.targetLines;
-  const unit = replayDownstack ? "ORIGINAL GARBAGE ROWS" : "LINES";
+  const target = scenario.id === "replay-downstack" ? scenario.targetGarbageRows : scenario.targetLines;
+  const unit = scenario.id === "replay-downstack" ? "ORIGINAL GARBAGE ROWS" : "LINES";
   completeLineStatusElement.textContent = `IN PROGRESS · 0 / ${target} ${unit} CLEARED`;
   completeLineFeedbackElement.textContent = scenario.hintSteps[0];
   completeLineHintButton.disabled = false;
