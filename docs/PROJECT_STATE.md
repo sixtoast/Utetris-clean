@@ -1,3 +1,9 @@
+## 2026-12-24 — residue trace correctness refinement
+
+- Residue tracing now includes original hole columns even when already covered by player-built cells, and records whether each hole was initially open.
+- Trace status reflects the final observed board; historical residue-clear placement remains separately recorded if a later placement rebuilds residue.
+- Tests added for both cases; not executed.
+
 ## 2026-12-24 — original-hole residue tracing
 
 - Added `inspectDownstackRouteResidue` to track player-built cells above each initial garbage-row opening through route line clears and 100L refill compaction.
