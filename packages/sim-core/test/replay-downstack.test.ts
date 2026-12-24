@@ -484,6 +484,23 @@ test("applies the exact supplied 100L refill hole after a route clears original 
   assert.equal(result.route![0].garbageMask[refilledBottom + 3], 1);
 });
 
+test("caps queued downstack frontier states within the total node budget", () => {
+  const board = createEmptyBoard();
+  const garbageMask = new Uint8Array(board.length);
+  const result = inspectMultiPieceDownstackRoute(
+    board,
+    garbageMask,
+    ["O", "T", "I", "S", "Z"],
+    { maxNodes: 2, maxCandidatesPerNode: 128 },
+  );
+
+  assert.equal(result.status, "not-found-within-search");
+  assert.equal(result.nodesDiscovered, 2);
+  assert.equal(result.nodesExpanded, 1);
+  assert.equal(result.nodeBudget, 2);
+  assert.equal(result.searchComplete, false);
+});
+
 test("reports a bounded no-route result without claiming that no route exists", () => {
   const board = createEmptyBoard();
   const garbageMask = new Uint8Array(board.length);
