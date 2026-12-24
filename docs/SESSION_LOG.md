@@ -1,3 +1,10 @@
+## 2026-12-24 — trace residue above original garbage holes
+
+- Added `inspectDownstackRouteResidue` to the simulation package. It follows each initial original-garbage row/opening through `clearedRows` compaction and recorded 100L refill rows, counts player-built cells above the original hole at each placement, and records whether the hole stays open.
+- It distinguishes a garbage-row clear from player residue clearing before the garbage row, remaining residue, no observed residue and a row shifting out. A residue-cleared event is only a geometric/line-clear observation; it does not claim a counterfactual extra-piece cost.
+- Added tests using a reproducible T placement to clear a player-built row above a garbage hole and a separate original row tracked through a bottom-row garbage clear plus refill. Tests are authored but not executed.
+- Next: review the trace helper statically, then connect the route comparisons and residue trace to exact replay positions before building board-stepped route review.
+
 ## 2026-12-24 — validation and handover for multi-route comparison prototype
 
 - Code and regression-test changes were present at branch head `88b26b94c323fcbe8c282f511676a8055e3fabb6`; subsequent documentation-only updates brought the branch to `8a675e793e0ec1fc7aa17a755c602bd2c1a6bae1` before this log entry.
