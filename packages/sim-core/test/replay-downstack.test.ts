@@ -503,23 +503,35 @@ test("traces player residue naturally removed by a line clear above a garbage ho
   assert.equal(trace[0].status, "residue-cleared-before-garbage");
 });
 
-test("tracks an uncleared original garbage row through clear compaction and 100L refill", () => {
+test("tracks uncleared garbage rows through clear compaction and 100L refill", () => {
   const initialBoard = createEmptyBoard();
   const initialMask = new Uint8Array(initialBoard.length);
   const garbageRow = BOARD_HEIGHT - 3;
   const garbageStart = garbageRow * BOARD_WIDTH;
+  const bottom = (BOARD_HEIGHT - 1) * BOARD_WIDTH;
+
   for (let x = 0; x < BOARD_WIDTH; x += 1) {
-    if (x === 4) continue;
-    initialBoard[garbageStart + x] = 1;
-    initialMask[garbageStart + x] = 1;
+    if (x !== 4) {
+      initialBoard[garbageStart + x] = 1;
+      initialMask[garbageStart + x] = 1;
+    }
+    if (x !== 2) {
+      initialBoard[bottom + x] = 1;
+      initialMask[bottom + x] = 1;
+    }
   }
 
   const afterBoard = createEmptyBoard();
   const afterMask = new Uint8Array(afterBoard.length);
   for (let x = 0; x < BOARD_WIDTH; x += 1) {
-    if (x === 4) continue;
-    afterBoard[garbageRow * BOARD_WIDTH + x] = 1;
-    afterMask[garbageRow * BOARD_WIDTH + x] = 1;
+    if (x !== 4) {
+      afterBoard[garbageStart + x] = 1;
+      afterMask[garbageStart + x] = 1;
+    }
+    if (x !== 5) {
+      afterBoard[bottom + x] = 1;
+      afterMask[bottom + x] = 1;
+    }
   }
 
   const trace = inspectDownstackRouteResidue(initialBoard, initialMask, [{
@@ -533,17 +545,21 @@ test("tracks an uncleared original garbage row through clear compaction and 100L
     clearedRows: [BOARD_HEIGHT - 1],
     garbageRowsCleared: 1,
     garbageRowsFed: 1,
-    remainingGarbageRows: 1,
+    remainingGarbageRows: 2,
     objectiveComplete: false,
     topOut: false,
   }]);
 
-  assert.equal(trace.length, 1);
-  assert.equal(trace[0].initialGarbageRow, garbageRow);
-  assert.equal(trace[0].observations[0].garbageRow, garbageRow);
-  assert.equal(trace[0].finalGarbageRow, garbageRow);
-  assert.equal(trace[0].finalHoleStillOpen, true);
-  assert.equal(trace[0].status, "no-player-residue-observed");
+  const survivingRow = trace.find((item) => item.initialGarbageRow === garbageRow);
+  const clearedRow = trace.find((item) => item.initialGarbageRow === BOARD_HEIGHT - 1);
+  assert.ok(survivingRow);
+  assert.ok(clearedRow);
+  assert.equal(survivingRow.observations[0].garbageRow, garbageRow);
+  assert.equal(survivingRow.finalGarbageRow, garbageRow);
+  assert.equal(survivingRow.finalHoleStillOpen, true);
+  assert.equal(survivingRow.status, "no-player-residue-observed");
+  assert.equal(clearedRow.garbageRowClearedAtPlacement, 1);
+  assert.equal(clearedRow.status, "garbage-row-cleared");
 });
 
 test("returns distinct downstack routes with factual side-by-side comparisons", () => {
