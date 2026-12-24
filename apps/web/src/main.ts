@@ -2109,6 +2109,7 @@ function startRun(mode: GameMode = currentMode, seedOverride: SeedWordsHex | nul
   for (const event of e2ePreloadedEvents) enqueueAt(event.input, event.tick);
   e2ePreloadedEvents = [];
   restartButton.disabled = false;
+  restartButton.textContent = "↻ RESTART";
   pauseButton.disabled = false;
   pauseButton.textContent = "PAUSE RUN";
   pauseButton.setAttribute("aria-label", currentMode === "cheese" ? "Pause Cheese run" : "Pause Sprint run");
@@ -2232,14 +2233,19 @@ function finishRun(): void {
     completeLineFeedbackElement.textContent = completeLineScenario?.id === "replay-downstack"
       ? "The stack topped out before an original-garbage row was cleared. Retry the same replay-derived board and queue; this attempt is not recorded as a Sprint run. " +
         describeDownstackPracticeHistory(completeLineScenario.scenarioKey)
-      : "The stack topped out before the lesson objective was completed. Retry the lesson; this attempt is not recorded as a Sprint run.";
+      : completeLineScenario?.id === "replay-placement"
+        ? "The stack topped out before a piece lock could be compared with the original replay. Retry restores the exact pre-lock position; this attempt is not recorded as a Sprint run or practice-history result."
+        : "The stack topped out before the lesson objective was completed. Retry the lesson; this attempt is not recorded as a Sprint run.";
     statusElement.textContent = "LESSON NOT COMPLETED";
     statusElement.className = "status-ready";
     overlayTitle.textContent = "Practice ended.";
     overlayCopy.textContent = completeLineScenario?.id === "replay-downstack"
       ? "The replay-derived challenge ended before its objective was completed. Retry to restore the exact board and upcoming queue."
-      : "The prepared lesson ended before its objective was completed. Retry to restore the same starting board.";
-    startButton.innerHTML = 'RETRY LESSON <span>→</span>';
+      : completeLineScenario?.id === "replay-placement"
+        ? "The retry ended before a placement could be compared. Start again to restore the exact replay position."
+        : "The prepared lesson ended before its objective was completed. Retry to restore the same starting board.";
+    restartButton.textContent = completeLineScenario?.id === "replay-placement" ? "↻ RETRY PLACEMENT" : "↻ RESTART";
+    startButton.innerHTML = completeLineScenario?.id === "replay-placement" ? 'RETRY THIS PLACEMENT <span>→</span>' : 'RETRY LESSON <span>→</span>';
     overlay.classList.remove("is-hidden");
     return;
   }
@@ -2469,6 +2475,7 @@ function startTrainingScenario(scenario: PreparedTrainingScenario): void {
     if (!replayPlacement) replayAnalyticsElement.replaceChildren();
   }
   restartButton.disabled = false;
+  restartButton.textContent = replayPlacement ? "↻ RESTART PLACEMENT" : "↻ RESTART";
   pauseButton.disabled = false;
   pauseButton.textContent = "PAUSE RUN";
   pauseButton.setAttribute("aria-label", "Pause training lesson");
@@ -2571,6 +2578,7 @@ function finishReplayPlacementTraining(scenario: ReplayPlacementScenario): void 
     statusElement.textContent = "RETRY NOT VERIFIED";
     statusElement.className = "status-ready";
   }
+  restartButton.textContent = "↻ RETRY PLACEMENT";
   startButton.innerHTML = 'RETRY THIS PLACEMENT <span>→</span>';
   render();
 }
