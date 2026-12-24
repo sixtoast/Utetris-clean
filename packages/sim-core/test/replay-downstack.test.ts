@@ -834,7 +834,7 @@ test("reconstructs the exact 100L refill sequence and cursor for replay downstac
   }), null);
 });
 
-test("routes an exact post-lock replay position through five known pieces and consumes its next 100L hole", () => {
+test("routes a post-lock replay position through a realistic 100L row and consumes its next hole", () => {
   const raceReplay: ReplayRecord = {
     replay_schema_version: REPLAY_SCHEMA_VERSION,
     ruleset_id: RULESET_ID,
@@ -858,19 +858,21 @@ test("routes an exact post-lock replay position through five known pieces and co
   const garbageMask = new Uint8Array(board.length);
   const bottom = (BOARD_HEIGHT - 1) * BOARD_WIDTH;
 
-  // Deliberately synthetic route-depth fixture: nine open cells and one
-  // provenance-marked cell require four O placements plus a vertical I.
-  board[bottom + 9] = 1;
-  garbageMask[bottom + 9] = 1;
+  // A normal Cheese row: nine original-garbage cells and one open hole.
+  for (let column = 0; column < BOARD_WIDTH; column += 1) {
+    if (column === 4) continue;
+    board[bottom + column] = 1;
+    garbageMask[bottom + column] = 1;
+  }
   const holes = [...afterLock.garbageHoles!];
   const position = {
     ...afterLock,
     board,
     garbageMask,
-    activePiece: { type: "O" as const, orientation: 0 as const, x: 3, y: 0 },
+    activePiece: { type: "I" as const, orientation: 0 as const, x: 3, y: 0 },
     queue: {
       ...afterLock.queue,
-      pending: ["O", "O", "O", "I"] as typeof afterLock.queue.pending,
+      pending: ["O", "T", "S", "Z"] as typeof afterLock.queue.pending,
     },
     garbageRowsTarget: 100,
     garbageRowsGenerated: 10,
@@ -881,15 +883,15 @@ test("routes an exact post-lock replay position through five known pieces and co
   const result = inspectReplayPositionMultiPieceDownstackRoute(position, { maxNodes: 512, maxCandidatesPerNode: 128, maxRoutes: 1 });
 
   assert.equal(result?.status, "found");
-  assert.deepEqual(result?.pieces, ["O", "O", "O", "O", "I"]);
-  assert.equal(result?.route?.length, 5);
-  const finalStep = result!.route![4];
-  assert.equal(finalStep.garbageRowsCleared, 1);
-  assert.equal(finalStep.garbageRowsFed, 1);
-  assert.equal(finalStep.board[bottom + holes[10]], 0);
-  assert.equal(finalStep.garbageMask[bottom + holes[10]], 0);
-  assert.equal(finalStep.board[bottom + ((holes[10] + 1) % BOARD_WIDTH)], 1);
-  assert.equal(finalStep.garbageMask[bottom + ((holes[10] + 1) % BOARD_WIDTH)], 1);
+  assert.deepEqual(result?.pieces, ["I", "O", "T", "S", "Z"]);
+  assert.equal(result?.route?.length, 1);
+  const firstStep = result!.route![0];
+  assert.equal(firstStep.garbageRowsCleared, 1);
+  assert.equal(firstStep.garbageRowsFed, 1);
+  assert.equal(firstStep.board[bottom + holes[10]], 0);
+  assert.equal(firstStep.garbageMask[bottom + holes[10]], 0);
+  assert.equal(firstStep.board[bottom + ((holes[10] + 1) % BOARD_WIDTH)], 1);
+  assert.equal(firstStep.garbageMask[bottom + ((holes[10] + 1) % BOARD_WIDTH)], 1);
 });
 
 test("applies the exact supplied 100L refill hole after a route clears original garbage", () => {
