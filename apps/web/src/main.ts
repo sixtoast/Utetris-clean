@@ -565,7 +565,6 @@ function renderPracticeHistory(): void {
         const summary = summariseDownstackPracticeWindow(practiceProgress, {
           witnessWindow: item.window,
           garbageRowsTarget: challenge.target,
-          simulationBuildId: SIMULATION_BUILD_ID,
           rulesetId: reference.rulesetId,
           rulesetVersion: reference.rulesetVersion,
           randomiserVersion: reference.randomiserVersion,
