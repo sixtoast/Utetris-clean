@@ -1,3 +1,9 @@
+## 2026-12-24 — synthetic replay evaluation made measurable
+
+- The nine-case 10L/18L/100L solver-guided fixture now reports the number of placements sourced from multi-piece routes, direct-clear witnesses and hard-drop fallback. It checks that these categories cover all observed locks and that at least one witness-guided placement occurs.
+- Per-replay duration validation now uses that replay's actual tick duration rather than the unrelated 20-tick default. This is a test-fixture correction, not a production simulation change.
+- No execution results are claimed; the fixture is authored but unexecuted.
+
 ## 2026-12-24 — solver-guided Cheese replay evaluation authored
 
 - Added a nine-case synthetic replay corpus (three fixed seeds × 10L/18L/100L). For up to three locks per case, the policy prefers a bounded multi-piece route's first input path, then a direct garbage-clear witness, then a hard-drop fallback.
