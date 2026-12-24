@@ -10,7 +10,9 @@ export type PracticeScenario = {
 };
 
 /** Fixed-seed foundation scenarios; increment version when start state or objective changes. */
-const SCENARIOS: Record<PracticeExerciseId, PracticeScenario> = {
+type FixedPracticeExerciseId = Exclude<PracticeExerciseId, "replay-downstack">;
+
+const SCENARIOS: Record<FixedPracticeExerciseId, PracticeScenario> = {
   "hold-swap": {
     id: "hold-swap-foundation",
     version: 1,
@@ -27,6 +29,6 @@ const SCENARIOS: Record<PracticeExerciseId, PracticeScenario> = {
   },
 };
 
-export function getPracticeScenario(exercise: PracticeExerciseId): PracticeScenario {
+export function getPracticeScenario(exercise: FixedPracticeExerciseId): PracticeScenario {
   return SCENARIOS[exercise];
 }
