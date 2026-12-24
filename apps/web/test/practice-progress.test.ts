@@ -228,7 +228,7 @@ describe("replay-derived downstack practice evidence", () => {
       failures: 2,
       abandoned: 1,
       unverified: 0,
-      passRatePercent: 100 / 3,
+      passRatePercent: (1 / 3) * 100,
       averagePassTicks: 130,
       bestPassTicks: 130,
       bestPassPlacements: 1,
@@ -263,6 +263,16 @@ describe("replay-derived downstack practice evidence", () => {
         bestPassPlacements: null,
       },
       "downstack evidence must never be pooled across different board/queue positions",
+    );
+    assert.deepEqual(
+      recommendPracticeRepeat(progress, "downstack", "replay-downstack", 1),
+      {
+        status: "insufficient-evidence",
+        completedAttempts: 0,
+        passes: 0,
+        failures: 0,
+      },
+      "repeat recommendations also require one exact replay position",
     );
     assert.deepEqual(parsePracticeProgress(serializePracticeProgress(progress)), progress);
   });
