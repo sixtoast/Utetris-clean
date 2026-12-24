@@ -220,7 +220,9 @@ test("refreshes live Cheese downstack coaching after a piece locks", async ({ pa
 });
 
 test("falls back to main-thread Cheese coaching when a worker response cannot be deserialised", async ({ page }) => {
-  await page.addInitScript(() => {
+  // The page fixture has already loaded the app, so install the fake on the
+  // current document rather than addInitScript (which only affects future loads).
+  await page.evaluate(() => {
     (window as Window & { __utetrisWorkerFailureCount?: number }).__utetrisWorkerFailureCount = 0;
     Object.defineProperty(window, "Worker", {
       configurable: true,
@@ -292,7 +294,8 @@ test("starts, pauses and resumes the Sprint from visible controls and the keyboa
   await expect(status).toHaveText("PAUSED");
   await expect(pause).toHaveText("RESUME RUN");
   await expect(pause).toHaveAttribute("aria-pressed", "true");
-  await expect(pause).toBeFocused();
+  // The pause overlay exposes the primary resume action; focus moves there.
+  await expect(start).toBeFocused();
   const pausedTimer = await page.locator("#timer").innerText();
   await page.waitForTimeout(250);
   await expect(page.locator("#timer")).toHaveText(pausedTimer);
