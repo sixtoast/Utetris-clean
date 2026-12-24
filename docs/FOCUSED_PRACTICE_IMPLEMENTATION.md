@@ -77,4 +77,22 @@ Both use the canonical simulation and ordinary keyboard/touch inputs. Progressiv
 
 The objective is checked against actual simulation line-clear and piece-lock counts. Each lesson permits one placement; a lock without the required clear fails immediately. These are introductory scenarios, not a complete learning path or adaptive skill assessment.
 
-**Clean-repository status:** implemented on `feat/cheese-downstack-worker`; runtime validation and merge are still pending. Static inspection is not being represented as a passing test or browser run.
+### Replay-based downstack run focus
+
+The Cheese replay review now derives one next-practice focus from the actual sampled placements in that replay. It can point the player to a local comparison where sampled alternatives left more immediate next-piece clear options, a changed surviving garbage opening, a two-piece setup witness, a bounded three-piece recovery witness, or a position where the next piece had no immediate clear. The focus links directly to its replay tick.
+
+The summary also reports how many sampled positions showed each narrow observation. It is explicitly limited to the current replay: it does not label a placement a mistake, infer a persistent weakness across attempts, or create a skill grade. The search remains bounded and untimed. This implements the first run-level coaching step; cross-attempt pattern tracking and a validated downstack completion standard remain outstanding.
+
+### Replay-derived downstack practice
+
+The Cheese replay review offers a practice action only at sampled positions where the actual board, original-garbage mask and upcoming queue have a bounded one-, two- or three-piece geometric clear witness. Selecting it creates a fresh practice attempt from that exact replay position. The active piece, queue, garbage provenance and challenge counters are preserved; the attempt clock and placement count restart.
+
+The objective is to clear at least one original-garbage row within the witness window. The player uses the ordinary game controls and canonical simulation. The original replay remains available for review and export while the practice attempt runs. Practice does not create or overwrite a Sprint result, personal best or Sprint baseline.
+
+This is replay-derived practice, not a fixed permutation curriculum. It adapts the board and piece sequence from the player's own run, but the current version does not yet learn across attempts or infer a persistent weakness. A route witness is geometric and untimed; it does not prove a fastest, safest or timing-executable route.
+
+### Concrete replay route guidance
+
+For sampled replay positions with a direct clear witness, review now displays the landing cells and an input path from that exact spawned piece position. Two-piece and three-piece examples also show the input paths for later pieces from their spawn states. The paths are descriptive witnesses, not rankings or strategic recommendations.
+
+**Clean-repository status:** prepared lessons and replay-placement comparisons were merged in PR #1 at `9177af15045eb129db71729165e2845b7f88e852` and passed GitLab CI. Replay-based run focus, replay-derived practice and concrete route guidance are consolidated on `feat/replay-derived-downstack-practice`; this combined increment is awaiting full GitLab validation. Physical iPhone/mobile Safari testing remains outstanding.
