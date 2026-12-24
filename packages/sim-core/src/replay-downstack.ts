@@ -667,6 +667,7 @@ export function inspectMultiPieceDownstackRoute(
           garbageRowsFed = Math.min(cleared.garbageRowsCleared, remainingToGenerate);
           for (let index = 0; index < garbageRowsFed; index += 1) {
             const hole = options.refill.holes[options.refill.rowsGenerated + index];
+            if (hole === undefined) throw new Error("100L refill sequence is incomplete");
             const fed = pushCheeseGarbageRow(nextBoard, nextGarbageMask, hole);
             nextBoard = fed.board;
             nextGarbageMask = fed.garbageMask;
