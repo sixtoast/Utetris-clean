@@ -1,3 +1,10 @@
+## 2026-12-24 — solver-guided garbage-directed replay traces authored
+
+- Added a deterministic synthetic replay corpus that starts from canonical 10L, 18L and 100L Cheese states across three fixed seeds. At each of up to three locks, it prefers the first step of the bounded multi-piece route witness, then an immediate garbage-clearing placement witness, and only then a hard-drop fallback.
+- Each selected input path is executed through `advanceSimulationTickWithTransitions`, and the resulting event stream is reconstructed through `createReplayPlayback` before replay-derived downstack analysis is checked for deterministic equality.
+- This is solver-guided synthetic play, not human behaviour, a player-skill benchmark, or evidence that the selected route is strategically best. It exercises the route-search → canonical tick engine → replay reconstruction → coach-analysis seam across three Cheese targets.
+- The test is authored but **not executed**. The next evaluation increment should report route/direct-clear/fallback rates and route-depth outcomes across the corpus, then add human replay review. Do not compare Blockfish until the same positions, rules and queue are reproducible.
+
 ## 2026-12-24 — alternative route outcomes shown beside first-placement boards
 
 - Each retained alternative first-placement board now includes the outcome of its complete bounded witness: original-garbage rows cleared, placements to first clear, total lines cleared, peak maximum-height increase and remaining holes.
