@@ -27,7 +27,7 @@ import { deriveReplayAnalytics } from "../../../packages/sim-core/src/replay-ana
 import { inspectReplayHoldSwaps, inspectReplayRotationPlacements, inspectReplayLineClears, inspectReplayMultiLineClears, inspectReplayHardDrops, inspectReplaySoftDrops, inspectReplayHorizontalRepeats, inspectReplayCleanStackPlacements } from "../../../packages/sim-core/src/replay-drills.ts";
 import { inspectReplayPlacementOpportunities } from "../../../packages/sim-core/src/replay-placement-opportunity.ts";
 import { inspectReplayStacking, measureStackingBoard, type ReplayStackingObservation } from "../../../packages/sim-core/src/replay-stacking.ts";
-import { sampleReplayMoveReview, type ReplayMoveReview } from "./replay-review.ts";
+import { findAdjacentReplayKeyMoment, identifyReplayKeyMoments, sampleReplayMoveReview, type ReplayKeyMoment, type ReplayMoveReview } from "./replay-review.ts";
 import { inspectGarbageOpenings, inspectNextPieceGarbageOpportunities, inspectTwoPieceSetupRoutes, inspectThreePieceRecoveryRoute, inspectReplayDownstackOpportunities } from "../../../packages/sim-core/src/replay-downstack.ts";
 import { isReplayStepDisabled } from "./replay-controls.ts";
 import { DEFAULT_SPRINT_FOUNDATIONS_PROGRESS, parseSprintFoundationsProgress, serializeSprintFoundationsProgress } from "./sprint-foundations.ts";
@@ -291,6 +291,14 @@ ROOT.innerHTML = `
               <p id="replay-move-review-explanation">Select any placement below to jump the replay board to that moment and see what changed.</p>
               <div class="replay-move-review-metrics"><span>HOLES <b id="replay-move-review-holes">—</b></span><span>MAX HEIGHT <b id="replay-move-review-height">—</b></span></div>
               <button id="replay-move-review-retry" class="secondary-button replay-move-review-retry" type="button" disabled>RETRY THIS PLACEMENT</button>
+            </div>
+            <div id="replay-key-moment-nav" class="replay-key-moment-nav" hidden>
+              <span class="eyebrow">KEY MOMENTS</span>
+              <div class="replay-key-moment-controls">
+                <button id="replay-key-moment-previous" class="secondary-button" type="button" disabled>← PREVIOUS</button>
+                <span id="replay-key-moment-status" aria-live="polite">NO KEY MOMENT SELECTED</span>
+                <button id="replay-key-moment-next" class="secondary-button" type="button" disabled>NEXT →</button>
+              </div>
             </div>
             <div id="replay-move-review-list" class="replay-move-review-list" role="group" aria-label="Piece placement review"></div>
             <section id="replay-move-review-alternatives" class="replay-move-review-alternatives" aria-label="Selected placement alternatives" hidden>
@@ -819,6 +827,11 @@ const replayMoveReviewExplanation = getElement<HTMLElement>("replay-move-review-
 const replayMoveReviewHoles = getElement<HTMLElement>("replay-move-review-holes");
 const replayMoveReviewHeight = getElement<HTMLElement>("replay-move-review-height");
 const replayMoveReviewRetryButton = getElement<HTMLButtonElement>("replay-move-review-retry");
+const replayKeyMomentNav = getElement<HTMLElement>("replay-key-moment-nav");
+const replayKeyMomentPrevious = getElement<HTMLButtonElement>("replay-key-moment-previous");
+const replayKeyMomentNext = getElement<HTMLButtonElement>("replay-key-moment-next");
+const replayKeyMomentStatus = getElement<HTMLElement>("replay-key-moment-status");
+let replayKeyMoments: ReplayKeyMoment[] = [];
 let replayMoveReviewEntries: ReplayMoveReview[] = [];
 let replayMoveReviewSelectedTick: number | null = null;
 let replayPlacementContinuationResults: ReturnType<typeof inspectReplayPlacementOpportunities> = [];
@@ -937,6 +950,9 @@ function renderReplayPlayback(snapshot: ReplayPlaybackSnapshot): void {
 
 function renderReplayMoveReview(observations: readonly ReplayStackingObservation[]): void {
   replayMoveReviewEntries = sampleReplayMoveReview(observations);
+  replayKeyMoments = identifyReplayKeyMoments(observations);
+  replayKeyMomentNav.hidden = replayKeyMoments.length === 0;
+  replayKeyMomentStatus.textContent = replayKeyMoments.length + " EVIDENCE-BASED MOMENTS";
   replayMoveReviewSelectedTick = null;
   replayMoveReviewRetryButton.disabled = true;
   replayMoveReviewAlternatives.hidden = true;
@@ -1013,6 +1029,16 @@ function syncReplayMoveReview(snapshot: ReplayPlaybackSnapshot | null): void {
   replayMoveReviewHeight.textContent = selected.insight.heightText;
   replayMoveReviewRetryButton.disabled = false;
   replayMoveReviewRetryButton.dataset.reviewTick = String(selected.tick);
+  const currentMomentIndex = replayKeyMoments.findIndex(moment => moment.tick === selected.tick);
+  const previousMoment = findAdjacentReplayKeyMoment(replayKeyMoments, snapshot.processedTicks, "previous");
+  const nextMoment = findAdjacentReplayKeyMoment(replayKeyMoments, snapshot.processedTicks, "next");
+  replayKeyMomentPrevious.disabled = !previousMoment;
+  replayKeyMomentNext.disabled = !nextMoment;
+  replayKeyMomentStatus.textContent = currentMomentIndex >= 0
+    ? "KEY MOMENT " + (currentMomentIndex + 1) + " OF " + replayKeyMoments.length + " · " + replayKeyMoments[currentMomentIndex]!.label
+    : nextMoment
+      ? "NEXT: MOVE " + nextMoment.moveNumber + " · " + nextMoment.label
+      : "END OF KEY MOMENTS · " + replayKeyMoments.length + " FOUND";
   renderReplayMoveReviewAlternatives(selected);
 }
 
@@ -1872,6 +1898,21 @@ replayScrub.addEventListener("change", () => {
   replayPlaybackPreviousFrameTime = null;
   renderReplayPlayback(replayPlayback.seek(Number(replayScrub.value)));
 });
+
+function jumpToReplayKeyMoment(direction: "previous" | "next"): void {
+  if (!replayPlayback || !replayPlaybackSnapshot || replayKeyMoments.length === 0) return;
+  const moment = findAdjacentReplayKeyMoment(replayKeyMoments, replayPlaybackSnapshot.processedTicks, direction);
+  if (!moment) return;
+  replayPlaybackRunning = false;
+  replayPlaybackAccumulator = 0;
+  replayPlaybackPreviousFrameTime = null;
+  replayPlayButton.textContent = "PLAY";
+  renderReplayPlayback(replayPlayback.seek(moment.tick + 1));
+  replayResultBoardWrap.scrollIntoView({ behavior: "smooth", block: "nearest" });
+}
+
+replayKeyMomentPrevious.addEventListener("click", () => jumpToReplayKeyMoment("previous"));
+replayKeyMomentNext.addEventListener("click", () => jumpToReplayKeyMoment("next"));
 
 replayMoveReviewRetryButton.addEventListener("click", () => {
   if (!replayPlayback || replayMoveReviewSelectedTick === null) return;
