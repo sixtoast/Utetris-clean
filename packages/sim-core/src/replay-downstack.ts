@@ -984,9 +984,15 @@ export function inspectDownstackRouteResidue(
       if (lastPlayerCellsAbove > 0 && playerCellsAboveHole === 0 && residueClearedAtPlacement === null) {
         residueClearedAtPlacement = index + 1;
         residueClearedByLineClear = clearedRowsAbove;
-        status = "residue-cleared-before-garbage";
-      } else if (playerCellsAboveHole > 0 && status !== "residue-cleared-before-garbage") {
+      }
+      // Status describes the latest board; the placement field preserves the first historical clear event.
+      // Later placements can rebuild residue above the same opening.
+      if (playerCellsAboveHole > 0) {
         status = "residue-remains";
+      } else if (initialPlayerCellsAboveHole > 0 && residueClearedAtPlacement !== null) {
+        status = "residue-cleared-before-garbage";
+      } else {
+        status = "no-player-residue-observed";
       }
       lastPlayerCellsAbove = playerCellsAboveHole;
       currentRow = nextRow;
