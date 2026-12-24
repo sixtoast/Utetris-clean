@@ -1,3 +1,11 @@
+## 2026-12-24 — deterministic multi-lock Cheese replay fixtures added
+
+- Added nine versioned replay fixtures in `packages/sim-core/test/replay-downstack.test.ts`: three fixed seeds each for 10L Cheese, 18L Cheese and 100L Cheese Race. Each replay executes three canonical lock ticks with alternating one-cell horizontal inputs and hard drops, then runs the existing replay downstack analysis over all three confirmed locks.
+- The test checks 27 lock observations, exact lock ticks, opening counts, placement-impact evidence, deterministic repeated analysis and the 100L replay's preserved hole sequence/refill progress.
+- These are **controlled deterministic input traces**, not human-played runs, a skill benchmark, or a representative player corpus. The simple left/right + hard-drop policy is only a repeatable way to exercise the multi-lock replay path. It does not validate that the coach's recommendations improve player decisions.
+- The test is authored but **not executed**. Still required: varied multi-lock traces with deliberate garbage-directed placements, realistic player replay corpus, outcome/route coverage reporting, route-cost human review and exact-head test/build/E2E validation.
+- No Blockfish integration was added. It remains a possible external benchmark after matching UTetris and Blockfish rules/queue assumptions.
+
 ## 2026-12-24 — deterministic seeded Cheese position corpus added
 
 - Added a 12-case deterministic position corpus in `packages/sim-core/test/replay-downstack.test.ts`: four fixed seeds each initialise 10L Cheese, 18L Cheese and 100L Cheese Race states through the canonical simulation factories.
@@ -186,7 +194,7 @@ The feature is not complete merely because a search function or panel exists. Co
 
 1. Deterministic unit fixtures for direct, two-, three-, four- and five-placement routes; residue naturally removed; a temporarily covered hole that is still efficient; a deliberately inefficient cover; a useful temporary upstack; non-linear/dirty setup; line-clear row compaction; and no-route-within-budget wording.
 2. Replay fidelity checks proving that each route starts from the exact 10L, 18L or 100L position, including HOLD and 100L refill state.
-3. A deterministic seeded starting-position corpus now covers four seeds each for 10L, 18L and 100L, but it is not a played-replay corpus. Still required: multi-lock Cheese replays across all three targets, varied piece sequences and player outcomes. Report sample sizes and keep each target/ruleset/generator/mechanics stratum separate.
+3. A deterministic seeded starting-position corpus covers four seeds each for 10L, 18L and 100L. A second fixture now replays nine controlled three-lock traces (three seeds per target) and analyses all 27 locks, but these are not human-played runs or a representative player corpus. Still required: varied garbage-directed traces and real player replays across all three targets, varied piece sequences and player outcomes. Report sample sizes and keep each target/ruleset/generator/mechanics stratum separate.
 4. Compare a subset of reproducible 100L positions with Blockfish outputs where input rules and queue assumptions can be aligned. Document differences; do not treat Blockfish as unquestionable ground truth or compare mismatched rulesets.
 5. Human review of coaching explanations: the stated route must reproduce, the piece count must be correct, and the explanation must not overstate what was searched.
 6. Exact-head unit tests, production build and browser E2E for board navigation, route stepping, retry and narrow/mobile layouts. Physical iPhone testing remains a separate acceptance item.
