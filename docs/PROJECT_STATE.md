@@ -2,7 +2,7 @@
 
 **Last updated:** 2026-12-24  
 **Canonical repository:** https://github.com/sixtoast/Utetris-clean  
-**Working branch:** `main`  
+**Working branch:** `feat/replay-derived-downstack-practice` (validated; PR not yet opened)  
 **Port source:** `sixtoast/UTetris` commit `ec10b90b13c5505a7a1b2b0cd3423c4bc692c4b2`  
 **Port commit:** `d3ebad668eafaa9c67e3ae088927b01617df2eba`
 
@@ -27,7 +27,7 @@ These capabilities are present in the clean port. The merged source passed GitLa
 ## Validation and release state
 
 - **Port integrity:** verified; the 152-file source snapshot matches legacy main by Git blob SHA. The GitLab validation mirror contains the 157-file PR source tree; the latest changed client and E2E files were synced from GitHub.
-- **CI:** passed on GitLab Beta pipeline [3243672060](https://gitlab.com/six-group5701852/utetris/-/pipelines/3243672060), mirror commit `2c5a1979be0d3f108f1d0678cd7c219d91e8d198`, with all 13 changed PR files verified byte-for-byte by Git blob SHA. The final documentation update also passed [pipeline 3243688950](https://gitlab.com/six-group5701852/utetris/-/pipelines/3243688950), mirror commit `12dbc3ac2e1b3e5c9b991cf8e098d2fd3664cc88`.
+- **CI:** clean port and prepared-training PR #1 passed GitLab Beta pipelines [3243672060](https://gitlab.com/six-group5701852/utetris/-/pipelines/3243672060) and [3243688950](https://gitlab.com/six-group5701852/utetris/-/pipelines/3243688950). The replay-derived downstack feature, including the final pause/resume focus correction, passed pipeline [3243790304](https://gitlab.com/six-group5701852/utetris/-/pipelines/3243790304) against mirror commit `90cbfada1dc8af437f091ca65b1a07300aa864e7`: 519 simulation tests, 58 web tests, production build and 54/54 Chromium E2E tests. The 11 feature files were checked against GitHub by Git blob SHA.
 - **Simulation tests:** 519 passed, 0 failed.
 - **Web input tests:** passed.
 - **Production build:** passed.
@@ -41,7 +41,7 @@ The clean port is merged and CI-validated, but it is not deployed, physically de
 
 ## Current product priorities
 
-1. Continue downstack coaching using sustained Cheese runs, real piece sequences, garbage patterns and replay evidence. The next increment combines replay-level next-practice focus, replay-derived one-to-three-piece practice from the exact board/queue, and concrete input-path examples; it is awaiting full CI validation and merge.
+1. Continue downstack coaching using sustained Cheese runs, real piece sequences, garbage patterns and replay evidence. The combined increment now adds replay-level next-practice focus, replay-derived one-to-three-piece practice from the exact board/queue, and concrete input-path examples. The complete branch passed GitLab pipeline [3243790304](https://gitlab.com/six-group5701852/utetris/-/pipelines/3243790304), including 519 simulation tests, 58 web tests, production build and 54/54 Chromium E2E tests. It is ready for PR review; downstack is not yet complete.
 2. Define and validate a defensible downstack completion standard. Current observations are bounded and untimed; they are not a validated skill grade, optimal-route solver or complete adaptive lesson.
 3. Only after downstack coaching is complete, move to finesse, then lookahead, then T-spins/openers and other advanced modules.
 4. Keep improving the complete player journey: start, play, controls, feedback, finish, results and restart.
