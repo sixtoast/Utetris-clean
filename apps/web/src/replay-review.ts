@@ -135,6 +135,7 @@ export type ReplayKeyMomentKind =
   | "direct-garbage-clear"
   | "two-piece-setup"
   | "three-piece-recovery"
+  | "multi-piece-recovery"
   | "garbage-opening-blocked"
   | "garbage-opening-narrowed";
 
@@ -156,6 +157,14 @@ export type ReplayDownstackKeyMomentEvidence = {
     secondPiece: Piece;
     thirdPiece: Piece;
     example: { garbageRowsClearedByThird: number } | null;
+  } | null;
+  multiPieceRoute?: {
+    status: "found" | "not-found-within-search";
+    pieces: readonly Piece[];
+    route: readonly { piece: Piece }[] | null;
+    nodesExpanded: number;
+    candidatesExamined: number;
+    searchComplete: boolean;
   } | null;
   openingChanges: readonly {
     blockedColumns: readonly number[];
@@ -264,6 +273,26 @@ export function identifyReplayKeyMoments(
           " recovery witness. The example clears " +
           evidence.threePieceRecovery.example.garbageRowsClearedByThird +
           " original-garbage row(s) with the third piece.",
+      };
+    } else if (
+      evidence.multiPieceRoute?.status === "found" &&
+      evidence.multiPieceRoute.route &&
+      evidence.multiPieceRoute.route.length >= 4
+    ) {
+      const routeLength = evidence.multiPieceRoute.route.length;
+      moment = {
+        tick: evidence.tick,
+        moveNumber,
+        kind: "multi-piece-recovery",
+        label: routeLength + "-PIECE RECOVERY ROUTE",
+        detail: "A bounded search found a reproducible " +
+          evidence.multiPieceRoute.pieces.slice(0, routeLength).join(" → ") +
+          " route that clears original garbage after " + routeLength + " placements. It examined " +
+          evidence.multiPieceRoute.nodesExpanded + " board states and " +
+          evidence.multiPieceRoute.candidatesExamined + " landing candidates. " +
+          (evidence.multiPieceRoute.searchComplete
+            ? "The retained deduplicated search completed within its limits; this is still not a timed or optimal recommendation."
+            : "The search was limited or sampled; this is a witness, not proof that this is the only or best route."),
       };
     } else {
       const changedOpenings = evidence.openingChanges.filter(change => change.blockedColumns.length > 0);
