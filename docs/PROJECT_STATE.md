@@ -1,3 +1,8 @@
+## 2026-12-24 — synthetic corpus outcome reporting expanded
+
+- The nine-case test diagnostic now includes discovered route depths and per-run target, lock count, original garbage rows cleared and terminal status, alongside route/direct-clear/fallback selection counts.
+- These fields make future test output more informative without treating synthetic runs as player evidence. No runtime result is claimed; the test remains unexecuted.
+
 ## 2026-12-24 — synthetic replay evaluation made measurable
 
 - The nine-case 10L/18L/100L solver-guided fixture now reports the number of placements sourced from multi-piece routes, direct-clear witnesses and hard-drop fallback. It checks that these categories cover all observed locks and that at least one witness-guided placement occurs.
