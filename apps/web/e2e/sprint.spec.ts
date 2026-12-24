@@ -1741,7 +1741,7 @@ test("captures and verifies a terminal 100L Cheese replay with the queued challe
   await expect(page.locator("#practice-history-rows")).toContainText("1 EXACT POSITION");
   await expect(page.locator("#practice-history-rows")).toContainText("1 ABANDONED");
   const windowHistory = page.locator(
-    `[data-downstack-window-history="${witnessWindow}"][data-downstack-generator-version="${garbageGeneratorVersion}"]`,
+    `[data-downstack-window-history="${witnessWindow}"][data-downstack-generator-version="${garbageGeneratorVersion}"][data-downstack-target-rows="100"]`,
   );
   await expect(windowHistory).toContainText("NO COMPLETED ATTEMPTS");
   await expect(windowHistory).toContainText("1 ABANDONED");
