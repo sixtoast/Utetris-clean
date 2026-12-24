@@ -949,6 +949,24 @@ test("completes a live seeded 40-line Sprint through replay capture and baseline
     linesCleared: fixture.expected_result.lines_cleared,
     piecesLocked: fixture.expected_result.pieces_locked,
   });
+
+  // Retry the first replay lock from its exact pre-lock board, active piece and queue.
+  await page.locator("#replay-move-review-list .replay-move-review-entry").first().click();
+  await expect(page.locator("#replay-move-review-retry")).toBeEnabled();
+  await page.locator("#replay-move-review-retry").click();
+  await expect(page.locator("#topbar-mode-label")).toHaveText("REPLAY PLACEMENT RETRY");
+  await expect(page.locator("#complete-line-status")).toHaveText("IN PROGRESS · 0 / 1 PLACEMENTS");
+  await page.keyboard.press("Space");
+  await expect(page.locator("#complete-line-status")).toHaveText(/MATCHED ORIGINAL LANDING|ALTERNATIVE LANDING · REVIEW THE RESULT/);
+  await expect(page.locator("#complete-line-feedback")).toContainText("Original:");
+  await expect(page.locator("#complete-line-feedback")).toContainText("Your retry:");
+  const afterRetry = await page.evaluate(() => ({
+    progress: JSON.parse(localStorage.getItem("utetris.sprint-foundations.v1") ?? "null"),
+    localProgress: JSON.parse(localStorage.getItem("utetris.local-progress.v1") ?? "null"),
+  }));
+  expect(afterRetry.progress.completedAttempts).toBe(2);
+  expect(afterRetry.localProgress.runsStarted).toBe(2);
+  expect(afterRetry.localProgress.runsCompleted).toBe(2);
 });
 
 
