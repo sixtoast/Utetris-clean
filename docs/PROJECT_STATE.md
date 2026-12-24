@@ -1,3 +1,10 @@
+## 2026-12-24 — specify multi-piece downstack analysis
+
+- Added `docs/DOWNSTACK_ANALYSIS_PLAN.md` with a staged design for bounded up-to-five-piece queue search, per-hole residue cost, useful temporary-upstack/dirty routes, board-centred comparison and replay validation across 10L/18L/100L.
+- Research includes Tetris Concept, TETRIS-FAQ, How to Tetris' advanced downstacking, Blockfish's README/licence and Four-tris training references.
+- Clarified an important nuance: covering a hole is not always wrong; residue can clear naturally and temporary upstack/dirty routes can be more efficient. Existing warning is not a verdict.
+- Specification/documentation only; no five-piece solver or Blockfish integration is implemented. Exact-head validation remains pending.
+
 ## 2026-12-24 — community-informed garbage-opening coaching
 
 - Reviewed Tetris Concept, TETRIS-FAQ Cheese guidance and How to Tetris, alongside Blockfish, four-tris and Fumen as community tools/references.
