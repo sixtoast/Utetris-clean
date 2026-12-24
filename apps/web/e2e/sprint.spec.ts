@@ -960,6 +960,8 @@ test("completes a live seeded 40-line Sprint through replay capture and baseline
   await expect(page.locator("#complete-line-status")).toHaveText(/MATCHED ORIGINAL LANDING|ALTERNATIVE LANDING · REVIEW THE RESULT/);
   await expect(page.locator("#complete-line-feedback")).toContainText("Original:");
   await expect(page.locator("#complete-line-feedback")).toContainText("Your retry:");
+  await expect(page.locator("#restart-button")).toHaveText("↻ RETRY PLACEMENT");
+  await expect(page.locator("#restart-button")).toBeEnabled();
   const afterRetry = await page.evaluate(() => ({
     progress: JSON.parse(localStorage.getItem("utetris.sprint-foundations.v1") ?? "null"),
     localProgress: JSON.parse(localStorage.getItem("utetris.local-progress.v1") ?? "null"),
