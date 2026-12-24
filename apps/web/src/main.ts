@@ -2234,16 +2234,232 @@ function drawBoard(state: SimulationState): void {
   boardElement.replaceChildren(fragment);
 }
 
+type LiveDownstackAnalysis = {
+  opportunities: ReturnType<typeof inspectNextPieceGarbageOpportunities>;
+  twoPieceSetup: ReturnType<typeof inspectTwoPieceSetupRoutes> | null;
+  threePieceRecovery: ReturnType<typeof inspectThreePieceRecoveryRoute> | null;
+  openings: ReturnType<typeof inspectGarbageOpenings>;
+};
+
+type LiveDownstackRequest = {
+  requestId: number;
+  board: SimulationState["board"];
+  garbageMask: NonNullable<SimulationState["garbageMask"]>;
+  piece: SimulationState["activePiece"];
+  pieceKey: string;
+  queueKey: string;
+  upcomingPieces: SimulationState["queue"]["pending"];
+};
+
 let liveDownstackCache: {
   board: SimulationState["board"];
   garbageMask: NonNullable<SimulationState["garbageMask"]>;
   pieceKey: string;
   queueKey: string;
-  opportunities: ReturnType<typeof inspectNextPieceGarbageOpportunities>;
-  twoPieceSetup: ReturnType<typeof inspectTwoPieceSetupRoutes> | null;
-  threePieceRecovery: ReturnType<typeof inspectThreePieceRecoveryRoute> | null;
-  openings: ReturnType<typeof inspectGarbageOpenings>;
+  analysis: LiveDownstackAnalysis;
 } | null = null;
+let liveDownstackWorker: Worker | null = null;
+let liveDownstackWorkerDisabled = false;
+let liveDownstackInFlight: LiveDownstackRequest | null = null;
+let liveDownstackQueued: LiveDownstackRequest | null = null;
+let liveDownstackDesired: LiveDownstackRequest | null = null;
+let liveDownstackRequestSequence = 0;
+let liveDownstackAnalysisError = false;
+let liveDownstackFailedState: {
+  board: SimulationState["board"];
+  garbageMask: NonNullable<SimulationState["garbageMask"]>;
+  pieceKey: string;
+  queueKey: string;
+} | null = null;
+
+function analyseLiveDownstack(request: LiveDownstackRequest): LiveDownstackAnalysis {
+  const opportunities = inspectNextPieceGarbageOpportunities(
+    request.board,
+    request.garbageMask,
+    request.piece.type,
+    request.piece,
+  );
+  const twoPieceSetup = opportunities.placementsClearingGarbage === 0 && request.upcomingPieces[0]
+    ? inspectTwoPieceSetupRoutes(
+        request.board,
+        request.garbageMask,
+        request.piece.type,
+        request.upcomingPieces[0],
+        request.piece,
+      )
+    : null;
+  const threePieceRecovery = twoPieceSetup?.setupRoutes === 0 && request.upcomingPieces[0] && request.upcomingPieces[1]
+    ? inspectThreePieceRecoveryRoute(
+        request.board,
+        request.garbageMask,
+        request.piece.type,
+        request.upcomingPieces[0],
+        request.upcomingPieces[1],
+        request.piece,
+      )
+    : null;
+  return {
+    opportunities,
+    twoPieceSetup,
+    threePieceRecovery,
+    openings: inspectGarbageOpenings(request.board, request.garbageMask),
+  };
+}
+
+function acceptLiveDownstackAnalysis(
+  request: LiveDownstackRequest,
+  analysis: LiveDownstackAnalysis,
+  renderAfter = true,
+): void {
+  if (liveDownstackDesired?.requestId !== request.requestId) return;
+  liveDownstackCache = {
+    board: request.board,
+    garbageMask: request.garbageMask,
+    pieceKey: request.pieceKey,
+    queueKey: request.queueKey,
+    analysis,
+  };
+  liveDownstackDesired = null;
+  liveDownstackAnalysisError = false;
+  if (renderAfter && currentMode === "cheese" && simulation?.status === "active") {
+    renderLiveDownstackCoach(simulation);
+  }
+}
+
+function disableLiveDownstackWorkerAndFallback(): void {
+  liveDownstackWorker?.terminate();
+  liveDownstackWorker = null;
+  liveDownstackWorkerDisabled = true;
+  liveDownstackInFlight = null;
+  liveDownstackQueued = null;
+  const latest = liveDownstackDesired;
+  if (!latest) return;
+  try {
+    acceptLiveDownstackAnalysis(latest, analyseLiveDownstack(latest));
+  } catch {
+    liveDownstackAnalysisError = true;
+    liveDownstackFailedState = {
+      board: latest.board,
+      garbageMask: latest.garbageMask,
+      pieceKey: latest.pieceKey,
+      queueKey: latest.queueKey,
+    };
+    liveDownstackDesired = null;
+    if (currentMode === "cheese" && simulation?.status === "active") {
+      renderLiveDownstackCoach(simulation);
+    }
+  }
+}
+
+function ensureLiveDownstackWorker(): Worker | null {
+  if (liveDownstackWorkerDisabled) return null;
+  if (liveDownstackWorker) return liveDownstackWorker;
+  try {
+    const worker = new Worker(new URL("./downstack.worker.ts", import.meta.url), { type: "module" });
+    worker.addEventListener("message", (event: MessageEvent<{
+      requestId: number;
+      analysis?: LiveDownstackAnalysis;
+      error?: string;
+    }>) => {
+      const request = liveDownstackInFlight;
+      if (!request || event.data.requestId !== request.requestId) return;
+      liveDownstackInFlight = null;
+      if (event.data.analysis) {
+        acceptLiveDownstackAnalysis(request, event.data.analysis);
+      } else if (liveDownstackDesired?.requestId === request.requestId) {
+        disableLiveDownstackWorkerAndFallback();
+      }
+      dispatchLiveDownstackAnalysis();
+    });
+    worker.addEventListener("error", () => {
+      if (liveDownstackWorker === worker) disableLiveDownstackWorkerAndFallback();
+    });
+    worker.addEventListener("messageerror", () => {
+      // A response that cannot be deserialised must not leave the coach waiting forever.
+      if (liveDownstackWorker === worker) disableLiveDownstackWorkerAndFallback();
+    });
+    liveDownstackWorker = worker;
+    return worker;
+  } catch {
+    liveDownstackWorkerDisabled = true;
+    return null;
+  }
+}
+
+function dispatchLiveDownstackAnalysis(): void {
+  if (liveDownstackInFlight || !liveDownstackQueued) return;
+  const request = liveDownstackQueued;
+  liveDownstackQueued = null;
+  const worker = ensureLiveDownstackWorker();
+  if (!worker) {
+    try {
+      acceptLiveDownstackAnalysis(request, analyseLiveDownstack(request), false);
+    } catch {
+      if (liveDownstackDesired?.requestId === request.requestId) {
+        liveDownstackAnalysisError = true;
+        liveDownstackFailedState = {
+          board: request.board,
+          garbageMask: request.garbageMask,
+          pieceKey: request.pieceKey,
+          queueKey: request.queueKey,
+        };
+        liveDownstackDesired = null;
+      }
+    }
+    return;
+  }
+  liveDownstackInFlight = request;
+  try {
+    worker.postMessage({
+      requestId: request.requestId,
+      board: new Uint8Array(request.board),
+      garbageMask: new Uint8Array(request.garbageMask),
+      piece: { ...request.piece },
+      upcomingPieces: [...request.upcomingPieces],
+    });
+  } catch {
+    disableLiveDownstackWorkerAndFallback();
+  }
+}
+
+function requestLiveDownstackAnalysis(
+  state: SimulationState,
+  pieceKey: string,
+  queueKey: string,
+): void {
+  const matches = (request: LiveDownstackRequest | null): boolean =>
+    Boolean(request &&
+      request.board === state.board &&
+      request.garbageMask === state.garbageMask &&
+      request.pieceKey === pieceKey &&
+      request.queueKey === queueKey);
+  if (matches(liveDownstackDesired) || (
+    liveDownstackCache?.board === state.board &&
+    liveDownstackCache.garbageMask === state.garbageMask &&
+    liveDownstackCache.pieceKey === pieceKey &&
+    liveDownstackCache.queueKey === queueKey
+  ) || (
+    liveDownstackFailedState?.board === state.board &&
+    liveDownstackFailedState.garbageMask === state.garbageMask &&
+    liveDownstackFailedState.pieceKey === pieceKey &&
+    liveDownstackFailedState.queueKey === queueKey
+  )) return;
+
+  const request: LiveDownstackRequest = {
+    requestId: ++liveDownstackRequestSequence,
+    board: state.board,
+    garbageMask: state.garbageMask!,
+    piece: { ...state.activePiece },
+    pieceKey,
+    queueKey,
+    upcomingPieces: state.queue.pending.slice(0, 2),
+  };
+  liveDownstackDesired = request;
+  liveDownstackQueued = request;
+  liveDownstackAnalysisError = false;
+  liveDownstackFailedState = null;
+  dispatchLiveDownstackAnalysis();
+}
 
 type DownstackInputAction = "left" | "right" | "down" | "rotate_cw" | "rotate_ccw" | "hard_drop";
 
@@ -2271,65 +2487,56 @@ function renderLiveDownstackCoach(state: SimulationState): void {
   const pieceKey = `${piece.type}:${piece.orientation}:${piece.x}:${piece.y}`;
   const upcomingPieces = state.queue.pending;
   const queueKey = `${upcomingPieces[0] ?? "-"}:${upcomingPieces[1] ?? "-"}`;
-  const samePositionIndependentState = Boolean(
+  const cacheMatches = Boolean(
     liveDownstackCache &&
     liveDownstackCache.board === state.board &&
     liveDownstackCache.garbageMask === state.garbageMask &&
     liveDownstackCache.queueKey === queueKey &&
-    liveDownstackCache.opportunities.piece === piece.type
+    liveDownstackCache.pieceKey === pieceKey
   );
-  if (!samePositionIndependentState) {
-    const opportunities = inspectNextPieceGarbageOpportunities(
-      state.board,
-      state.garbageMask,
-      piece.type,
-      piece,
-    );
-    const twoPieceSetup = opportunities.placementsClearingGarbage === 0 && upcomingPieces[0]
-      ? inspectTwoPieceSetupRoutes(
-          state.board,
-          state.garbageMask,
-          piece.type,
-          upcomingPieces[0],
-          piece,
-        )
+
+  if (!cacheMatches) {
+    requestLiveDownstackAnalysis(state, pieceKey, queueKey);
+    if (
+      liveDownstackCache?.board === state.board &&
+      liveDownstackCache.garbageMask === state.garbageMask &&
+      liveDownstackCache.pieceKey === pieceKey &&
+      liveDownstackCache.queueKey === queueKey
+    ) {
+      renderLiveDownstackCoach(state);
+      return;
+    }
+    const sameBoardAnalysis = liveDownstackCache &&
+      liveDownstackCache.board === state.board &&
+      liveDownstackCache.garbageMask === state.garbageMask
+      ? liveDownstackCache.analysis
       : null;
-    const threePieceRecovery = twoPieceSetup?.setupRoutes === 0 && upcomingPieces[0] && upcomingPieces[1]
-      ? inspectThreePieceRecoveryRoute(
-          state.board,
-          state.garbageMask,
-          piece.type,
-          upcomingPieces[0],
-          upcomingPieces[1],
-          piece,
-        )
-      : null;
-    liveDownstackCache = {
-      board: state.board,
-      garbageMask: state.garbageMask,
-      pieceKey,
-      queueKey,
-      opportunities,
-      twoPieceSetup,
-      threePieceRecovery,
-      openings: inspectGarbageOpenings(state.board, state.garbageMask),
-    };
-  } else if (liveDownstackCache && liveDownstackCache.pieceKey !== pieceKey) {
-    liveDownstackCache = {
-      ...liveDownstackCache,
-      pieceKey,
-      opportunities: inspectNextPieceGarbageOpportunities(
-        state.board,
-        state.garbageMask,
-        piece.type,
-        piece,
-        liveDownstackCache.twoPieceSetup?.example?.firstLanding ??
-          liveDownstackCache.threePieceRecovery?.example?.firstLanding,
-      ),
-    };
+    const openings = sameBoardAnalysis?.openings ?? inspectGarbageOpenings(state.board, state.garbageMask);
+    liveDownstackTitle.textContent = "CURRENT PIECE · " + piece.type;
+    liveDownstackCount.textContent = liveDownstackAnalysisError
+      ? "Downstack analysis is temporarily unavailable."
+      : "Analysing reachable landings…";
+    liveDownstackAdvice.textContent = liveDownstackAnalysisError
+      ? "The game is still playable. Restart the run to retry downstack analysis."
+      : "Checking current-piece reachability and possible setup routes. You can keep playing.";
+    const visibleOpenings = openings.filter((opening) => opening.row >= 20);
+    liveDownstackOpenings.textContent = visibleOpenings.length > 0
+      ? "Visible garbage openings, top to bottom (row : columns): " +
+        visibleOpenings.map((opening) =>
+          (opening.row - 19) + " : " + (opening.columns.length > 0
+            ? opening.columns.map((column) => column + 1).join(", ")
+            : "blocked"),
+        ).join("  ·  ")
+      : "No original garbage rows remain in the visible field.";
+    liveDownstackSetup.textContent = liveDownstackAnalysisError
+      ? "No current route is being shown because analysis did not complete."
+      : "The coach is analysing this piece position. Advice will update when the current search finishes.";
+    liveDownstackExample.textContent = "No immediate-clear example is available until analysis completes.";
+    return;
   }
 
-  const opportunities = liveDownstackCache.opportunities;
+  const analysis = liveDownstackCache!.analysis;
+  const opportunities = analysis.opportunities;
   liveDownstackTitle.textContent = "CURRENT PIECE · " + piece.type;
   liveDownstackCount.textContent = opportunities.placementsClearingGarbage +
     " / " + opportunities.candidatePlacements + " reachable landings clear garbage";
@@ -2340,7 +2547,7 @@ function renderLiveDownstackCoach(state: SimulationState): void {
       opportunities.maximumGarbageRowsFromOnePlacement + " row(s). Compare the landing with your next preview before committing."
     : "No immediate original-garbage clear was found from this piece's current position. Do not force a clear: inspect the next pieces and consider a setup that keeps the remaining openings accessible.";
 
-  const visibleOpenings = liveDownstackCache.openings.filter((opening) => opening.row >= 20);
+  const visibleOpenings = analysis.openings.filter((opening) => opening.row >= 20);
   liveDownstackOpenings.textContent = visibleOpenings.length > 0
     ? "Visible garbage openings, top to bottom (row : columns): " +
       visibleOpenings.map((opening) =>
@@ -2351,8 +2558,8 @@ function renderLiveDownstackCoach(state: SimulationState): void {
     : "No original garbage rows remain in the visible field.";
 
   const example = opportunities.example;
-  const twoPiece = liveDownstackCache.twoPieceSetup;
-  const threePiece = liveDownstackCache.threePieceRecovery;
+  const twoPiece = analysis.twoPieceSetup;
+  const threePiece = analysis.threePieceRecovery;
   const landingLabel = (landing: { type: string; x: number; orientation: number }): string =>
     landing.type + " at column " + (landing.x + 1) + " (orientation " + landing.orientation + ")";
   if (opportunities.placementsClearingGarbage > 0) {
