@@ -551,9 +551,17 @@ export type DownstackResidueTrace = {
   status: "garbage-row-cleared" | "residue-cleared-before-garbage" | "residue-remains" | "no-player-residue-observed" | "row-shifted-out";
 };
 
+export type DownstackFirstPlacementOpeningAccess = {
+  garbageRow: number;
+  holeColumn: number;
+  status: "initially-covered" | "still-open" | "covered-by-first-placement" | "garbage-row-cleared" | "not-observed";
+};
+
 export type DownstackRouteComparison = {
   /** Number of placements from the shared starting position to the first garbage clear. */
   placementsToFirstGarbageClear: number;
+  /** State of each original garbage hole after this route's first placement. */
+  firstPlacementOpeningAccess: DownstackFirstPlacementOpeningAccess[];
   totalLinesCleared: number;
   originalGarbageRowsCleared: number;
   /** Rows cleared that contained no original-garbage cells; descriptive, not a residue verdict. */
@@ -856,15 +864,34 @@ export function inspectMultiPieceDownstackRoute(
       peakMaxHeight = Math.max(peakMaxHeight, stepMetrics.maxHeight);
       peakAggregateHeight = Math.max(peakAggregateHeight, stepMetrics.aggregateHeight);
     }
+    const residueTraces = inspectDownstackRouteResidue(board, garbageMask, route);
+    const firstPlacementOpeningAccess: DownstackFirstPlacementOpeningAccess[] = residueTraces.map((trace) => {
+      if (!trace.initialHoleOpen) {
+        return { garbageRow: trace.initialGarbageRow, holeColumn: trace.holeColumn, status: "initially-covered" };
+      }
+      if (trace.garbageRowClearedAtPlacement === 1) {
+        return { garbageRow: trace.initialGarbageRow, holeColumn: trace.holeColumn, status: "garbage-row-cleared" };
+      }
+      const firstObservation = trace.observations[0];
+      if (!firstObservation) {
+        return { garbageRow: trace.initialGarbageRow, holeColumn: trace.holeColumn, status: "not-observed" };
+      }
+      return {
+        garbageRow: trace.initialGarbageRow,
+        holeColumn: trace.holeColumn,
+        status: firstObservation.holeStillOpen ? "still-open" : "covered-by-first-placement",
+      };
+    });
     return {
       placementsToFirstGarbageClear: route.length,
+      firstPlacementOpeningAccess,
       totalLinesCleared: route.reduce((sum, step) => sum + step.linesCleared, 0),
       originalGarbageRowsCleared: route.reduce((sum, step) => sum + step.garbageRowsCleared, 0),
       nonGarbageRowsCleared: route.reduce((sum, step) => sum + step.linesCleared - step.garbageRowsCleared, 0),
       finalRemainingGarbageRows: finalStep.remainingGarbageRows,
       finalOpenings,
       occupiedCellsAboveFinalOpenings,
-      residueTraces: inspectDownstackRouteResidue(board, garbageMask, route),
+      residueTraces,
       initialAggregateHeight: initialMetrics.aggregateHeight,
       peakAggregateHeight,
       peakAggregateHeightIncrease: Math.max(0, peakAggregateHeight - initialMetrics.aggregateHeight),
