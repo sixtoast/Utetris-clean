@@ -1,16 +1,18 @@
 import type { SeedWordsHex } from "../../../packages/sim-core/src/randomiser.ts";
 import type { PracticeExerciseId, PracticeScenarioId } from "./practice-progress.ts";
 
+export type StaticPracticeExerciseId = Exclude<PracticeExerciseId, "downstack">;
+
 export type PracticeScenario = {
-  id: Exclude<PracticeScenarioId, "legacy-random">;
+  id: Exclude<PracticeScenarioId, "legacy-random" | "replay-downstack">;
   version: 1;
-  exercise: PracticeExerciseId;
+  exercise: StaticPracticeExerciseId;
   seed: SeedWordsHex;
   objective: string;
 };
 
 /** Fixed-seed foundation scenarios; increment version when start state or objective changes. */
-const SCENARIOS: Record<PracticeExerciseId, PracticeScenario> = {
+const SCENARIOS: Record<StaticPracticeExerciseId, PracticeScenario> = {
   "hold-swap": {
     id: "hold-swap-foundation",
     version: 1,
@@ -27,6 +29,6 @@ const SCENARIOS: Record<PracticeExerciseId, PracticeScenario> = {
   },
 };
 
-export function getPracticeScenario(exercise: PracticeExerciseId): PracticeScenario {
+export function getPracticeScenario(exercise: StaticPracticeExerciseId): PracticeScenario {
   return SCENARIOS[exercise];
 }

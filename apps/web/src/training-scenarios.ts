@@ -41,6 +41,8 @@ export type ReplayDownstackScenario = PreparedTrainingScenarioBase & {
   targetGarbageRows: 1;
   initialGarbageRowsCleared: number;
   sourceTick: number;
+  /** Canonical identity for comparing attempts at this exact replay position. */
+  scenarioKey: string;
 };
 
 export type PreparedTrainingScenario =
@@ -136,6 +138,41 @@ export function createFourLineWellScenario(
 }
 
 /**
+ * Stable identity for an exact replay-derived downstack challenge.
+ * The replay tick is deliberately excluded: identical board/queue states with
+ * the same witness window are comparable even if reached at different ticks.
+ */
+export function getReplayDownstackScenarioKey(
+  source: SimulationState,
+  maxPlacements: 1 | 2 | 3,
+): string {
+  return JSON.stringify({
+    version: 1,
+    seed: [...source.seed],
+    board: Array.from(source.board),
+    garbageMask: source.garbageMask ? Array.from(source.garbageMask) : null,
+    activePiece: {
+      type: source.activePiece.type,
+      orientation: source.activePiece.orientation,
+      x: source.activePiece.x,
+      y: source.activePiece.y,
+    },
+    queue: {
+      pending: [...source.queue.pending],
+      randomState: [...source.queue.randomState],
+    },
+    heldPiece: source.heldPiece,
+    garbageRowsTarget: source.garbageRowsTarget ?? null,
+    garbageRowsCleared: source.garbageRowsCleared ?? null,
+    garbageCellsCleared: source.garbageCellsCleared ?? null,
+    garbageGeneratorVersion: source.garbageGeneratorVersion ?? null,
+    garbageHoles: source.garbageHoles ? [...source.garbageHoles] : null,
+    garbageRowsGenerated: source.garbageRowsGenerated ?? null,
+    maxPlacements,
+  });
+}
+
+/**
  * Build a bounded downstack challenge from a real Cheese replay position.
  * The exact board, garbage provenance and upcoming queue are preserved, while
  * run-local clocks and lock counters restart for a clean practice attempt.
@@ -201,6 +238,7 @@ export function createReplayDownstackScenario(
     targetGarbageRows: 1,
     initialGarbageRowsCleared: source.garbageRowsCleared,
     sourceTick,
+    scenarioKey: getReplayDownstackScenarioKey(source, maxPlacements),
   };
 }
 

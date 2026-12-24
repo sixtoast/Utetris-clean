@@ -488,7 +488,7 @@ function renderSprintFoundations(): void {
 
 function renderPracticeHistory(): void {
   practiceHistoryRowsElement.replaceChildren();
-  const exercises: [PracticeExerciseId, string][] = [
+  const exercises: [Exclude<PracticeExerciseId, "downstack">, string][] = [
     ["hold-swap", "HOLD SWAP"],
     ["rotation-placement", "ROTATE AND PLACE"],
   ];
@@ -531,9 +531,58 @@ function renderPracticeHistory(): void {
     row.append(name, detail);
     practiceHistoryRowsElement.append(row);
   }
+  const downstackAttempts = practiceProgress.attempts.filter((attempt) => attempt.exercise === "downstack");
+  if (downstackAttempts.length > 0) {
+    const row = document.createElement("div");
+    row.className = "practice-history-row";
+    const name = document.createElement("strong");
+    name.textContent = "REPLAY DOWNSTACK";
+    const detail = document.createElement("span");
+    const positions = new Set(downstackAttempts.map((attempt) => attempt.scenarioKey)).size;
+    const passes = downstackAttempts.filter((attempt) => attempt.outcome === "passed").length;
+    const failures = downstackAttempts.filter((attempt) => attempt.outcome === "failed").length;
+    const abandoned = downstackAttempts.filter((attempt) => attempt.outcome === "abandoned").length;
+    const unverified = downstackAttempts.filter((attempt) => attempt.outcome === "unverified").length;
+    const attemptLabel = downstackAttempts.length === 1 ? "ATTEMPT" : "ATTEMPTS";
+    const positionLabel = positions === 1 ? "POSITION" : "POSITIONS";
+    detail.textContent = `${downstackAttempts.length} ${attemptLabel} · ${positions} EXACT ${positionLabel} · ${passes} PASSED · ${failures} FAILED · ${abandoned} ABANDONED · ${unverified} UNVERIFIED`;
+    row.append(name, detail);
+    practiceHistoryRowsElement.append(row);
+  }
   practiceCoachingRecommendationElement.textContent = repeatPrompts.length > 0
     ? `NEXT PRACTICE · ${repeatPrompts.join(" ")} This prompt is limited to these exact exercise objectives; it is not a wider skill assessment.`
     : `NO REPEAT PROMPT YET · ${evidenceGaps.join(" · ") || "Recent comparable attempts do not meet the repeat rule."} A prompt requires at least ${PRACTICE_RECOMMENDATION_FAILURE_THRESHOLD} unsuccessful results in the ${PRACTICE_RECOMMENDATION_SAMPLE_SIZE} most recent comparable completed attempts. Abandoned attempts are excluded; this is not a skill rating.`;
+}
+
+function renderDownstackPositionHistory(element: HTMLElement, scenarioKey: string): void {
+  const summary = summariseComparablePracticeAttempts(
+    practiceProgress, "downstack", "replay-downstack", 1, scenarioKey,
+  );
+  const recommendation = recommendPracticeRepeat(
+    practiceProgress, "downstack", "replay-downstack", 1, scenarioKey,
+  );
+  const abandoned = summary.abandoned > 0 ? ` · ${summary.abandoned} ABANDONED` : "";
+  const unverified = summary.unverified > 0 ? ` · ${summary.unverified} UNVERIFIED` : "";
+  const best = summary.bestPassPlacements === null || summary.bestPassPlacements === undefined
+    ? ""
+    : ` · BEST ${summary.bestPassPlacements} PIECE(S)`;
+  if (summary.completedAttempts === 0) {
+    element.textContent = `THIS EXACT POSITION · NOT PRACTISED YET${abandoned}${unverified}`;
+    return;
+  }
+  element.textContent = `THIS EXACT POSITION · ${summary.passes}/${summary.completedAttempts} PASSED · ${summary.failures} FAILED${best}${abandoned}${unverified}`;
+  if (recommendation.status === "repeat-exercise") {
+    element.textContent += ` · REPEAT THIS EXACT POSITION: ${recommendation.failures} OF YOUR LAST ${recommendation.completedAttempts} COMPLETED ATTEMPTS DID NOT CLEAR ORIGINAL GARBAGE.`;
+  } else if (recommendation.status === "insufficient-evidence") {
+    element.textContent += ` · ${recommendation.completedAttempts}/${PRACTICE_RECOMMENDATION_SAMPLE_SIZE} COMPARABLE COMPLETED ATTEMPTS`;
+  }
+}
+
+function refreshDownstackPositionHistory(): void {
+  for (const element of replayAnalyticsElement.querySelectorAll<HTMLElement>("[data-downstack-position-history]")) {
+    const scenarioKey = element.dataset.downstackPositionHistory;
+    if (scenarioKey) renderDownstackPositionHistory(element, scenarioKey);
+  }
 }
 
 function savePracticeProgress(): void {
@@ -541,7 +590,7 @@ function savePracticeProgress(): void {
   catch { /* Practice remains usable when local storage is unavailable. */ }
 }
 
-function recordPracticeOutcome(exercise: PracticeExerciseId, outcome: PracticeAttemptOutcome): void {
+function recordPracticeOutcome(exercise: Exclude<PracticeExerciseId, "downstack">, outcome: PracticeAttemptOutcome): void {
   const scenario = getPracticeScenario(exercise);
   practiceProgress = recordPracticeAttempt(practiceProgress, {
     exercise,
@@ -555,6 +604,26 @@ function recordPracticeOutcome(exercise: PracticeExerciseId, outcome: PracticeAt
   renderPracticeHistory();
 }
 
+function recordDownstackPracticeOutcome(outcome: PracticeAttemptOutcome): void {
+  if (!simulation || completeLineScenario?.id !== "replay-downstack") return;
+  const scenario = completeLineScenario;
+  const objective = evaluateTrainingScenarioObjective(scenario, completeLineInitialLines, simulation);
+  practiceProgress = recordPracticeAttempt(practiceProgress, {
+    exercise: "downstack",
+    outcome,
+    scenarioId: "replay-downstack",
+    scenarioVersion: scenario.version,
+    scenarioKey: scenario.scenarioKey,
+    elapsedTicks: simulation.elapsedTicks,
+    finishedAt: Date.now(),
+    placementsUsed: Math.max(0, simulation.piecesLocked - scenario.initialState.piecesLocked),
+    garbageRowsCleared: objective.progress,
+  });
+  savePracticeProgress();
+  renderPracticeHistory();
+  refreshDownstackPositionHistory();
+}
+
 function abandonActivePractice(): void {
   if (holdPracticeActive) {
     recordPracticeOutcome("hold-swap", "abandoned");
@@ -562,6 +631,9 @@ function abandonActivePractice(): void {
   } else if (rotationPracticeActive) {
     recordPracticeOutcome("rotation-placement", "abandoned");
     rotationPracticeActive = false;
+  } else if (completeLineTrainingActive && completeLineScenario?.id === "replay-downstack") {
+    recordDownstackPracticeOutcome("abandoned");
+    completeLineTrainingActive = false;
   }
 }
 
@@ -983,18 +1055,25 @@ function renderCheeseDownstackCoaching(
     replayAnalyticsElement.append(reviewButton);
 
     if (observation.practiceState && observation.practicePlacements) {
+      const practiceScenario = createReplayDownstackScenario(
+        observation.practiceState,
+        observation.tick,
+        observation.practicePlacements,
+      );
+      const history = document.createElement("p");
+      history.className = "replay-analytics-note";
+      history.dataset.downstackPositionHistory = practiceScenario.scenarioKey;
+      renderDownstackPositionHistory(history, practiceScenario.scenarioKey);
+      replayAnalyticsElement.append(history);
+
       const practiceButton = document.createElement("button");
       practiceButton.type = "button";
       practiceButton.className = "replay-review-jump";
       practiceButton.dataset.downstackPracticeTick = String(observation.tick);
+      practiceButton.dataset.downstackScenarioKey = practiceScenario.scenarioKey;
       practiceButton.textContent = "PRACTISE THIS POSITION · " + observation.practicePlacements + " PIECE(S)";
       practiceButton.addEventListener("click", () => {
-        if (!observation.practiceState || !observation.practicePlacements) return;
-        startTrainingScenario(createReplayDownstackScenario(
-          observation.practiceState,
-          observation.tick,
-          observation.practicePlacements,
-        ));
+        startTrainingScenario(practiceScenario);
       });
       replayAnalyticsElement.append(practiceButton);
     }
@@ -1640,12 +1719,12 @@ function enqueue(event: PendingInput): void {
 }
 
 function startRun(mode: GameMode = currentMode, seedOverride: SeedWordsHex | null = null): void {
+  abandonActivePractice();
   completeLineTrainingMode = false;
   completeLineTrainingActive = false;
   completeLineScenario = null;
   currentMode = mode;
   renderModeSelection();
-  abandonActivePractice();
   holdPracticeActive = false;
   holdPracticeMode = false;
   holdPracticeCompleted = false;
@@ -1795,6 +1874,10 @@ function finishRun(): void {
   const result = getSimulationResult(simulation);
   if (!result) return;
   if (completeLineTrainingMode) {
+    if (
+      completeLineScenario?.id === "replay-downstack" &&
+      evaluateTrainingScenarioObjective(completeLineScenario, completeLineInitialLines, simulation).status === "passed"
+    ) return;
     completeLineTrainingActive = false;
     paused = true;
     pauseButton.disabled = true;
@@ -2054,6 +2137,7 @@ function finishCompleteLineTraining(): void {
   const scenario = completeLineScenario;
   const result = evaluateTrainingScenarioObjective(scenario, completeLineInitialLines, simulation);
   if (result.status !== "passed") return;
+  if (scenario.id === "replay-downstack") recordDownstackPracticeOutcome("passed");
   completeLineTrainingActive = false;
   paused = true;
   pendingEvents.clear();
@@ -2300,11 +2384,11 @@ completeLineHintButton.addEventListener("click", () => {
   if (completeLineHintButton.disabled) completeLineHintButton.textContent = "ALL HINTS REVEALED";
 });
 completeLineReturnButton.addEventListener("click", () => {
-  if (completeLineTrainingActive && !window.confirm("Leave this lesson? The attempt will not be counted as a Sprint run.")) return;
+  if (completeLineTrainingActive && !window.confirm(completeLineScenario?.id === "replay-downstack" ? "Leave this practice attempt? It will be recorded as abandoned in your local practice history." : "Leave this lesson? It will not be counted as a Sprint run.")) return;
   startRun("sprint");
 });
 returnToSprintButton.addEventListener("click", () => {
-  if (simulation?.status === "active" && (holdPracticeActive || rotationPracticeActive) && !window.confirm("Leave this practice attempt? It will be recorded as abandoned in your local practice history.")) return;
+  if (simulation?.status === "active" && (holdPracticeActive || rotationPracticeActive || (completeLineTrainingActive && completeLineScenario?.id === "replay-downstack")) && !window.confirm("Leave this practice attempt? It will be recorded as abandoned in your local practice history.")) return;
   startRun("sprint");
 });
 returnToSprintRotationButton.addEventListener("click", () => {
@@ -3113,6 +3197,7 @@ function frame(now: number): void {
           statusElement.textContent = "LESSON NOT COMPLETED";
           statusElement.className = "status-ready";
         } else if (objective.status === "failed") {
+          if (completeLineScenario.id === "replay-downstack") recordDownstackPracticeOutcome("failed");
           completeLineTrainingActive = false;
           paused = true;
           pauseButton.disabled = true;
