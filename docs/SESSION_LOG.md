@@ -1,3 +1,10 @@
+## 2026-12-24 — correct covered-hole and rebuilt-residue analysis
+
+- Static review found two coaching risks in the residue helper: it enumerated only currently empty cells (omitting already-covered original holes), and its status could remain "residue-cleared" after a later placement rebuilt blocks above that hole.
+- Corrected hole enumeration to use original-garbage provenance. The trace now includes covered original holes and records `initialHoleOpen` separately from player-built cells above the hole.
+- Corrected status semantics: status describes the latest board; `residueClearedAtPlacement` and `residueClearedByLineClear` retain the first historical clear event. Later rebuilt residue reports `residue-remains`.
+- Added regression fixtures for a covered original hole and residue rebuilt after a natural clear. Tests have not been executed.
+
 ## 2026-12-24 — residue-trace validation checkpoint
 
 - Added `inspectDownstackRouteResidue` to follow player-built cells above each initially open original-garbage hole through exact route snapshots. It uses `clearedRows` and `garbageRowsFed` to follow row positions through compaction/refill, records whether the hole remains open, and reports when residue disappears after a line clear above the row.
