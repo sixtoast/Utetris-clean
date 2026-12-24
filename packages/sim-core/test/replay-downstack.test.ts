@@ -197,8 +197,7 @@ test("analyses deterministic multi-lock Cheese replays across 10L, 18L and 100L"
         seed: seeds[seedIndex],
         challenge: target.challenge,
       };
-      const replayOptions = { ...options, maxDurationTicks: Math.max(options.maxDurationTicks, state.elapsedTicks) };
-      const playback = createReplayPlayback(record, replayOptions);
+      const playback = createReplayPlayback(record, options);
       const final = playback.seek(3);
       assert.equal(final.state.piecesLocked, 3, `${target.label} seed ${seedIndex + 1}`);
       assert.ok(final.state.garbageMask, `${target.label} seed ${seedIndex + 1}`);
@@ -327,7 +326,8 @@ test("replays solver-guided garbage-directed placements through canonical Cheese
         seed: caseSeed,
         challenge: target.challenge,
       };
-      const playback = createReplayPlayback(record, options);
+      const replayOptions = { ...options, maxDurationTicks: Math.max(options.maxDurationTicks, state.elapsedTicks) };
+      const playback = createReplayPlayback(record, replayOptions);
       const final = playback.seek(state.elapsedTicks);
       assert.equal(final.state.piecesLocked, state.piecesLocked, target.label);
       const observations = inspectReplayDownstackOpportunities(record, playback, 32);
