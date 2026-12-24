@@ -1,10 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { advanceSimulationTick } from "../../../packages/sim-core/src/simulation.ts";
+import { advanceSimulationTick, createCheeseSimulation } from "../../../packages/sim-core/src/simulation.ts";
 import {
   createCompleteTheLineScenario,
   createFourLineWellScenario,
+  createReplayDownstackScenario,
   evaluateCompleteTheLineObjective,
   evaluateTrainingScenarioObjective,
 } from "../src/training-scenarios.ts";
@@ -116,4 +117,60 @@ test("dropping before moving into the well fails the one-placement lesson", () =
   assert.equal(next.piecesLocked, 1);
   assert.equal(next.linesCleared, 0);
   assert.equal(result.status, "failed");
+});
+
+test("replay-derived downstack practice preserves the exact Cheese board, garbage and queue", () => {
+  const source = createCheeseSimulation([
+    "12345678", "9abcdef0", "0badf00d", "c001d00d",
+  ] as unknown as SeedWordsHex, 10);
+  const scenario = createReplayDownstackScenario(source, 42, 2);
+  assert.equal(scenario.id, "replay-downstack");
+  assert.equal(scenario.sourceTick, 42);
+  assert.equal(scenario.maxPlacements, 2);
+  assert.equal(scenario.targetGarbageRows, 1);
+  assert.equal(scenario.initialState.status, "active");
+  assert.deepEqual(scenario.initialState.board, source.board);
+  assert.deepEqual(scenario.initialState.garbageMask, source.garbageMask);
+  assert.deepEqual(scenario.initialState.queue.pending, source.queue.pending);
+  assert.deepEqual(scenario.initialState.queue.randomState, source.queue.randomState);
+  assert.equal(scenario.initialState.garbageRowsTarget, source.garbageRowsTarget);
+  assert.equal(scenario.initialState.garbageRowsCleared, source.garbageRowsCleared);
+  assert.equal(scenario.initialState.nextTick, 0);
+  assert.equal(scenario.initialState.elapsedTicks, 0);
+  assert.equal(scenario.initialState.piecesLocked, 0);
+});
+
+test("replay-derived downstack objective uses original-garbage clears and its full placement window", () => {
+  const source = createCheeseSimulation([
+    "12345678", "9abcdef0", "0badf00d", "c001d00d",
+  ] as unknown as SeedWordsHex, 10);
+  const scenario = createReplayDownstackScenario(source, 8, 2);
+  const beforeClear = {
+    ...scenario.initialState,
+    piecesLocked: 1,
+  };
+  const inProgress = evaluateTrainingScenarioObjective(
+    scenario,
+    scenario.initialState.linesCleared,
+    beforeClear,
+  );
+  assert.equal(inProgress.status, "in-progress");
+  assert.equal(inProgress.progress, 0);
+  assert.equal(inProgress.target, 1);
+  assert.equal(inProgress.unit, "original garbage rows");
+
+  const passed = {
+    ...beforeClear,
+    garbageRowsCleared: scenario.initialGarbageRowsCleared + 1,
+  };
+  assert.equal(
+    evaluateTrainingScenarioObjective(scenario, 0, passed).status,
+    "passed",
+  );
+
+  const failed = { ...scenario.initialState, piecesLocked: 2 };
+  assert.equal(
+    evaluateTrainingScenarioObjective(scenario, 0, failed).status,
+    "failed",
+  );
 });
