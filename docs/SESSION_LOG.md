@@ -1,3 +1,10 @@
+## 2026-12-24 — solver-guided garbage-directed Cheese replay fixture
+
+- Added a deterministic nine-case corpus across 10L, 18L and 100L Cheese, using three fixed seeds. At each lock, the test prefers the bounded route search's first-step input path, then a direct garbage-clear witness, with hard drop as an explicit fallback.
+- Inputs are executed through `advanceSimulationTickWithTransitions`; the exact events are reconstructed through `createReplayPlayback`; replay-derived downstack observations are compared against a second independent reconstruction for determinism.
+- The fixture checks each selected placement advances exactly one lock. It is synthetic solver-guided play, not a human corpus, a skill-quality metric or proof that any route is optimal.
+- Test source is committed but **not executed**. No build/E2E, merge or deployment is claimed.
+
 ## 2026-12-24 — alternative route outcomes added to replay review
 
 - Added complete-witness outcome context to each retained alternative first-placement board: original-garbage rows cleared, placements to first clear, total lines, peak maximum-height increase and remaining holes.
