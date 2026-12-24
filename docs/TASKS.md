@@ -32,6 +32,8 @@ Continue UT-012 using sustained Cheese runs, varied piece sequences and garbage 
 
 ## Replay review increment — PR #10
 
+The review now also has evidence-based **Previous / Next key moment** navigation across its sampled move list. Destinations are explicit line clears, comparable hole-count changes, or isolated maximum-height changes. Every destination remains selectable in the move list. No severity threshold or strategic move grade is inferred. Unit and seeded Sprint browser E2E coverage were added; exact-head CI remains blocked by exhausted GitLab quota.
+
 The review now supports move selection, post-lock board navigation, factual coaching, bounded alternative-board comparisons and a one-placement retry from the exact pre-lock replay state. The retry is verified by re-executing its inputs through the canonical tick engine, compares the original landing and full resulting board, preserves Cheese/100L state and HOLD availability, exposes a retry action after review, and returns to the original review. It is deliberately not a move grade and does not affect Sprint records or persistent practice history. Unit and seeded browser E2E coverage were added. Exact-source GitLab pipeline [3244499666](https://gitlab.com/six-group5701852/utetris/-/pipelines/3244499666) was rejected before runner startup due to exhausted CI quota; this is blocked validation, not a code-test failure. Subsequent HOLD-state and retry-action corrections are also unvalidated and require a fresh exact-head pipeline when quota is available. A fresh Vercel preview was blocked by the free daily deployment limit. The latest available preview is from an earlier commit and is not valid evidence for the retry feature.
 
 ## Next training priorities
