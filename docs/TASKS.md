@@ -19,7 +19,7 @@ The source transfer itself is complete and verified: 152 files, including all se
 
 ## Current product priority — downstack coaching
 
-Continue UT-012 using sustained Cheese runs, varied piece sequences and garbage patterns, and replay evidence. Build coaching around what the player actually did, not predetermined permutations or generic stack advice. Define a defensible completion standard and validate it before moving on to finesse. Current analysis is bounded and untimed; it is not an optimal-route solver or calibrated skill grade.
+Continue UT-012 using sustained Cheese runs, varied piece sequences and garbage patterns, and replay evidence. Build coaching around what the player actually did, not predetermined permutations or generic stack advice. The current downstack increment adds a replay-level next-practice focus, one-to-three-piece practice from the player's exact replay board and queue, and concrete input-path examples for geometric witnesses. It is awaiting full CI validation and merge. Define a defensible completion standard and validate it before moving on to finesse. Current analysis is bounded and untimed; it is not an optimal-route solver or calibrated skill grade.
 
 ## Next training priorities
 

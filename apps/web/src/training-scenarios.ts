@@ -9,6 +9,9 @@ export type TrainingObjectiveResult = {
   linesCleared: number;
   targetLines: number;
   message: string;
+  progress: number;
+  target: number;
+  unit: "lines" | "original garbage rows";
 };
 
 type PreparedTrainingScenarioBase = {
@@ -33,7 +36,17 @@ export type FourLineWellScenario = PreparedTrainingScenarioBase & {
   targetLines: 4;
 };
 
-export type PreparedTrainingScenario = CompleteTheLineScenario | FourLineWellScenario;
+export type ReplayDownstackScenario = PreparedTrainingScenarioBase & {
+  id: "replay-downstack";
+  targetGarbageRows: 1;
+  initialGarbageRowsCleared: number;
+  sourceTick: number;
+};
+
+export type PreparedTrainingScenario =
+  | CompleteTheLineScenario
+  | FourLineWellScenario
+  | ReplayDownstackScenario;
 
 const SCENARIO_SEED = [
   "6a09e667",
@@ -123,21 +136,121 @@ export function createFourLineWellScenario(
 }
 
 /**
- * Evaluate the measurable line-clear objective. A prepared one-placement
- * lesson fails as soon as its allowed placement is locked without success;
- * it must not remain "in progress" merely because the next piece spawned.
+ * Build a bounded downstack challenge from a real Cheese replay position.
+ * The exact board, garbage provenance and upcoming queue are preserved, while
+ * run-local clocks and lock counters restart for a clean practice attempt.
+ */
+export function createReplayDownstackScenario(
+  source: SimulationState,
+  sourceTick: number,
+  maxPlacements: 1 | 2 | 3,
+): ReplayDownstackScenario {
+  if (
+    source.status !== "active" ||
+    !source.garbageMask ||
+    !Number.isSafeInteger(sourceTick) || sourceTick < 0 ||
+    !Number.isSafeInteger(maxPlacements) || maxPlacements < 1 || maxPlacements > 3 ||
+    typeof source.garbageRowsCleared !== "number" || !Number.isSafeInteger(source.garbageRowsCleared) ||
+    typeof source.garbageRowsTarget !== "number" || !Number.isSafeInteger(source.garbageRowsTarget)
+  ) {
+    throw new TypeError("A valid active Cheese replay position is required");
+  }
+  const prepared = createPreparedSimulation(source.seed, {
+    board: source.board,
+    activePiece: source.activePiece,
+    queue: source.queue,
+    heldPiece: source.heldPiece,
+  });
+  const initialState: SimulationState = {
+    ...prepared,
+    garbageMask: source.garbageMask.slice(),
+    garbageRowsTarget: source.garbageRowsTarget,
+    garbageRowsCleared: source.garbageRowsCleared,
+    ...(source.garbageCellsCleared !== undefined ? { garbageCellsCleared: source.garbageCellsCleared } : {}),
+    ...(source.garbageGeneratorVersion !== undefined ? { garbageGeneratorVersion: source.garbageGeneratorVersion } : {}),
+    ...(source.garbageHoles !== undefined ? { garbageHoles: [...source.garbageHoles] } : {}),
+    ...(source.garbageRowsGenerated !== undefined ? { garbageRowsGenerated: source.garbageRowsGenerated } : {}),
+  };
+  const hints = maxPlacements === 1
+    ? [
+        "This board and queue come from your own Cheese replay.",
+        "The current piece has a reachable geometric landing that clears original garbage. Find the opening and fit the piece without covering it.",
+        "Use the visible garbage gaps and the current piece's reachable landings. The challenge ends after this placement.",
+      ]
+    : maxPlacements === 2
+      ? [
+          "This board and queue come from your own Cheese replay.",
+          "The current piece has no immediate clear in the analysis, but a two-piece setup exists with the actual next piece.",
+          "Preserve access to the original garbage while placing the current piece; then use the next piece to clear a row.",
+        ]
+      : [
+          "This board and queue come from your own Cheese replay.",
+          "No immediate clear or two-piece setup was found. A bounded three-piece recovery witness exists for this actual sequence.",
+          "Watch how each placement changes the remaining garbage openings. Try to keep a route available for the later piece.",
+        ];
+  return {
+    id: "replay-downstack",
+    version: 1,
+    title: "Replay downstack practice",
+    objective: `Clear at least one original garbage row within ${maxPlacements} piece placement(s).`,
+    hintSteps: hints,
+    seed: [...source.seed] as unknown as SeedWordsHex,
+    initialState,
+    solutionEvents: [],
+    maxPlacements,
+    targetGarbageRows: 1,
+    initialGarbageRowsCleared: source.garbageRowsCleared,
+    sourceTick,
+  };
+}
+
+/**
+ * Evaluate the measurable lesson objective. Prepared line-clear lessons fail
+ * after their allowed placement; replay-derived downstack drills may use their
+ * full one-, two- or three-piece witness window.
  */
 export function evaluateTrainingScenarioObjective(
   scenario: PreparedTrainingScenario,
   initialLinesCleared: number,
   state: SimulationState,
 ): TrainingObjectiveResult {
+  if (scenario.id === "replay-downstack") {
+    const garbageRowsCleared = Math.max(
+      0,
+      (state.garbageRowsCleared ?? scenario.initialGarbageRowsCleared) -
+        scenario.initialGarbageRowsCleared,
+    );
+    const target = scenario.targetGarbageRows;
+    const placementsUsed = Math.max(0, state.piecesLocked - scenario.initialState.piecesLocked);
+    const status = garbageRowsCleared >= target
+      ? "passed"
+      : state.status !== "active" || placementsUsed >= scenario.maxPlacements
+        ? "failed"
+        : "in-progress";
+    return {
+      status,
+      linesCleared: 0,
+      targetLines: 0,
+      progress: garbageRowsCleared,
+      target,
+      unit: "original garbage rows",
+      message: status === "passed"
+        ? `Success: ${target} original garbage row(s) cleared.`
+        : status === "failed"
+          ? "The attempt ended before an original garbage row was cleared."
+          : `Not complete yet. ${target - garbageRowsCleared} original garbage row(s) remain.`,
+    };
+  }
+
   const linesCleared = Math.max(0, state.linesCleared - initialLinesCleared);
   if (linesCleared >= scenario.targetLines) {
     return {
       status: "passed",
       linesCleared,
       targetLines: scenario.targetLines,
+      progress: linesCleared,
+      target: scenario.targetLines,
+      unit: "lines",
       message: `Success: ${scenario.targetLines} line(s) cleared.`,
     };
   }
@@ -148,6 +261,9 @@ export function evaluateTrainingScenarioObjective(
       status: "failed",
       linesCleared,
       targetLines: scenario.targetLines,
+      progress: linesCleared,
+      target: scenario.targetLines,
+      unit: "lines",
       message: "The attempt ended before the lesson objective was completed.",
     };
   }
@@ -156,6 +272,9 @@ export function evaluateTrainingScenarioObjective(
     status: "in-progress",
     linesCleared,
     targetLines: scenario.targetLines,
+    progress: linesCleared,
+    target: scenario.targetLines,
+    unit: "lines",
     message: `Not complete yet. ${scenario.targetLines - linesCleared} line(s) remain.`,
   };
 }

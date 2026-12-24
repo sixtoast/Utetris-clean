@@ -28,7 +28,7 @@ import { isReplayStepDisabled } from "./replay-controls.ts";
 import { DEFAULT_SPRINT_FOUNDATIONS_PROGRESS, parseSprintFoundationsProgress, serializeSprintFoundationsProgress } from "./sprint-foundations.ts";
 import { parsePracticeProgress, recordPracticeAttempt, serializePracticeProgress, summariseComparablePracticeAttempts, recommendPracticeRepeat, PRACTICE_RECOMMENDATION_SAMPLE_SIZE, PRACTICE_RECOMMENDATION_FAILURE_THRESHOLD, type PracticeExerciseId, type PracticeAttemptOutcome } from "./practice-progress.ts";
 import { getPracticeScenario } from "./practice-scenarios.ts";
-import { createCompleteTheLineScenario, createFourLineWellScenario, evaluateTrainingScenarioObjective, type PreparedTrainingScenario } from "./training-scenarios.ts";
+import { createCompleteTheLineScenario, createFourLineWellScenario, createReplayDownstackScenario, evaluateTrainingScenarioObjective, type PreparedTrainingScenario } from "./training-scenarios.ts";
 import { verifySprintFoundationsReplay } from "./sprint-foundations-verification.ts";
 
 declare const __UTETRIS_SIMULATION_BUILD_ID__: string;
@@ -759,6 +759,93 @@ function renderCheeseDownstackCoaching(
     return;
   }
 
+  const noImmediateClear = observations.filter((observation) =>
+    observation.nextPiece !== null && observation.nextPiece.placementsClearingGarbage === 0,
+  );
+  const changedOpenings = observations.filter((observation) => observation.openingChanges.length > 0);
+  const alternativesWithMoreOptions = observations.filter((observation) =>
+    (observation.placementImpact?.alternativeLandingsWithMoreOptions ?? 0) > 0,
+  );
+  const blockedAndNoClear = noImmediateClear.find((observation) =>
+    observation.openingChanges.some((change) => change.blockedColumns.length > 0),
+  );
+  const setupFocus = noImmediateClear.find((observation) =>
+    (observation.twoPieceSetup?.setupRoutes ?? 0) > 0,
+  );
+  const recoveryFocus = noImmediateClear.find((observation) =>
+    observation.threePieceRecovery?.example !== null && observation.threePieceRecovery?.example !== undefined,
+  );
+  const alternativeFocus = alternativesWithMoreOptions[0];
+  const noClearFocus = noImmediateClear[0];
+  const openingFocus = changedOpenings[0];
+  const focusObservation = alternativeFocus ?? blockedAndNoClear ?? setupFocus ??
+    recoveryFocus ?? noClearFocus ?? openingFocus ?? observations[0];
+
+  let focusTitle = "Review the post-clear field";
+  let focusDetail = "Check what the next preview can do on the board after this lock. This replay did not surface a stronger cue in the sampled positions.";
+  if (alternativeFocus?.placementImpact) {
+    const impact = alternativeFocus.placementImpact;
+    focusTitle = "Compare your landing with the sampled alternatives";
+    focusDetail = "At tick " + alternativeFocus.tick + ", your " + impact.lockedPiece +
+      " landing left " + impact.actualNextPieceClearOptions + " direct garbage-clearing option(s) for the next " +
+      impact.nextPiece + ". " + impact.alternativeLandingsWithMoreOptions +
+      " sampled alternative landing(s) left more immediate options. This is a local comparison, not proof that an alternative was better overall.";
+  } else if (blockedAndNoClear?.nextPiece) {
+    focusTitle = "Check access to the next garbage opening";
+    focusDetail = "At tick " + blockedAndNoClear.tick + ", your lock filled previously empty cells in a surviving original-garbage row, and the next " +
+      blockedAndNoClear.nextPiece.piece + " had no immediate garbage-clearing landing. Review the remaining opening and queue; this is a cue to inspect, not a mistake verdict.";
+  } else if (setupFocus?.nextPiece && setupFocus.twoPieceSetup) {
+    focusTitle = "Use the preview to build a two-piece route";
+    focusDetail = "At tick " + setupFocus.tick + ", the next " + setupFocus.nextPiece.piece +
+      " had no direct clear, but the actual next-two-piece queue has " +
+      setupFocus.twoPieceSetup.setupRoutes + " geometric setup route(s). Review what the first placement leaves for the second piece.";
+  } else if (recoveryFocus?.nextPiece && recoveryFocus.threePieceRecovery?.example) {
+    focusTitle = "Recover when the immediate route is unavailable";
+    focusDetail = "At tick " + recoveryFocus.tick + ", the next " + recoveryFocus.nextPiece.piece +
+      " had no direct clear, but a bounded three-piece search found a recovery witness. Inspect its board stages before deciding whether it fits the position.";
+  } else if (noClearFocus?.nextPiece) {
+    focusTitle = "Plan beyond the immediate clear";
+    focusDetail = "At tick " + noClearFocus.tick + ", no immediate garbage clear was found for the next " +
+      noClearFocus.nextPiece.piece + ". The search is bounded and untimed, so this does not prove no route exists. Use the preview to inspect a setup and the field it leaves behind.";
+  } else if (openingFocus) {
+    focusTitle = "Notice how your placement changed the opening";
+    focusDetail = "At tick " + openingFocus.tick +
+      ", your lock filled previously empty cells in a surviving original-garbage row. Review the remaining columns and the next preview; covering an opening is not automatically a mistake.";
+  }
+
+  const summary = document.createElement("div");
+  summary.className = "downstack-run-summary";
+  summary.dataset.downstackRunSummary = "true";
+  const summaryLabel = document.createElement("span");
+  summaryLabel.textContent = "NEXT PRACTICE FOCUS";
+  const summaryMetrics = document.createElement("p");
+  summaryMetrics.textContent = "This replay · " + observations.length + " sampled lock(s) · " +
+    noImmediateClear.length + " next-piece positions without an immediate clear · " +
+    changedOpenings.length + " locks changed a surviving opening · " +
+    alternativesWithMoreOptions.length + " actual landings had sampled alternatives with more immediate clear options.";
+  const summaryTitle = document.createElement("strong");
+  summaryTitle.textContent = focusTitle;
+  const summaryDetail = document.createElement("p");
+  summaryDetail.textContent = focusDetail;
+  const summaryCaveat = document.createElement("p");
+  summaryCaveat.textContent = "Based on this replay only. It does not label a move as a mistake or infer a persistent weakness across attempts.";
+  const focusButton = document.createElement("button");
+  focusButton.type = "button";
+  focusButton.className = "replay-review-jump";
+  focusButton.dataset.downstackReviewTick = String(focusObservation.tick);
+  focusButton.dataset.downstackFocus = "true";
+  focusButton.textContent = "REVIEW FOCUS · STEP " + (focusObservation.tick + 1);
+  focusButton.addEventListener("click", () => {
+    if (!replayPlayback) return;
+    replayPlaybackRunning = false;
+    replayPlaybackAccumulator = 0;
+    replayPlaybackPreviousFrameTime = null;
+    renderReplayPlayback(replayPlayback.seek(focusObservation.tick + 1));
+    replayResultBoardWrap.scrollIntoView({ behavior: "smooth", block: "center" });
+  });
+  summary.append(summaryLabel, summaryMetrics, summaryTitle, summaryDetail, summaryCaveat, focusButton);
+  replayAnalyticsElement.append(summary);
+
   for (const observation of observations) {
     const item = document.createElement("div");
     item.className = "replay-analytics-item";
@@ -783,12 +870,25 @@ function renderCheeseDownstackCoaching(
     const openingText = openingColumns
       ? "Remaining openings, top to bottom (columns 1–10): " + openingColumns + ". "
       : "No original garbage openings remain. ";
+    const landingCoordinates = (cells: Array<{ x: number; y: number }>) => {
+      const columns = [...new Set(cells.map((cell) => cell.x + 1))].sort((a, b) => a - b);
+      const rows = [...new Set(cells.map((cell) => cell.y + 1))].sort((a, b) => a - b);
+      return "columns " + columns.join(", ") + ", rows " + rows.join(", ");
+    };
+    const nextExample = observation.nextPiece?.example;
+    const nextRouteText = nextExample
+      ? " One reachable clear route from this replay position: " +
+        observation.nextPiece!.piece + " occupies " + landingCoordinates(nextExample.landingCells) +
+        " and clears " + nextExample.garbageRowsCleared + " original-garbage row(s). " +
+        "Inputs from this position: " + formatDownstackInputPath(nextExample.inputPath) +
+        ". This is a geometric witness, not a fastest or best move."
+      : "";
     const nextText = observation.nextPiece
       ? observation.nextPiece.placementsClearingGarbage > 0
         ? "The next " + observation.nextPiece.piece + " has " +
           observation.nextPiece.placementsClearingGarbage +
           " untimed landing options that remove original garbage; the largest single clear removes " +
-          observation.nextPiece.maximumGarbageRowsFromOnePlacement + " row(s). "
+          observation.nextPiece.maximumGarbageRowsFromOnePlacement + " row(s)." + nextRouteText + " "
         : "No immediate single-placement garbage clear was found for the next " +
           observation.nextPiece.piece + ". "
       : "There is no next piece because the run ended on this placement. ";
@@ -825,7 +925,11 @@ function renderCheeseDownstackCoaching(
           [...new Set(recovery.example.secondLandingCells.map((cell) => cell.x + 1))].sort((a, b) => a - b).join(", ") +
           ", then " + recovery.thirdPiece + " at columns " +
           [...new Set(recovery.example.thirdLandingCells.map((cell) => cell.x + 1))].sort((a, b) => a - b).join(", ") +
-          " to clear " + recovery.example.garbageRowsClearedByThird + " original-garbage row(s). This is one untimed geometric witness, not a recommended route. "
+          " to clear " + recovery.example.garbageRowsClearedByThird + " original-garbage row(s). " +
+          "Inputs from this replay position: " + formatDownstackInputPath(recovery.example.firstInputPath) +
+          "; later-piece inputs from spawn: " + formatDownstackInputPath(recovery.example.secondInputPath) +
+          " → " + formatDownstackInputPath(recovery.example.thirdInputPath) +
+          ". This is one untimed geometric witness, not a recommended route. "
         : "No three-piece recovery witness was found in this bounded search of up to " +
           recovery.sampledFirstLandings + " first-piece landings and up to " +
           recovery.maximumSecondLandingsPerFirst + " second-piece landings per first placement. That does not prove no recovery route exists. "
@@ -835,17 +939,14 @@ function renderCheeseDownstackCoaching(
       ? setup.setupRoutes > 0
         ? (() => {
             const example = setup.example;
-            const coordinates = (cells: Array<{ x: number; y: number }>) => {
-              const columns = [...new Set(cells.map((cell) => cell.x + 1))].sort((a, b) => a - b);
-              const rows = [...new Set(cells.map((cell) => cell.y + 1))].sort((a, b) => a - b);
-              return "columns " + columns.join(", ") + ", rows " + rows.join(", ");
-            };
             const witness = example
               ? " Example route: " + setup.firstPiece + " (rotation " + example.firstLanding.orientation +
-                ") occupies " + coordinates(example.firstLandingCells) + ", then " + setup.secondPiece +
+                ") occupies " + landingCoordinates(example.firstLandingCells) + ", then " + setup.secondPiece +
                 " (rotation " + example.secondLanding.orientation + ") occupies " +
-                coordinates(example.secondLandingCells) + " and clears " +
-                example.garbageRowsClearedBySecond + " original-garbage row(s)."
+                landingCoordinates(example.secondLandingCells) + " and clears " +
+                example.garbageRowsClearedBySecond + " original-garbage row(s). " +
+                "Inputs from this replay position: " + formatDownstackInputPath(example.firstInputPath) +
+                "; second-piece inputs from spawn: " + formatDownstackInputPath(example.secondInputPath) + "."
               + (example.openingChanges.length > 0
                 ? " Opening change after the first placement: " + example.openingChanges.map((change) =>
                     "row " + (change.row + 1) +
@@ -880,6 +981,23 @@ function renderCheeseDownstackCoaching(
       replayResultBoardWrap.scrollIntoView({ behavior: "smooth", block: "center" });
     });
     replayAnalyticsElement.append(reviewButton);
+
+    if (observation.practiceState && observation.practicePlacements) {
+      const practiceButton = document.createElement("button");
+      practiceButton.type = "button";
+      practiceButton.className = "replay-review-jump";
+      practiceButton.dataset.downstackPracticeTick = String(observation.tick);
+      practiceButton.textContent = "PRACTISE THIS POSITION · " + observation.practicePlacements + " PIECE(S)";
+      practiceButton.addEventListener("click", () => {
+        if (!observation.practiceState || !observation.practicePlacements) return;
+        startTrainingScenario(createReplayDownstackScenario(
+          observation.practiceState,
+          observation.tick,
+          observation.practicePlacements,
+        ));
+      });
+      replayAnalyticsElement.append(practiceButton);
+    }
 
     if (recovery?.example) {
       const example = recovery.example;
@@ -1409,6 +1527,7 @@ let completeLineTrainingMode = false;
 let completeLineTrainingActive = false;
 let completeLineHintIndex = 0;
 let completeLineInitialLines = 0;
+let completeLineInitialGarbageRows = 0;
 let completeLineScenario: PreparedTrainingScenario | null = null;
 let lastReplay: ReplayRecord | null = null;
 const pendingEvents = new Map<number, PendingInput[]>();
@@ -1681,11 +1800,15 @@ function finishRun(): void {
     pauseButton.disabled = true;
     completeLineHintButton.disabled = true;
     completeLineStatusElement.textContent = "NOT COMPLETED";
-    completeLineFeedbackElement.textContent = "The stack topped out before the lesson objective was completed. Retry the lesson; this attempt is not recorded as a Sprint run.";
+    completeLineFeedbackElement.textContent = completeLineScenario?.id === "replay-downstack"
+      ? "The stack topped out before an original-garbage row was cleared. Retry the same replay-derived board and queue; this attempt is not recorded as a Sprint run."
+      : "The stack topped out before the lesson objective was completed. Retry the lesson; this attempt is not recorded as a Sprint run.";
     statusElement.textContent = "LESSON NOT COMPLETED";
     statusElement.className = "status-ready";
-    overlayTitle.textContent = "Lesson ended.";
-    overlayCopy.textContent = "The prepared lesson ended before its objective was completed. Retry to restore the same starting board.";
+    overlayTitle.textContent = "Practice ended.";
+    overlayCopy.textContent = completeLineScenario?.id === "replay-downstack"
+      ? "The replay-derived challenge ended before its objective was completed. Retry to restore the exact board and upcoming queue."
+      : "The prepared lesson ended before its objective was completed. Retry to restore the same starting board.";
     startButton.innerHTML = 'RETRY LESSON <span>→</span>';
     overlay.classList.remove("is-hidden");
     return;
@@ -1851,20 +1974,21 @@ function replayInitialStateForTraining(scenario: PreparedTrainingScenario): NonN
 }
 
 function startTrainingScenario(scenario: PreparedTrainingScenario): void {
+  const replayDownstack = scenario.id === "replay-downstack";
   if (simulation?.status === "active" && !holdPracticeMode && !rotationPracticeMode && !completeLineTrainingMode) {
     completeLineStatusElement.textContent = "FINISH YOUR SPRINT FIRST";
-    completeLineFeedbackElement.textContent = "A lesson cannot interrupt an active Sprint.";
+    completeLineFeedbackElement.textContent = "A lesson cannot interrupt an active run.";
     return;
   }
   if ((holdPracticeActive || rotationPracticeActive || completeLineTrainingActive) &&
       !window.confirm("Leave the current practice attempt? It will be recorded as abandoned where supported.")) return;
   abandonActivePractice();
-  currentMode = "sprint";
+  currentMode = replayDownstack ? "cheese" : "sprint";
   renderModeSelection();
   completeLineScenario = scenario;
   currentSeed = scenario.seed;
   recordedEvents = [];
-  lastReplay = null;
+  if (!replayDownstack) lastReplay = null;
   simulation = scenario.initialState;
   previewState = simulation;
   holdPracticeActive = false;
@@ -1877,6 +2001,7 @@ function startTrainingScenario(scenario: PreparedTrainingScenario): void {
   completeLineTrainingActive = true;
   completeLineHintIndex = 0;
   completeLineInitialLines = simulation.linesCleared;
+  completeLineInitialGarbageRows = simulation.garbageRowsCleared ?? 0;
   paused = false;
   eventSequence = 0;
   accumulator = 0;
@@ -1885,28 +2010,38 @@ function startTrainingScenario(scenario: PreparedTrainingScenario): void {
   physicallyHeld.clear();
   for (const event of e2ePreloadedEvents) enqueueAt(event.input, event.tick);
   e2ePreloadedEvents = [];
-  replayPlaybackRunning = false;
-  replayPlayback = null;
-  replayPlaybackSnapshot = null;
-  replayImportResult.hidden = true;
-  replayPlaybackControls.hidden = true;
-  replayScrubLabel.hidden = true;
-  replayScrub.hidden = true;
-  replayResultBoardWrap.hidden = true;
-  exportReplayButton.hidden = true;
-  viewAnalysisButton.hidden = true;
-  replayAnalyticsElement.replaceChildren();
+  if (replayDownstack) {
+    replayPlaybackRunning = false;
+    replayPlaybackAccumulator = 0;
+    replayPlaybackPreviousFrameTime = null;
+  } else {
+    replayPlaybackRunning = false;
+    replayPlayback = null;
+    replayPlaybackSnapshot = null;
+    replayImportResult.hidden = true;
+    replayPlaybackControls.hidden = true;
+    replayScrubLabel.hidden = true;
+    replayScrub.hidden = true;
+    replayResultBoardWrap.hidden = true;
+    exportReplayButton.hidden = true;
+    viewAnalysisButton.hidden = true;
+    replayAnalyticsElement.replaceChildren();
+  }
   restartButton.disabled = false;
   pauseButton.disabled = false;
   pauseButton.textContent = "PAUSE RUN";
   pauseButton.setAttribute("aria-label", "Pause training lesson");
   pauseButton.setAttribute("aria-pressed", "false");
-  completeLineStatusElement.textContent = `IN PROGRESS · 0 / ${scenario.targetLines} LINES CLEARED`;
+  const target = scenario.id === "replay-downstack" ? scenario.targetGarbageRows : scenario.targetLines;
+  const unit = scenario.id === "replay-downstack" ? "ORIGINAL GARBAGE ROWS" : "LINES";
+  completeLineStatusElement.textContent = `IN PROGRESS · 0 / ${target} ${unit} CLEARED`;
   completeLineFeedbackElement.textContent = scenario.hintSteps[0];
   completeLineHintButton.disabled = false;
   completeLineHintButton.textContent = "REVEAL NEXT HINT";
   overlay.classList.add("is-hidden");
-  statusElement.textContent = scenario.id === "four-line-well" ? "FOUR-LINE WELL LESSON" : "LINE-CLEAR LESSON";
+  statusElement.textContent = replayDownstack
+    ? "REPLAY DOWNSTACK PRACTICE"
+    : scenario.id === "four-line-well" ? "FOUR-LINE WELL LESSON" : "LINE-CLEAR LESSON";
   statusElement.className = "status-running";
   render();
 }
@@ -1926,6 +2061,13 @@ function finishCompleteLineTraining(): void {
   pauseButton.disabled = true;
   completeLineHintButton.disabled = true;
   completeLineHintButton.textContent = "LESSON COMPLETE";
+  if (scenario.id === "replay-downstack") {
+    completeLineStatusElement.textContent = `PASSED · ${result.progress} / ${result.target} ORIGINAL GARBAGE ROWS CLEARED`;
+    completeLineFeedbackElement.textContent = "You cleared an original-garbage row from a position taken from your own Cheese replay. The challenge used the same board and upcoming queue; it did not change your original run or Sprint records.";
+    statusElement.textContent = "DOWNSTACK PRACTICE COMPLETE";
+    statusElement.className = "status-complete";
+    return;
+  }
   completeLineStatusElement.textContent = `PASSED · ${scenario.targetLines} / ${scenario.targetLines} LINES CLEARED`;
   completeLineFeedbackElement.textContent = scenario.id === "four-line-well"
     ? "Why it worked: you moved the vertical I into the one-cell well before dropping. It filled the missing cell in each of the four rows, so all four lines cleared together. Watch the solution replay to review the movement."
@@ -2186,26 +2328,11 @@ function togglePause(): void {
     overlayCopy.textContent = "Your run is paused. Your simulation ticks are safely held.";
     startButton.innerHTML = 'RESUME RUN <span>→</span>';
     overlay.classList.remove("is-hidden");
-    // Defer focus until the click's native pointer-focus handling and the
-    // overlay's visibility update have completed. This keeps keyboard focus
-    // on the primary action rather than the now-obscured pause control.
-    const focusResumeAction = (): void => {
-      if (
-        paused &&
-        !overlay.classList.contains("is-hidden") &&
-        document.activeElement !== startButton
-      ) {
-        startButton.focus({ preventScroll: true });
-      }
-    };
-    // The browser may restore pointer focus to the pause control after the
-    // click task. Keep the frame callback, then retry once after that native
-    // focus sequence has settled if focus was displaced.
-    requestAnimationFrame(focusResumeAction);
-    window.setTimeout(focusResumeAction, 50);
-    // The overlay has a 180 ms visibility transition. Retry after it settles
-    // so the resume button is focusable even when the first attempt is early.
-    window.setTimeout(focusResumeAction, 220);
+    // Keep focus on the visible control that toggled pause. Its label changes
+    // to RESUME RUN, and it remains outside the board overlay.
+    requestAnimationFrame(() => {
+      if (paused && simulation?.status === "active") pauseButton.focus({ preventScroll: true });
+    });
     statusElement.textContent = "PAUSED";
     statusElement.className = "status-ready";
   } else {
@@ -2881,19 +3008,37 @@ function render(): void {
   const terminal = simulation ? getSimulationResult(simulation) : null;
   const ticks = simulation?.elapsedTicks ?? 0;
   const lines = simulation?.linesCleared ?? 0;
-  const objectiveProgress = completeLineTrainingMode ? lines : currentMode === "cheese" ? (simulation?.garbageRowsCleared ?? previewState.garbageRowsCleared ?? 0) : lines;
-  const objectiveTarget = completeLineTrainingMode ? (completeLineScenario?.targetLines ?? 1) : currentMode === "cheese" ? (simulation?.garbageRowsTarget ?? previewState.garbageRowsTarget ?? cheeseGarbageHeight) : 40;
+  const objectiveProgress = completeLineTrainingMode && completeLineScenario?.id === "replay-downstack"
+    ? Math.max(0, (simulation?.garbageRowsCleared ?? completeLineInitialGarbageRows) - completeLineInitialGarbageRows)
+    : completeLineTrainingMode
+      ? lines
+      : currentMode === "cheese"
+        ? (simulation?.garbageRowsCleared ?? previewState.garbageRowsCleared ?? 0)
+        : lines;
+  const objectiveTarget = completeLineTrainingMode && completeLineScenario
+    ? completeLineScenario.id === "replay-downstack"
+      ? completeLineScenario.targetGarbageRows
+      : completeLineScenario.targetLines
+    : currentMode === "cheese"
+      ? (simulation?.garbageRowsTarget ?? previewState.garbageRowsTarget ?? cheeseGarbageHeight)
+      : 40;
   timerElement.innerHTML = `${formatTime(ticks).slice(0, 5)}<span>${formatTime(ticks).slice(5)}</span>`;
   getElement<HTMLElement>("pieces-locked").textContent = String(simulation?.piecesLocked ?? 0);
   bestElement.textContent = currentMode === "cheese" ? "--:--.--" : lastSavedBest ? formatTime(lastSavedBest) : "--:--.--";
   linesElement.textContent = String(objectiveProgress);
   if (completeLineTrainingMode && completeLineScenario) {
     modePillTitle.textContent = "TRAINING";
-    modePillSubtitle.textContent = `${completeLineScenario.targetLines}-LINE LESSON`;
-    topbarModeLabel.textContent = completeLineScenario.id === "four-line-well" ? "FOUR-LINE WELL LESSON" : "COMPLETE THE LINE";
     boardRulesetElement.textContent = `${completeLineScenario.id.toUpperCase()} · V1`;
-    objectiveTotalElement.textContent = String(completeLineScenario.targetLines);
-    objectiveUnitElement.textContent = "LINES CLEARED";
+    objectiveTotalElement.textContent = String(objectiveTarget);
+    if (completeLineScenario.id === "replay-downstack") {
+      modePillSubtitle.textContent = `DOWNSTACK · ${completeLineScenario.maxPlacements} PIECES`;
+      topbarModeLabel.textContent = "REPLAY DOWNSTACK PRACTICE";
+      objectiveUnitElement.textContent = "ORIGINAL GARBAGE ROWS";
+    } else {
+      modePillSubtitle.textContent = `${completeLineScenario.targetLines}-LINE LESSON`;
+      topbarModeLabel.textContent = completeLineScenario.id === "four-line-well" ? "FOUR-LINE WELL LESSON" : "COMPLETE THE LINE";
+      objectiveUnitElement.textContent = "LINES CLEARED";
+    }
   }
   getElement<HTMLElement>("lines-left").textContent = String(Math.max(0, objectiveTarget - objectiveProgress));
   const percent = Math.min(100, (objectiveProgress / objectiveTarget) * 100);
@@ -2953,7 +3098,10 @@ function frame(now: number): void {
       if (completeLineTrainingActive && completeLineScenario) {
         const objective = evaluateTrainingScenarioObjective(completeLineScenario, completeLineInitialLines, simulation);
         if (objective.status === "passed") finishCompleteLineTraining();
-        else if (simulation.piecesLocked > beforeTick.piecesLocked) {
+        else if (
+          completeLineScenario.id !== "replay-downstack" &&
+          simulation.piecesLocked > beforeTick.piecesLocked
+        ) {
           completeLineTrainingActive = false;
           paused = true;
           pauseButton.disabled = true;

@@ -294,13 +294,13 @@ test("starts, pauses and resumes the Sprint from visible controls and the keyboa
   await expect(status).toHaveText("PAUSED");
   await expect(pause).toHaveText("RESUME RUN");
   await expect(pause).toHaveAttribute("aria-pressed", "true");
-  // The pause overlay exposes the primary resume action; focus moves there.
-  await expect(start).toBeFocused();
+  await expect(pause).toBeFocused();
   const pausedTimer = await page.locator("#timer").innerText();
   await page.waitForTimeout(250);
   await expect(page.locator("#timer")).toHaveText(pausedTimer);
 
-  await pause.click();
+  await start.focus();
+  await page.keyboard.press("Enter");
   await expect(status).toHaveText("RUNNING");
   await expect(pause).toHaveText("PAUSE RUN");
   await expect(pause).toHaveAttribute("aria-pressed", "false");
@@ -308,6 +308,7 @@ test("starts, pauses and resumes the Sprint from visible controls and the keyboa
   await page.keyboard.press("Escape");
   await expect(status).toHaveText("PAUSED");
   await expect(pause).toHaveText("RESUME RUN");
+  await expect(pause).toBeFocused();
   await start.click();
   await expect(status).toHaveText("RUNNING");
   await expect(pause).toHaveText("PAUSE RUN");
@@ -1679,12 +1680,36 @@ test("captures and verifies a terminal 100L Cheese replay with the queued challe
   await expect(page.locator("#replay-result-summary")).toContainText("VERIFIED CHEESE RUN");
   await expect(page.locator("#export-replay-button")).toBeVisible();
 
-  const reviewButton = page.locator("[data-downstack-review-tick]").first();
+  const runSummary = page.locator("[data-downstack-run-summary]");
+  await expect(runSummary).toBeVisible();
+  await expect(runSummary).toContainText("NEXT PRACTICE FOCUS");
+  await expect(runSummary).toContainText("Based on this replay only");
+
+  const downstackReview = await page.locator("#replay-analytics").innerText();
+  // A route description is conditional on the sampled position containing an
+  // immediate-clear witness. The player-facing practice action is the stable
+  // contract: it appears only when a bounded geometric witness exists.
+  expect(downstackReview).toContain("PRACTISE THIS POSITION");
+
+  const reviewButton = page.locator("[data-downstack-focus]").first();
   await expect(reviewButton).toBeVisible();
   const reviewTick = Number(await reviewButton.getAttribute("data-downstack-review-tick"));
   expect(Number.isSafeInteger(reviewTick)).toBe(true);
   await reviewButton.click();
   await expect(page.locator("#replay-tick-position")).toContainText(`TICK ${reviewTick + 1} /`);
+
+  const practiceButton = page.locator("[data-downstack-practice-tick]").first();
+  await expect(practiceButton).toBeVisible();
+  await practiceButton.click();
+  await expect(page.locator("#topbar-mode-label")).toHaveText("REPLAY DOWNSTACK PRACTICE");
+  await expect(page.locator("#objective-total")).toHaveText("1");
+  await expect(page.locator("#objective-unit")).toHaveText("ORIGINAL GARBAGE ROWS");
+  await expect(page.locator("#complete-line-status")).toContainText("IN PROGRESS · 0 / 1 ORIGINAL GARBAGE ROWS CLEARED");
+  await expect(page.locator("#board .board-cell.is-garbage").first()).toBeVisible();
+  await expect(page.locator("#next-pieces .next-item")).toHaveCount(5);
+  // The source replay remains available for review/export while the derived
+  // practice attempt runs; practice does not replace or rewrite that replay.
+  await expect(page.locator("#export-replay-button")).toBeVisible();
 });
 
 
