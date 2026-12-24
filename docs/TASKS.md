@@ -5,7 +5,7 @@
 
 ## Highest priority — clean port validation
 
-- [ ] Runtime validation is currently blocked: no local checkout/runner is available, and the owner has exhausted the CircleCI usage budget. Do not trigger CircleCI or substitute a paid CI service.
+- [ ] Runtime validation is currently blocked: no local checkout/runner is available, CircleCI usage is exhausted, and GitLab Beta requires account identity verification before CI jobs can run. The complete 156-file mirror is populated and five key source file blob IDs match the GitHub PR head. Do not trigger CircleCI or substitute paid CI.
 - [ ] Use the connected GitLab Beta project as a no-cost validation mirror if it can be populated safely; run deterministic tests, build and browser E2E against a file-identical copy of the clean PR head. Record that the GitLab commit SHA differs from GitHub.
 - [ ] Validate the complete desktop player journey. Physical iPhone/mobile Safari testing remains a separate, uncompleted acceptance step.
 
