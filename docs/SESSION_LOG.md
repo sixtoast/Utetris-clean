@@ -7,7 +7,8 @@
 - The status area now explains the active or upcoming moment. Detail copy states the queue sequence, route length, number of bounded witnesses or blocked openings, and rows cleared where available. It explicitly calls routes untimed geometric witnesses rather than fastest/best moves.
 - Added unit tests for direct, two-piece, three-piece, blocked and narrowed evidence, route precedence, move-number preservation and ignoring unsampled ticks. Extended the seeded 100L Cheese E2E to assert that the key-moment navigator and its explanation are available.
 - Updated REPLAY_GAME_REVIEW.md, TASKS.md, PROJECT_STATE.md, ROADMAP.md and this session log.
-- Runtime validation remains blocked by GitLab runner/quota availability. No tests were run for this increment. No merge or deployment; physical iPhone/mobile Safari validation remains outstanding.
+- Runtime validation remains blocked by GitLab runner/quota availability. No tests were run for this increment.
+- Evaluated CI options: TestMu AI HyperExecute has a published free allowance of 300 minutes/month and two concurrent sessions and integrates with GitLab CI; its account concurrency was checked read-only, but remaining minutes were not available and no job was submitted. Trylle offers CI through its CLI but the CLI is not available here. No Sprite was created; Termalin and KernelCI are not suitable primary CI for this web game. No merge or deployment; physical iPhone/mobile Safari validation remains outstanding.
 - Next: validate the exact latest PR head when no-cost CI is available, then improve the coach's progressive route explanations and add replay-derived practice prompts tied to selected key moments. Continue to withhold finesse until the downstack completion standard is met.
 
 ---
