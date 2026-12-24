@@ -105,7 +105,7 @@ The profile practice history adds descriptive samples across distinct replay pos
 
 This is a view of collected practice attempts, not a calibrated skill rating. Repeating one position can affect the attempt-weighted rate, so distinct position and seed counts are shown alongside it. Different witness windows, garbage targets, garbage generators or mechanics versions are never pooled. The sample does not yet prove improvement over time or establish a downstack completion standard.
 
-**Implementation status:** this increment is being developed on `feat/downstack-cross-run-evidence-v2`; it has not yet passed CI or been merged.
+**Implementation status:** merged via PR #8 at `cdf8e8c18dc17d551e2154ad4843e2c4b0943136`. Source-matched GitLab Beta pipeline `3244187652` passed 519 simulation tests, 64 web tests, the production build and 54/54 Chromium E2E tests. No physical iPhone validation or skill grade is claimed.
 
 ### Concrete replay route guidance
 
