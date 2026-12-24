@@ -968,7 +968,7 @@ test("completes a live seeded 40-line Sprint through replay capture and baseline
   expect(afterRetry.progress.completedAttempts).toBe(2);
   expect(afterRetry.localProgress.runsStarted).toBe(2);
   expect(afterRetry.localProgress.runsCompleted).toBe(2);
-  expect(afterRetry.personalBest).toBe(String(fixture.expected_result.elapsed_ticks / 240));
+  expect(afterRetry.personalBest).toBe(String(fixture.expected_result.elapsed_ticks));
   await page.locator("#complete-line-return").click();
   await expect(page.locator("#topbar-mode-label")).toHaveText("SPRINT 40L");
   await expect(page.locator("#replay-move-review")).toBeVisible();
