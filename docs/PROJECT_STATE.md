@@ -1,3 +1,11 @@
+## 2026-12-24 — distinguish downstack clear objective from run survival
+
+- Preserved the existing training rule: clearing the target original-garbage row completes the clear objective, even if the same lock also tops out.
+- Improved objective and player-facing feedback so a same-lock top-out is explicitly disclosed as "objective complete, run topped out", rather than implying the player survived.
+- Corrected the regression fixture to use the simulation's real terminal status, `failed`, and assert the explanatory message.
+- This is a focused UX/test clarification; no simulation rules, replay format, or pass-history semantics changed.
+- Exact-head tests and browser E2E have not run. PR #10 remains open and unmerged.
+
 ## 2026-12-24 — cover Cheese Race refill fidelity in downstack practice
 
 - Added a regression test for replay-derived downstack challenges created from the 100-line Cheese Race ruleset.
