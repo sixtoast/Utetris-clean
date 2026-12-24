@@ -525,6 +525,29 @@ export type DownstackRouteStep = {
   topOut: boolean;
 };
 
+export type DownstackResidueObservation = {
+  placement: number;
+  garbageRow: number;
+  playerCellsAboveHole: number;
+  holeStillOpen: boolean;
+  /** Whether this placement cleared at least one row above the tracked garbage row. */
+  clearedRowsAbove: boolean;
+};
+
+export type DownstackResidueTrace = {
+  initialGarbageRow: number;
+  holeColumn: number;
+  initialPlayerCellsAboveHole: number;
+  observations: DownstackResidueObservation[];
+  finalGarbageRow: number | null;
+  finalPlayerCellsAboveHole: number | null;
+  finalHoleStillOpen: boolean | null;
+  residueClearedAtPlacement: number | null;
+  residueClearedByLineClear: boolean;
+  garbageRowClearedAtPlacement: number | null;
+  status: "garbage-row-cleared" | "residue-cleared-before-garbage" | "residue-remains" | "no-player-residue-observed" | "row-shifted-out";
+};
+
 export type DownstackRouteComparison = {
   /** Number of placements from the shared starting position to the first garbage clear. */
   placementsToFirstGarbageClear: number;
@@ -866,6 +889,123 @@ export function inspectMultiPieceDownstackRoute(
     routeLimitReached,
     limitations: MULTI_PIECE_ROUTE_LIMITATIONS,
   };
+}
+
+/**
+ * Trace player-built cells above each original garbage opening through a
+ * demonstrated route. Row indices follow line-clear compaction and 100L refill.
+ * This reports when observed residue disappears; it does not infer an optimal
+ * placement count or claim that residue necessarily costs an extra piece.
+ */
+export function inspectDownstackRouteResidue(
+  initialBoard: Board,
+  initialGarbageMask: Uint8Array,
+  route: readonly DownstackRouteStep[],
+): DownstackResidueTrace[] {
+  const validateBoardAndMask = (board: Uint8Array, mask: Uint8Array, label: string): void => {
+    if (!(board instanceof Uint8Array) || board.length !== BOARD_WIDTH * BOARD_HEIGHT ||
+        !(mask instanceof Uint8Array) || mask.length !== board.length) {
+      throw new TypeError(`${label} board and garbage mask must be 10×40 Uint8Arrays`);
+    }
+    for (let index = 0; index < board.length; index += 1) {
+      if ((board[index] !== 0 && board[index] !== 1) ||
+          (mask[index] !== 0 && mask[index] !== 1) ||
+          (mask[index] === 1 && board[index] !== 1)) {
+        throw new RangeError(`${label} board and garbage mask contain inconsistent cells`);
+      }
+    }
+  };
+  validateBoardAndMask(initialBoard, initialGarbageMask, "Initial");
+  if (!Array.isArray(route)) throw new TypeError("Downstack route must be an array");
+
+  const initialOpenings = inspectGarbageOpenings(initialBoard, initialGarbageMask);
+  return initialOpenings.flatMap((opening) => opening.columns.map((holeColumn) => {
+    let currentRow = opening.row;
+    let lastPlayerCellsAbove = 0;
+    for (let row = 0; row < currentRow; row += 1) {
+      const index = row * BOARD_WIDTH + holeColumn;
+      if (initialBoard[index] === 1 && initialGarbageMask[index] === 0) lastPlayerCellsAbove += 1;
+    }
+    const initialPlayerCellsAboveHole = lastPlayerCellsAbove;
+    const observations: DownstackResidueObservation[] = [];
+    let residueClearedAtPlacement: number | null = null;
+    let residueClearedByLineClear = false;
+    let garbageRowClearedAtPlacement: number | null = null;
+    let finalHoleStillOpen: boolean | null = initialBoard[currentRow * BOARD_WIDTH + holeColumn] === 0;
+    let status: DownstackResidueTrace["status"] =
+      initialPlayerCellsAboveHole > 0 ? "residue-remains" : "no-player-residue-observed";
+
+    for (let index = 0; index < route.length; index += 1) {
+      const step = route[index];
+      if (!Array.isArray(step.clearedRows) ||
+          step.clearedRows.some((row) => !Number.isSafeInteger(row) || row < 0 || row >= BOARD_HEIGHT) ||
+          new Set(step.clearedRows).size !== step.clearedRows.length ||
+          !Number.isSafeInteger(step.garbageRowsFed) || step.garbageRowsFed < 0 ||
+          step.garbageRowsFed > BOARD_HEIGHT) {
+        throw new RangeError("Route steps must contain valid cleared rows and refill counts");
+      }
+      const stepBoard = Uint8Array.from(step.board);
+      const stepMask = Uint8Array.from(step.garbageMask);
+      validateBoardAndMask(stepBoard, stepMask, `Route step ${index + 1}`);
+
+      if (step.clearedRows.includes(currentRow)) {
+        garbageRowClearedAtPlacement = index + 1;
+        status = "garbage-row-cleared";
+        currentRow = -1;
+        finalHoleStillOpen = null;
+        break;
+      }
+
+      const clearedBelow = step.clearedRows.filter((row) => row > currentRow).length;
+      const nextRow = currentRow + clearedBelow - step.garbageRowsFed;
+      if (nextRow < 0 || nextRow >= BOARD_HEIGHT) {
+        status = "row-shifted-out";
+        currentRow = -1;
+        finalHoleStillOpen = null;
+        break;
+      }
+
+      let playerCellsAboveHole = 0;
+      for (let row = 0; row < nextRow; row += 1) {
+        const cell = row * BOARD_WIDTH + holeColumn;
+        if (stepBoard[cell] === 1 && stepMask[cell] === 0) playerCellsAboveHole += 1;
+      }
+      const clearedRowsAbove = step.clearedRows.some((row) => row < currentRow);
+      const holeStillOpen = stepBoard[nextRow * BOARD_WIDTH + holeColumn] === 0;
+      observations.push({
+        placement: index + 1,
+        garbageRow: nextRow,
+        playerCellsAboveHole,
+        holeStillOpen,
+        clearedRowsAbove,
+      });
+
+      if (lastPlayerCellsAbove > 0 && playerCellsAboveHole === 0 && residueClearedAtPlacement === null) {
+        residueClearedAtPlacement = index + 1;
+        residueClearedByLineClear = clearedRowsAbove;
+        status = "residue-cleared-before-garbage";
+      } else if (playerCellsAboveHole > 0 && status !== "residue-cleared-before-garbage") {
+        status = "residue-remains";
+      }
+      lastPlayerCellsAbove = playerCellsAboveHole;
+      currentRow = nextRow;
+      finalHoleStillOpen = holeStillOpen;
+    }
+
+    return {
+      initialGarbageRow: opening.row,
+      holeColumn,
+      initialPlayerCellsAboveHole,
+      observations,
+      finalGarbageRow: currentRow >= 0 ? currentRow : null,
+      finalPlayerCellsAboveHole: currentRow >= 0 ? lastPlayerCellsAbove : null,
+      finalHoleStillOpen: currentRow >= 0 ? finalHoleStillOpen : null,
+      residueClearedAtPlacement,
+      residueClearedByLineClear,
+      garbageRowClearedAtPlacement,
+      status,
+    };
+  }));
 }
 
 export function inspectGarbageOpenings(board: Board, garbageMask: Uint8Array): GarbageOpening[] {
