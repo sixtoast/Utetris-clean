@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { BOARD_HEIGHT, BOARD_WIDTH, createEmptyBoard } from "../src/board.ts";
-import { inspectDownstackPlacementImpact, inspectGarbageOpeningChanges, inspectNextPieceGarbageOpportunities, inspectReplayDownstackOpportunities, inspectThreePieceRecoveryRoute, inspectTwoPieceSetupRoutes } from "../src/replay-downstack.ts";
+import { inspectDownstackPlacementImpact, inspectGarbageOpeningChanges, inspectMultiPieceDownstackRoute, inspectNextPieceGarbageOpportunities, inspectReplayDownstackOpportunities, inspectThreePieceRecoveryRoute, inspectTwoPieceSetupRoutes } from "../src/replay-downstack.ts";
 import { createReplayPlayback, REPLAY_SCHEMA_VERSION, type ReplayRecord } from "../src/replay.ts";
 import { RANDOMISER_VERSION, RULESET_ID, RULESET_VERSION } from "../src/simulation.ts";
 import type { SeedWordsHex } from "../src/randomiser.ts";
@@ -417,5 +417,98 @@ test("rejects invalid row metadata and inconsistent garbage masks for opening ch
   assert.throws(
     () => inspectGarbageOpeningChanges(board, invalidMask, afterBoard, afterMask, []),
     /cannot mark an empty board cell/,
+  );
+});
+
+
+test("finds a reproducible multi-piece route within a five-piece known preview", () => {
+  const board = createEmptyBoard();
+  const garbageMask = new Uint8Array(board.length);
+  const upperRow = (BOARD_HEIGHT - 3) * BOARD_WIDTH;
+  const middleRow = (BOARD_HEIGHT - 2) * BOARD_WIDTH;
+  const bottomRow = (BOARD_HEIGHT - 1) * BOARD_WIDTH;
+
+  board[upperRow + 4] = 1;
+  board[middleRow + 7] = 1;
+  board[middleRow + 8] = 1;
+  for (let x = 4; x < BOARD_WIDTH; x += 1) {
+    board[bottomRow + x] = 1;
+    garbageMask[bottomRow + x] = 1;
+  }
+
+  const result = inspectMultiPieceDownstackRoute(
+    board,
+    garbageMask,
+    ["Z", "T", "L", "S", "O"],
+    {
+      initialPieceState: { type: "Z", orientation: 0, x: 5, y: 18 },
+      maxNodes: 96,
+      maxCandidatesPerNode: 64,
+    },
+  );
+
+  assert.equal(result.status, "found");
+  assert.ok(result.route);
+  assert.equal(result.route!.length, 3);
+  assert.deepEqual(result.route!.map((step) => step.piece), ["Z", "T", "L"]);
+  assert.equal(result.route![2].garbageRowsCleared, 1);
+  assert.equal(result.route![2].remainingGarbageRows, 0);
+  assert.equal(result.route![0].inputPath.at(-1), "hard_drop");
+  assert.equal(result.route![1].inputPath.at(-1), "hard_drop");
+  assert.equal(result.route![2].inputPath.at(-1), "hard_drop");
+  assert.equal(result.route![2].board.length, BOARD_WIDTH * BOARD_HEIGHT);
+  assert.equal(result.route![2].garbageMask.length, BOARD_WIDTH * BOARD_HEIGHT);
+  assert.equal(result.searchComplete, false, "a found witness is not proof of optimality or exhaustive search");
+  assert.ok(result.nodesExpanded <= result.nodeBudget);
+  assert.ok(result.candidatesExamined > 0);
+});
+
+test("applies the exact supplied 100L refill hole after a route clears original garbage", () => {
+  const board = createEmptyBoard();
+  const garbageMask = new Uint8Array(board.length);
+  const bottom = (BOARD_HEIGHT - 1) * BOARD_WIDTH;
+  for (let x = 0; x < BOARD_WIDTH; x += 1) {
+    if (x >= 3 && x <= 6) continue;
+    board[bottom + x] = 1;
+    garbageMask[bottom + x] = 1;
+  }
+
+  const result = inspectMultiPieceDownstackRoute(board, garbageMask, ["I"], {
+    maxNodes: 1,
+    maxCandidatesPerNode: 128,
+    refill: { holes: [2], rowsGenerated: 0, rowsTarget: 1 },
+  });
+
+  assert.equal(result.status, "found");
+  assert.equal(result.route!.length, 1);
+  assert.equal(result.route![0].garbageRowsCleared, 1);
+  assert.equal(result.route![0].garbageRowsFed, 1);
+  assert.equal(result.route![0].remainingGarbageRows, 1);
+  const refilledBottom = (BOARD_HEIGHT - 1) * BOARD_WIDTH;
+  assert.equal(result.route![0].board[refilledBottom + 2], 0);
+  assert.equal(result.route![0].garbageMask[refilledBottom + 2], 0);
+  assert.equal(result.route![0].board[refilledBottom + 3], 1);
+  assert.equal(result.route![0].garbageMask[refilledBottom + 3], 1);
+});
+
+test("reports a bounded no-route result without claiming that no route exists", () => {
+  const board = createEmptyBoard();
+  const garbageMask = new Uint8Array(board.length);
+  const result = inspectMultiPieceDownstackRoute(
+    board,
+    garbageMask,
+    ["O", "T", "I", "S", "Z"],
+    { maxNodes: 1, maxCandidatesPerNode: 1 },
+  );
+
+  assert.equal(result.status, "not-found-within-search");
+  assert.equal(result.route, null);
+  assert.equal(result.nodesExpanded, 1);
+  assert.equal(result.searchComplete, false);
+  assert.equal(result.candidateSamplingLimited, true);
+  assert.ok(result.limitations.some((limitation) => limitation.includes("not proof that no route exists")));
+  assert.throws(
+    () => inspectMultiPieceDownstackRoute(board, garbageMask, ["I", "O", "T", "S", "Z", "J"]),
+    /one to five known pieces/,
   );
 });
