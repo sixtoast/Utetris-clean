@@ -193,6 +193,88 @@ describe("evidence-limited practice recommendations", () => {
 });
 
 
+describe("replay-derived downstack practice evidence", () => {
+  it("compares repeat attempts only for the exact replay position and witness window", () => {
+    let progress = parsePracticeProgress(null);
+    const add = (
+      scenarioKey: string,
+      outcome: "passed" | "failed" | "abandoned",
+      finishedAt: number,
+      placementsUsed: number,
+    ) => {
+      progress = recordPracticeAttempt(progress, {
+        exercise: "downstack",
+        outcome,
+        scenarioId: "replay-downstack",
+        scenarioVersion: 1,
+        scenarioKey,
+        elapsedTicks: finishedAt,
+        finishedAt,
+        placementsUsed,
+        garbageRowsCleared: outcome === "passed" ? 1 : 0,
+      });
+    };
+    add("position-a", "failed", 100, 2);
+    add("position-a", "abandoned", 110, 0);
+    add("position-a", "failed", 120, 3);
+    add("position-a", "passed", 130, 1);
+    add("position-b", "passed", 140, 1);
+
+    assert.deepEqual(summariseComparablePracticeAttempts(
+      progress, "downstack", "replay-downstack", 1, "position-a",
+    ), {
+      completedAttempts: 3,
+      passes: 1,
+      failures: 2,
+      abandoned: 1,
+      unverified: 0,
+      passRatePercent: 100 / 3,
+      averagePassTicks: 130,
+      bestPassTicks: 130,
+      bestPassPlacements: 1,
+    });
+    assert.deepEqual(recommendPracticeRepeat(
+      progress, "downstack", "replay-downstack", 1, "position-a",
+    ), {
+      status: "repeat-exercise",
+      completedAttempts: 3,
+      passes: 1,
+      failures: 2,
+    });
+    assert.deepEqual(recommendPracticeRepeat(
+      progress, "downstack", "replay-downstack", 1, "position-b",
+    ), {
+      status: "insufficient-evidence",
+      completedAttempts: 1,
+      passes: 1,
+      failures: 0,
+    });
+    assert.deepEqual(parsePracticeProgress(serializePracticeProgress(progress)), progress);
+  });
+
+  it("rejects downstack attempts without a bounded exact-position key and result fields", () => {
+    const progress = parsePracticeProgress(JSON.stringify({ attempts: [
+      {
+        exercise: "downstack", outcome: "failed", scenarioId: "replay-downstack",
+        scenarioVersion: 1, elapsedTicks: 10, finishedAt: 10,
+        placementsUsed: 1, garbageRowsCleared: 0,
+      },
+      {
+        exercise: "downstack", outcome: "failed", scenarioId: "replay-downstack",
+        scenarioVersion: 1, scenarioKey: "position-a", elapsedTicks: 10,
+        finishedAt: 10, placementsUsed: 4, garbageRowsCleared: 0,
+      },
+      {
+        exercise: "downstack", outcome: "failed", scenarioId: "hold-swap-foundation",
+        scenarioVersion: 1, scenarioKey: "position-a", elapsedTicks: 10,
+        finishedAt: 10, placementsUsed: 1, garbageRowsCleared: 0,
+      },
+    ] }));
+    assert.deepEqual(progress, { attempts: [] });
+  });
+});
+
+
 describe("unverified practice attempts", () => {
   it("keeps replay-verification errors out of completed-attempt summaries and repeat prompts", () => {
     let progress = parsePracticeProgress(null);
