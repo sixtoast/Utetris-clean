@@ -117,6 +117,10 @@ export type ReplayDownstackOpportunity = {
   twoPieceSetup: TwoPieceSetupOpportunity | null;
   placementImpact: ReplayPlacementImpact | null;
   threePieceRecovery: ThreePieceRecoveryOpportunity | null;
+  /** Exact post-lock state from this replay, offered only when a bounded geometric clear witness exists. */
+  practiceState: SimulationState | null;
+  /** Maximum piece placements needed by the observed one-, two- or three-piece witness. */
+  practicePlacements: 1 | 2 | 3 | null;
   status: "available" | "run-ended";
 };
 
@@ -663,6 +667,14 @@ export function inspectReplayDownstackOpportunities(
               after.state.activePiece,
             )
           : null;
+        const practicePlacements: 1 | 2 | 3 | null =
+          nextPiece && nextPiece.placementsClearingGarbage > 0
+            ? 1
+            : twoPieceSetup && twoPieceSetup.setupRoutes > 0
+              ? 2
+              : threePieceRecovery?.example
+                ? 3
+                : null;
         observations.push({
           tick,
           lockedPiece: { ...after.lockTransition!.piece },
@@ -676,6 +688,8 @@ export function inspectReplayDownstackOpportunities(
           twoPieceSetup,
           placementImpact,
           threePieceRecovery,
+          practiceState: practicePlacements === null ? null : after.state,
+          practicePlacements,
           status: nextPiece ? "available" : "run-ended",
         });
       }
