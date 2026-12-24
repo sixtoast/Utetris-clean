@@ -1044,20 +1044,24 @@ function renderCheeseDownstackCoaching(
     replayAnalyticsElement.append(reviewButton);
 
     if (observation.practiceState && observation.practicePlacements) {
+      const practiceScenario = createReplayDownstackScenario(
+        observation.practiceState,
+        observation.tick,
+        observation.practicePlacements,
+        SIMULATION_BUILD_ID,
+      );
       const practiceButton = document.createElement("button");
       practiceButton.type = "button";
       practiceButton.className = "replay-review-jump";
       practiceButton.dataset.downstackPracticeTick = String(observation.tick);
       practiceButton.textContent = "PRACTISE THIS POSITION · " + observation.practicePlacements + " PIECE(S)";
-      practiceButton.addEventListener("click", () => {
-        if (!observation.practiceState || !observation.practicePlacements) return;
-        startTrainingScenario(createReplayDownstackScenario(
-          observation.practiceState,
-          observation.tick,
-          observation.practicePlacements,
-        ));
-      });
-      replayAnalyticsElement.append(practiceButton);
+      practiceButton.addEventListener("click", () => startTrainingScenario(practiceScenario));
+      const practiceHistory = document.createElement("p");
+      practiceHistory.className = "replay-analytics-note";
+      practiceHistory.dataset.downstackPracticeHistory = String(observation.tick);
+      practiceHistory.textContent = "SAME POSITION HISTORY · " +
+        describeDownstackPracticeHistory(practiceScenario.scenarioKey);
+      replayAnalyticsElement.append(practiceButton, practiceHistory);
     }
 
     if (recovery?.example) {
@@ -1702,6 +1706,7 @@ function enqueue(event: PendingInput): void {
 }
 
 function startRun(mode: GameMode = currentMode, seedOverride: SeedWordsHex | null = null): void {
+  if (completeLineTrainingActive) recordDownstackPracticeOutcome("abandoned");
   completeLineTrainingMode = false;
   completeLineTrainingActive = false;
   completeLineScenario = null;
@@ -1857,6 +1862,12 @@ function finishRun(): void {
   const result = getSimulationResult(simulation);
   if (!result) return;
   if (completeLineTrainingMode) {
+    if (completeLineScenario?.id === "replay-downstack") {
+      recordDownstackPracticeOutcome("failed");
+      completeLineFeedbackElement.textContent =
+        "The stack topped out before an original-garbage row was cleared. " +
+        describeDownstackPracticeHistory(completeLineScenario.scenarioKey);
+    }
     completeLineTrainingActive = false;
     paused = true;
     pauseButton.disabled = true;
@@ -2045,9 +2056,11 @@ function startTrainingScenario(scenario: PreparedTrainingScenario): void {
   if ((holdPracticeActive || rotationPracticeActive || completeLineTrainingActive) &&
       !window.confirm("Leave the current practice attempt? It will be recorded as abandoned where supported.")) return;
   abandonActivePractice();
+  if (completeLineTrainingActive) recordDownstackPracticeOutcome("abandoned");
   currentMode = replayDownstack ? "cheese" : "sprint";
   renderModeSelection();
   completeLineScenario = scenario;
+  downstackPracticeAttemptRecorded = false;
   currentSeed = scenario.seed;
   recordedEvents = [];
   if (!replayDownstack) lastReplay = null;
@@ -2097,7 +2110,9 @@ function startTrainingScenario(scenario: PreparedTrainingScenario): void {
   const target = scenario.id === "replay-downstack" ? scenario.targetGarbageRows : scenario.targetLines;
   const unit = scenario.id === "replay-downstack" ? "ORIGINAL GARBAGE ROWS" : "LINES";
   completeLineStatusElement.textContent = `IN PROGRESS · 0 / ${target} ${unit} CLEARED`;
-  completeLineFeedbackElement.textContent = scenario.hintSteps[0];
+  completeLineFeedbackElement.textContent = scenario.id === "replay-downstack"
+    ? scenario.hintSteps[0] + " " + describeDownstackPracticeHistory(scenario.scenarioKey)
+    : scenario.hintSteps[0];
   completeLineHintButton.disabled = false;
   completeLineHintButton.textContent = "REVEAL NEXT HINT";
   overlay.classList.add("is-hidden");
@@ -2124,8 +2139,11 @@ function finishCompleteLineTraining(): void {
   completeLineHintButton.disabled = true;
   completeLineHintButton.textContent = "LESSON COMPLETE";
   if (scenario.id === "replay-downstack") {
+    recordDownstackPracticeOutcome("passed");
     completeLineStatusElement.textContent = `PASSED · ${result.progress} / ${result.target} ORIGINAL GARBAGE ROWS CLEARED`;
-    completeLineFeedbackElement.textContent = "You cleared an original-garbage row from a position taken from your own Cheese replay. The challenge used the same board and upcoming queue; it did not change your original run or Sprint records.";
+    completeLineFeedbackElement.textContent = "You cleared an original-garbage row from a position taken from your own Cheese replay. " +
+      describeDownstackPracticeHistory(scenario.scenarioKey) +
+      " The challenge did not change your original run or Sprint records.";
     statusElement.textContent = "DOWNSTACK PRACTICE COMPLETE";
     statusElement.className = "status-complete";
     return;
@@ -2527,7 +2545,7 @@ resetTrainingDataButton.addEventListener("click", () => {
     statusElement.className = "status-ready";
     return;
   }
-  if (!window.confirm("Clear all local Sprint training history and your personal best? Your player name and avatar will be kept.")) return;
+  if (!window.confirm("Clear all local training history, downstack practice attempts and your personal best? Your player name and avatar will be kept.")) return;
   localProgress = parseLocalProgress(null);
   saveLocalProgress();
   sprintFoundationsProgress = { ...DEFAULT_SPRINT_FOUNDATIONS_PROGRESS };
@@ -2538,6 +2556,8 @@ resetTrainingDataButton.addEventListener("click", () => {
   practiceProgress = parsePracticeProgress(null);
   savePracticeProgress();
   renderPracticeHistory();
+  downstackPracticeProgress = parseDownstackPracticeProgress(null);
+  saveDownstackPracticeProgress();
   try { localStorage.removeItem(BEST_KEY); } catch { /* Local storage may be disabled in private browsing. */ }
   lastSavedBest = null;
   bestElement.textContent = "--:--.--";
