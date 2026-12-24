@@ -1,3 +1,8 @@
+## 2026-12-24 — primary route excluded from alternative board strip
+
+- Corrected the alternative first-placement strip to exclude the primary displayed route before collecting alternatives. It now shows up to three genuinely different first landings, including a single alternative when only one is retained.
+- This prevents the primary route from being misleadingly labelled as its own alternative. Tests/build/E2E remain unexecuted.
+
 ## 2026-12-24 — alternative first-placement boards added to replay review
 
 - The longer-route replay review now displays up to three distinct retained first-placement alternatives from the same sampled search, alongside the existing board-by-board snapshots for the first demonstrated route.
