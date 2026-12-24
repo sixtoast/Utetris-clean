@@ -14,12 +14,14 @@ No legacy branch history was recreated. The focused worker changes from old PR #
 
 PR #1 was squash-merged into `main` at `9177af15045eb129db71729165e2845b7f88e852` after the source-matched GitLab Beta mirror passed the complete Node 22, Vite and Chromium validation pipeline.
 
+PR #2 added replay-level downstack focus, bounded practice challenges from the player's exact Cheese replay positions, and concrete geometric route guidance. It was squash-merged at `e79ca5b1c5b86d5705ab0261be0955fe87f465ae`.
+
 ## Player-facing implementation present in the port
 
 - Browser Sprint 40 with keyboard and touch input, pause/resume, local profile and progress.
 - Deterministic simulation core with versioned rules, SRS, queue/randomiser, gravity, lock delay, line clears and garbage handling.
 - Replay capture, export/import, deterministic playback and replay-derived analysis.
-- Focused practice drills, prepared scenarios and Cheese Race 10L/18L/100L modes.
+- Focused practice drills, prepared scenarios, Cheese Race 10L/18L/100L, and replay-derived downstack practice from real Cheese positions.
 - Stacking and downstack observations, including original-garbage provenance and replay review.
 
 These capabilities are present in the clean port. The merged source passed GitLab CI, including deterministic simulation/web-input tests, the production build and all 54 browser E2E tests. This does not establish physical-device or production readiness.
@@ -27,7 +29,8 @@ These capabilities are present in the clean port. The merged source passed GitLa
 ## Validation and release state
 
 - **Port integrity:** verified; the 152-file source snapshot matches legacy main by Git blob SHA. The GitLab validation mirror contains the 157-file PR source tree; the latest changed client and E2E files were synced from GitHub.
-- **CI:** passed on GitLab Beta pipeline [3243672060](https://gitlab.com/six-group5701852/utetris/-/pipelines/3243672060), mirror commit `2c5a1979be0d3f108f1d0678cd7c219d91e8d198`, with all 13 changed PR files verified byte-for-byte by Git blob SHA. The final documentation update also passed [pipeline 3243688950](https://gitlab.com/six-group5701852/utetris/-/pipelines/3243688950), mirror commit `12dbc3ac2e1b3e5c9b991cf8e098d2fd3664cc88`.
+- **PR #1 CI:** passed on GitLab Beta pipeline [3243672060](https://gitlab.com/six-group5701852/utetris/-/pipelines/3243672060), mirror commit `2c5a1979be0d3f108f1d0678cd7c219d91e8d198`; all 14 changed PR files were verified byte-for-byte against the GitHub head. The final documentation update also passed [pipeline 3243688950](https://gitlab.com/six-group5701852/utetris/-/pipelines/3243688950).
+- **PR #2 CI:** passed on source-matched GitLab Beta pipeline [3243790304](https://gitlab.com/six-group5701852/utetris/-/pipelines/3243790304), mirror commit `90cbfada1dc8af437f091ca65b1a07300aa864e7`. Results: 519 simulation tests, 58 web tests, production build and 54/54 Chromium Playwright E2E tests. All 11 changed files were verified byte-for-byte against the merged GitHub PR head.
 - **Simulation tests:** 519 passed, 0 failed.
 - **Web input tests:** passed.
 - **Production build:** passed.

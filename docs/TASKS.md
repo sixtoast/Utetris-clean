@@ -17,9 +17,18 @@ Successful CI evidence: [pipeline 3243672060](https://gitlab.com/six-group570185
 
 The source transfer itself is complete and verified: 152 files, including all seven original incoming images, match the legacy main tree by Git blob SHA.
 
-## Current product priority — downstack coaching
+## Completed — replay-derived downstack coaching PR #2 merged
 
-Continue UT-012 using sustained Cheese runs, varied piece sequences and garbage patterns, and replay evidence. Build coaching around what the player actually did, not predetermined permutations or generic stack advice. The current downstack increment adds a replay-level next-practice focus, one-to-three-piece practice from the player's exact replay board and queue, and concrete input-path examples for geometric witnesses. It was squash-merged in PR #2 at `e79ca5b1c5b86d5705ab0261be0955fe87f465ae` after GitLab pipelines 3243765449 and 3243779934 passed. Define a defensible completion standard and validate it before moving on to finesse. Current analysis is bounded and untimed; it is not an optimal-route solver or calibrated skill grade.
+- [x] Add a replay-level next-practice focus based on actual Cheese placements and link it to the relevant replay tick.
+- [x] Show bounded direct, two-piece and three-piece geometric route witnesses with concrete input-path examples.
+- [x] Offer one-to-three-piece practice only where a witness exists, starting from the exact replay board, active piece, queue and original-garbage provenance.
+- [x] Preserve the source replay for review/export and keep practice attempts separate from Sprint results and personal bests.
+- [x] Merge PR #2 at `e79ca5b1c5b86d5705ab0261be0955fe87f465ae` after full CI validation.
+- [x] Pass source-matched GitLab Beta pipeline [3243790304](https://gitlab.com/six-group5701852/utetris/-/pipelines/3243790304): 519 simulation tests, 58 web tests, production build and 54/54 Chromium E2E tests.
+
+## Current product priority — finish downstack coaching
+
+Continue UT-012 using sustained Cheese runs, varied piece sequences and garbage patterns, and replay evidence. Build coaching around what the player actually did, not predetermined permutations or generic stack advice. The merged increment is a meaningful learning loop, not a completion claim: route searches remain bounded and untimed, and replay-derived downstack attempts are not yet tracked as comparable cross-attempt skill evidence. Define and validate a defensible completion standard across varied Cheese runs before moving on to finesse.
 
 ## Next training priorities
 
