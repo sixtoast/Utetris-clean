@@ -38,6 +38,14 @@ Selecting a placement:
 - updates the coach headline, explanation, hole count and maximum-height change;
 - opens a position-comparison workspace for sampled placements, with the observed resulting board beside the lowest- and highest-next-piece-option alternatives, plus their next-piece landing counts, hole counts and maximum heights.
 
+A selected placement also exposes **Retry this placement**. The retry:
+- reconstructs the exact pre-lock board, active piece, queue, held piece and HOLD-used state from the replay tick;
+- preserves Cheese garbage provenance and the 100L refill sequence when applicable, while starting fresh run clocks and input-repeat timing;
+- runs one placement through the normal simulation and controls;
+- replays the retry's recorded inputs through the canonical tick engine and compares the locked piece pose, line-clear count and complete post-lock board with the original replay;
+- reports an exact match or a different landing, including hole/height context when boards differ;
+- lets the player return to the original replay review without re-importing the replay.
+
 The review uses `inspectReplayStacking` from the canonical replay inspection path. It does not modify simulation rules, replay format, scoring, personal bests or persisted profile data. The helper in `replay-review.ts` only translates already-measured facts into concise explanatory copy and bounds the displayed sample.
 
 ## Evidence rules and limitations
@@ -51,22 +59,24 @@ The review uses `inspectReplayStacking` from the canonical replay inspection pat
 - The selected board is the deterministic post-lock state, including the next active piece when the run continues.
 - Existing placement alternatives are untimed geometric comparisons. They omit gravity, DAS/ARR timing and lock-delay constraints and must not be described as engine-best moves.
 - Cheese downstack coaching remains replay-specific. Its one-, two- and three-piece witnesses are not move rankings and do not establish an optimal route.
+- A retry match means the player reproduced the recorded piece pose and resulting board. A different landing is not labelled a mistake; the original replay move is not assumed to be optimal.
+- Retry attempts use a fresh deterministic simulation and do not update Sprint runs, personal bests, Sprint Foundations baselines or persisted practice history.
 - Imported replay files remain local to the browser. The review does not upload replay contents.
 - CI and Chromium coverage do not establish physical iPhone or mobile Safari behaviour.
 
 ## Planned progression
 
-The current slice establishes the move-list / board / coach interaction and a bounded comparison of the observed landing against two geometric alternatives. The next useful increments are:
+The current slice establishes the move-list / board / coach interaction, a bounded comparison of the observed landing against two geometric alternatives, and a one-placement retry that compares the new landing with the original replay. The next useful increments are:
 
-1. Add a guided retry from a replay-derived position, using the ordinary simulation and input controls. Record the retry separately from the original run and preserve exact scenario identity.
-2. Identify key moments from defensible replay evidence (for example a line-clear opportunity, a blocked original-garbage opening or a verified route) and provide direct navigation to them.
+1. Identify key moments from defensible replay evidence (for example a line-clear opportunity, a blocked original-garbage opening or a verified route) and provide direct navigation to them.
+2. Improve the retry coach with progressive, evidence-backed hints and explicit explanations of how a different landing changed the resulting position.
 3. Add a run-level progress graph only when its plotted values have clear, validated meanings. Do not invent an evaluation score or accuracy percentage.
-4. Expand coaching explanations across stacking, downstacking, lookahead and finesse only when each observation has a meaningful evidence model.
+4. Expand coaching explanations across stacking and downstacking before considering later advanced modules.
 
 Do not move on to finesse training while the downstack coaching priority and its completion standard remain outstanding.
 
 ## Validation
 
-The helper has unit coverage for hole increases, hole reductions, stack-height changes, line-clear geometry exclusions and bounded sampling. Browser E2E asserts that seeded live Sprint and Cheese runs expose the review list, that selecting a placement updates the tick position and selected state, and that sampled moves open a concrete board comparison. Final exact-source GitLab Beta pipeline [3244443066](https://gitlab.com/six-group5701852/utetris/-/pipelines/3244443066) passed 519 simulation tests, 70 web tests, production build and 54/54 Chromium E2E tests, including the live-Cheese alternative comparison. All 13 changed GitHub file blobs matched the GitLab mirror.
+The helper has unit coverage for hole increases, hole reductions, stack-height changes, line-clear geometry exclusions and bounded sampling. Browser E2E asserts that seeded live Sprint and Cheese runs expose the review list, that selecting a placement updates the tick position and selected state, and that sampled moves open a concrete board comparison. A new E2E path now retries a selected Sprint placement, verifies the one-lock feedback and returns to the same replay position; unit tests cover preserved Cheese and 100L refill state. Exact-source CI for the retry increment is pending. The previous comparison snapshot passed GitLab Beta pipeline [3244443066](https://gitlab.com/six-group5701852/utetris/-/pipelines/3244443066): 519 simulation tests, 70 web tests, production build and 54/54 Chromium E2E tests.
 
 The earlier position-balanced downstack evidence commit passed GitLab pipeline [3244391568](https://gitlab.com/six-group5701852/utetris/-/pipelines/3244391568).
