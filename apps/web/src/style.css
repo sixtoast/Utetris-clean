@@ -526,3 +526,14 @@ kbd{font-family:var(--mono);font-size:9px;color:#c0cbe0;border:1px solid rgba(14
 .replay-move-review-retry{justify-self:start;min-height:38px;margin-top:3px;padding-inline:14px;font-size:9px;letter-spacing:.07em}
 .replay-move-review-retry:disabled{opacity:.45;cursor:not-allowed}
 @media(max-width:600px){.replay-move-review-retry{width:100%;min-height:42px}}
+
+
+/* Replay key-moment navigation. */
+.replay-key-moment-nav{display:grid;gap:7px;margin-top:10px;padding:10px;border:1px solid rgba(109,228,237,.16);border-radius:6px;background:rgba(8,14,28,.42)}
+.replay-key-moment-nav[hidden]{display:none}
+.replay-key-moment-controls{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:8px}
+.replay-key-moment-controls button{min-height:36px;padding:6px 10px;font-size:8px;letter-spacing:.05em;white-space:nowrap}
+.replay-key-moment-controls button:disabled{opacity:.4;cursor:not-allowed}
+.replay-key-moment-controls>span{color:#b8c8dc;font-family:var(--mono);font-size:8px;line-height:1.45;text-align:center}
+.replay-move-review-entry[data-key-moment="true"] .replay-move-review-tag::after{content:" · KEY MOMENT";color:#70e2e9}
+@media(max-width:420px){.replay-key-moment-controls{grid-template-columns:1fr 1fr}.replay-key-moment-controls>span{grid-column:1/-1;grid-row:1}.replay-key-moment-controls button{min-height:42px}}
