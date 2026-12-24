@@ -35,6 +35,14 @@
 - Blockfish is retained as a future benchmark/reference only: it is a separate Rust Cheese solver under LGPL-2.1, not a drop-in dependency. No external code or dependency was added.
 - Added a regression assertion for exact affected-column coaching. Exact-head tests/build/E2E have not run; no runtime validation is claimed.
 
+## 2026-12-24 — specify next-stage community-informed downstack analysis
+
+- Added [docs/DOWNSTACK_ANALYSIS_PLAN.md](DOWNSTACK_ANALYSIS_PLAN.md) covering an explicitly bounded search over up to five known preview pieces, original-garbage row tracking, real residue cost, temporary-upstack and dirty/non-linear route comparisons, board-centred route review, and fair Blockfish benchmark criteria.
+- Grounded the scope in Tetris Concept, TETRIS-FAQ Cheese guidance, How to Tetris' advanced downstacking material, Blockfish's own README/licence, and Four-tris practice references.
+- Important correction to overly simple coaching: covering a hole is not automatically a mistake. Residue can clear naturally, and a temporary upstack or dirty placement can create a better continuation. Existing access warnings must remain cues, not grades.
+- This is a documented design/roadmap increment only. No five-piece search, route-cost engine, new dependency or solver integration has been implemented yet. Existing analysis remains bounded to direct, two-piece and three-piece witnesses.
+- Exact-head tests/build/E2E remain unrun; no runtime validation is claimed.
+
 # UTetris Active Tasks
 
 **Last updated:** 2026-12-24  
