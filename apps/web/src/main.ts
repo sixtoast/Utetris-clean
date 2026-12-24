@@ -241,7 +241,7 @@ ROOT.innerHTML = `
         <div class="practice-history" aria-labelledby="practice-history-title">
           <div class="practice-history-heading"><strong id="practice-history-title">YOUR PRACTICE HISTORY</strong><span>THIS DEVICE ONLY</span></div>
           <div id="practice-history-rows" class="practice-history-rows" aria-live="polite"></div>
-          <p class="practice-history-note">Shows repeatability only for the current fixed scenario version. Pass rate excludes abandoned and unverified attempts; completion times include verified passes only. This is practice evidence, not a skill rating.</p>
+          <p class="practice-history-note">Fixed drills compare only the exact scenario version. Replay-derived downstack positions are tracked separately by board and queue; different positions are never pooled into a pass rate. This is practice evidence, not a skill rating.</p>
           <p id="practice-coaching-recommendation" class="practice-history-note" role="status" aria-live="polite"></p>
         </div>
         <div class="foundations-steps" aria-labelledby="complete-line-title">
@@ -534,9 +534,8 @@ function renderPracticeHistory(): void {
   const downstackSummary = summarisePracticeExercise(practiceProgress, "replay-downstack");
   const downstackAttempts = practiceProgress.attempts.filter((attempt) => attempt.exercise === "replay-downstack");
   const downstackPositions = new Set(downstackAttempts.map((attempt) => attempt.scenarioId)).size;
-  const downstackCompleted = downstackAttempts.filter((attempt) =>
-    attempt.outcome === "passed" || attempt.outcome === "failed",
-  ).length;
+  const downstackFailed = downstackAttempts.filter((attempt) => attempt.outcome === "failed").length;
+  const downstackCompleted = downstackSummary.passes + downstackFailed;
   const downstackAbandoned = downstackAttempts.filter((attempt) => attempt.outcome === "abandoned").length;
   const downstackUnverified = downstackAttempts.filter((attempt) => attempt.outcome === "unverified").length;
   const downstackRow = document.createElement("div");
@@ -546,7 +545,7 @@ function renderPracticeHistory(): void {
   const downstackDetail = document.createElement("span");
   downstackDetail.textContent = downstackSummary.attempts === 0
     ? "NOT PRACTISED"
-    : `${downstackSummary.passes} PASSED · ${downstackCompleted} COMPLETED · ${downstackPositions} EXACT POSITIONS · ${downstackAbandoned} ABANDONED · ${downstackUnverified} UNVERIFIED · LAST ${(downstackSummary.lastOutcome ?? "none").toUpperCase()}`;
+    : `${downstackSummary.passes} PASSED · ${downstackFailed} FAILED · ${downstackPositions} EXACT POSITIONS · ${downstackAbandoned} ABANDONED · ${downstackUnverified} UNVERIFIED · LAST ${(downstackSummary.lastOutcome ?? "none").toUpperCase()}`;
   downstackRow.append(downstackName, downstackDetail);
   practiceHistoryRowsElement.append(downstackRow);
   const downstackNote = downstackAttempts.length > 0
