@@ -102,7 +102,7 @@ The first core increment adds `inspectMultiPieceDownstackRoute` to `packages/sim
 - A missing route returns `not-found-within-search` with budget/sampling completeness flags. It never claims that a route is impossible. A found witness is not a fastest or optimal route.
 - This is a simulation-package prototype only. Replay review, route comparison UI and corpus evaluation are not yet connected.
 
-Tests authored cover a multi-piece witness with a five-piece preview, exact 100L refill-hole handling, budget-limited no-route wording and rejection of previews longer than five. **These tests have not been executed.**
+Tests authored cover a multi-piece witness with a five-piece preview, exact 100L refill-hole handling, budget-limited no-route wording, queued-frontier state caps and rejection of previews longer than five. **These tests have not been executed.**
 
 ## Validation and acceptance criteria
 
