@@ -262,6 +262,8 @@ test("replays solver-guided garbage-directed placements through canonical Cheese
   let directClearPlacements = 0;
   let fallbackPlacements = 0;
   let lockObservations = 0;
+  const routeDepths: number[] = [];
+  const runOutcomes: Array<{ target: string; locks: number; garbageRowsCleared: number; status: SimulationState["status"] }> = [];
 
   for (const caseSeed of seeds) {
     for (const target of targets) {
@@ -284,8 +286,10 @@ test("replays solver-guided garbage-directed placements through canonical Cheese
         const path = route?.route?.[0]?.inputPath ??
           direct?.example?.inputPath ??
           ["hard_drop" as const];
-        if (route?.route?.[0]) routeGuidedPlacements += 1;
-        else if (direct?.example) directClearPlacements += 1;
+        if (route?.route?.[0]) {
+          routeGuidedPlacements += 1;
+          routeDepths.push(route.route.length);
+        } else if (direct?.example) directClearPlacements += 1;
         else fallbackPlacements += 1;
 
         const beforeLocks = state.piecesLocked;
@@ -339,6 +343,12 @@ test("replays solver-guided garbage-directed placements through canonical Cheese
       );
       lockObservations += observations.length;
       replayCount += 1;
+      runOutcomes.push({
+        target: target.label,
+        locks: state.piecesLocked,
+        garbageRowsCleared: state.garbageRowsCleared ?? 0,
+        status: state.status,
+      });
     }
   }
 
@@ -346,7 +356,15 @@ test("replays solver-guided garbage-directed placements through canonical Cheese
   const selectedPlacements = routeGuidedPlacements + directClearPlacements + fallbackPlacements;
   assert.equal(selectedPlacements, lockObservations);
   assert.ok(routeGuidedPlacements + directClearPlacements > 0, "at least one placement should follow a discovered route or direct-clear witness");
-  t.diagnostic("Synthetic policy coverage: " + JSON.stringify({ replayCount, lockObservations, routeGuidedPlacements, directClearPlacements, fallbackPlacements }));
+  t.diagnostic("Synthetic policy coverage: " + JSON.stringify({
+    replayCount,
+    lockObservations,
+    routeGuidedPlacements,
+    directClearPlacements,
+    fallbackPlacements,
+    routeDepths,
+    runOutcomes,
+  }));
 });
 
 test("rejects a garbage mask that marks an empty cell", () => {
