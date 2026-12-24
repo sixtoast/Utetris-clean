@@ -1,0 +1,2511 @@
+import {
+  createSimulation,
+  createCheeseSimulation,
+  createCheeseRaceSimulation,
+  getSimulationResult,
+  TICK_RATE,
+  type SimulationEvent,
+  type SimulationState,
+} from "../../../packages/sim-core/src/simulation.ts";
+import { hardDrop, movePiece } from "../../../packages/sim-core/src/board.ts";
+import { CHEESE_RACE_GARBAGE_GENERATOR_VERSION } from "../../../packages/sim-core/src/cheese-garbage.ts";
+import { NORMAL_GRAVITY_INTERVAL_TICKS, SOFT_DROP_INTERVAL_TICKS } from "../../../packages/sim-core/src/drop-timing.ts";
+import { PIECE_MASKS, pieceCells } from "../../../packages/sim-core/src/pieces.ts";
+import { getPreviewPieces } from "../../../packages/sim-core/src/queue.ts";
+import { advanceTickWithTerminalCutoff, controlTapReleaseTick, keyboardDownInput, keyboardUpInput, shouldIgnoreGameKeyboardTarget, shouldPreventDefaultKeyboardCode, stampPendingEvents, type PendingInput } from "./input.ts";
+import { filterProfileNameInput, normalizeProfileName, parseLocalProfile, serializeLocalProfile } from "./profile.ts";
+import { parseLocalProgress, recordLocalRun, serializeLocalProgress, startLocalRun, summariseRecentRuns } from "./progress.ts";
+import { createReplayPlayback, type ReplayPlaybackSession, type ReplayPlaybackSnapshot, type ReplayRecord } from "../../../packages/sim-core/src/replay.ts";
+import type { SeedWordsHex } from "../../../packages/sim-core/src/randomiser.ts";
+import { buildPartialReplayRecord, buildReplayRecord } from "./replay-capture.ts";
+import { parseReplayText, MAX_REPLAY_FILE_BYTES } from "./replay-import.ts";
+import { deriveReplayAnalytics } from "../../../packages/sim-core/src/replay-analytics.ts";
+import { inspectReplayHoldSwaps, inspectReplayRotationPlacements, inspectReplayLineClears, inspectReplayMultiLineClears, inspectReplayHardDrops, inspectReplaySoftDrops, inspectReplayHorizontalRepeats, inspectReplayCleanStackPlacements } from "../../../packages/sim-core/src/replay-drills.ts";
+import { inspectReplayPlacementOpportunities } from "../../../packages/sim-core/src/replay-placement-opportunity.ts";
+import { inspectGarbageOpenings, inspectNextPieceGarbageOpportunities, inspectTwoPieceSetupRoutes, inspectThreePieceRecoveryRoute, inspectReplayDownstackOpportunities } from "../../../packages/sim-core/src/replay-downstack.ts";
+import { isReplayStepDisabled } from "./replay-controls.ts";
+import { DEFAULT_SPRINT_FOUNDATIONS_PROGRESS, parseSprintFoundationsProgress, serializeSprintFoundationsProgress } from "./sprint-foundations.ts";
+import { parsePracticeProgress, recordPracticeAttempt, serializePracticeProgress, summariseComparablePracticeAttempts, recommendPracticeRepeat, PRACTICE_RECOMMENDATION_SAMPLE_SIZE, PRACTICE_RECOMMENDATION_FAILURE_THRESHOLD, type PracticeExerciseId, type PracticeAttemptOutcome } from "./practice-progress.ts";
+import { getPracticeScenario } from "./practice-scenarios.ts";
+import { verifySprintFoundationsReplay } from "./sprint-foundations-verification.ts";
+
+declare const __UTETRIS_SIMULATION_BUILD_ID__: string;
+declare const __UTETRIS_E2E__: boolean;
+import heroImage from "../../../assets/incoming/IMG_2387.jpeg";
+import gridTexture from "../../../assets/incoming/IMG_2388.jpeg";
+import appIcon from "../../../assets/incoming/IMG_2386.png";
+import avatarA from "../../../assets/incoming/IMG_2392.png";
+import avatarB from "../../../assets/incoming/IMG_2393.png";
+import avatarC from "../../../assets/incoming/IMG_2394.png";
+import avatarD from "../../../assets/incoming/IMG_2395.png";
+
+const ROOT = document.querySelector<HTMLDivElement>("#app");
+if (!ROOT) throw new Error("UTetris app root is missing");
+
+const DEFAULT_SEED = ["12345678", "9abcdef0", "0badc0de", "c001d00d"] as const;
+type GameMode = "sprint" | "cheese";
+let currentMode: GameMode = "sprint";
+let cheeseGarbageHeight: 10 | 18 | 100 = 10;
+const BEST_KEY = "utetris.sprint40.personal-best.v1";
+const PROFILE_KEY = "utetris.local-profile.v1";
+const PROGRESS_KEY = "utetris.local-progress.v1";
+const SPRINT_FOUNDATIONS_KEY = "utetris.sprint-foundations.v1";
+const PRACTICE_PROGRESS_KEY = "utetris.practice-progress.v1";
+const AVATAR_IMAGES = [avatarA, avatarB, avatarC, avatarD] as const;
+
+function readLocalProfile() {
+  try { return parseLocalProfile(localStorage.getItem(PROFILE_KEY)); }
+  catch { return parseLocalProfile(null); }
+}
+const localProfile = readLocalProfile();
+function readLocalProgress() {
+  try { return parseLocalProgress(localStorage.getItem(PROGRESS_KEY)); }
+  catch { return parseLocalProgress(null); }
+}
+let localProgress = readLocalProgress();
+function readSprintFoundationsProgress() {
+  try { return parseSprintFoundationsProgress(localStorage.getItem(SPRINT_FOUNDATIONS_KEY)); }
+  catch { return parseSprintFoundationsProgress(null); }
+}
+let sprintFoundationsProgress = readSprintFoundationsProgress();
+let practiceProgress = (() => {
+  try { return parsePracticeProgress(localStorage.getItem(PRACTICE_PROGRESS_KEY)); }
+  catch { return parsePracticeProgress(null); }
+})();
+let sprintFoundationsFeedback = "";
+const TICK_MS = 1000 / TICK_RATE;
+const SIMULATION_BUILD_ID = __UTETRIS_SIMULATION_BUILD_ID__;
+const MAX_REPLAY_DURATION_TICKS = 1_000_000;
+
+ROOT.innerHTML = `
+  <div class="app-shell">
+    <header class="topbar">
+      <a class="brand" href="#" aria-label="UTetris home">
+        <img class="brand-mark" src="${appIcon}" alt="" />
+        <span>U<span class="brand-accent">T</span>ETRIS</span>
+      </a>
+      <div class="topbar-centre"><span class="live-dot"></span> SOLO TRAINING <span class="topbar-divider">/</span> <span id="topbar-mode-label">SPRINT 40L</span></div>
+      <details id="profile-menu" class="profile-menu">
+        <summary class="profile-chip" aria-label="Open local player profile">
+          <img id="profile-avatar" class="profile-avatar" src="${AVATAR_IMAGES[localProfile.avatarIndex]}" alt="" />
+          <span id="profile-name">PLAYER</span><span class="profile-chevron" aria-hidden="true">⌄</span>
+        </summary>
+        <div class="profile-panel">
+          <label for="profile-name-input">PLAYER NAME</label>
+          <input id="profile-name-input" type="text" maxlength="16" autocomplete="nickname" spellcheck="false" value="PLAYER" />
+          <div class="avatar-picker" role="group" aria-label="Choose player avatar">
+            ${AVATAR_IMAGES.map((src, index) => `<button type="button" data-avatar-index="${index}" aria-label="Choose avatar ${index + 1}" aria-pressed="${index === localProfile.avatarIndex}"><img src="${src}" alt="" /></button>`).join("")}
+          </div>
+          <div class="profile-progress" aria-label="Local training progress">
+            <div class="profile-progress-heading">LOCAL PROGRESS</div>
+            <div class="profile-progress-grid">
+              <div><strong id="profile-runs">0</strong><small>RUNS</small></div>
+              <div><strong id="profile-clears">0</strong><small>CLEARS</small></div>
+              <div><strong id="profile-lines">0</strong><small>LINES</small></div>
+              <div><strong id="profile-pieces">0</strong><small>PIECES</small></div>
+            </div>
+            <div id="profile-recent-summary" class="profile-recent-summary" aria-label="Recent run summary"></div>
+            <div id="profile-recent-runs" class="profile-recent-runs" aria-label="Recent runs"></div>
+          </div>
+          <div class="profile-data-actions">
+            <button id="reset-training-data" type="button">RESET TRAINING DATA</button>
+            <p>Clears run history, totals, personal best and lesson baseline. Keeps your name and avatar.</p>
+          </div>
+          <small>Saved on this device only · No account required</small>
+        </div>
+      </details>
+    </header>
+
+    <main class="main-content">
+      <section class="intro-row">
+        <div>
+          <div class="eyebrow">THE FUNDAMENTALS START HERE</div>
+          <h1>Find your <span>flow state.</span></h1>
+          <p id="intro-copy" class="intro-copy">Forty lines. One clean run. Your next personal best starts now.</p>
+        </div>
+        <div class="mode-controls"><div class="mode-switch" role="group" aria-label="Game mode"><button id="mode-sprint-button" class="mode-choice is-selected" type="button" aria-pressed="true">SPRINT</button><button id="mode-cheese-button" class="mode-choice" type="button" aria-pressed="false">CHEESE</button></div><div id="cheese-length-switch" class="mode-switch cheese-length-switch" role="group" aria-label="Cheese race length" hidden><button id="cheese-10-button" class="mode-choice is-selected" type="button" aria-pressed="true">10L</button><button id="cheese-18-button" class="mode-choice" type="button" aria-pressed="false">18L</button><button id="cheese-100-button" class="mode-choice" type="button" aria-pressed="false">100L</button></div><div class="mode-pill"><span class="mode-icon">▦</span><span><strong id="mode-pill-title">SPRINT</strong><small id="mode-pill-subtitle">40 LINES</small></span></div></div>
+      </section>
+
+      <section id="game-layout" class="game-layout" aria-label="Sprint game">
+        <aside class="left-rail">
+          <div class="panel stat-panel">
+            <div class="panel-label">RUN TIME <span class="tiny-live">LIVE</span></div>
+            <div id="timer" class="timer-value">00:00<span>.00</span></div>
+            <div class="stat-divider"></div>
+            <div class="stat-pair"><span>PERSONAL BEST</span><strong id="personal-best">--:--.--</strong></div>
+            <div class="stat-pair"><span>PIECES PLACED</span><strong id="pieces-locked">0</strong></div>
+          </div>
+          <div class="panel hold-panel">
+            <div class="panel-heading"><span>HOLD</span><kbd>C</kbd></div>
+            <div id="hold-piece" class="mini-piece empty-hold"><span>EMPTY</span></div>
+          </div>
+          <div class="panel objective-panel">
+            <div class="panel-label" id="objective-heading">YOUR OBJECTIVE</div>
+            <div class="objective-number"><span id="lines-cleared">0</span><small> / <span id="objective-total">40</span></small></div>
+            <div class="progress-track"><div id="progress-fill" class="progress-fill"></div></div>
+            <div class="objective-foot"><span id="objective-unit">LINES CLEARED</span><strong id="progress-percent">0%</strong></div>
+          </div>
+        </aside>
+
+        <div class="board-column">
+          <div class="board-topline"><span>PLAYFIELD</span><span class="board-seed">RULESET <b id="board-ruleset">SPRINT40 · V0.1</b></span><button id="restart-button" class="text-button" type="button" disabled>↻ RESTART</button></div>
+          <div class="board-frame">
+            <div id="board" class="game-board" role="img" aria-label="Tetris playfield"></div>
+            <div id="game-overlay" class="game-overlay">
+              <div class="overlay-card">
+                <div class="overlay-kicker">UTETRIS / SOLO MODE</div>
+                <h2 id="overlay-title">Ready when<br />you are.</h2>
+                <p id="overlay-copy">Clear 40 lines as quickly as you can. Every run is local and deterministic.</p>
+                <button id="start-button" class="primary-button">START SPRINT <span>→</span></button>
+                <button id="new-challenge-button" class="secondary-button" type="button" hidden>NEW CHALLENGE ↻</button>
+                <button id="view-analysis-button" class="secondary-button" type="button" hidden>VIEW RUN ANALYSIS ↓</button>
+                <button id="export-replay-button" class="secondary-button" type="button" hidden>EXPORT REPLAY ↓</button>
+                <div class="overlay-controls" aria-label="Keyboard controls">← → MOVE · ↓ SOFT DROP<br />Z ↶ · X / ↑ ↷ ROTATE<br />SPACE HARD DROP · C HOLD · ESC PAUSE</div>
+                <div class="overlay-hint">PRESS ENTER TO BEGIN</div>
+              </div>
+            </div>
+          </div>
+          <div class="board-foot"><span><i class="legend-dot active-dot"></i> ACTIVE PIECE</span><span><i class="legend-dot ghost-dot"></i> LANDING GUIDE</span><span id="garbage-legend" class="garbage-legend" hidden><i class="legend-dot garbage-dot"></i> ORIGINAL GARBAGE</span><span>10 × 20 VISIBLE</span></div>
+          <section id="downstack-live-coach" class="downstack-live-coach" aria-live="off" hidden>
+            <div class="downstack-live-heading"><strong id="downstack-live-title">CURRENT PIECE</strong><span id="downstack-live-count"></span></div>
+            <p id="downstack-live-advice"></p>
+            <p id="downstack-live-openings"></p>
+            <p id="downstack-live-example"></p>
+            <p id="downstack-live-setup"></p>
+            <small>Untimed geometric landing search only. It does not account for DAS/ARR, gravity timing, lock delay or HOLD.</small>
+          </section>
+        </div>
+
+        <aside class="right-rail">
+          <div class="panel next-panel">
+            <div class="panel-heading"><span>NEXT</span><span class="queue-count">5 PIECES</span></div>
+            <div id="next-pieces" class="next-list"></div>
+          </div>
+          <div class="panel quick-stats">
+            <div class="panel-label">SESSION DATA</div>
+            <div class="stat-pair"><span>TICK RATE</span><strong>240 Hz</strong></div>
+            <div class="stat-pair"><span>LINES LEFT</span><strong id="lines-left">40</strong></div>
+            <div class="stat-pair"><span>RUN STATUS</span><strong id="run-status" class="status-ready" role="status" aria-live="polite">READY</strong></div>
+            <button id="pause-button" class="pause-run-button" type="button" aria-label="Pause Sprint run" aria-pressed="false" disabled>PAUSE RUN</button>
+          </div>
+          <div class="tip-card"><span class="tip-spark">✦</span><div><strong>BUILD WITH INTENT</strong><p>Look ahead. Keep your stack low. Make every placement count.</p></div></div>
+        </aside>
+      </section>
+
+      <section class="controls-section" id="controls">
+        <div class="controls-heading"><div><div class="eyebrow">YOUR INPUT, YOUR RHYTHM</div><h2>Controls</h2></div><span class="controls-note">KEYBOARD + TOUCH</span></div>
+        <div class="controls-grid">
+          <div class="control-group"><span class="control-group-label">MOVE</span><div class="key-row"><kbd>←</kbd><kbd>↓</kbd><kbd>→</kbd></div><small>Move left · Soft drop · Move right</small></div>
+          <div class="control-group"><span class="control-group-label">ROTATE</span><div class="key-row"><kbd>Z</kbd><kbd>X / ↑</kbd></div><small>Counter-clockwise · Clockwise</small></div>
+          <div class="control-group"><span class="control-group-label">ACTIONS</span><div class="key-row"><kbd>SPACE</kbd><kbd>C</kbd><kbd>ESC</kbd></div><small>Hard drop · Hold · Pause</small></div>
+        </div>
+        <div class="touch-controls" aria-label="Touch controls">
+          <div class="touch-row"><button data-control="left" aria-label="Move left">←</button><button data-control="soft_drop" aria-label="Soft drop">↓</button><button data-control="right" aria-label="Move right">→</button></div>
+          <div class="touch-row"><button data-action="rotate_counter_clockwise" aria-label="Rotate counter-clockwise">↶</button><button data-action="rotate_clockwise" aria-label="Rotate clockwise">↷</button></div>
+          <div class="touch-row"><button data-action="hold" class="touch-secondary" aria-label="Hold piece">HOLD</button><button data-action="hard_drop" class="touch-drop" aria-label="Hard drop piece">DROP ↓</button></div>
+        </div>
+      </section>
+
+      <section id="sprint-foundations" class="foundations-section panel" aria-labelledby="sprint-foundations-title">
+        <div class="replay-inspector-heading">
+          <div><div class="eyebrow">LEARN WITH VERIFIED RESULTS</div><h2 id="sprint-foundations-title">Sprint Foundations</h2></div>
+          <span class="controls-note">LESSON 01 · BASELINE</span>
+        </div>
+        <p class="replay-inspector-copy">Build a measurable starting point. Complete a 40-line Sprint and UTetris will verify its replay before saving your first-clear baseline on this device.</p>
+        <div id="sprint-foundations-steps" class="foundations-steps">
+          <div><strong>01 · PLAY</strong><span>Complete a full 40-line Sprint.</span></div>
+          <div><strong>02 · VERIFY</strong><span>Your recorded run is replayed against this simulation build.</span></div>
+          <div><strong>03 · COMPARE</strong><span>Later clears are compared with your original clear time.</span></div>
+        </div>
+        <div id="sprint-foundations-status" class="foundations-status" role="status" aria-live="polite">BASELINE NOT SET</div>
+        <div class="foundations-steps" aria-labelledby="hold-practice-title">
+          <div><strong id="hold-practice-title">PRACTICE · HOLD SWAP</strong><span>Learn to store your current piece and bring the held piece into play. Only a confirmed simulation state change completes the exercise.</span><strong>WHAT THIS TRAINS</strong><span>Executing a successful HOLD exchange and recognising which piece becomes active.</span><strong>WHAT IT DOES NOT ASSESS</strong><span>Whether HOLD was the best strategic choice, queue planning, or overall piece-management skill.</span></div>
+        </div>
+        <div class="foundations-actions">
+          <button id="start-hold-practice" class="primary-button" type="button">PRACTISE HOLD</button>
+          <button id="return-to-sprint" type="button" class="secondary-button">RETURN TO SPRINT</button>
+        </div>
+        <p id="hold-practice-status" class="foundations-status" role="status" aria-live="polite">NOT STARTED</p>
+        <p id="hold-practice-feedback" class="foundations-feedback">Use C or the HOLD control while a piece is active. UTetris will verify the actual before-and-after state.</p>
+        <div class="foundations-steps" aria-labelledby="rotation-practice-title">
+          <div><strong id="rotation-practice-title">PRACTICE · ROTATE AND PLACE</strong><span>Rotate the active piece, then lock that same piece. A rotation input alone is not enough.</span><strong>WHAT THIS TRAINS</strong><span>Executing a rotation and carrying the rotated piece through to a confirmed lock.</span><strong>WHAT IT DOES NOT ASSESS</strong><span>Finesse, optimal rotation choice, wall-kick understanding across situations, or placement quality.</span></div>
+        </div>
+        <div class="foundations-actions">
+          <button id="start-rotation-practice" class="primary-button" type="button">PRACTISE ROTATION</button>
+          <button id="return-to-sprint-rotation" type="button" class="secondary-button">RETURN TO SPRINT</button>
+        </div>
+        <p id="rotation-practice-status" class="foundations-status" role="status" aria-live="polite">NOT STARTED</p>
+        <p id="rotation-practice-feedback" class="foundations-feedback">Use Z, X / ↑ or the rotate touch controls, then hard drop or otherwise lock the rotated piece. UTetris will verify the rotation and subsequent placement from replay state.</p>
+        <div class="practice-history" aria-labelledby="practice-history-title">
+          <div class="practice-history-heading"><strong id="practice-history-title">YOUR PRACTICE HISTORY</strong><span>THIS DEVICE ONLY</span></div>
+          <div id="practice-history-rows" class="practice-history-rows" aria-live="polite"></div>
+          <p class="practice-history-note">Shows repeatability only for the current fixed scenario version. Pass rate excludes abandoned and unverified attempts; completion times include verified passes only. This is practice evidence, not a skill rating.</p>
+          <p id="practice-coaching-recommendation" class="practice-history-note" role="status" aria-live="polite"></p>
+        </div>
+        <p id="sprint-foundations-feedback" class="foundations-feedback">Your first verified clear becomes the fixed baseline. Failed or partial runs never replace it.</p>
+      </section>
+
+      <section id="replay-inspector" class="replay-inspector panel" aria-labelledby="replay-inspector-title">
+        <div class="replay-inspector-heading">
+          <div><div class="eyebrow">YOUR RUN, YOUR DATA</div><h2 id="replay-inspector-title">Replay inspector</h2></div>
+          <span class="controls-note">LOCAL VALIDATION</span>
+        </div>
+        <p class="replay-inspector-copy">Every completed Sprint is replay-verified and checked against the training drills below automatically. Import a saved UTetris JSON replay when you want to inspect another run. Files stay on this device.</p>
+        <label class="replay-file-label" for="replay-file-input">CHOOSE REPLAY FILE</label>
+        <input id="replay-file-input" class="replay-file-input" type="file" accept=".json,application/json" />
+        <p id="replay-import-status" class="replay-import-status" role="status" aria-live="polite">No replay selected. Maximum file size: 2 MB.</p>
+        <div id="replay-import-result" class="replay-import-result" hidden>
+          <div class="replay-result-summary" id="replay-result-summary"></div>
+          <div id="replay-playback-controls" class="replay-playback-controls">
+            <button id="replay-play-button" type="button" disabled>PLAY</button>
+            <button id="replay-step-button" type="button" disabled>STEP +1</button>
+            <button id="replay-reset-button" type="button" disabled>RESET</button>
+            <span id="replay-tick-position">TICK 0 / 0</span>
+          </div>
+          <label id="replay-scrub-label" class="replay-scrub-label" for="replay-scrub">SCRUB REPLAY</label>
+          <input id="replay-scrub" class="replay-scrub" type="range" min="0" max="1" value="0" step="1" disabled />
+          <div id="replay-result-board-wrap" class="replay-result-board-wrap"><span class="control-group-label">REPLAY PLAYFIELD · VISIBLE 20 ROWS</span><div id="replay-result-board" class="replay-result-board" role="img" aria-label="Replay final board"></div></div>
+          <div id="replay-analytics" class="replay-analytics" aria-label="Replay analytics"></div>
+          <section id="das-arr-drill" class="hold-drill" aria-labelledby="das-arr-drill-title" hidden>
+            <div class="eyebrow">DRILL 07 · REPLAY-BACKED</div>
+            <h3 id="das-arr-drill-title">DAS / ARR fundamentals</h3>
+            <p class="hold-drill-objective">Objective: hold LEFT or RIGHT until a scheduled horizontal repeat actually moves the active piece. A key-down or immediate first step alone does not pass.</p>
+            <div id="das-arr-drill-status" class="hold-drill-status" role="status" aria-live="polite"></div>
+            <p id="das-arr-drill-feedback" class="hold-drill-feedback"></p>
+          </section>
+          <section id="clean-stack-drill" class="hold-drill" aria-labelledby="clean-stack-drill-title" hidden>
+            <div class="eyebrow">DRILL 08 · REPLAY-BACKED</div>
+            <h3 id="clean-stack-drill-title">Hole avoidance</h3>
+            <p class="hold-drill-objective">Objective: avoid increasing buried empty cells on non-line-clearing placements. This is one narrow stacking observation, not a complete judgement of board quality.</p>
+            <div id="clean-stack-drill-status" class="hold-drill-status" role="status" aria-live="polite"></div>
+            <p id="clean-stack-drill-feedback" class="hold-drill-feedback"></p>
+          </section>
+          <section id="placement-continuation" class="hold-drill" aria-labelledby="placement-continuation-title" hidden>
+            <div class="eyebrow">ANALYSIS · REPLAY-BACKED</div>
+            <h3 id="placement-continuation-title">Next-piece continuation</h3>
+            <p class="hold-drill-objective">See how many untimed geometric landing outcomes the next preview piece had after a placement, compared with alternative current-piece placements. This is immediate flexibility evidence, not a move-quality score.</p>
+            <div id="placement-continuation-status" class="hold-drill-status" role="status" aria-live="polite"></div>
+            <p id="placement-continuation-feedback" class="hold-drill-feedback"></p>
+          </section>
+          <section id="soft-drop-drill" class="hold-drill" aria-labelledby="soft-drop-drill-title" hidden>
+            <div class="eyebrow">DRILL 06 · REPLAY-BACKED</div>
+            <h3 id="soft-drop-drill-title">Soft drop fundamentals</h3>
+            <p class="hold-drill-objective">Objective: hold SOFT DROP until the active piece descends by one row. A key press alone is not enough; replay state must confirm controlled movement.</p>
+            <div id="soft-drop-drill-status" class="hold-drill-status" role="status" aria-live="polite"></div>
+            <p id="soft-drop-drill-feedback" class="hold-drill-feedback"></p>
+          </section>
+          <section id="hard-drop-drill" class="hold-drill" aria-labelledby="hard-drop-drill-title" hidden>
+            <div class="eyebrow">DRILL 05 · REPLAY-BACKED</div>
+            <h3 id="hard-drop-drill-title">Hard drop fundamentals</h3>
+            <p class="hold-drill-objective">Objective: use HARD DROP to lock an active piece. The replay must confirm a hard-drop input and a piece-lock increase on the same tick.</p>
+            <div id="hard-drop-drill-status" class="hold-drill-status" role="status" aria-live="polite"></div>
+            <p id="hard-drop-drill-feedback" class="hold-drill-feedback"></p>
+          </section>
+          <section id="multi-line-clear-drill" class="hold-drill" aria-labelledby="multi-line-clear-drill-title" hidden>
+            <div class="eyebrow">DRILL 04 · REPLAY-BACKED</div>
+            <h3 id="multi-line-clear-drill-title">Multi-line clear fundamentals</h3>
+            <p class="hold-drill-objective">Objective: clear at least two rows with one piece placement. The replay must confirm a single lock increased the line total by two or more.</p>
+            <div id="multi-line-clear-drill-status" class="hold-drill-status" role="status" aria-live="polite"></div>
+            <p id="multi-line-clear-drill-feedback" class="hold-drill-feedback"></p>
+          </section>
+          <section id="line-clear-drill" class="hold-drill" aria-labelledby="line-clear-drill-title" hidden>
+            <div class="eyebrow">DRILL 03 · REPLAY-BACKED</div>
+            <h3 id="line-clear-drill-title">Line clear fundamentals</h3>
+            <p class="hold-drill-objective">Objective: place a piece that clears at least one line. Import a replay to verify the lock and line-count change.</p>
+            <div id="line-clear-drill-status" class="hold-drill-status" role="status" aria-live="polite"></div>
+            <p id="line-clear-drill-feedback" class="hold-drill-feedback"></p>
+          </section>
+          <section id="rotation-drill" class="hold-drill" aria-labelledby="rotation-drill-title" hidden>
+            <div class="eyebrow">DRILL 02 · REPLAY-BACKED</div>
+            <h3 id="rotation-drill-title">Rotation fundamentals</h3>
+            <p class="hold-drill-objective">Objective: rotate an active piece, then lock that same piece. Import a replay to verify both actions changed the simulation state.</p>
+            <div id="rotation-drill-status" class="hold-drill-status" role="status" aria-live="polite"></div>
+            <p id="rotation-drill-feedback" class="hold-drill-feedback"></p>
+          </section>
+          <section id="hold-swap-drill" class="hold-drill" aria-labelledby="hold-swap-drill-title" hidden>
+            <div class="eyebrow">DRILL 01 · REPLAY-BACKED</div>
+            <h3 id="hold-swap-drill-title">Hold swap fundamentals</h3>
+            <p class="hold-drill-objective">Objective: make one successful HOLD swap. Import a replay to confirm the before-and-after simulation state.</p>
+            <div id="hold-swap-drill-status" class="hold-drill-status" role="status" aria-live="polite"></div>
+            <p id="hold-swap-drill-feedback" class="hold-drill-feedback"></p>
+          </section>
+
+        </div>
+      </section>
+      <footer class="footer"><span>UTETRIS <b>·</b> PLAY. LEARN. IMPROVE.</span><span>LOCAL SOLO SESSION <b>·</b> NO ACCOUNT REQUIRED</span></footer>
+    </main>
+  </div>
+`;
+
+const boardElement = getElement<HTMLDivElement>("board");
+const liveDownstackCoach = getElement<HTMLElement>("downstack-live-coach");
+const liveDownstackTitle = getElement<HTMLElement>("downstack-live-title");
+const liveDownstackCount = getElement<HTMLElement>("downstack-live-count");
+const liveDownstackAdvice = getElement<HTMLElement>("downstack-live-advice");
+const liveDownstackOpenings = getElement<HTMLElement>("downstack-live-openings");
+const liveDownstackSetup = getElement<HTMLElement>("downstack-live-setup");
+const liveDownstackExample = getElement<HTMLElement>("downstack-live-example");
+const overlay = getElement<HTMLDivElement>("game-overlay");
+const startButton = getElement<HTMLButtonElement>("start-button");
+const newChallengeButton = getElement<HTMLButtonElement>("new-challenge-button");
+const sprintModeButton = getElement<HTMLButtonElement>("mode-sprint-button");
+const cheeseModeButton = getElement<HTMLButtonElement>("mode-cheese-button");
+const cheeseLengthSwitch = getElement<HTMLDivElement>("cheese-length-switch");
+const cheese10Button = getElement<HTMLButtonElement>("cheese-10-button");
+const cheese18Button = getElement<HTMLButtonElement>("cheese-18-button");
+const cheese100Button = getElement<HTMLButtonElement>("cheese-100-button");
+const modePillTitle = getElement<HTMLElement>("mode-pill-title");
+const modePillSubtitle = getElement<HTMLElement>("mode-pill-subtitle");
+const topbarModeLabel = getElement<HTMLElement>("topbar-mode-label");
+const introCopyElement = getElement<HTMLElement>("intro-copy");
+const boardRulesetElement = getElement<HTMLElement>("board-ruleset");
+const objectiveTotalElement = getElement<HTMLElement>("objective-total");
+const objectiveUnitElement = getElement<HTMLElement>("objective-unit");
+const overlayTitle = getElement<HTMLHeadingElement>("overlay-title");
+const overlayCopy = getElement<HTMLParagraphElement>("overlay-copy");
+const timerElement = getElement<HTMLDivElement>("timer");
+const profileMenu = getElement<HTMLDetailsElement>("profile-menu");
+const profileNameElement = getElement<HTMLElement>("profile-name");
+const profileAvatarElement = getElement<HTMLImageElement>("profile-avatar");
+const profileNameInput = getElement<HTMLInputElement>("profile-name-input");
+const avatarButtons = [...document.querySelectorAll<HTMLButtonElement>("[data-avatar-index]")];
+const profileRunsElement = getElement<HTMLElement>("profile-runs");
+const profileClearsElement = getElement<HTMLElement>("profile-clears");
+const profileLinesElement = getElement<HTMLElement>("profile-lines");
+const profilePiecesElement = getElement<HTMLElement>("profile-pieces");
+const profileRecentRunsElement = getElement<HTMLDivElement>("profile-recent-runs");
+const profileRecentSummaryElement = getElement<HTMLDivElement>("profile-recent-summary");
+const resetTrainingDataButton = getElement<HTMLButtonElement>("reset-training-data");
+const sprintFoundationsStatus = getElement<HTMLElement>("sprint-foundations-status");
+const sprintFoundationsFeedbackElement = getElement<HTMLElement>("sprint-foundations-feedback");
+const startHoldPracticeButton = getElement<HTMLButtonElement>("start-hold-practice");
+const returnToSprintButton = getElement<HTMLButtonElement>("return-to-sprint");
+const holdPracticeStatusElement = getElement<HTMLElement>("hold-practice-status");
+const holdPracticeFeedbackElement = getElement<HTMLElement>("hold-practice-feedback");
+const startRotationPracticeButton = getElement<HTMLButtonElement>("start-rotation-practice");
+const returnToSprintRotationButton = getElement<HTMLButtonElement>("return-to-sprint-rotation");
+const rotationPracticeStatusElement = getElement<HTMLElement>("rotation-practice-status");
+const rotationPracticeFeedbackElement = getElement<HTMLElement>("rotation-practice-feedback");
+const practiceHistoryRowsElement = getElement<HTMLDivElement>("practice-history-rows");
+const practiceCoachingRecommendationElement = getElement<HTMLElement>("practice-coaching-recommendation");
+profileNameElement.textContent = localProfile.name;
+profileNameInput.value = localProfile.name;
+profileAvatarElement.src = AVATAR_IMAGES[localProfile.avatarIndex];
+renderPracticeHistory();
+
+function renderLocalProgress(): void {
+  profileRunsElement.textContent = String(localProgress.runsStarted);
+  profileClearsElement.textContent = String(localProgress.runsCompleted);
+  profileLinesElement.textContent = String(localProgress.totalLinesCleared);
+  profilePiecesElement.textContent = String(localProgress.totalPiecesPlaced);
+
+  const recent = localProgress.recentRuns;
+  const summary = summariseRecentRuns(recent);
+  profileRecentSummaryElement.replaceChildren();
+  if (summary.sampleSize === 0) {
+    const empty = document.createElement("span");
+    empty.className = "profile-run-empty";
+    empty.textContent = "NO RECENT RESULTS";
+    profileRecentSummaryElement.append(empty);
+  } else {
+    const metrics: [string, string][] = [
+      ["CLEAR RATE", `${summary.clears}/${summary.sampleSize}`],
+      ["AVG CLEAR", summary.averageClearTicks === null ? "—" : formatTime(summary.averageClearTicks)],
+      ["BEST CLEAR", summary.bestClearTicks === null ? "—" : formatTime(summary.bestClearTicks)],
+    ];
+    for (const [label, value] of metrics) {
+      const item = document.createElement("div");
+      item.className = "profile-recent-metric";
+      const caption = document.createElement("span");
+      caption.textContent = label;
+      const metric = document.createElement("strong");
+      metric.textContent = value;
+      item.append(caption, metric);
+      profileRecentSummaryElement.append(item);
+    }
+    const note = document.createElement("p");
+    note.className = "profile-recent-note";
+    note.textContent = `Last ${summary.sampleSize} recorded runs · clear times use completed runs only.`;
+    profileRecentSummaryElement.append(note);
+  }
+
+  profileRecentRunsElement.replaceChildren();
+  for (const run of recent) {
+    const row = document.createElement("div");
+    row.className = "profile-run";
+    const status = document.createElement("span");
+    status.className = run.status === "complete" ? "profile-run-complete" : "profile-run-failed";
+    status.textContent = run.status === "complete" ? "CLEAR" : "TOP OUT";
+    const result = document.createElement("span");
+    result.textContent = `${run.linesCleared}L · ${run.piecesLocked}P · ${formatTime(run.elapsedTicks)}`;
+    row.append(status, result);
+    profileRecentRunsElement.append(row);
+  }
+  if (recent.length === 0) {
+    const empty = document.createElement("span");
+    empty.className = "profile-run-empty";
+    empty.textContent = "NO RUNS RECORDED YET";
+    profileRecentRunsElement.append(empty);
+  }
+}
+
+function renderSprintFoundations(): void {
+  const baseline = sprintFoundationsProgress.baseline;
+  sprintFoundationsStatus.textContent = baseline
+    ? `BASELINE SET · ${formatTime(baseline.elapsedTicks)}`
+    : "BASELINE NOT SET";
+  if (sprintFoundationsFeedback) {
+    sprintFoundationsFeedbackElement.textContent = sprintFoundationsFeedback;
+  } else if (baseline) {
+    sprintFoundationsFeedbackElement.textContent =
+      `First clear: ${formatTime(baseline.elapsedTicks)} across ${baseline.piecesLocked} pieces. ${sprintFoundationsProgress.completedAttempts} verified clear(s) recorded; later attempts are compared with this original time.`;
+  } else {
+    sprintFoundationsFeedbackElement.textContent =
+      "Your first verified clear becomes the fixed baseline. Failed or partial runs never replace it.";
+  }
+}
+
+function renderPracticeHistory(): void {
+  practiceHistoryRowsElement.replaceChildren();
+  const exercises: [PracticeExerciseId, string][] = [
+    ["hold-swap", "HOLD SWAP"],
+    ["rotation-placement", "ROTATE AND PLACE"],
+  ];
+  const repeatPrompts: string[] = [];
+  const evidenceGaps: string[] = [];
+  for (const [exercise, label] of exercises) {
+    const scenario = getPracticeScenario(exercise);
+    const summary = summariseComparablePracticeAttempts(
+      practiceProgress, exercise, scenario.id, scenario.version,
+    );
+    const recommendation = recommendPracticeRepeat(
+      practiceProgress, exercise, scenario.id, scenario.version,
+    );
+    const row = document.createElement("div");
+    row.className = "practice-history-row";
+    const name = document.createElement("strong");
+    name.textContent = label;
+    const detail = document.createElement("span");
+    if (summary.completedAttempts === 0) {
+      const excluded = [
+        summary.unverified > 0 ? `${summary.unverified} UNVERIFIED` : "",
+        summary.abandoned > 0 ? `${summary.abandoned} ABANDONED` : "",
+      ].filter(Boolean).join(" · ");
+      detail.textContent = excluded
+        ? `NO COMPLETED ATTEMPTS · ${excluded}`
+        : "NOT PRACTISED";
+    } else {
+      const rate = Math.round(summary.passRatePercent ?? 0);
+      const best = summary.bestPassTicks === null ? "" : ` · BEST ${formatTime(summary.bestPassTicks)}`;
+      const average = summary.averagePassTicks === null ? "" : ` · AVG PASS ${formatTime(summary.averagePassTicks)}`;
+      const abandoned = summary.abandoned > 0 ? ` · ${summary.abandoned} ABANDONED` : "";
+      const unverified = summary.unverified > 0 ? ` · ${summary.unverified} UNVERIFIED` : "";
+      detail.textContent = `${summary.passes}/${summary.completedAttempts} PASSED · ${rate}%${best}${average}${abandoned}${unverified}`;
+    }
+    if (recommendation.status === "repeat-exercise") {
+      repeatPrompts.push(`REPEAT ${label}: ${recommendation.failures} OF YOUR LAST ${recommendation.completedAttempts} COMPLETED ATTEMPTS DID NOT MEET THIS EXERCISE'S OBJECTIVE.`);
+    } else if (recommendation.status === "insufficient-evidence") {
+      evidenceGaps.push(`${label}: ${recommendation.completedAttempts}/${PRACTICE_RECOMMENDATION_SAMPLE_SIZE} COMPARABLE COMPLETED ATTEMPTS`);
+    }
+    row.append(name, detail);
+    practiceHistoryRowsElement.append(row);
+  }
+  practiceCoachingRecommendationElement.textContent = repeatPrompts.length > 0
+    ? `NEXT PRACTICE · ${repeatPrompts.join(" ")} This prompt is limited to these exact exercise objectives; it is not a wider skill assessment.`
+    : `NO REPEAT PROMPT YET · ${evidenceGaps.join(" · ") || "Recent comparable attempts do not meet the repeat rule."} A prompt requires at least ${PRACTICE_RECOMMENDATION_FAILURE_THRESHOLD} unsuccessful results in the ${PRACTICE_RECOMMENDATION_SAMPLE_SIZE} most recent comparable completed attempts. Abandoned attempts are excluded; this is not a skill rating.`;
+}
+
+function savePracticeProgress(): void {
+  try { localStorage.setItem(PRACTICE_PROGRESS_KEY, serializePracticeProgress(practiceProgress)); }
+  catch { /* Practice remains usable when local storage is unavailable. */ }
+}
+
+function recordPracticeOutcome(exercise: PracticeExerciseId, outcome: PracticeAttemptOutcome): void {
+  const scenario = getPracticeScenario(exercise);
+  practiceProgress = recordPracticeAttempt(practiceProgress, {
+    exercise,
+    outcome,
+    scenarioId: scenario.id,
+    scenarioVersion: scenario.version,
+    elapsedTicks: simulation?.elapsedTicks ?? 0,
+    finishedAt: Date.now(),
+  });
+  savePracticeProgress();
+  renderPracticeHistory();
+}
+
+function abandonActivePractice(): void {
+  if (holdPracticeActive) {
+    recordPracticeOutcome("hold-swap", "abandoned");
+    holdPracticeActive = false;
+  } else if (rotationPracticeActive) {
+    recordPracticeOutcome("rotation-placement", "abandoned");
+    rotationPracticeActive = false;
+  }
+}
+
+function saveSprintFoundationsProgress(): boolean {
+  try {
+    localStorage.setItem(SPRINT_FOUNDATIONS_KEY, serializeSprintFoundationsProgress(sprintFoundationsProgress));
+    return true;
+  } catch { /* Local storage may be disabled in private browsing. */ return false; }
+}
+
+function saveLocalProgress(): void {
+  try { localStorage.setItem(PROGRESS_KEY, serializeLocalProgress(localProgress)); }
+  catch { /* Local storage may be disabled in private browsing. */ }
+}
+
+function saveLocalProfile(): void {
+  try { localStorage.setItem(PROFILE_KEY, serializeLocalProfile(localProfile)); }
+  catch { /* Local storage may be disabled in private browsing. */ }
+}
+
+profileNameInput.addEventListener("input", () => {
+  profileNameInput.value = filterProfileNameInput(profileNameInput.value);
+  localProfile.name = normalizeProfileName(profileNameInput.value);
+  profileNameElement.textContent = localProfile.name;
+  saveLocalProfile();
+});
+profileNameInput.addEventListener("change", () => {
+  profileNameInput.value = localProfile.name;
+});
+
+document.addEventListener("pointerdown", (event) => {
+  if (profileMenu.open && !profileMenu.contains(event.target as Node)) profileMenu.open = false;
+});
+
+renderLocalProgress();
+renderSprintFoundations();
+renderModeSelection();
+
+for (const button of avatarButtons) {
+  button.addEventListener("click", () => {
+    const index = Number(button.dataset.avatarIndex);
+    if (!Number.isInteger(index) || index < 0 || index >= AVATAR_IMAGES.length) return;
+    localProfile.avatarIndex = index;
+    profileAvatarElement.src = AVATAR_IMAGES[index];
+    for (const avatarButton of avatarButtons) {
+      avatarButton.setAttribute("aria-pressed", String(Number(avatarButton.dataset.avatarIndex) === index));
+    }
+    saveLocalProfile();
+  });
+}
+const nextElement = getElement<HTMLDivElement>("next-pieces");
+const holdElement = getElement<HTMLDivElement>("hold-piece");
+const bestElement = getElement<HTMLElement>("personal-best");
+const linesElement = getElement<HTMLElement>("lines-cleared");
+const progressFill = getElement<HTMLDivElement>("progress-fill");
+const progressPercent = getElement<HTMLElement>("progress-percent");
+const statusElement = getElement<HTMLElement>("run-status");
+const pauseButton = getElement<HTMLButtonElement>("pause-button");
+const restartButton = getElement<HTMLButtonElement>("restart-button");
+const exportReplayButton = getElement<HTMLButtonElement>("export-replay-button");
+const viewAnalysisButton = getElement<HTMLButtonElement>("view-analysis-button");
+const replayInspector = getElement<HTMLElement>("replay-inspector");
+const replayFileInput = getElement<HTMLInputElement>("replay-file-input");
+const replayImportStatus = getElement<HTMLElement>("replay-import-status");
+const replayImportResult = getElement<HTMLDivElement>("replay-import-result");
+const replayResultSummary = getElement<HTMLDivElement>("replay-result-summary");
+const replayPlaybackControls = getElement<HTMLDivElement>("replay-playback-controls");
+const replayScrubLabel = getElement<HTMLLabelElement>("replay-scrub-label");
+const replayResultBoardWrap = getElement<HTMLDivElement>("replay-result-board-wrap");
+const replayResultBoard = getElement<HTMLDivElement>("replay-result-board");
+const replayAnalyticsElement = getElement<HTMLDivElement>("replay-analytics");
+const holdDrillElement = getElement<HTMLElement>("hold-swap-drill");
+const holdDrillStatusElement = getElement<HTMLElement>("hold-swap-drill-status");
+const holdDrillFeedbackElement = getElement<HTMLElement>("hold-swap-drill-feedback");
+const rotationDrillElement = getElement<HTMLElement>("rotation-drill");
+const lineClearDrillElement = getElement<HTMLElement>("line-clear-drill");
+const multiLineClearDrillElement = getElement<HTMLElement>("multi-line-clear-drill");
+const hardDropDrillElement = getElement<HTMLElement>("hard-drop-drill");
+const cleanStackDrillElement = getElement<HTMLElement>("clean-stack-drill");
+const cleanStackDrillStatusElement = getElement<HTMLElement>("clean-stack-drill-status");
+const cleanStackDrillFeedbackElement = getElement<HTMLElement>("clean-stack-drill-feedback");
+const placementContinuationElement = getElement<HTMLElement>("placement-continuation");
+const placementContinuationStatusElement = getElement<HTMLElement>("placement-continuation-status");
+const placementContinuationFeedbackElement = getElement<HTMLElement>("placement-continuation-feedback");
+const dasArrDrillElement = getElement<HTMLElement>("das-arr-drill");
+const dasArrDrillStatusElement = getElement<HTMLElement>("das-arr-drill-status");
+const dasArrDrillFeedbackElement = getElement<HTMLElement>("das-arr-drill-feedback");
+const softDropDrillElement = getElement<HTMLElement>("soft-drop-drill");
+const softDropDrillStatusElement = getElement<HTMLElement>("soft-drop-drill-status");
+const softDropDrillFeedbackElement = getElement<HTMLElement>("soft-drop-drill-feedback");
+const hardDropDrillStatusElement = getElement<HTMLElement>("hard-drop-drill-status");
+const hardDropDrillFeedbackElement = getElement<HTMLElement>("hard-drop-drill-feedback");
+const multiLineClearDrillStatusElement = getElement<HTMLElement>("multi-line-clear-drill-status");
+const multiLineClearDrillFeedbackElement = getElement<HTMLElement>("multi-line-clear-drill-feedback");
+const lineClearDrillStatusElement = getElement<HTMLElement>("line-clear-drill-status");
+const lineClearDrillFeedbackElement = getElement<HTMLElement>("line-clear-drill-feedback");
+const rotationDrillStatusElement = getElement<HTMLElement>("rotation-drill-status");
+const rotationDrillFeedbackElement = getElement<HTMLElement>("rotation-drill-feedback");
+const replayPlayButton = getElement<HTMLButtonElement>("replay-play-button");
+const replayStepButton = getElement<HTMLButtonElement>("replay-step-button");
+const replayResetButton = getElement<HTMLButtonElement>("replay-reset-button");
+const replayTickPosition = getElement<HTMLElement>("replay-tick-position");
+const replayScrub = getElement<HTMLInputElement>("replay-scrub");
+let replayPlayback: ReplayPlaybackSession | null = null;
+let replayPlaybackSnapshot: ReplayPlaybackSnapshot | null = null;
+let replayPlaybackRunning = false;
+let replayPlaybackAccumulator = 0;
+let replayPlaybackPreviousFrameTime: number | null = null;
+
+function renderReplayPlayback(snapshot: ReplayPlaybackSnapshot): void {
+  replayPlaybackSnapshot = snapshot;
+  replayScrub.max = String(snapshot.durationTicks);
+  replayScrub.value = String(snapshot.processedTicks);
+  replayTickPosition.textContent = `TICK ${snapshot.processedTicks.toLocaleString()} / ${snapshot.durationTicks.toLocaleString()}`;
+  replayPlayButton.disabled = snapshot.isAtEnd;
+  replayPlayButton.textContent = replayPlaybackRunning ? "PAUSE" : "PLAY";
+  replayStepButton.disabled = isReplayStepDisabled(snapshot.isAtEnd, replayPlaybackRunning);
+  replayResetButton.disabled = snapshot.processedTicks === 0;
+  replayScrub.disabled = false;
+  const ghostCells = new Set(
+    snapshot.state.status === "active"
+      ? pieceCells(hardDrop(snapshot.state.board, snapshot.state.activePiece))
+          .filter((cell) => cell.y >= 20)
+          .map((cell) => `${cell.x},${cell.y}`)
+      : [],
+  );
+  const activeCells = new Set(
+    snapshot.state.status === "active"
+      ? pieceCells(snapshot.state.activePiece)
+          .filter((cell) => cell.y >= 20)
+          .map((cell) => `${cell.x},${cell.y}`)
+      : [],
+  );
+  // Interpolate the visible piece between deterministic grid steps. This is
+  // presentation-only: the replay state and all recorded events remain discrete.
+  let fallProgress = 0;
+  if (
+    snapshot.state.status === "active" &&
+    // Gravity retains a nearly-full accumulator while grounded so it can retry
+    // immediately after support is removed. Do not render that retained time
+    // as downward movement into an occupied cell.
+    movePiece(snapshot.state.board, snapshot.state.activePiece, 0, 1)
+  ) {
+    if (snapshot.state.dropTiming.softDropHeld && snapshot.state.dropTiming.softDropNextTick !== null) {
+      const elapsed = SOFT_DROP_INTERVAL_TICKS -
+        (snapshot.state.dropTiming.softDropNextTick - (snapshot.processedTicks - 1));
+      fallProgress = Math.max(0, Math.min(1, elapsed / SOFT_DROP_INTERVAL_TICKS));
+    } else {
+      fallProgress = snapshot.state.dropTiming.normalGravityElapsedTicks / NORMAL_GRAVITY_INTERVAL_TICKS;
+    }
+  }
+  replayResultBoard.replaceChildren();
+  const fallingCells: HTMLElement[] = [];
+  for (let rowIndex = 0; rowIndex < 20; rowIndex += 1) {
+    const row = snapshot.finalBoard[rowIndex + 20];
+    for (let x = 0; x < 10; x += 1) {
+      const cell = document.createElement("i");
+      const cellValue = row[x];
+      const key = `${x},${rowIndex + 20}`;
+      cell.className = cellValue === 1 ? "replay-board-cell is-locked" : "replay-board-cell";
+      if (ghostCells.has(key) && !activeCells.has(key) && cellValue === 0) cell.classList.add("is-ghost");
+      if (activeCells.has(key)) {
+        cell.classList.add("is-active", `piece-${snapshot.state.activePiece.type}`);
+        fallingCells.push(cell);
+      }
+      replayResultBoard.append(cell);
+    }
+  }
+  const firstCell = replayResultBoard.firstElementChild as HTMLElement | null;
+  const rowPitch = firstCell ? firstCell.getBoundingClientRect().height + 2 : 0;
+  for (const cell of fallingCells) {
+    cell.style.transform = `translateY(${(rowPitch * fallProgress).toFixed(3)}px)`;
+  }
+  replayResultBoard.setAttribute(
+    "aria-label",
+    `Replay playfield at tick ${snapshot.processedTicks} of ${snapshot.durationTicks}`,
+  );
+}
+
+function renderCheeseDownstackCoaching(
+  observations: ReturnType<typeof inspectReplayDownstackOpportunities>,
+): void {
+  replayAnalyticsElement.replaceChildren();
+
+  const heading = document.createElement("p");
+  heading.className = "replay-analytics-note";
+  heading.textContent = "DOWNSTACK REVIEW · Checks the actual queue for immediate clears, two-piece setups and, when needed, a bounded three-piece recovery example. These are geometric possibilities, not move rankings.";
+  replayAnalyticsElement.append(heading);
+
+  if (observations.length === 0) {
+    const empty = document.createElement("p");
+    empty.className = "replay-analytics-note";
+    empty.textContent = "No confirmed Cheese placements were available to review.";
+    replayAnalyticsElement.append(empty);
+    return;
+  }
+
+  for (const observation of observations) {
+    const item = document.createElement("div");
+    item.className = "replay-analytics-item";
+    const caption = document.createElement("span");
+    caption.textContent = "AT SIMULATION TICK " + observation.tick;
+    const metric = document.createElement("strong");
+    if (observation.nextPiece) {
+      const next = observation.nextPiece;
+      metric.textContent = next.piece + " · " + next.placementsClearingGarbage +
+        "/" + next.candidatePlacements + " options clear garbage";
+    } else {
+      metric.textContent = "RUN ENDED";
+    }
+    item.append(caption, metric);
+    replayAnalyticsElement.append(item);
+
+    const detail = document.createElement("p");
+    detail.className = "replay-analytics-note";
+    const openingColumns = observation.openings
+      .map((opening) => opening.columns.map((column) => column + 1).join("/"))
+      .join(" → ");
+    const openingText = openingColumns
+      ? "Remaining openings, top to bottom (columns 1–10): " + openingColumns + ". "
+      : "No original garbage openings remain. ";
+    const nextText = observation.nextPiece
+      ? observation.nextPiece.placementsClearingGarbage > 0
+        ? "The next " + observation.nextPiece.piece + " has " +
+          observation.nextPiece.placementsClearingGarbage +
+          " untimed landing options that remove original garbage; the largest single clear removes " +
+          observation.nextPiece.maximumGarbageRowsFromOnePlacement + " row(s). "
+        : "No immediate single-placement garbage clear was found for the next " +
+          observation.nextPiece.piece + ". "
+      : "There is no next piece because the run ended on this placement. ";
+    const openingChangeText = observation.openingChanges.length > 0
+      ? "Empty cells in a surviving original-garbage row changed after your " + observation.lockedPiece.type + " lock: " +
+        observation.openingChanges.map((change) =>
+          "original-garbage row " + (change.row + 1) +
+          (change.afterRow !== change.row ? " moved to row " + (change.afterRow + 1) : "") +
+          " had previously empty column(s) " + change.blockedColumns.map((column) => column + 1).join(", ") +
+          " filled; remaining empty column(s): " +
+          (change.remainingColumns.length > 0
+            ? change.remainingColumns.map((column) => column + 1).join(", ")
+            : "none") + ".",
+        ).join(" ")
+      : "This lock did not fill any previously empty cells in surviving original-garbage rows. ";
+    const impact = observation.placementImpact;
+    const impactText = impact
+      ? "Placement effect: your " + impact.lockedPiece + " landing left " +
+        impact.actualNextPieceClearOptions + " direct garbage-clearing option(s) for the next " +
+        impact.nextPiece + ". There were " + impact.candidateLandings +
+        " untimed reachable landings; this review checked the actual landing plus " +
+        impact.sampledAlternativeLandings + " sampled alternatives. Across those evaluated landings, the next piece had between " +
+        impact.minimumNextPieceClearOptions + " and " + impact.maximumNextPieceClearOptions +
+        " direct clear option(s); " + impact.alternativeLandingsWithMoreOptions +
+        " of the sampled alternatives left more immediate options. More immediate clears are not automatically better overall. "
+      : "";
+    const recovery = observation.threePieceRecovery;
+    const recoveryText = recovery
+      ? recovery.example
+        ? "Three-piece recovery example: after no immediate clear or two-piece setup was found, the bounded search found " +
+          recovery.firstPiece + " at columns " +
+          [...new Set(recovery.example.firstLandingCells.map((cell) => cell.x + 1))].sort((a, b) => a - b).join(", ") +
+          ", then " + recovery.secondPiece + " at columns " +
+          [...new Set(recovery.example.secondLandingCells.map((cell) => cell.x + 1))].sort((a, b) => a - b).join(", ") +
+          ", then " + recovery.thirdPiece + " at columns " +
+          [...new Set(recovery.example.thirdLandingCells.map((cell) => cell.x + 1))].sort((a, b) => a - b).join(", ") +
+          " to clear " + recovery.example.garbageRowsClearedByThird + " original-garbage row(s). This is one untimed geometric witness, not a recommended route. "
+        : "No three-piece recovery witness was found in this bounded search of up to " +
+          recovery.sampledFirstLandings + " first-piece landings and up to " +
+          recovery.maximumSecondLandingsPerFirst + " second-piece landings per first placement. That does not prove no recovery route exists. "
+      : "";
+    const setup = observation.twoPieceSetup;
+    const setupText = setup
+      ? setup.setupRoutes > 0
+        ? (() => {
+            const example = setup.example;
+            const coordinates = (cells: Array<{ x: number; y: number }>) => {
+              const columns = [...new Set(cells.map((cell) => cell.x + 1))].sort((a, b) => a - b);
+              const rows = [...new Set(cells.map((cell) => cell.y + 1))].sort((a, b) => a - b);
+              return "columns " + columns.join(", ") + ", rows " + rows.join(", ");
+            };
+            const witness = example
+              ? " Example route: " + setup.firstPiece + " (rotation " + example.firstLanding.orientation +
+                ") occupies " + coordinates(example.firstLandingCells) + ", then " + setup.secondPiece +
+                " (rotation " + example.secondLanding.orientation + ") occupies " +
+                coordinates(example.secondLandingCells) + " and clears " +
+                example.garbageRowsClearedBySecond + " original-garbage row(s)."
+              + (example.openingChanges.length > 0
+                ? " Opening change after the first placement: " + example.openingChanges.map((change) =>
+                    "row " + (change.row + 1) +
+                    (change.afterRow !== change.row ? " (now row " + (change.afterRow + 1) + ")" : "") +
+                    " went from columns " + change.beforeColumns.map((column) => column + 1).join(", ") +
+                    " to " + change.afterColumns.map((column) => column + 1).join(", "),
+                  ).join("; ") + "."
+                : " The first placement did not change the recorded row openings; the route comes from its effect on the landing surface.")
+              : "";
+            return "Two-piece setup found: " + setup.firstPiece + " then " + setup.secondPiece +
+              " has " + setup.firstPlacementsWithRoute + " first-piece placement(s) that preserve a route, across " +
+              setup.setupRoutes + " landing pairs." + witness +
+              " This is one geometric example, not a recommended move.";
+          })()
+        : "No two-piece no-hold setup route was found for " + setup.firstPiece + " then " +
+          setup.secondPiece + " in this geometric search. That does not prove no route exists."
+      : "A second preview piece was unavailable for route inspection.";
+    detail.textContent = openingText + openingChangeText + " " + nextText + impactText + setupText + recoveryText;
+    replayAnalyticsElement.append(detail);
+
+    const reviewButton = document.createElement("button");
+    reviewButton.type = "button";
+    reviewButton.className = "replay-review-jump";
+    reviewButton.dataset.downstackReviewTick = String(observation.tick);
+    reviewButton.textContent = "REVIEW THIS POSITION · STEP " + (observation.tick + 1);
+    reviewButton.addEventListener("click", () => {
+      if (!replayPlayback) return;
+      replayPlaybackRunning = false;
+      replayPlaybackAccumulator = 0;
+      replayPlaybackPreviousFrameTime = null;
+      renderReplayPlayback(replayPlayback.seek(observation.tick + 1));
+      replayResultBoardWrap.scrollIntoView({ behavior: "smooth", block: "center" });
+    });
+    replayAnalyticsElement.append(reviewButton);
+
+    if (recovery?.example) {
+      const example = recovery.example;
+      const route = document.createElement("div");
+      route.className = "downstack-route-visual";
+      const stages = [
+        { label: "1 · FIRST PIECE", piece: recovery.firstPiece, cells: example.firstLandingCells, state: example.stages[0] },
+        { label: "2 · SETUP PIECE", piece: recovery.secondPiece, cells: example.secondLandingCells, state: example.stages[1] },
+        { label: "3 · CLEARING PIECE", piece: recovery.thirdPiece, cells: example.thirdLandingCells, state: example.stages[2] },
+      ];
+      for (const stage of stages) {
+        const panel = document.createElement("div");
+        panel.className = "downstack-route-stage";
+        const label = document.createElement("strong");
+        label.textContent = stage.label + " · " + stage.piece;
+        const board = document.createElement("div");
+        board.className = "downstack-route-board";
+        board.setAttribute("role", "img");
+        board.setAttribute("aria-label", stage.label + " board position");
+        const landing = new Set(stage.cells.filter((cell) => cell.y >= 20).map((cell) => (cell.y - 20) * 10 + cell.x));
+        for (let index = 20 * 10; index < stage.state.board.length; index += 1) {
+          const cell = document.createElement("i");
+          if (stage.state.garbageMask[index] === 1) cell.classList.add("is-garbage");
+          else if (stage.state.board[index] === 1) cell.classList.add("is-locked");
+          if (landing.has(index - 20 * 10)) cell.className = "is-route-piece piece-" + stage.piece;
+          board.append(cell);
+        }
+        panel.append(label, board);
+        route.append(panel);
+      }
+      const explanation = document.createElement("p");
+      explanation.className = "replay-analytics-note";
+      explanation.textContent = "Follow the board from left to right. The striped cells are original garbage; the coloured cells show each placed piece. Any completed lines resolve between stages. The final position is shown just before its original-garbage clear.";
+      route.append(explanation);
+      replayAnalyticsElement.append(route);
+    }
+  }
+
+  const caveat = document.createElement("p");
+  caveat.className = "replay-analytics-note";
+  caveat.textContent = "Placement comparisons and two-/three-piece routes use untimed geometric movement and SRS rotations. The three-piece search samples at most eight first-piece and eight second-piece landings per first placement. They omit DAS/ARR, gravity timing, lock-delay expiry and HOLD; they do not rank moves or prove routes fastest, safest or executable. More immediate next-piece clears are not necessarily strategically better. Up to eight locks are sampled across the run.";
+  replayAnalyticsElement.append(caveat);
+}
+
+function renderReplayAnalytics(analytics: ReturnType<typeof deriveReplayAnalytics>): void {
+  const metrics: [string, string][] = [
+    ["RUN STATUS", analytics.status.toUpperCase()],
+    ["ELAPSED", formatTime(analytics.durationTicks)],
+    ["LINES CLEARED", analytics.linesCleared.toLocaleString()],
+    ["PIECES LOCKED", analytics.piecesLocked.toLocaleString()],
+    ["LINES / PIECE", analytics.linesPerPiece === null ? "—" : analytics.linesPerPiece.toFixed(2)],
+    ["LEFT KEY-DOWNS", analytics.inputs.leftPresses.toLocaleString()],
+    ["RIGHT KEY-DOWNS", analytics.inputs.rightPresses.toLocaleString()],
+    ["SOFT-DROP KEY-DOWNS", analytics.inputs.softDropPresses.toLocaleString()],
+    ["ROTATION INPUTS", analytics.inputs.rotationPresses.toLocaleString()],
+    ["HARD-DROP INPUTS", analytics.inputs.hardDropPresses.toLocaleString()],
+    ["HOLD INPUTS", analytics.inputs.holdPresses.toLocaleString()],
+    ["TOTAL ACTION INPUTS", analytics.inputs.totalActionInputs.toLocaleString()],
+  ];
+  replayAnalyticsElement.replaceChildren();
+  const note = document.createElement("p");
+  note.className = "replay-analytics-note";
+  note.textContent = "Input counts reflect recorded events. Key-downs count activations, not DAS/ARR repeat movements; action counts do not prove an action succeeded.";
+  replayAnalyticsElement.append(note);
+  for (const [label, value] of metrics) {
+    const item = document.createElement("div");
+    item.className = "replay-analytics-item";
+    const caption = document.createElement("span");
+    caption.textContent = label;
+    const metric = document.createElement("strong");
+    metric.textContent = value;
+    item.append(caption, metric);
+    replayAnalyticsElement.append(item);
+  }
+}
+
+
+
+function renderHoldSwapDrill(
+  verifiedFinal: ReplayPlaybackSnapshot,
+  successfulSwaps: ReturnType<typeof inspectReplayHoldSwaps>["successfulSwaps"],
+): void {
+  holdDrillElement.hidden = false;
+
+  if (successfulSwaps.length === 0) {
+    holdDrillStatusElement.textContent = "NOT YET · 0 / 1 CONFIRMED SWAPS";
+    holdDrillFeedbackElement.textContent =
+      "Press HOLD once while a piece is active, then finish the run. UTetris checks the before-and-after simulation state, not just the input count.";
+    return;
+  }
+
+  const first = successfulSwaps[0];
+  holdDrillStatusElement.textContent = "PASSED · 1 / 1 CONFIRMED SWAPS";
+  const resultEvidence = verifiedFinal.expectedResultVerified
+    ? " The supplied expected result also matches."
+    : " No expected result was supplied, so the run outcome itself was not independently checked.";
+  holdDrillFeedbackElement.textContent =
+    `At step ${first.tick + 1}, ${first.storedPiece} moved into HOLD and ${first.toPiece} became active. The replay was re-executed and confirms the swap changed game state.${resultEvidence}`;
+}
+
+
+function renderRotationDrill(
+  verifiedFinal: ReplayPlaybackSnapshot,
+  successfulPlacements: ReturnType<typeof inspectReplayRotationPlacements>["successfulPlacements"],
+): void {
+  rotationDrillElement.hidden = false;
+
+  if (successfulPlacements.length === 0) {
+    rotationDrillStatusElement.textContent = "NOT YET · 0 / 1 ROTATED PIECES LOCKED";
+    rotationDrillFeedbackElement.textContent =
+      "Rotate a non-O piece, keep that same piece in play, then lock it. A rotation press or orientation change alone is not enough; the replay must confirm the lock before HOLD or another piece replaces it.";
+    return;
+  }
+
+  const first = successfulPlacements[0];
+  const rotation = first.rotation;
+  rotationDrillStatusElement.textContent = "PASSED · 1 / 1 ROTATED PIECES LOCKED";
+  const resultEvidence = verifiedFinal.expectedResultVerified
+    ? " The supplied expected result also matches."
+    : " No expected result was supplied, so the terminal run outcome was not independently checked.";
+  rotationDrillFeedbackElement.textContent =
+    `At step ${rotation.tick + 1}, the ${rotation.piece} piece rotated ${rotation.direction} (orientation ${rotation.fromOrientation} → ${rotation.toOrientation}), then locked at step ${first.lockTick + 1}. Replay execution confirms the same piece was placed.${resultEvidence}`;
+}
+
+function renderPlacementContinuation(
+  results: ReturnType<typeof inspectReplayPlacementOpportunities>,
+): void {
+  placementContinuationElement.hidden = false;
+  const assessed = results.filter(
+    (result) => result.continuation !== null && result.continuation.observedPlacementCount !== null,
+  );
+  if (assessed.length === 0) {
+    placementContinuationStatusElement.textContent = "NOT ASSESSED · 0 MATCHED CONTINUATIONS";
+    placementContinuationFeedbackElement.textContent =
+      results.length === 0
+        ? "No confirmed piece locks were available for this replay."
+        : "No sampled placement had an unambiguous match and next-piece preview. HOLD replacements and placements outside the untimed candidate set remain unassessed.";
+    return;
+  }
+  placementContinuationStatusElement.textContent =
+    `GEOMETRIC CONTINUATION · ${assessed.length} / ${results.length} SAMPLED LOCKS`;
+  const examples = assessed.slice(0, 3).map((result) => {
+    const continuation = result.continuation!;
+    return `step ${result.tick + 1}: ${result.lockedPiece.type} → next ${continuation.nextPiece}, ${continuation.observedPlacementCount} landing outcomes (alternative placements ranged ${continuation.minimumCount}–${continuation.maximumCount})`;
+  });
+  placementContinuationFeedbackElement.textContent =
+    `${examples.join("; ")}. A sample of up to 12 locks is spread across the replay to keep analysis responsive. The search omits DAS/ARR, gravity timing and lock-delay expiry; counts describe one preview piece only and do not establish strategic quality or survivability.`;
+}
+
+function renderCleanStackDrill(
+  inspection: ReturnType<typeof inspectReplayCleanStackPlacements>,
+): void {
+  cleanStackDrillElement.hidden = false;
+  const { eligiblePlacements, excludedLineClearPlacements, successfulPlacements } = inspection;
+  if (eligiblePlacements.length === 0) {
+    cleanStackDrillStatusElement.textContent = "NOT ASSESSED · 0 ELIGIBLE PLACEMENTS";
+    cleanStackDrillFeedbackElement.textContent =
+      "No confirmed non-line-clearing placement was available to assess. Line-clearing locks are excluded because row compaction changes hole geometry.";
+    if (excludedLineClearPlacements > 0) {
+      cleanStackDrillFeedbackElement.textContent += ` ${excludedLineClearPlacements} line-clearing placement(s) excluded.`;
+    }
+    return;
+  }
+  const first = eligiblePlacements[0];
+  const accumulatedChanges = eligiblePlacements.reduce(
+    (totals, placement) => ({
+      holes: totals.holes + placement.holesAfter - placement.holesBefore,
+      aggregateHeight: totals.aggregateHeight + placement.aggregateHeightAfter - placement.aggregateHeightBefore,
+      maxHeight: totals.maxHeight + placement.maxHeightAfter - placement.maxHeightBefore,
+      bumpiness: totals.bumpiness + placement.bumpinessAfter - placement.bumpinessBefore,
+    }),
+    { holes: 0, aggregateHeight: 0, maxHeight: 0, bumpiness: 0 },
+  );
+  const signed = (value: number) => value > 0 ? `+${value}` : String(value);
+  cleanStackDrillStatusElement.textContent =
+    `HOLE AVOIDANCE · ${successfulPlacements.length} / ${eligiblePlacements.length} ELIGIBLE PLACEMENTS`;
+  cleanStackDrillFeedbackElement.textContent =
+    `At step ${first.tick + 1}, the ${first.piece} piece locked and the hole count changed from ${first.holesBefore} to ${first.holesAfter}. Board context at that placement: aggregate height ${first.aggregateHeightBefore} → ${first.aggregateHeightAfter}; tallest column ${first.maxHeightBefore} → ${first.maxHeightAfter}; surface bumpiness ${first.bumpinessBefore} → ${first.bumpinessAfter}. Across all ${eligiblePlacements.length} eligible placements, accumulated per-placement changes (line clears excluded) were: holes ${signed(accumulatedChanges.holes)}, aggregate height ${signed(accumulatedChanges.aggregateHeight)}, tallest column ${signed(accumulatedChanges.maxHeight)}, surface bumpiness ${signed(accumulatedChanges.bumpiness)}. ${successfulPlacements.length} of ${eligiblePlacements.length} confirmed non-line-clearing placements did not increase holes. ${excludedLineClearPlacements} line-clearing placement(s) excluded. These are observations, not a complete stacking assessment or skill rating.`;
+
+  const holeIncreasing = eligiblePlacements.filter((placement) => placement.holesAfter > placement.holesBefore);
+  const reviewPlacement = holeIncreasing[0] ?? eligiblePlacements[0];
+  cleanStackDrillElement.querySelector(".replay-coach-note")?.remove();
+  cleanStackDrillElement.querySelector(".replay-review-jump")?.remove();
+
+  const coachingNote = document.createElement("p");
+  coachingNote.className = "replay-coach-note";
+  coachingNote.textContent = holeIncreasing.length > 0
+    ? `A hole is an empty cell with a locked cell above it. At step ${reviewPlacement.tick + 1}, this placement increased the measured hole count from ${reviewPlacement.holesBefore} to ${reviewPlacement.holesAfter}. Review the board before this lock: check which empty cells the piece will cover and whether later pieces can still reach them. A deliberate setup can justify a temporary hole, so this is a review prompt rather than an automatic mistake label.`
+    : `No hole increase was observed in these ${eligiblePlacements.length} eligible non-line-clearing placements. Review a sampled placement and keep checking whether the piece covers an empty cell that later pieces cannot reach. This sample does not prove every placement was optimal.`;
+
+  const reviewButton = document.createElement("button");
+  reviewButton.type = "button";
+  reviewButton.className = "replay-review-jump";
+  reviewButton.dataset.reviewTick = String(reviewPlacement.tick);
+  reviewButton.textContent = `REVIEW ${holeIncreasing.length > 0 ? "HOLE-CREATING" : "SAMPLED"} PLACEMENT · STEP ${reviewPlacement.tick + 1}`;
+  reviewButton.addEventListener("click", () => {
+    if (!replayPlayback) return;
+    replayPlaybackRunning = false;
+    replayPlaybackAccumulator = 0;
+    replayPlaybackPreviousFrameTime = null;
+    renderReplayPlayback(replayPlayback.seek(reviewPlacement.tick));
+    replayResultBoardWrap.scrollIntoView({ behavior: "smooth", block: "center" });
+  });
+  cleanStackDrillElement.append(coachingNote, reviewButton);
+}
+
+function renderDasArrDrill(
+  successfulRepeats: ReturnType<typeof inspectReplayHorizontalRepeats>["successfulRepeats"],
+): void {
+  dasArrDrillElement.hidden = false;
+  if (successfulRepeats.length === 0) {
+    dasArrDrillStatusElement.textContent = "NOT YET · 0 / 1 CONFIRMED HORIZONTAL REPEATS";
+    dasArrDrillFeedbackElement.textContent =
+      "Keep LEFT or RIGHT held through the 40-tick DAS delay. The drill only passes when a due repeat moves the active piece one cell; an initial key-down move is not a repeat.";
+    return;
+  }
+  const first = successfulRepeats[0];
+  dasArrDrillStatusElement.textContent = "PASSED · 1 / 1 CONFIRMED HORIZONTAL REPEATS";
+  dasArrDrillFeedbackElement.textContent =
+    `At step ${first.tick + 1}, holding ${first.direction.toUpperCase()} triggered a scheduled DAS/ARR repeat and moved the active piece from column ${first.fromX} to ${first.toX}. The replay confirms the actual movement, not just the held input.`;
+}
+
+function renderSoftDropDrill(
+  successfulSteps: ReturnType<typeof inspectReplaySoftDrops>["successfulSteps"],
+): void {
+  softDropDrillElement.hidden = false;
+  if (successfulSteps.length === 0) {
+    softDropDrillStatusElement.textContent = "NOT YET · 0 / 1 CONFIRMED SOFT-DROP STEPS";
+    softDropDrillFeedbackElement.textContent =
+      "Hold SOFT DROP long enough for its scheduled step to move the active piece down one row. A key press without a confirmed descent does not pass.";
+    return;
+  }
+  const first = successfulSteps[0];
+  softDropDrillStatusElement.textContent = "PASSED · 1 / 1 CONFIRMED SOFT-DROP STEPS";
+  softDropDrillFeedbackElement.textContent =
+    `At step ${first.tick + 1}, the ${first.piece} piece descended from row ${first.fromY} to row ${first.toY} while SOFT DROP was held. The replay confirms a real one-row movement, not just an input.`;
+}
+
+function renderHardDropDrill(
+  successfulDrops: ReturnType<typeof inspectReplayHardDrops>["successfulDrops"],
+): void {
+  hardDropDrillElement.hidden = false;
+  if (successfulDrops.length === 0) {
+    hardDropDrillStatusElement.textContent = "NOT YET · 0 / 1 CONFIRMED HARD DROPS";
+    hardDropDrillFeedbackElement.textContent =
+      "Use HARD DROP to place an active piece. A recorded button press alone is not enough; replay state must confirm that the piece-lock total increased on that same tick.";
+    return;
+  }
+  const first = successfulDrops[0];
+  hardDropDrillStatusElement.textContent = "PASSED · 1 / 1 CONFIRMED HARD DROPS";
+  hardDropDrillFeedbackElement.textContent =
+    `At step ${first.tick + 1}, HARD DROP locked the ${first.piece} piece. The input and resulting piece-lock increase are confirmed on the same simulation tick.`;
+}
+
+function renderMultiLineClearDrill(
+  verifiedFinal: ReplayPlaybackSnapshot,
+  successfulClears: ReturnType<typeof inspectReplayMultiLineClears>["successfulClears"],
+): void {
+  multiLineClearDrillElement.hidden = false;
+  if (successfulClears.length === 0) {
+    multiLineClearDrillStatusElement.textContent = "NOT YET · 0 / 1 CONFIRMED MULTI-LINE CLEARS";
+    multiLineClearDrillFeedbackElement.textContent =
+      "Set up a placement that removes at least two complete rows at once. A single-line clear or a lock without a clear does not meet this objective; replay state must show two or more lines added on the same lock.";
+    return;
+  }
+  const first = successfulClears[0];
+  multiLineClearDrillStatusElement.textContent = "PASSED · 1 / 1 CONFIRMED MULTI-LINE CLEARS";
+  const resultEvidence = verifiedFinal.expectedResultVerified
+    ? " The supplied expected result also matches."
+    : " No expected terminal result was supplied, so the full run outcome was not independently checked.";
+  multiLineClearDrillFeedbackElement.textContent =
+    `At step ${first.tick + 1}, the ${first.piece} piece locked and cleared ${first.linesAdded} rows in one placement, bringing the replay total to ${first.linesCleared}. The multi-line clear is confirmed by deterministic replay state.${resultEvidence}`;
+}
+
+function renderLineClearDrill(
+  verifiedFinal: ReplayPlaybackSnapshot,
+  successfulClears: ReturnType<typeof inspectReplayLineClears>["successfulClears"],
+): void {
+  lineClearDrillElement.hidden = false;
+  if (successfulClears.length === 0) {
+    lineClearDrillStatusElement.textContent = "NOT YET · 0 / 1 CONFIRMED LINE CLEARS";
+    lineClearDrillFeedbackElement.textContent =
+      "Place a piece so that at least one complete row is removed. A hard-drop or lock input alone does not count; replay state must show the line total increasing on the lock."; 
+    return;
+  }
+  const first = successfulClears[0];
+  lineClearDrillStatusElement.textContent = "PASSED · 1 / 1 CONFIRMED LINE CLEARS";
+  const resultEvidence = verifiedFinal.expectedResultVerified
+    ? " The supplied expected result also matches."
+    : " No expected terminal result was supplied, so the full run outcome was not independently checked.";
+  lineClearDrillFeedbackElement.textContent =
+    `At step ${first.tick + 1}, the ${first.piece} piece locked and cleared ${first.linesAdded} line(s), bringing the replay total to ${first.linesCleared}. The line-count increase is confirmed by deterministic replay state.${resultEvidence}`;
+}
+
+replayFileInput.addEventListener("change", async () => {
+  const file = replayFileInput.files?.[0];
+  replayImportResult.hidden = true;
+  replayPlaybackControls.hidden = false;
+  replayScrubLabel.hidden = false;
+  replayScrub.hidden = false;
+  replayResultBoardWrap.hidden = false;
+  holdDrillElement.hidden = true;
+  rotationDrillElement.hidden = true;
+  lineClearDrillElement.hidden = true;
+  multiLineClearDrillElement.hidden = true;
+  hardDropDrillElement.hidden = true;
+  dasArrDrillElement.hidden = true;
+  cleanStackDrillElement.hidden = true;
+  cleanStackDrillStatusElement.textContent = "";
+  cleanStackDrillFeedbackElement.textContent = "";
+  dasArrDrillStatusElement.textContent = "";
+  dasArrDrillFeedbackElement.textContent = "";
+  softDropDrillElement.hidden = true;
+  softDropDrillStatusElement.textContent = "";
+  softDropDrillFeedbackElement.textContent = "";
+  hardDropDrillStatusElement.textContent = "";
+  hardDropDrillFeedbackElement.textContent = "";
+  multiLineClearDrillStatusElement.textContent = "";
+  multiLineClearDrillFeedbackElement.textContent = "";
+  lineClearDrillStatusElement.textContent = "";
+  lineClearDrillFeedbackElement.textContent = "";
+  rotationDrillStatusElement.textContent = "";
+  rotationDrillFeedbackElement.textContent = "";
+  holdDrillStatusElement.textContent = "";
+  holdDrillFeedbackElement.textContent = "";
+  replayResultSummary.replaceChildren();
+  replayResultBoard.replaceChildren();
+  replayPlayback = null;
+  replayPlaybackSnapshot = null;
+  replayPlaybackRunning = false;
+  replayPlayButton.disabled = true;
+  replayStepButton.disabled = true;
+  replayResetButton.disabled = true;
+  replayScrub.disabled = true;
+  if (!file) { replayImportStatus.textContent = "No replay selected."; return; }
+  if (file.size > MAX_REPLAY_FILE_BYTES) { replayImportStatus.textContent = "Replay rejected: file exceeds the 2 MB import limit."; return; }
+  replayImportStatus.textContent = "Reading and validating replay…";
+  replayFileInput.disabled = true;
+  try {
+    const replay = parseReplayText(await file.text());
+    const session = createReplayPlayback(replay, {
+      simulationBuildId: SIMULATION_BUILD_ID,
+      maxDurationTicks: MAX_REPLAY_DURATION_TICKS,
+    });
+    if (session.snapshot().state.garbageMask !== undefined) {
+      const verifiedCheese = session.seek(session.snapshot().durationTicks);
+      const downstackObservations = inspectReplayDownstackOpportunities(replay, session, 8);
+      const initialCheese = session.reset();
+      replayPlayback = session;
+      replayPlaybackSnapshot = initialCheese;
+      for (const element of [
+        holdDrillElement, rotationDrillElement, lineClearDrillElement,
+        multiLineClearDrillElement, hardDropDrillElement, dasArrDrillElement,
+        cleanStackDrillElement, placementContinuationElement, softDropDrillElement,
+      ]) element.hidden = true;
+      renderCheeseDownstackCoaching(downstackObservations);
+      const summary = document.createElement("p");
+      summary.className = verifiedCheese.result?.status === "complete" ? "replay-valid" : "replay-partial";
+      summary.textContent = "CHEESE REPLAY · " +
+        (verifiedCheese.state.garbageRowsCleared ?? 0) + "/" +
+        (verifiedCheese.state.garbageRowsTarget ?? 0) + " original garbage rows · " +
+        (verifiedCheese.state.garbageCellsCleared ?? 0) + " original garbage cells · " +
+        verifiedCheese.state.piecesLocked + " pieces · " +
+        formatTime(verifiedCheese.state.elapsedTicks);
+      replayResultSummary.replaceChildren(summary);
+      renderReplayPlayback(initialCheese);
+      replayPlayButton.disabled = initialCheese.isAtEnd;
+      replayStepButton.disabled = initialCheese.isAtEnd;
+      replayResetButton.disabled = true;
+      replayImportStatus.textContent = verifiedCheese.expectedResultVerified
+        ? "Verified Cheese replay " + file.name + " against simulation build " + SIMULATION_BUILD_ID + "; supplied result and original-garbage totals match."
+        : "Executed Cheese replay " + file.name + " against simulation build " + SIMULATION_BUILD_ID + ". No expected terminal result was supplied.";
+      replayImportResult.hidden = false;
+      return;
+    }
+    // Run the complete bounded stream once before exposing playback controls.
+    // This verifies any supplied expected result; the session is then rewound.
+    const inspection = inspectReplayHoldSwaps(replay, session);
+    const rotationInspection = inspectReplayRotationPlacements(replay, session);
+    const lineClearInspection = inspectReplayLineClears(replay, session);
+    const multiLineClearInspection = inspectReplayMultiLineClears(replay, session);
+    const hardDropInspection = inspectReplayHardDrops(replay, session);
+    const horizontalRepeatInspection = inspectReplayHorizontalRepeats(replay, session);
+    const cleanStackInspection = inspectReplayCleanStackPlacements(replay, session);
+    const placementContinuation = inspectReplayPlacementOpportunities(replay, session);
+    const softDropInspection = inspectReplaySoftDrops(replay, session);
+    const verifiedFinal = lineClearInspection.finalSnapshot;
+    const initial = session.reset();
+    replayPlayback = session;
+    replayPlaybackSnapshot = initial;
+
+    const result = verifiedFinal.result;
+    renderReplayAnalytics(deriveReplayAnalytics(replay, verifiedFinal));
+    renderHoldSwapDrill(verifiedFinal, inspection.successfulSwaps);
+    renderRotationDrill(verifiedFinal, rotationInspection.successfulPlacements);
+    renderLineClearDrill(verifiedFinal, lineClearInspection.successfulClears);
+    renderMultiLineClearDrill(verifiedFinal, multiLineClearInspection.successfulClears);
+    renderHardDropDrill(hardDropInspection.successfulDrops);
+    renderDasArrDrill(horizontalRepeatInspection.successfulRepeats);
+    renderCleanStackDrill(cleanStackInspection);
+    renderPlacementContinuation(placementContinuation);
+    renderSoftDropDrill(softDropInspection.successfulSteps);
+    const summary = document.createElement("p");
+    summary.className = result?.status === "complete" ? "replay-valid" : "replay-partial";
+    summary.textContent = result
+      ? `${result.status === "complete" ? "VALID · SPRINT COMPLETE" : "VALID · RUN FAILED"} — ${result.linesCleared} lines · ${result.piecesLocked} pieces · ${formatTime(result.elapsedTicks)}`
+      : `VALID · PARTIAL CAPTURE — ${verifiedFinal.durationTicks} ticks processed; run has not reached a terminal state.`;
+    replayResultSummary.append(summary);
+    renderReplayPlayback(initial);
+    replayPlayButton.disabled = initial.isAtEnd;
+    replayStepButton.disabled = initial.isAtEnd;
+    replayResetButton.disabled = true;
+    replayImportStatus.textContent = verifiedFinal.expectedResultVerified
+      ? `Verified ${file.name} against simulation build ${SIMULATION_BUILD_ID}; supplied expected result matches. No replay data was uploaded or saved.`
+      : `Executed ${file.name} against simulation build ${SIMULATION_BUILD_ID}. No expected result was supplied; no replay data was uploaded or saved.`;
+    replayImportResult.hidden = false;
+  } catch (error) {
+    replayImportStatus.textContent = `Replay rejected: ${error instanceof Error ? error.message : "The file could not be validated."}`;
+  } finally {
+    replayFileInput.disabled = false;
+  }
+});
+
+replayPlayButton.addEventListener("click", () => {
+  if (!replayPlaybackSnapshot || replayPlaybackSnapshot.isAtEnd) return;
+  replayPlaybackRunning = !replayPlaybackRunning;
+  replayPlaybackAccumulator = 0;
+  replayPlaybackPreviousFrameTime = null;
+  replayPlayButton.textContent = replayPlaybackRunning ? "PAUSE" : "PLAY";
+  replayStepButton.disabled = isReplayStepDisabled(replayPlaybackSnapshot?.isAtEnd ?? true, replayPlaybackRunning);
+});
+replayStepButton.addEventListener("click", () => {
+  if (!replayPlayback || replayPlaybackRunning) return;
+  renderReplayPlayback(replayPlayback.step());
+});
+replayResetButton.addEventListener("click", () => {
+  if (!replayPlayback) return;
+  replayPlaybackRunning = false;
+  replayPlaybackAccumulator = 0;
+  replayPlaybackPreviousFrameTime = null;
+  renderReplayPlayback(replayPlayback.reset());
+});
+replayScrub.addEventListener("change", () => {
+  if (!replayPlayback) return;
+  replayPlaybackRunning = false;
+  replayPlaybackAccumulator = 0;
+  replayPlaybackPreviousFrameTime = null;
+  renderReplayPlayback(replayPlayback.seek(Number(replayScrub.value)));
+});
+
+
+let simulation: SimulationState | null = null;
+let previewState = createSimulation(DEFAULT_SEED);
+let paused = false;
+let eventSequence = 0;
+let accumulator = 0;
+let previousFrameTime: number | null = null;
+let lastSavedBest = readBest();
+let currentSeed: SeedWordsHex | null = null;
+let nextSeedOverride: SeedWordsHex | null = null;
+let e2ePreloadedEvents: Array<{ tick: number; input: PendingInput }> = [];
+let recordedEvents: SimulationEvent[] = [];
+let holdPracticeActive = false;
+let holdPracticeMode = false;
+let holdPracticeCompleted = false;
+let rotationPracticeActive = false;
+let rotationPracticeMode = false;
+let rotationPracticeCompleted = false;
+let lastReplay: ReplayRecord | null = null;
+const pendingEvents = new Map<number, PendingInput[]>();
+const physicallyHeld = new Set<string>();
+
+function getElement<T extends Element>(id: string): T {
+  const element = document.getElementById(id);
+  if (!element) throw new Error(`Missing UI element: ${id}`);
+  return element as T;
+}
+
+function createSelectedCheeseSimulation(seed: SeedWordsHex): SimulationState {
+  return cheeseGarbageHeight === 100
+    ? createCheeseRaceSimulation(seed, 10)
+    : createCheeseSimulation(seed, cheeseGarbageHeight);
+}
+
+function renderModeSelection(): void {
+  const cheese = currentMode === "cheese";
+  sprintModeButton.classList.toggle("is-selected", !cheese);
+  sprintModeButton.setAttribute("aria-pressed", String(!cheese));
+  cheeseModeButton.classList.toggle("is-selected", cheese);
+  cheeseModeButton.setAttribute("aria-pressed", String(cheese));
+  cheeseLengthSwitch.hidden = !cheese;
+  cheese10Button.classList.toggle("is-selected", cheeseGarbageHeight === 10);
+  cheese10Button.setAttribute("aria-pressed", String(cheeseGarbageHeight === 10));
+  cheese18Button.classList.toggle("is-selected", cheeseGarbageHeight === 18);
+  cheese18Button.setAttribute("aria-pressed", String(cheeseGarbageHeight === 18));
+  cheese100Button.classList.toggle("is-selected", cheeseGarbageHeight === 100);
+  cheese100Button.setAttribute("aria-pressed", String(cheeseGarbageHeight === 100));
+  modePillTitle.textContent = cheese ? "CHEESE" : "SPRINT";
+  modePillSubtitle.textContent = cheese ? (cheeseGarbageHeight === 100 ? "100L RACE" : `${cheeseGarbageHeight} GARBAGE ROWS`) : "40 LINES";
+  topbarModeLabel.textContent = cheese ? (cheeseGarbageHeight === 100 ? "CHEESE 100L RACE" : "CHEESE DOWNSTACK") : "SPRINT 40L";
+  introCopyElement.textContent = cheese
+    ? "Read the garbage. Find a route through it. Clear the original rows without losing the well."
+    : "Forty lines. One clean run. Your next personal best starts now.";
+  boardRulesetElement.textContent = cheese ? (cheeseGarbageHeight === 100 ? "CHEESE · QUEUE V1" : "CHEESE · V1") : "SPRINT40 · V0.1";
+  document.getElementById("garbage-legend")?.toggleAttribute("hidden", !cheese);
+  objectiveTotalElement.textContent = String(cheese ? (cheeseGarbageHeight === 100 ? 100 : cheeseGarbageHeight) : 40);
+  objectiveUnitElement.textContent = cheese ? "GARBAGE ROWS REMOVED" : "LINES CLEARED";
+  startButton.innerHTML = cheese ? 'START CHEESE <span>→</span>' : 'START SPRINT <span>→</span>';
+  const leftLabel = getElement<HTMLElement>("lines-left").previousElementSibling;
+  if (leftLabel) leftLabel.textContent = cheese ? "GARBAGE LEFT" : "LINES LEFT";
+  document.getElementById("game-layout")?.setAttribute("aria-label", cheese ? "Cheese downstack game" : "Sprint game");
+  document.getElementById("personal-best")?.closest(".stat-pair")?.toggleAttribute("hidden", cheese);
+}
+
+function selectGameMode(mode: GameMode): void {
+  if (simulation?.status === "active") {
+    statusElement.textContent = "FINISH OR RESTART THE CURRENT RUN FIRST";
+    return;
+  }
+  currentMode = mode;
+  simulation = null;
+  previewState = mode === "cheese" ? createSelectedCheeseSimulation(DEFAULT_SEED as unknown as SeedWordsHex) : createSimulation(DEFAULT_SEED as unknown as SeedWordsHex);
+  paused = false;
+  restartButton.disabled = true;
+  pauseButton.disabled = true;
+  statusElement.textContent = "READY";
+  statusElement.className = "status-ready";
+  overlayTitle.innerHTML = "Ready when<br />you are.";
+  overlayCopy.textContent = mode === "cheese"
+    ? (cheeseGarbageHeight === 100
+      ? "Clear 100 original garbage rows. Each original garbage row removed feeds the next deterministic row into the bottom of the playfield."
+      : `Clear the ${cheeseGarbageHeight} original garbage rows. The piece queue stays normal and reproducible.`)
+    : "Clear 40 lines as quickly as you can. Every run is local and deterministic.";
+  overlay.classList.remove("is-hidden");
+  replayImportResult.hidden = true;
+  exportReplayButton.hidden = true;
+  newChallengeButton.hidden = true;
+  viewAnalysisButton.hidden = true;
+  renderModeSelection();
+  render();
+}
+function readBest(): number | null {
+  try {
+    const value = Number(localStorage.getItem(BEST_KEY));
+    return Number.isSafeInteger(value) && value > 0 ? value : null;
+  } catch {
+    return null;
+  }
+}
+
+function formatTime(ticks: number | null): string {
+  if (ticks === null) return "00:00.00";
+  const centiseconds = Math.floor((ticks / TICK_RATE) * 100);
+  const minutes = Math.floor(centiseconds / 6000);
+  const seconds = Math.floor((centiseconds % 6000) / 100);
+  const fraction = centiseconds % 100;
+  return `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}.${String(fraction).padStart(2, "0")}`;
+}
+
+function freshSeed(): readonly [string, string, string, string] {
+  const words = new Uint32Array(4);
+  crypto.getRandomValues(words);
+  if (words.every((word) => word === 0)) words[0] = 1;
+  return Array.from(words, (word) => word.toString(16).padStart(8, "0")) as unknown as readonly [string, string, string, string];
+}
+
+function enqueueAt(event: PendingInput, tick: number): void {
+  if (!simulation || simulation.status !== "active") return;
+  const events = pendingEvents.get(tick) ?? [];
+  events.push(event);
+  pendingEvents.set(tick, events);
+}
+
+function enqueue(event: PendingInput): void {
+  if (!simulation) return;
+  enqueueAt(event, simulation.nextTick);
+}
+
+function startRun(mode: GameMode = currentMode, seedOverride: SeedWordsHex | null = null): void {
+  currentMode = mode;
+  renderModeSelection();
+  abandonActivePractice();
+  holdPracticeActive = false;
+  holdPracticeMode = false;
+  holdPracticeCompleted = false;
+  rotationPracticeActive = false;
+  rotationPracticeMode = false;
+  rotationPracticeCompleted = false;
+  currentSeed = (seedOverride ?? nextSeedOverride ?? freshSeed()) as SeedWordsHex;
+  nextSeedOverride = null;
+  recordedEvents = [];
+  lastReplay = null;
+  replayPlaybackRunning = false;
+  replayPlayback = null;
+  replayPlaybackSnapshot = null;
+  replayPlaybackAccumulator = 0;
+  replayPlaybackPreviousFrameTime = null;
+  exportReplayButton.hidden = true;
+  newChallengeButton.hidden = true;
+  viewAnalysisButton.hidden = true;
+  replayImportResult.hidden = true;
+  holdDrillElement.hidden = true;
+  rotationDrillElement.hidden = true;
+  lineClearDrillElement.hidden = true;
+  multiLineClearDrillElement.hidden = true;
+  hardDropDrillElement.hidden = true;
+  dasArrDrillElement.hidden = true;
+  cleanStackDrillElement.hidden = true;
+  placementContinuationElement.hidden = true;
+  softDropDrillElement.hidden = true;
+  replayImportStatus.textContent = "Complete a Sprint to see its analysis here, or choose a saved replay.";
+  if (currentMode === "sprint") {
+    localProgress = startLocalRun(localProgress);
+    saveLocalProgress();
+    renderLocalProgress();
+  }
+  simulation = currentMode === "cheese" ? createSelectedCheeseSimulation(currentSeed) : createSimulation(currentSeed);
+  previewState = simulation;
+  paused = false;
+  eventSequence = 0;
+  accumulator = 0;
+  previousFrameTime = null;
+  pendingEvents.clear();
+  physicallyHeld.clear();
+  for (const event of e2ePreloadedEvents) enqueueAt(event.input, event.tick);
+  e2ePreloadedEvents = [];
+  restartButton.disabled = false;
+  pauseButton.disabled = false;
+  pauseButton.textContent = "PAUSE RUN";
+  pauseButton.setAttribute("aria-label", currentMode === "cheese" ? "Pause Cheese run" : "Pause Sprint run");
+  pauseButton.setAttribute("aria-pressed", "false");
+  overlay.classList.add("is-hidden");
+  statusElement.textContent = "RUNNING";
+  statusElement.className = "status-running";
+  render();
+}
+
+if (__UTETRIS_E2E__) {
+  // This deterministic seam is compiled only for the dedicated Playwright mode.
+  // Events still enter the normal pending-input queue and advance through the
+  // production animation-frame, simulation, replay-capture and verification path.
+  (window as Window & {
+    __UTETRIS_E2E__?: {
+      setNextSeed(seed: string[]): void;
+      getCurrentSeed(): string[];
+      schedule(events: Array<{ tick: number; input: PendingInput }>): void;
+    };
+  }).__UTETRIS_E2E__ = {
+    setNextSeed(seed) {
+      nextSeedOverride = seed as SeedWordsHex;
+    },
+    getCurrentSeed() {
+      return currentSeed ? [...currentSeed] : [];
+    },
+    schedule(events) {
+      if (!simulation || simulation.status !== "active") {
+        e2ePreloadedEvents.push(...events);
+        return;
+      }
+      for (const event of events) enqueueAt(event.input, event.tick);
+    },
+  };
+}
+
+function finishCheeseRun(result: NonNullable<ReturnType<typeof getSimulationResult>>): void {
+  if (!simulation || !currentSeed) return;
+  paused = false;
+  physicallyHeld.clear();
+  pendingEvents.clear();
+  pauseButton.disabled = true;
+  pauseButton.textContent = "PAUSE RUN";
+  pauseButton.setAttribute("aria-label", "Cheese run finished");
+  pauseButton.setAttribute("aria-pressed", "false");
+  const complete = result.status === "complete";
+  const rowsCleared = simulation.garbageRowsCleared ?? 0;
+  const rowsTarget = simulation.garbageRowsTarget ?? cheeseGarbageHeight;
+  const cellsCleared = simulation.garbageCellsCleared ?? 0;
+  overlayTitle.textContent = complete ? "Garbage cleared." : "Stack topped out.";
+  overlayCopy.textContent = complete
+    ? "You removed all " + rowsTarget + " original garbage rows in " + formatTime(result.elapsedTicks) + ". " + cellsCleared + " original garbage cells were cleared across " + result.piecesLocked + " placements."
+    : "You removed " + rowsCleared + " of " + rowsTarget + " original garbage rows before the stack topped out. " + cellsCleared + " original garbage cells cleared. Review the run and try a different route.";
+  startButton.innerHTML = "RUN IT BACK <span>→</span>";
+  newChallengeButton.hidden = false;
+  overlay.classList.remove("is-hidden");
+  requestAnimationFrame(() => { if (simulation && simulation.status !== "active") startButton.focus(); });
+  statusElement.textContent = complete ? "CHEESE CLEARED" : "TOP OUT";
+  statusElement.className = complete ? "status-complete" : "status-failed";
+  try {
+    const replay = buildReplayRecord({
+      seed: currentSeed,
+      simulationBuildId: SIMULATION_BUILD_ID,
+      events: recordedEvents,
+      result,
+      finalBoard: simulation.board,
+      challenge: simulation.garbageGeneratorVersion === CHEESE_RACE_GARBAGE_GENERATOR_VERSION
+        ? { mode: "cheese", garbage_height: 10, garbage_rows_target: 100, garbage_generator_version: CHEESE_RACE_GARBAGE_GENERATOR_VERSION }
+        : { mode: "cheese", garbage_height: rowsTarget, garbage_generator_version: "utetris.cheese-garbage-v1" },
+    });
+    replayPlayback = createReplayPlayback(replay, { simulationBuildId: SIMULATION_BUILD_ID, maxDurationTicks: MAX_REPLAY_DURATION_TICKS });
+    const downstackObservations = inspectReplayDownstackOpportunities(replay, replayPlayback, 8);
+    replayPlaybackRunning = false;
+    replayPlaybackAccumulator = 0;
+    replayPlaybackPreviousFrameTime = null;
+    renderReplayPlayback(replayPlayback.reset());
+    replayPlaybackControls.hidden = false;
+    replayScrubLabel.hidden = false;
+    replayScrub.hidden = false;
+    replayResultBoardWrap.hidden = false;
+    replayImportResult.hidden = false;
+    replayImportStatus.textContent = "Live Cheese replay verified against simulation build " + SIMULATION_BUILD_ID + ". The initial garbage field, queue and recorded inputs are reproducible. Export a copy to keep this run.";
+    const summary = document.createElement("p");
+    summary.className = complete ? "replay-valid" : "replay-partial";
+    summary.textContent = "VERIFIED CHEESE RUN · " + rowsCleared + "/" + rowsTarget + " original garbage rows · " + cellsCleared + " original garbage cells · " + result.piecesLocked + " pieces · " + formatTime(result.elapsedTicks);
+    replayResultSummary.replaceChildren(summary);
+    renderCheeseDownstackCoaching(downstackObservations);
+    lastReplay = replay;
+    exportReplayButton.hidden = false;
+    viewAnalysisButton.hidden = false;
+  } catch (error) {
+    lastReplay = null;
+    exportReplayButton.hidden = true;
+    console.error("UTetris Cheese replay capture verification failed", error);
+    overlayCopy.textContent += " Replay export could not be verified for this run.";
+  }
+}
+
+function finishRun(): void {
+  if (!simulation) return;
+  const result = getSimulationResult(simulation);
+  if (!result) return;
+  if (holdPracticeMode || rotationPracticeMode) {
+    recordPracticeOutcome(rotationPracticeMode ? "rotation-placement" : "hold-swap", "failed");
+    holdPracticeActive = false;
+    holdPracticeCompleted = false;
+    rotationPracticeActive = false;
+    rotationPracticeCompleted = false;
+    paused = true;
+    const feedback = "The stack topped out before the practice objective was completed. Retry the exercise; this attempt was not recorded as a Sprint run.";
+    if (rotationPracticeMode) {
+      rotationPracticeStatusElement.textContent = "NOT COMPLETED";
+      rotationPracticeFeedbackElement.textContent = feedback;
+    } else {
+      holdPracticeStatusElement.textContent = "NOT COMPLETED";
+      holdPracticeFeedbackElement.textContent = feedback;
+    }
+    statusElement.textContent = "PRACTICE ENDED";
+    statusElement.className = "status-ready";
+    return;
+  }
+  if (currentMode === "cheese") {
+    finishCheeseRun(result);
+    return;
+  }
+  paused = false;
+  physicallyHeld.clear();
+  pauseButton.disabled = true;
+  pauseButton.textContent = "PAUSE RUN";
+  pauseButton.setAttribute("aria-label", "Sprint run finished");
+  pauseButton.setAttribute("aria-pressed", "false");
+  const complete = result.status === "complete";
+  localProgress = recordLocalRun(localProgress, result, Date.now());
+  saveLocalProgress();
+  renderLocalProgress();
+  const isNewPersonalBest = complete && (!lastSavedBest || result.elapsedTicks < lastSavedBest);
+  if (isNewPersonalBest) {
+    lastSavedBest = result.elapsedTicks;
+    try { localStorage.setItem(BEST_KEY, String(lastSavedBest)); } catch { /* Private browsing may disable storage. */ }
+  }
+  bestElement.textContent = lastSavedBest ? formatTime(lastSavedBest) : "--:--.--";
+  overlayTitle.innerHTML = isNewPersonalBest
+    ? "New personal<br />best!"
+    : complete ? "Forty lines.<br />Nicely done." : "Run over.<br />Reset and rise.";
+  overlayCopy.textContent = complete
+    ? `You cleared 40 lines in ${formatTime(result.elapsedTicks)} with ${result.piecesLocked} pieces. ${isNewPersonalBest ? "That is a new Sprint personal best." : `Your Sprint personal best remains ${formatTime(lastSavedBest ?? result.elapsedTicks)}.`}`
+    : `The stack topped out after ${result.linesCleared} lines and ${result.piecesLocked} pieces. Take a breath and go again.`;
+  startButton.innerHTML = 'RUN IT BACK <span>→</span>';
+  overlay.classList.remove("is-hidden");
+  // Move focus after the current browser event/frame so click default handling
+  // cannot steal it back from the result overlay.
+  requestAnimationFrame(() => {
+    if (simulation && simulation.status !== "active") startButton.focus();
+  });
+  statusElement.textContent = complete ? "COMPLETE" : "TOP OUT";
+  statusElement.className = complete ? "status-complete" : "status-failed";
+  try {
+    if (!currentSeed) throw new Error("The run seed is unavailable");
+    const replay = buildReplayRecord({
+      seed: currentSeed,
+      simulationBuildId: SIMULATION_BUILD_ID,
+      events: recordedEvents,
+      result,
+      finalBoard: simulation.board,
+    });
+    const verified = verifySprintFoundationsReplay(
+      sprintFoundationsProgress,
+      replay,
+      {
+        simulationBuildId: SIMULATION_BUILD_ID,
+        maxDurationTicks: MAX_REPLAY_DURATION_TICKS,
+      },
+      Date.now(),
+    );
+    const { analytics, record: foundationRecord } = verified;
+    renderReplayAnalytics(analytics);
+    const liveDrillPlayback = createReplayPlayback(replay, {
+      simulationBuildId: SIMULATION_BUILD_ID,
+      maxDurationTicks: MAX_REPLAY_DURATION_TICKS,
+    });
+    // A completed live run is already a verified replay. Surface the same
+    // evidence-backed drills used by replay import without requiring export/import.
+    const liveHoldInspection = inspectReplayHoldSwaps(replay, liveDrillPlayback);
+    const liveRotationInspection = inspectReplayRotationPlacements(replay, liveDrillPlayback);
+    const liveLineClearInspection = inspectReplayLineClears(replay, liveDrillPlayback);
+    const liveMultiLineClearInspection = inspectReplayMultiLineClears(replay, liveDrillPlayback);
+    const liveHardDropInspection = inspectReplayHardDrops(replay, liveDrillPlayback);
+    const liveHorizontalRepeatInspection = inspectReplayHorizontalRepeats(replay, liveDrillPlayback);
+    const liveCleanStackInspection = inspectReplayCleanStackPlacements(replay, liveDrillPlayback);
+    const livePlacementContinuation = inspectReplayPlacementOpportunities(replay, liveDrillPlayback);
+    const liveSoftDropInspection = inspectReplaySoftDrops(replay, liveDrillPlayback);
+    const verifiedLiveFinal = liveLineClearInspection.finalSnapshot;
+    renderHoldSwapDrill(verifiedLiveFinal, liveHoldInspection.successfulSwaps);
+    renderRotationDrill(verifiedLiveFinal, liveRotationInspection.successfulPlacements);
+    renderLineClearDrill(verifiedLiveFinal, liveLineClearInspection.successfulClears);
+    renderMultiLineClearDrill(verifiedLiveFinal, liveMultiLineClearInspection.successfulClears);
+    renderHardDropDrill(liveHardDropInspection.successfulDrops);
+    renderDasArrDrill(liveHorizontalRepeatInspection.successfulRepeats);
+    renderCleanStackDrill(liveCleanStackInspection);
+    renderPlacementContinuation(livePlacementContinuation);
+    renderSoftDropDrill(liveSoftDropInspection.successfulSteps);
+    const analysisSummary = document.createElement("p");
+    analysisSummary.className = complete ? "replay-valid" : "replay-partial";
+    analysisSummary.textContent =
+      `VERIFIED LIVE SPRINT · ${result.linesCleared} lines · ${result.piecesLocked} pieces · ${formatTime(result.elapsedTicks)}`;
+    replayResultSummary.replaceChildren(analysisSummary);
+    replayImportStatus.textContent =
+      `Live Sprint replay verified against simulation build ${SIMULATION_BUILD_ID}. The replay remains on this device; export a copy if you want to keep it.`;
+    // Give live Sprint runs the same rewindable playback view as imported replays.
+    // Use a fresh session because the analysis passes above consume their own session.
+    replayPlayback = createReplayPlayback(replay, {
+      simulationBuildId: SIMULATION_BUILD_ID,
+      maxDurationTicks: MAX_REPLAY_DURATION_TICKS,
+    });
+    replayPlaybackRunning = false;
+    replayPlaybackAccumulator = 0;
+    replayPlaybackPreviousFrameTime = null;
+    const replayStart = replayPlayback.reset();
+    renderReplayPlayback(replayStart);
+    replayPlaybackControls.hidden = false;
+    replayScrubLabel.hidden = false;
+    replayScrub.hidden = false;
+    replayResultBoardWrap.hidden = false;
+    replayImportResult.hidden = false;
+    viewAnalysisButton.hidden = false;
+    sprintFoundationsProgress = foundationRecord.progress;
+    if (foundationRecord.comparison === "baseline") {
+      sprintFoundationsFeedback = "Baseline recorded: your first 40-line clear has been verified against this simulation build.";
+    } else if (foundationRecord.comparison === "faster") {
+      sprintFoundationsFeedback = `You cleared ${formatTime(foundationRecord.differenceTicks)} faster than your original baseline. Piece count is shown for context, not scored as technique.`;
+    } else if (foundationRecord.comparison === "slower") {
+      sprintFoundationsFeedback = `You cleared ${formatTime(Math.abs(foundationRecord.differenceTicks ?? 0))} slower than your original baseline. Keep the first clear as your reference point.`;
+    } else if (foundationRecord.comparison === "matched") {
+      sprintFoundationsFeedback = "You matched your original verified clear time.";
+    } else {
+      sprintFoundationsFeedback = `This run reached ${analytics.linesCleared} lines. Complete all 40 to record a Foundations result; your baseline is unchanged.`;
+    }
+    if (foundationRecord.comparison !== "not-a-clear" && !saveSprintFoundationsProgress()) {
+      sprintFoundationsFeedback = "Replay verified for this session, but browser storage is unavailable; this baseline may not survive a reload.";
+    }
+    renderSprintFoundations();
+    lastReplay = replay;
+    exportReplayButton.hidden = false;
+  } catch (error) {
+    lastReplay = null;
+    exportReplayButton.hidden = true;
+    console.error("UTetris replay capture verification failed", error);
+    overlayCopy.textContent += " Replay export could not be verified for this run.";
+  }
+}
+
+function startHoldPractice(): void {
+  if (simulation?.status === "active" && !holdPracticeMode && !rotationPracticeMode) {
+    holdPracticeStatusElement.textContent = "FINISH YOUR SPRINT FIRST";
+    holdPracticeFeedbackElement.textContent = "A practice attempt cannot replace or interrupt an active Sprint.";
+    return;
+  }
+  if ((holdPracticeActive || rotationPracticeActive) && !window.confirm("Leave the current practice attempt? It will be recorded as abandoned.")) return;
+  abandonActivePractice();
+  currentMode = "sprint";
+  renderModeSelection();
+  currentSeed = nextSeedOverride ?? getPracticeScenario("hold-swap").seed;
+  nextSeedOverride = null;
+  recordedEvents = [];
+  lastReplay = null;
+  simulation = createSimulation(currentSeed);
+  previewState = simulation;
+  holdPracticeActive = true;
+  holdPracticeMode = true;
+  holdPracticeCompleted = false;
+  rotationPracticeActive = false;
+  rotationPracticeMode = false;
+  rotationPracticeCompleted = false;
+  paused = false;
+  eventSequence = 0;
+  accumulator = 0;
+  previousFrameTime = null;
+  pendingEvents.clear();
+  physicallyHeld.clear();
+  for (const event of e2ePreloadedEvents) enqueueAt(event.input, event.tick);
+  e2ePreloadedEvents = [];
+  replayImportResult.hidden = true;
+  exportReplayButton.hidden = true;
+  viewAnalysisButton.hidden = true;
+  restartButton.disabled = false;
+  pauseButton.disabled = false;
+  pauseButton.textContent = "PAUSE RUN";
+  pauseButton.setAttribute("aria-label", "Pause practice");
+  pauseButton.setAttribute("aria-pressed", "false");
+  holdPracticeStatusElement.textContent = "IN PROGRESS · 0 / 1 CONFIRMED SWAPS";
+  holdPracticeFeedbackElement.textContent = "HOLD SWAP FOUNDATION · v1. Same starting sequence each attempt. Press C or tap HOLD once; the simulation must confirm the swap.";
+  overlay.classList.add("is-hidden");
+  statusElement.textContent = "HOLD PRACTICE";
+  statusElement.className = "status-running status-practice";
+  render();
+}
+
+function finishHoldPractice(): void {
+  if (!simulation || !currentSeed || !holdPracticeActive) return;
+  paused = true;
+  holdPracticeActive = false;
+  holdPracticeCompleted = true;
+  pendingEvents.clear();
+  physicallyHeld.clear();
+  try {
+    const partialReplay = buildPartialReplayRecord({
+      seed: currentSeed,
+      simulationBuildId: SIMULATION_BUILD_ID,
+      events: recordedEvents,
+      durationTicks: simulation.elapsedTicks,
+    });
+    const playback = createReplayPlayback(partialReplay, {
+      simulationBuildId: SIMULATION_BUILD_ID,
+      maxDurationTicks: MAX_REPLAY_DURATION_TICKS,
+    });
+    const inspection = inspectReplayHoldSwaps(partialReplay, playback);
+    if (inspection.successfulSwaps.length !== 1) {
+      throw new Error("Replay did not confirm exactly one successful HOLD swap");
+    }
+    const evidence = inspection.successfulSwaps[0];
+    recordPracticeOutcome("hold-swap", "passed");
+    holdPracticeStatusElement.textContent = "PASSED · 1 / 1 REPLAY-VERIFIED SWAPS";
+    holdPracticeFeedbackElement.textContent = `Verified at tick ${evidence.tick + 1}: ${evidence.storedPiece} entered HOLD and ${evidence.toPiece} became active. This partial replay proves the practice action only; it is not a completed Sprint result.`;
+  } catch (error) {
+    holdPracticeCompleted = false;
+    recordPracticeOutcome("hold-swap", "unverified");
+    holdPracticeStatusElement.textContent = "VERIFICATION FAILED";
+    holdPracticeFeedbackElement.textContent = `The attempt could not be verified (${error instanceof Error ? error.message : "unknown replay error"}). Retry the exercise; no success has been awarded.`;
+    statusElement.textContent = "PRACTICE NOT VERIFIED";
+    statusElement.className = "status-ready";
+    return;
+  }
+  startHoldPracticeButton.textContent = "RETRY HOLD PRACTICE";
+  statusElement.textContent = "PRACTICE COMPLETE";
+  statusElement.className = "status-ready";
+  pauseButton.disabled = true;
+}
+
+function startRotationPractice(): void {
+  if (simulation?.status === "active" && !holdPracticeMode && !rotationPracticeMode) {
+    rotationPracticeStatusElement.textContent = "FINISH YOUR SPRINT FIRST";
+    rotationPracticeFeedbackElement.textContent = "A practice attempt cannot replace or interrupt an active Sprint.";
+    return;
+  }
+  if ((holdPracticeActive || rotationPracticeActive) && !window.confirm("Leave the current practice attempt? It will be recorded as abandoned.")) return;
+  abandonActivePractice();
+  currentMode = "sprint";
+  renderModeSelection();
+  currentSeed = nextSeedOverride ?? getPracticeScenario("rotation-placement").seed;
+  nextSeedOverride = null;
+  recordedEvents = [];
+  lastReplay = null;
+  simulation = createSimulation(currentSeed);
+  previewState = simulation;
+  holdPracticeActive = false;
+  holdPracticeMode = false;
+  holdPracticeCompleted = false;
+  rotationPracticeActive = true;
+  rotationPracticeMode = true;
+  rotationPracticeCompleted = false;
+  paused = false;
+  eventSequence = 0;
+  accumulator = 0;
+  previousFrameTime = null;
+  pendingEvents.clear();
+  physicallyHeld.clear();
+  for (const event of e2ePreloadedEvents) enqueueAt(event.input, event.tick);
+  e2ePreloadedEvents = [];
+  replayImportResult.hidden = true;
+  exportReplayButton.hidden = true;
+  viewAnalysisButton.hidden = true;
+  restartButton.disabled = false;
+  pauseButton.disabled = false;
+  pauseButton.textContent = "PAUSE RUN";
+  pauseButton.setAttribute("aria-label", "Pause practice");
+  pauseButton.setAttribute("aria-pressed", "false");
+  rotationPracticeStatusElement.textContent = "IN PROGRESS · ROTATION AND PLACEMENT";
+  rotationPracticeFeedbackElement.textContent = "ROTATION PLACEMENT FOUNDATION · v1. Same starting sequence each attempt. Rotate the active piece once, then lock that same piece.";
+  overlay.classList.add("is-hidden");
+  statusElement.textContent = "ROTATION PRACTICE";
+  statusElement.className = "status-running status-practice";
+  render();
+}
+
+function finishRotationPractice(): void {
+  if (!simulation || !currentSeed || !rotationPracticeActive) return;
+  paused = true;
+  rotationPracticeActive = false;
+  rotationPracticeCompleted = true;
+  pendingEvents.clear();
+  physicallyHeld.clear();
+  try {
+    const partialReplay = buildPartialReplayRecord({
+      seed: currentSeed,
+      simulationBuildId: SIMULATION_BUILD_ID,
+      events: recordedEvents,
+      durationTicks: simulation.elapsedTicks,
+    });
+    const playback = createReplayPlayback(partialReplay, {
+      simulationBuildId: SIMULATION_BUILD_ID,
+      maxDurationTicks: MAX_REPLAY_DURATION_TICKS,
+    });
+    const inspection = inspectReplayRotationPlacements(partialReplay, playback);
+    if (inspection.successfulPlacements.length !== 1) {
+      throw new Error("Replay did not confirm exactly one rotated piece placement");
+    }
+    const evidence = inspection.successfulPlacements[0];
+    recordPracticeOutcome("rotation-placement", "passed");
+    rotationPracticeStatusElement.textContent = "PASSED · 1 / 1 REPLAY-VERIFIED ROTATED PLACEMENTS";
+    rotationPracticeFeedbackElement.textContent = `Verified at tick ${evidence.rotation.tick + 1}: ${evidence.rotation.piece} rotated ${evidence.rotation.direction} and was subsequently locked at tick ${evidence.lockTick + 1}. This partial replay proves the practice action only; it is not a completed Sprint result.`;
+  } catch (error) {
+    rotationPracticeCompleted = false;
+    recordPracticeOutcome("rotation-placement", "unverified");
+    rotationPracticeStatusElement.textContent = "VERIFICATION FAILED";
+    rotationPracticeFeedbackElement.textContent = `The attempt could not be verified (${error instanceof Error ? error.message : "unknown replay error"}). Retry the exercise; no success has been awarded.`;
+    statusElement.textContent = "PRACTICE NOT VERIFIED";
+    statusElement.className = "status-ready";
+    return;
+  }
+  startRotationPracticeButton.textContent = "RETRY ROTATION PRACTICE";
+  statusElement.textContent = "PRACTICE COMPLETE";
+  statusElement.className = "status-ready";
+  pauseButton.disabled = true;
+}
+
+sprintModeButton.addEventListener("click", () => selectGameMode("sprint"));
+cheeseModeButton.addEventListener("click", () => selectGameMode("cheese"));
+function selectCheeseLength(height: 10 | 18 | 100): void {
+  if (simulation?.status === "active") return;
+  cheeseGarbageHeight = height;
+  if (currentMode === "cheese") {
+    previewState = createSelectedCheeseSimulation(DEFAULT_SEED as unknown as SeedWordsHex);
+    overlayCopy.textContent = cheeseGarbageHeight === 100
+      ? "Clear 100 original garbage rows. Each original garbage row removed feeds the next deterministic row into the bottom of the playfield."
+      : `Clear the ${cheeseGarbageHeight} original garbage rows. The piece queue stays normal and reproducible.`;
+    render();
+  }
+  renderModeSelection();
+}
+cheese10Button.addEventListener("click", () => selectCheeseLength(10));
+cheese18Button.addEventListener("click", () => selectCheeseLength(18));
+cheese100Button.addEventListener("click", () => selectCheeseLength(100));
+startHoldPracticeButton.addEventListener("click", startHoldPractice);
+startRotationPracticeButton.addEventListener("click", startRotationPractice);
+returnToSprintButton.addEventListener("click", () => {
+  if (simulation?.status === "active" && (holdPracticeActive || rotationPracticeActive) && !window.confirm("Leave this practice attempt? It will be recorded as abandoned in your local practice history.")) return;
+  startRun("sprint");
+});
+returnToSprintRotationButton.addEventListener("click", () => {
+  if (simulation?.status === "active" && rotationPracticeActive && !window.confirm("Leave this practice attempt? It will be recorded as abandoned in your local practice history.")) return;
+  startRun("sprint");
+});
+
+function togglePause(): void {
+  if (!simulation || simulation.status !== "active") return;
+  paused = !paused;
+  pauseButton.textContent = paused ? "RESUME RUN" : "PAUSE RUN";
+  pauseButton.setAttribute("aria-label", paused ? "Resume " + (currentMode === "cheese" ? "Cheese" : "Sprint") + " run" : "Pause " + (currentMode === "cheese" ? "Cheese" : "Sprint") + " run");
+  pauseButton.setAttribute("aria-pressed", String(paused));
+  if (paused) {
+    physicallyHeld.clear();
+    enqueueKeyUp("left");
+    enqueueKeyUp("right");
+    enqueueKeyUp("soft_drop");
+    overlayTitle.textContent = "Take a moment.";
+    overlayCopy.textContent = "Your run is paused. Your simulation ticks are safely held.";
+    startButton.innerHTML = 'RESUME RUN <span>→</span>';
+    overlay.classList.remove("is-hidden");
+    // Defer focus until the click's native pointer-focus handling and the
+    // overlay's visibility update have completed. This keeps keyboard focus
+    // on the primary action rather than the now-obscured pause control.
+    const focusResumeAction = (): void => {
+      if (
+        paused &&
+        !overlay.classList.contains("is-hidden") &&
+        document.activeElement !== startButton
+      ) {
+        startButton.focus({ preventScroll: true });
+      }
+    };
+    // The browser may restore pointer focus to the pause control after the
+    // click task. Keep the frame callback, then retry once after that native
+    // focus sequence has settled if focus was displaced.
+    requestAnimationFrame(focusResumeAction);
+    window.setTimeout(focusResumeAction, 50);
+    statusElement.textContent = "PAUSED";
+    statusElement.className = "status-ready";
+  } else {
+    overlay.classList.add("is-hidden");
+    // Restore focus after the click task's native focus handling.
+    window.setTimeout(() => {
+      if (!paused && simulation?.status === "active") pauseButton.focus();
+    }, 0);
+    statusElement.textContent = "RUNNING";
+    statusElement.className = "status-running";
+    previousFrameTime = null;
+    accumulator = 0;
+  }
+}
+
+function enqueueKeyDown(control: "left" | "right" | "soft_drop"): void {
+  if (paused || !simulation) return;
+  enqueue({ type: "key_down", control });
+}
+function enqueueKeyUp(control: "left" | "right" | "soft_drop"): void {
+  enqueue({ type: "key_up", control });
+}
+function enqueuePress(action: "hard_drop" | "hold" | "rotate_clockwise" | "rotate_counter_clockwise"): void {
+  if (paused || !simulation) return;
+  enqueue({ type: "press", action });
+}
+
+function handleKeyDown(event: KeyboardEvent): void {
+  const key = event.code;
+  if (event.target instanceof Node && replayInspector.contains(event.target)) return;
+  if (event.target instanceof Node && profileMenu.contains(event.target)) {
+    if (key === "Escape" && profileMenu.open) {
+      profileMenu.open = false;
+      event.preventDefault();
+    }
+    return;
+  }
+  if (shouldIgnoreGameKeyboardTarget(event.target as { tagName?: string; isContentEditable?: boolean } | null)) {
+    if (key === "Escape" && profileMenu.open) {
+      profileMenu.open = false;
+      event.preventDefault();
+    }
+    return;
+  }
+  if (key === "Escape" && profileMenu.open) {
+    profileMenu.open = false;
+    event.preventDefault();
+    return;
+  }
+  if (shouldPreventDefaultKeyboardCode(key)) event.preventDefault();
+  if (key === "Escape" && !event.repeat) { togglePause(); return; }
+  if ((key === "Enter" || key === "Space") && (!simulation || simulation.status !== "active") && !event.repeat) { startRun(currentMode, currentMode === "cheese" && simulation ? currentSeed : null); return; }
+  if (key === "Enter" && paused && !event.repeat) { togglePause(); return; }
+  if (event.repeat || physicallyHeld.has(key)) return;
+  physicallyHeld.add(key);
+  const mapped = keyboardDownInput(key);
+  if (mapped) enqueue(mapped);
+}
+function handleKeyUp(event: KeyboardEvent): void {
+  const key = event.code;
+  physicallyHeld.delete(key);
+  const mapped = keyboardUpInput(key);
+  if (mapped) enqueue(mapped);
+}
+
+window.addEventListener("keydown", handleKeyDown);
+window.addEventListener("keyup", handleKeyUp);
+window.addEventListener("blur", () => {
+  // A desktop app switch can blur the window without hiding its tab. Pause
+  // before focus leaves so an unseen Sprint cannot continue running.
+  if (simulation?.status === "active" && !paused) {
+    togglePause();
+    return;
+  }
+  physicallyHeld.clear();
+  enqueueKeyUp("left");
+  enqueueKeyUp("right");
+  enqueueKeyUp("soft_drop");
+});
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden && simulation?.status === "active" && !paused) togglePause();
+});
+
+function downloadReplay(): void {
+  if (!lastReplay) return;
+  try {
+    const blob = new Blob([JSON.stringify(lastReplay, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    const stamp = new Date().toISOString().replace(/[:.]/g, "-");
+    anchor.href = url;
+    anchor.download = "utetris-" + (lastReplay.challenge?.mode === "cheese" ? "cheese" : "sprint40") + "-" + (lastReplay.expected_result?.status ?? "run") + "-" + stamp + ".json";
+    anchor.hidden = true;
+    document.body.append(anchor);
+    anchor.click();
+    anchor.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  } catch (error) {
+    console.error("UTetris replay download failed", error);
+    overlayCopy.textContent = "The replay could not be downloaded by this browser.";
+  }
+}
+exportReplayButton.addEventListener("click", downloadReplay);
+viewAnalysisButton.addEventListener("click", () => {
+  replayInspector.scrollIntoView({ behavior: "smooth", block: "start" });
+});
+
+restartButton.addEventListener("click", () => {
+  if (!simulation) return;
+  if (simulation.status === "active" && !window.confirm("Restart this " + (currentMode === "cheese" ? "Cheese" : "Sprint") + " run?")) return;
+  startRun(currentMode, currentMode === "cheese" ? currentSeed : null);
+});
+pauseButton.addEventListener("click", togglePause);
+
+startButton.addEventListener("click", () => {
+  if (paused) togglePause();
+  else if (!simulation || simulation.status !== "active") startRun(currentMode, currentMode === "cheese" && simulation ? currentSeed : null);
+});
+newChallengeButton.addEventListener("click", () => {
+  if (currentMode !== "cheese" || simulation?.status === "active") return;
+  startRun(currentMode);
+});
+
+resetTrainingDataButton.addEventListener("click", () => {
+  if (simulation?.status === "active") {
+    statusElement.textContent = "FINISH RUN TO RESET";
+    statusElement.className = "status-ready";
+    return;
+  }
+  if (!window.confirm("Clear all local Sprint training history and your personal best? Your player name and avatar will be kept.")) return;
+  localProgress = parseLocalProgress(null);
+  saveLocalProgress();
+  sprintFoundationsProgress = { ...DEFAULT_SPRINT_FOUNDATIONS_PROGRESS };
+  sprintFoundationsFeedback = "";
+  try { localStorage.removeItem(SPRINT_FOUNDATIONS_KEY); }
+  catch { sprintFoundationsFeedback = "The baseline was cleared for this session, but browser storage prevented clearing its saved copy."; }
+  renderSprintFoundations();
+  practiceProgress = parsePracticeProgress(null);
+  savePracticeProgress();
+  renderPracticeHistory();
+  try { localStorage.removeItem(BEST_KEY); } catch { /* Local storage may be disabled in private browsing. */ }
+  lastSavedBest = null;
+  bestElement.textContent = "--:--.--";
+  renderLocalProgress();
+  profileMenu.open = false;
+});
+getElement<HTMLButtonElement>("start-button").addEventListener("keydown", (event) => {
+  // Native Enter/Space activation already dispatches click; don't swallow Escape
+  // or other global game controls when this button retains keyboard focus.
+  if (event.code === "Enter" || event.code === "Space") event.stopPropagation();
+});
+
+for (const button of document.querySelectorAll<HTMLButtonElement>("[data-control], [data-action]")) {
+  const control = button.dataset.control;
+  const action = button.dataset.action;
+
+  // Let native buttons handle Enter/Space activation without also triggering
+  // the window-level game keyboard mapping.
+  button.addEventListener("keydown", (event) => {
+    if (event.code === "Enter" || event.code === "Space") event.stopPropagation();
+  });
+
+  if (action === "hard_drop" || action === "hold" || action === "rotate_clockwise" || action === "rotate_counter_clockwise") {
+    // Click supports touch, mouse, keyboard activation and assistive technology.
+    button.addEventListener("click", () => enqueuePress(action));
+    continue;
+  }
+  if (control !== "left" && control !== "right" && control !== "soft_drop") continue;
+
+  // Keyboard/screen-reader activation is a short, deterministic tap. Soft drop
+  // stays held long enough to reach its first 12-tick drop interval.
+  button.addEventListener("click", (event) => {
+    if (event.detail !== 0 || paused || !simulation) return;
+    const tick = simulation.nextTick;
+    enqueueAt({ type: "key_down", control }, tick);
+    enqueueAt({ type: "key_up", control }, controlTapReleaseTick(tick, control));
+  });
+
+  let activePointer: number | null = null;
+  let pointerStartTick: number | null = null;
+  button.addEventListener("pointerdown", (event) => {
+    event.preventDefault();
+    if (paused) return;
+    activePointer = event.pointerId;
+    pointerStartTick = simulation?.nextTick ?? null;
+    button.setPointerCapture(event.pointerId);
+    enqueueKeyDown(control);
+  });
+  const release = (event: PointerEvent) => {
+    if (activePointer !== event.pointerId) return;
+    activePointer = null;
+    if (
+      control === "soft_drop" &&
+      pointerStartTick !== null &&
+      simulation &&
+      simulation.nextTick < controlTapReleaseTick(pointerStartTick, control)
+    ) {
+      enqueueAt({ type: "key_up", control }, controlTapReleaseTick(pointerStartTick, control));
+    } else {
+      enqueueKeyUp(control);
+    }
+    pointerStartTick = null;
+  };
+  button.addEventListener("pointerup", release);
+  button.addEventListener("pointercancel", release);
+  button.addEventListener("lostpointercapture", release);
+}
+
+function makePiecePreview(type: string | null, compact = false): HTMLDivElement {
+  const preview = document.createElement("div");
+  preview.className = compact ? "mini-piece" : "queue-piece";
+  if (!type) {
+    preview.classList.add("empty-hold");
+    preview.innerHTML = "<span>EMPTY</span>";
+    return preview;
+  }
+  const cells = document.createElement("div");
+  cells.className = "piece-preview-grid";
+  const mask = PIECE_MASKS[type as keyof typeof PIECE_MASKS][0];
+  const width = Math.max(...mask.map((row) => row.length));
+  cells.style.gridTemplateColumns = `repeat(${width}, 1fr)`;
+  for (const row of mask) {
+    for (const value of row) {
+      const cell = document.createElement("i");
+      if (value === "1") cell.className = `piece-cell piece-${type}`;
+      cells.append(cell);
+    }
+  }
+  preview.append(cells);
+  return preview;
+}
+
+function drawBoard(state: SimulationState): void {
+  const ghostCells = new Set(
+    state.status === "active"
+      ? pieceCells(hardDrop(state.board, state.activePiece))
+          .filter((cell) => cell.y >= 20)
+          .map((cell) => `${cell.x},${cell.y}`)
+      : [],
+  );
+  const activeCells = new Set(
+    state.status === "active"
+      ? pieceCells(state.activePiece).filter((cell) => cell.y >= 20).map((cell) => `${cell.x},${cell.y}`)
+      : [],
+  );
+  const fragment = document.createDocumentFragment();
+  for (let y = 20; y < 40; y += 1) {
+    for (let x = 0; x < 10; x += 1) {
+      const cell = document.createElement("div");
+      cell.className = "board-cell";
+      const boardIndex = y * 10 + x;
+      if (state.board[boardIndex] === 1) cell.classList.add("is-locked");
+      if (state.garbageMask?.[boardIndex] === 1) cell.classList.add("is-garbage");
+      const key = `${x},${y}`;
+      if (ghostCells.has(key) && !activeCells.has(key) && state.board[y * 10 + x] === 0) cell.classList.add("is-ghost");
+      if (activeCells.has(key)) cell.classList.add("is-active", `piece-${state.activePiece.type}`);
+      fragment.append(cell);
+    }
+  }
+  boardElement.replaceChildren(fragment);
+}
+
+let liveDownstackCache: {
+  board: SimulationState["board"];
+  garbageMask: NonNullable<SimulationState["garbageMask"]>;
+  pieceKey: string;
+  queueKey: string;
+  opportunities: ReturnType<typeof inspectNextPieceGarbageOpportunities>;
+  twoPieceSetup: ReturnType<typeof inspectTwoPieceSetupRoutes> | null;
+  threePieceRecovery: ReturnType<typeof inspectThreePieceRecoveryRoute> | null;
+  openings: ReturnType<typeof inspectGarbageOpenings>;
+} | null = null;
+
+type DownstackInputAction = "left" | "right" | "down" | "rotate_cw" | "rotate_ccw" | "hard_drop";
+
+function formatDownstackInputPath(path: readonly DownstackInputAction[]): string {
+  const labels: Record<DownstackInputAction, string> = {
+    left: "LEFT", right: "RIGHT", down: "DOWN",
+    rotate_cw: "ROTATE CLOCKWISE", rotate_ccw: "ROTATE COUNTER-CLOCKWISE", hard_drop: "HARD DROP",
+  };
+  const groups: Array<{ action: string; count: number }> = [];
+  for (const action of path) {
+    const label = labels[action];
+    const last = groups[groups.length - 1];
+    if (last?.action === label && action !== "hard_drop") last.count += 1;
+    else groups.push({ action: label, count: 1 });
+  }
+  return groups.map(({ action, count }) => count > 1 ? action + " × " + count : action).join(" → ");
+}
+
+function renderLiveDownstackCoach(state: SimulationState): void {
+  const active = currentMode === "cheese" && simulation?.status === "active" && Boolean(state.garbageMask);
+  liveDownstackCoach.hidden = !active;
+  if (!active || !state.garbageMask) return;
+
+  const piece = state.activePiece;
+  const pieceKey = `${piece.type}:${piece.orientation}:${piece.x}:${piece.y}`;
+  const upcomingPieces = state.queue.pending;
+  const queueKey = `${upcomingPieces[0] ?? "-"}:${upcomingPieces[1] ?? "-"}`;
+  const samePositionIndependentState = Boolean(
+    liveDownstackCache &&
+    liveDownstackCache.board === state.board &&
+    liveDownstackCache.garbageMask === state.garbageMask &&
+    liveDownstackCache.queueKey === queueKey &&
+    liveDownstackCache.opportunities.piece === piece.type
+  );
+  if (!samePositionIndependentState) {
+    const opportunities = inspectNextPieceGarbageOpportunities(
+      state.board,
+      state.garbageMask,
+      piece.type,
+      piece,
+    );
+    const twoPieceSetup = opportunities.placementsClearingGarbage === 0 && upcomingPieces[0]
+      ? inspectTwoPieceSetupRoutes(
+          state.board,
+          state.garbageMask,
+          piece.type,
+          upcomingPieces[0],
+          piece,
+        )
+      : null;
+    const threePieceRecovery = twoPieceSetup?.setupRoutes === 0 && upcomingPieces[0] && upcomingPieces[1]
+      ? inspectThreePieceRecoveryRoute(
+          state.board,
+          state.garbageMask,
+          piece.type,
+          upcomingPieces[0],
+          upcomingPieces[1],
+          piece,
+        )
+      : null;
+    liveDownstackCache = {
+      board: state.board,
+      garbageMask: state.garbageMask,
+      pieceKey,
+      queueKey,
+      opportunities,
+      twoPieceSetup,
+      threePieceRecovery,
+      openings: inspectGarbageOpenings(state.board, state.garbageMask),
+    };
+  } else if (liveDownstackCache && liveDownstackCache.pieceKey !== pieceKey) {
+    liveDownstackCache = {
+      ...liveDownstackCache,
+      pieceKey,
+      opportunities: inspectNextPieceGarbageOpportunities(
+        state.board,
+        state.garbageMask,
+        piece.type,
+        piece,
+        liveDownstackCache.twoPieceSetup?.example?.firstLanding ??
+          liveDownstackCache.threePieceRecovery?.example?.firstLanding,
+      ),
+    };
+  }
+
+  const opportunities = liveDownstackCache.opportunities;
+  liveDownstackTitle.textContent = "CURRENT PIECE · " + piece.type;
+  liveDownstackCount.textContent = opportunities.placementsClearingGarbage +
+    " / " + opportunities.candidatePlacements + " reachable landings clear garbage";
+
+  liveDownstackAdvice.textContent = opportunities.placementsClearingGarbage > 0
+    ? "This piece has " + opportunities.placementsClearingGarbage +
+      " geometric landing option(s) that clear original garbage. The largest single clear removes " +
+      opportunities.maximumGarbageRowsFromOnePlacement + " row(s). Compare the landing with your next preview before committing."
+    : "No immediate original-garbage clear was found from this piece's current position. Do not force a clear: inspect the next pieces and consider a setup that keeps the remaining openings accessible.";
+
+  const visibleOpenings = liveDownstackCache.openings.filter((opening) => opening.row >= 20);
+  liveDownstackOpenings.textContent = visibleOpenings.length > 0
+    ? "Visible garbage openings, top to bottom (row : columns): " +
+      visibleOpenings.map((opening) =>
+        (opening.row - 19) + " : " + (opening.columns.length > 0
+          ? opening.columns.map((column) => column + 1).join(", ")
+          : "blocked"),
+      ).join("  ·  ")
+    : "No original garbage rows remain in the visible field.";
+
+  const example = opportunities.example;
+  const twoPiece = liveDownstackCache.twoPieceSetup;
+  const threePiece = liveDownstackCache.threePieceRecovery;
+  const landingLabel = (landing: { type: string; x: number; orientation: number }): string =>
+    landing.type + " at column " + (landing.x + 1) + " (orientation " + landing.orientation + ")";
+  if (opportunities.placementsClearingGarbage > 0) {
+    liveDownstackSetup.textContent = "An immediate clear is available, so multi-piece setup search is skipped.";
+  } else if (twoPiece?.example) {
+    const route = twoPiece.example;
+    liveDownstackSetup.textContent =
+      "Two-piece setup witness (not a recommendation): place " +
+      landingLabel(route.firstLanding) + ", then " + landingLabel(route.secondLanding) +
+      "; the second placement clears " + route.garbageRowsClearedBySecond +
+      " original garbage row(s). " +
+      (opportunities.targetInputPath === null
+        ? "The original first landing is no longer reachable from the current piece position; "
+        : "Current-piece inputs: " + formatDownstackInputPath(opportunities.targetInputPath ?? route.firstInputPath) + " → then ") +
+      (opportunities.targetInputPath === null ? "the displayed board sequence remains a geometric witness, not a current input route. " : "") +
+      "Second-piece inputs from its spawn: " + formatDownstackInputPath(route.secondInputPath) + ".";
+  } else if (threePiece?.example) {
+    const route = threePiece.example;
+    liveDownstackSetup.textContent =
+      "Three-piece recovery witness from a bounded sample (not a recommendation): " +
+      landingLabel(route.firstLanding) + " → " +
+      landingLabel(route.secondLanding) + " → " +
+      landingLabel(route.thirdLanding) + "; the third placement clears " +
+      route.garbageRowsClearedByThird + " original garbage row(s). " +
+      (opportunities.targetInputPath === null
+        ? "The original first landing is no longer reachable from the current piece position; "
+        : "Current-piece inputs: " + formatDownstackInputPath(opportunities.targetInputPath ?? route.firstInputPath) + " → then ") +
+      (opportunities.targetInputPath === null ? "the displayed board sequence remains a geometric witness, not a current input route. " : "") +
+      "Later-piece inputs from their spawns: " + formatDownstackInputPath(route.secondInputPath) + " → then " +
+      formatDownstackInputPath(route.thirdInputPath) + ".";
+  } else if (twoPiece && threePiece) {
+    liveDownstackSetup.textContent =
+      "No route found in the bounded two-piece search or sampled three-piece search. " +
+      "That does not prove no route exists; HOLD and timing are not modelled.";
+  } else {
+    liveDownstackSetup.textContent = "Not enough upcoming pieces are available to search a multi-piece setup.";
+  }
+  liveDownstackExample.textContent = example
+    ? "Example landing (not a recommendation): " + example.landing.type +
+      " · orientation " + example.landing.orientation +
+      " · anchor column " + (example.landing.x + 1) +
+      " · landing row " + (example.landing.y + 1) +
+      " · clears " + example.garbageRowsCleared + " original garbage row(s). " +
+      "One untimed input route: " + formatDownstackInputPath(example.inputPath) + "."
+    : "No immediate-clear landing example is available for this piece.";
+}
+
+function render(): void {
+  const state = simulation ?? previewState;
+  drawBoard(state);
+  renderLiveDownstackCoach(state);
+  const terminal = simulation ? getSimulationResult(simulation) : null;
+  const ticks = simulation?.elapsedTicks ?? 0;
+  const lines = simulation?.linesCleared ?? 0;
+  const objectiveProgress = currentMode === "cheese" ? (simulation?.garbageRowsCleared ?? previewState.garbageRowsCleared ?? 0) : lines;
+  const objectiveTarget = currentMode === "cheese" ? (simulation?.garbageRowsTarget ?? previewState.garbageRowsTarget ?? cheeseGarbageHeight) : 40;
+  timerElement.innerHTML = `${formatTime(ticks).slice(0, 5)}<span>${formatTime(ticks).slice(5)}</span>`;
+  getElement<HTMLElement>("pieces-locked").textContent = String(simulation?.piecesLocked ?? 0);
+  bestElement.textContent = currentMode === "cheese" ? "--:--.--" : lastSavedBest ? formatTime(lastSavedBest) : "--:--.--";
+  linesElement.textContent = String(objectiveProgress);
+  getElement<HTMLElement>("lines-left").textContent = String(Math.max(0, objectiveTarget - objectiveProgress));
+  const percent = Math.min(100, (objectiveProgress / objectiveTarget) * 100);
+  progressFill.style.width = `${percent}%`;
+  progressPercent.textContent = `${Math.round(percent)}%`;
+  holdElement.replaceChildren(makePiecePreview(state.heldPiece, true));
+  nextElement.replaceChildren(...getPreviewPieces(state.queue).map((piece, index) => {
+    const item = document.createElement("div");
+    item.className = "next-item";
+    const number = document.createElement("span");
+    number.className = "next-index";
+    number.textContent = String(index + 1).padStart(2, "0");
+    item.append(number, makePiecePreview(piece));
+    return item;
+  }));
+  if (terminal) finishRun();
+}
+
+function frame(now: number): void {
+  if (replayPlaybackRunning && replayPlayback && replayPlaybackSnapshot) {
+    if (replayPlaybackPreviousFrameTime === null) replayPlaybackPreviousFrameTime = now;
+    const playbackDelta = Math.max(0, now - replayPlaybackPreviousFrameTime);
+    replayPlaybackPreviousFrameTime = now;
+    replayPlaybackAccumulator += playbackDelta * TICK_RATE / 1000;
+    let snapshot = replayPlaybackSnapshot;
+    let steps = 0;
+    while (replayPlaybackAccumulator >= 1 && steps < TICK_RATE && !snapshot.isAtEnd) {
+      snapshot = replayPlayback.step();
+      replayPlaybackAccumulator -= 1;
+      steps += 1;
+    }
+    if (snapshot.isAtEnd) {
+      replayPlaybackRunning = false;
+      replayPlaybackPreviousFrameTime = null;
+      replayPlaybackAccumulator = 0;
+    }
+    if (steps > 0) renderReplayPlayback(snapshot);
+  } else {
+    replayPlaybackPreviousFrameTime = null;
+    replayPlaybackAccumulator = 0;
+  }
+  if (previousFrameTime === null) previousFrameTime = now;
+  const delta = Math.max(0, now - previousFrameTime);
+  previousFrameTime = now;
+  if (simulation && simulation.status === "active" && !paused) {
+    accumulator += delta;
+    let steps = 0;
+    while (accumulator >= TICK_MS && steps < 60 && simulation.status === "active" && !paused) {
+      const queuedEvents = pendingEvents.get(simulation.nextTick) ?? [];
+      pendingEvents.delete(simulation.nextTick);
+      const events = stampPendingEvents(simulation.nextTick, queuedEvents, eventSequence);
+      eventSequence += events.length;
+      const beforeTick = simulation;
+      const advanced = advanceTickWithTerminalCutoff(simulation, events);
+      recordedEvents.push(...advanced.processedEvents);
+      simulation = advanced.state;
+      if (
+        holdPracticeActive &&
+        beforeTick.status === "active" &&
+        simulation.status === "active" &&
+        !beforeTick.holdUsedThisPiece &&
+        simulation.holdUsedThisPiece &&
+        simulation.heldPiece === beforeTick.activePiece.type
+      ) {
+        finishHoldPractice();
+      }
+      if (
+        rotationPracticeActive &&
+        simulation.status === "active" &&
+        simulation.piecesLocked > beforeTick.piecesLocked &&
+        recordedEvents.some((event) =>
+          event.type === "press" &&
+          (event.action === "rotate_clockwise" || event.action === "rotate_counter_clockwise")
+        )
+      ) {
+        // A normal gravity lock is not the end of this exercise. Keep the
+        // attempt active until a rotation input has been recorded and a piece
+        // subsequently locks, otherwise leaving practice is mislabelled as
+        // an unverified completion instead of an abandonment.
+        finishRotationPractice();
+      }
+      accumulator -= TICK_MS;
+      steps += 1;
+    }
+    if (steps > 0) render();
+  }
+  requestAnimationFrame(frame);
+}
+
+function initialiseArtwork(): void {
+  const shell = document.querySelector<HTMLElement>(".app-shell");
+  shell?.style.setProperty("--hero-image", `url("${heroImage}")`);
+  shell?.style.setProperty("--grid-texture", `url("${gridTexture}")`);
+}
+initialiseArtwork();
+render();
+requestAnimationFrame(frame);

@@ -1,0 +1,29 @@
+{
+  "ruleset_id": "utetris.sprint40",
+  "ruleset_version": "0.1.0",
+  "randomiser_version": "xoshiro128ss-fy-v1",
+  "preview_count": 5,
+  "seeds": {
+    "seed_a": {
+      "seed_words_hex": ["12345678", "9abcdef0", "0badf00d", "c001d00d"],
+      "first_bag": "IOZJLTS",
+      "second_bag": "ZSTJLIO",
+      "state_after_first_bag": ["23e4ceba", "1cadb1bb", "f9d943b9", "5e14749c"],
+      "first_fourteen_draws": "IOZJLTSZSTJLIO"
+    },
+    "seed_b": {
+      "seed_words_hex": ["ffffffff", "00000001", "80000000", "7fffffff"],
+      "first_bag": "LOSITJZ",
+      "second_bag": "OSLZITJ",
+      "state_after_first_bag": ["df4403fc", "484fe5fe", "d7b419fd", "7f3012fb"],
+      "first_fourteen_draws": "LOSITJZOSLZITJ"
+    },
+    "seed_c": {
+      "seed_words_hex": ["deadbeef", "12345678", "87654321", "0f1e2d3c"],
+      "first_bag": "ZTISLJO",
+      "second_bag": "TZJIOSL",
+      "state_after_first_bag": ["975d8557", "fbffe0e0", "c95a3d6c", "f0fc162d"],
+      "first_fourteen_draws": "ZTISLJOTZJIOSL"
+    }
+  }
+}

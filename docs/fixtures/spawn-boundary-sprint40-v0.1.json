@@ -1,0 +1,135 @@
+{
+  "schema_version": "utetris.spawn-boundary-fixtures@1",
+  "ruleset_id": "utetris.sprint40",
+  "ruleset_version": "0.1.0",
+  "board": {
+    "width": 10,
+    "height": 40,
+    "coordinate_origin": "top-left",
+    "x_positive": "right",
+    "y_positive": "down"
+  },
+  "contract": "The canonical spawn origins in the ruleset are all in bounds. These defensive tests deliberately alter the I-piece origin to exercise the generic spawn placement guard; they are not reachable canonical spawns.",
+  "cases": [
+    {
+      "case_id": "left-edge-out-of-bounds",
+      "piece": "I",
+      "spawn_origin": [
+        -1,
+        17
+      ],
+      "spawn_cells": [
+        [
+          -1,
+          18
+        ],
+        [
+          0,
+          18
+        ],
+        [
+          1,
+          18
+        ],
+        [
+          2,
+          18
+        ]
+      ],
+      "canonical_spawn": false,
+      "locked_cells": [],
+      "expected": "topout",
+      "reason": "Defensive bounds validation; this deliberately altered origin is not the canonical v0.1 spawn origin."
+    },
+    {
+      "case_id": "right-edge-out-of-bounds",
+      "piece": "I",
+      "spawn_origin": [
+        8,
+        17
+      ],
+      "spawn_cells": [
+        [
+          8,
+          18
+        ],
+        [
+          9,
+          18
+        ],
+        [
+          10,
+          18
+        ],
+        [
+          11,
+          18
+        ]
+      ],
+      "canonical_spawn": false,
+      "locked_cells": [],
+      "expected": "topout",
+      "reason": "Defensive bounds validation; this deliberately altered origin is not the canonical v0.1 spawn origin."
+    },
+    {
+      "case_id": "top-edge-out-of-bounds",
+      "piece": "I",
+      "spawn_origin": [
+        3,
+        -2
+      ],
+      "spawn_cells": [
+        [
+          3,
+          -1
+        ],
+        [
+          4,
+          -1
+        ],
+        [
+          5,
+          -1
+        ],
+        [
+          6,
+          -1
+        ]
+      ],
+      "canonical_spawn": false,
+      "locked_cells": [],
+      "expected": "topout",
+      "reason": "Defensive bounds validation; this deliberately altered origin is not the canonical v0.1 spawn origin."
+    },
+    {
+      "case_id": "bottom-edge-out-of-bounds",
+      "piece": "I",
+      "spawn_origin": [
+        3,
+        39
+      ],
+      "spawn_cells": [
+        [
+          3,
+          40
+        ],
+        [
+          4,
+          40
+        ],
+        [
+          5,
+          40
+        ],
+        [
+          6,
+          40
+        ]
+      ],
+      "canonical_spawn": false,
+      "locked_cells": [],
+      "expected": "topout",
+      "reason": "Defensive bounds validation; this deliberately altered origin is not the canonical v0.1 spawn origin."
+    }
+  ]
+}

@@ -1,0 +1,442 @@
+{
+  "schema_version": "utetris.spawn-collision-fixtures@1",
+  "ruleset_id": "utetris.sprint40",
+  "ruleset_version": "0.1.0",
+  "board": {
+    "width": 10,
+    "height": 40,
+    "coordinate_origin": "top-left",
+    "x_positive": "right",
+    "y_positive": "down"
+  },
+  "spawn_contract": "Spawn origins and masks are copied from the versioned ruleset contract. A spawn is valid only when all four minos are in bounds and do not overlap locked_cells. Any overlap or out-of-bounds mino causes immediate top-out.",
+  "cases": [
+    {
+      "piece": "I",
+      "spawn_origin": [
+        3,
+        17
+      ],
+      "spawn_cells": [
+        [
+          3,
+          18
+        ],
+        [
+          4,
+          18
+        ],
+        [
+          5,
+          18
+        ],
+        [
+          6,
+          18
+        ]
+      ],
+      "case_id": "clear-spawn",
+      "locked_cells": [],
+      "expected": "spawn"
+    },
+    {
+      "piece": "I",
+      "spawn_origin": [
+        3,
+        17
+      ],
+      "spawn_cells": [
+        [
+          3,
+          18
+        ],
+        [
+          4,
+          18
+        ],
+        [
+          5,
+          18
+        ],
+        [
+          6,
+          18
+        ]
+      ],
+      "case_id": "single-overlap-topout",
+      "locked_cells": [
+        [
+          3,
+          18
+        ]
+      ],
+      "expected": "topout"
+    },
+    {
+      "piece": "J",
+      "spawn_origin": [
+        3,
+        18
+      ],
+      "spawn_cells": [
+        [
+          3,
+          18
+        ],
+        [
+          3,
+          19
+        ],
+        [
+          4,
+          19
+        ],
+        [
+          5,
+          19
+        ]
+      ],
+      "case_id": "clear-spawn",
+      "locked_cells": [],
+      "expected": "spawn"
+    },
+    {
+      "piece": "J",
+      "spawn_origin": [
+        3,
+        18
+      ],
+      "spawn_cells": [
+        [
+          3,
+          18
+        ],
+        [
+          3,
+          19
+        ],
+        [
+          4,
+          19
+        ],
+        [
+          5,
+          19
+        ]
+      ],
+      "case_id": "single-overlap-topout",
+      "locked_cells": [
+        [
+          3,
+          18
+        ]
+      ],
+      "expected": "topout"
+    },
+    {
+      "piece": "L",
+      "spawn_origin": [
+        3,
+        18
+      ],
+      "spawn_cells": [
+        [
+          5,
+          18
+        ],
+        [
+          3,
+          19
+        ],
+        [
+          4,
+          19
+        ],
+        [
+          5,
+          19
+        ]
+      ],
+      "case_id": "clear-spawn",
+      "locked_cells": [],
+      "expected": "spawn"
+    },
+    {
+      "piece": "L",
+      "spawn_origin": [
+        3,
+        18
+      ],
+      "spawn_cells": [
+        [
+          5,
+          18
+        ],
+        [
+          3,
+          19
+        ],
+        [
+          4,
+          19
+        ],
+        [
+          5,
+          19
+        ]
+      ],
+      "case_id": "single-overlap-topout",
+      "locked_cells": [
+        [
+          5,
+          18
+        ]
+      ],
+      "expected": "topout"
+    },
+    {
+      "piece": "O",
+      "spawn_origin": [
+        4,
+        18
+      ],
+      "spawn_cells": [
+        [
+          4,
+          18
+        ],
+        [
+          5,
+          18
+        ],
+        [
+          4,
+          19
+        ],
+        [
+          5,
+          19
+        ]
+      ],
+      "case_id": "clear-spawn",
+      "locked_cells": [],
+      "expected": "spawn"
+    },
+    {
+      "piece": "O",
+      "spawn_origin": [
+        4,
+        18
+      ],
+      "spawn_cells": [
+        [
+          4,
+          18
+        ],
+        [
+          5,
+          18
+        ],
+        [
+          4,
+          19
+        ],
+        [
+          5,
+          19
+        ]
+      ],
+      "case_id": "single-overlap-topout",
+      "locked_cells": [
+        [
+          4,
+          18
+        ]
+      ],
+      "expected": "topout"
+    },
+    {
+      "piece": "S",
+      "spawn_origin": [
+        3,
+        18
+      ],
+      "spawn_cells": [
+        [
+          4,
+          18
+        ],
+        [
+          5,
+          18
+        ],
+        [
+          3,
+          19
+        ],
+        [
+          4,
+          19
+        ]
+      ],
+      "case_id": "clear-spawn",
+      "locked_cells": [],
+      "expected": "spawn"
+    },
+    {
+      "piece": "S",
+      "spawn_origin": [
+        3,
+        18
+      ],
+      "spawn_cells": [
+        [
+          4,
+          18
+        ],
+        [
+          5,
+          18
+        ],
+        [
+          3,
+          19
+        ],
+        [
+          4,
+          19
+        ]
+      ],
+      "case_id": "single-overlap-topout",
+      "locked_cells": [
+        [
+          4,
+          18
+        ]
+      ],
+      "expected": "topout"
+    },
+    {
+      "piece": "T",
+      "spawn_origin": [
+        3,
+        18
+      ],
+      "spawn_cells": [
+        [
+          4,
+          18
+        ],
+        [
+          3,
+          19
+        ],
+        [
+          4,
+          19
+        ],
+        [
+          5,
+          19
+        ]
+      ],
+      "case_id": "clear-spawn",
+      "locked_cells": [],
+      "expected": "spawn"
+    },
+    {
+      "piece": "T",
+      "spawn_origin": [
+        3,
+        18
+      ],
+      "spawn_cells": [
+        [
+          4,
+          18
+        ],
+        [
+          3,
+          19
+        ],
+        [
+          4,
+          19
+        ],
+        [
+          5,
+          19
+        ]
+      ],
+      "case_id": "single-overlap-topout",
+      "locked_cells": [
+        [
+          4,
+          18
+        ]
+      ],
+      "expected": "topout"
+    },
+    {
+      "piece": "Z",
+      "spawn_origin": [
+        3,
+        18
+      ],
+      "spawn_cells": [
+        [
+          3,
+          18
+        ],
+        [
+          4,
+          18
+        ],
+        [
+          4,
+          19
+        ],
+        [
+          5,
+          19
+        ]
+      ],
+      "case_id": "clear-spawn",
+      "locked_cells": [],
+      "expected": "spawn"
+    },
+    {
+      "piece": "Z",
+      "spawn_origin": [
+        3,
+        18
+      ],
+      "spawn_cells": [
+        [
+          3,
+          18
+        ],
+        [
+          4,
+          18
+        ],
+        [
+          4,
+          19
+        ],
+        [
+          5,
+          19
+        ]
+      ],
+      "case_id": "single-overlap-topout",
+      "locked_cells": [
+        [
+          3,
+          18
+        ]
+      ],
+      "expected": "topout"
+    }
+  ]
+}

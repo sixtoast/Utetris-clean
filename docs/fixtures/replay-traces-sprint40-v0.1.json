@@ -1,0 +1,95 @@
+{
+  "schema_version": "utetris.replay-trace-fixtures@1",
+  "ruleset_id": "utetris.sprint40",
+  "ruleset_version": "0.1.0",
+  "replay_contract": "REPLAY_EVENT_CONTRACT_V0_1.md",
+  "cases": [
+    {
+      "case_id": "seed-a-first-piece-hard-drop-and-spawn",
+      "derivation": "Hand-derived from seed_a's independently checked first bag IOZJLTS in sprint40-v0.1.json, the frozen I/O spawn masks/origins, hard-drop collision rules and tick order. This is a one-tick transition checkpoint, not a completed run and not engine-generated.",
+      "seed_words_hex": [
+        "12345678",
+        "9abcdef0",
+        "0badf00d",
+        "c001d00d"
+      ],
+      "first_bag": "IOZJLTS",
+      "canonical_events": [
+        {
+          "tick": 0,
+          "seq": 0,
+          "type": "press",
+          "action": "hard_drop"
+        }
+      ],
+      "expected_checkpoint": {
+        "after_processed_tick": 0,
+        "elapsed_ticks": 1,
+        "run_status": "active",
+        "lines_cleared": 0,
+        "pieces_locked": 1,
+        "final_board_rows_top_to_bottom": [
+          "0000000000",
+          "0000000000",
+          "0000000000",
+          "0000000000",
+          "0000000000",
+          "0000000000",
+          "0000000000",
+          "0000000000",
+          "0000000000",
+          "0000000000",
+          "0000000000",
+          "0000000000",
+          "0000000000",
+          "0000000000",
+          "0000000000",
+          "0000000000",
+          "0000000000",
+          "0000000000",
+          "0000000000",
+          "0000000000",
+          "0000000000",
+          "0000000000",
+          "0000000000",
+          "0000000000",
+          "0000000000",
+          "0000000000",
+          "0000000000",
+          "0000000000",
+          "0000000000",
+          "0000000000",
+          "0000000000",
+          "0000000000",
+          "0000000000",
+          "0000000000",
+          "0000000000",
+          "0000000000",
+          "0000000000",
+          "0000000000",
+          "0000000000",
+          "0001111000"
+        ],
+        "active_piece": {
+          "type": "O",
+          "orientation": "0",
+          "origin": [
+            4,
+            18
+          ]
+        },
+        "next_queue": [
+          "Z",
+          "J",
+          "L",
+          "T",
+          "S"
+        ],
+        "hold_slot": null,
+        "hold_used": false,
+        "active_gravity_accumulator": 0,
+        "active_lock_elapsed_ticks": null
+      }
+    }
+  ]
+}

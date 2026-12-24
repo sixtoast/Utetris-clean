@@ -1,0 +1,634 @@
+{
+  "fixture_id": "utetris.sprint40.placement-orientations@0.1.0",
+  "ruleset_id": "utetris.sprint40",
+  "ruleset_version": "0.1.0",
+  "description": "Independent cell-coordinate expectations for each tetromino orientation at a fixed interior origin. Coordinates are zero-based board cells; arrays are row-major.",
+  "anchor": {
+    "x": 3,
+    "y": 10
+  },
+  "cases": [
+    {
+      "piece": "I",
+      "orientation": 0,
+      "locked_cells": [
+        [
+          3,
+          11
+        ],
+        [
+          4,
+          11
+        ],
+        [
+          5,
+          11
+        ],
+        [
+          6,
+          11
+        ]
+      ]
+    },
+    {
+      "piece": "I",
+      "orientation": 1,
+      "locked_cells": [
+        [
+          5,
+          10
+        ],
+        [
+          5,
+          11
+        ],
+        [
+          5,
+          12
+        ],
+        [
+          5,
+          13
+        ]
+      ]
+    },
+    {
+      "piece": "I",
+      "orientation": 2,
+      "locked_cells": [
+        [
+          3,
+          12
+        ],
+        [
+          4,
+          12
+        ],
+        [
+          5,
+          12
+        ],
+        [
+          6,
+          12
+        ]
+      ]
+    },
+    {
+      "piece": "I",
+      "orientation": 3,
+      "locked_cells": [
+        [
+          4,
+          10
+        ],
+        [
+          4,
+          11
+        ],
+        [
+          4,
+          12
+        ],
+        [
+          4,
+          13
+        ]
+      ]
+    },
+    {
+      "piece": "J",
+      "orientation": 0,
+      "locked_cells": [
+        [
+          3,
+          10
+        ],
+        [
+          3,
+          11
+        ],
+        [
+          4,
+          11
+        ],
+        [
+          5,
+          11
+        ]
+      ]
+    },
+    {
+      "piece": "J",
+      "orientation": 1,
+      "locked_cells": [
+        [
+          4,
+          10
+        ],
+        [
+          5,
+          10
+        ],
+        [
+          4,
+          11
+        ],
+        [
+          4,
+          12
+        ]
+      ]
+    },
+    {
+      "piece": "J",
+      "orientation": 2,
+      "locked_cells": [
+        [
+          3,
+          11
+        ],
+        [
+          4,
+          11
+        ],
+        [
+          5,
+          11
+        ],
+        [
+          5,
+          12
+        ]
+      ]
+    },
+    {
+      "piece": "J",
+      "orientation": 3,
+      "locked_cells": [
+        [
+          4,
+          10
+        ],
+        [
+          4,
+          11
+        ],
+        [
+          3,
+          12
+        ],
+        [
+          4,
+          12
+        ]
+      ]
+    },
+    {
+      "piece": "L",
+      "orientation": 0,
+      "locked_cells": [
+        [
+          5,
+          10
+        ],
+        [
+          3,
+          11
+        ],
+        [
+          4,
+          11
+        ],
+        [
+          5,
+          11
+        ]
+      ]
+    },
+    {
+      "piece": "L",
+      "orientation": 1,
+      "locked_cells": [
+        [
+          4,
+          10
+        ],
+        [
+          4,
+          11
+        ],
+        [
+          4,
+          12
+        ],
+        [
+          5,
+          12
+        ]
+      ]
+    },
+    {
+      "piece": "L",
+      "orientation": 2,
+      "locked_cells": [
+        [
+          3,
+          11
+        ],
+        [
+          4,
+          11
+        ],
+        [
+          5,
+          11
+        ],
+        [
+          3,
+          12
+        ]
+      ]
+    },
+    {
+      "piece": "L",
+      "orientation": 3,
+      "locked_cells": [
+        [
+          3,
+          10
+        ],
+        [
+          4,
+          10
+        ],
+        [
+          4,
+          11
+        ],
+        [
+          4,
+          12
+        ]
+      ]
+    },
+    {
+      "piece": "O",
+      "orientation": 0,
+      "locked_cells": [
+        [
+          3,
+          10
+        ],
+        [
+          4,
+          10
+        ],
+        [
+          3,
+          11
+        ],
+        [
+          4,
+          11
+        ]
+      ]
+    },
+    {
+      "piece": "O",
+      "orientation": 1,
+      "locked_cells": [
+        [
+          3,
+          10
+        ],
+        [
+          4,
+          10
+        ],
+        [
+          3,
+          11
+        ],
+        [
+          4,
+          11
+        ]
+      ]
+    },
+    {
+      "piece": "O",
+      "orientation": 2,
+      "locked_cells": [
+        [
+          3,
+          10
+        ],
+        [
+          4,
+          10
+        ],
+        [
+          3,
+          11
+        ],
+        [
+          4,
+          11
+        ]
+      ]
+    },
+    {
+      "piece": "O",
+      "orientation": 3,
+      "locked_cells": [
+        [
+          3,
+          10
+        ],
+        [
+          4,
+          10
+        ],
+        [
+          3,
+          11
+        ],
+        [
+          4,
+          11
+        ]
+      ]
+    },
+    {
+      "piece": "S",
+      "orientation": 0,
+      "locked_cells": [
+        [
+          4,
+          10
+        ],
+        [
+          5,
+          10
+        ],
+        [
+          3,
+          11
+        ],
+        [
+          4,
+          11
+        ]
+      ]
+    },
+    {
+      "piece": "S",
+      "orientation": 1,
+      "locked_cells": [
+        [
+          4,
+          10
+        ],
+        [
+          4,
+          11
+        ],
+        [
+          5,
+          11
+        ],
+        [
+          5,
+          12
+        ]
+      ]
+    },
+    {
+      "piece": "S",
+      "orientation": 2,
+      "locked_cells": [
+        [
+          4,
+          11
+        ],
+        [
+          5,
+          11
+        ],
+        [
+          3,
+          12
+        ],
+        [
+          4,
+          12
+        ]
+      ]
+    },
+    {
+      "piece": "S",
+      "orientation": 3,
+      "locked_cells": [
+        [
+          3,
+          10
+        ],
+        [
+          3,
+          11
+        ],
+        [
+          4,
+          11
+        ],
+        [
+          4,
+          12
+        ]
+      ]
+    },
+    {
+      "piece": "T",
+      "orientation": 0,
+      "locked_cells": [
+        [
+          4,
+          10
+        ],
+        [
+          3,
+          11
+        ],
+        [
+          4,
+          11
+        ],
+        [
+          5,
+          11
+        ]
+      ]
+    },
+    {
+      "piece": "T",
+      "orientation": 1,
+      "locked_cells": [
+        [
+          4,
+          10
+        ],
+        [
+          4,
+          11
+        ],
+        [
+          5,
+          11
+        ],
+        [
+          4,
+          12
+        ]
+      ]
+    },
+    {
+      "piece": "T",
+      "orientation": 2,
+      "locked_cells": [
+        [
+          3,
+          11
+        ],
+        [
+          4,
+          11
+        ],
+        [
+          5,
+          11
+        ],
+        [
+          4,
+          12
+        ]
+      ]
+    },
+    {
+      "piece": "T",
+      "orientation": 3,
+      "locked_cells": [
+        [
+          4,
+          10
+        ],
+        [
+          3,
+          11
+        ],
+        [
+          4,
+          11
+        ],
+        [
+          4,
+          12
+        ]
+      ]
+    },
+    {
+      "piece": "Z",
+      "orientation": 0,
+      "locked_cells": [
+        [
+          3,
+          10
+        ],
+        [
+          4,
+          10
+        ],
+        [
+          4,
+          11
+        ],
+        [
+          5,
+          11
+        ]
+      ]
+    },
+    {
+      "piece": "Z",
+      "orientation": 1,
+      "locked_cells": [
+        [
+          5,
+          10
+        ],
+        [
+          4,
+          11
+        ],
+        [
+          5,
+          11
+        ],
+        [
+          4,
+          12
+        ]
+      ]
+    },
+    {
+      "piece": "Z",
+      "orientation": 2,
+      "locked_cells": [
+        [
+          3,
+          11
+        ],
+        [
+          4,
+          11
+        ],
+        [
+          4,
+          12
+        ],
+        [
+          5,
+          12
+        ]
+      ]
+    },
+    {
+      "piece": "Z",
+      "orientation": 3,
+      "locked_cells": [
+        [
+          4,
+          10
+        ],
+        [
+          3,
+          11
+        ],
+        [
+          4,
+          11
+        ],
+        [
+          3,
+          12
+        ]
+      ]
+    }
+  ],
+  "related_mechanics_fixtures": {
+    "srs_kicks": "srs-kicks-sprint40-v0.1.json",
+    "srs_boundaries": "srs-boundary-sprint40-v0.1.json",
+    "srs_stack_obstructions": "srs-stack-sprint40-v0.1.json",
+    "das_arr_timing": "das-arr-sprint40-v0.1.json"
+  }
+}

@@ -1,0 +1,689 @@
+import { BOARD_HEIGHT, BOARD_WIDTH, lockPiece, type Board } from "./board.ts";
+import { clearFullLinesWithGarbage } from "./garbage-provenance.ts";
+import { enumeratePlacementOpportunities, PLACEMENT_OPPORTUNITY_METHOD, type PlacementInputAction } from "./placement-opportunity.ts";
+import type { ReplayPlaybackSession, ReplayRecord } from "./replay.ts";
+import type { PieceState } from "./pieces.ts";
+import type { Piece } from "./randomiser.ts";
+import type { SimulationState } from "./simulation.ts";
+
+export const MAX_REPLAY_DOWNSTACK_SAMPLE = 12;
+
+export type GarbageOpening = {
+  /** Zero-based row index from the top of the 40-row simulation board. */
+  row: number;
+  /** Empty columns in a row that still contains original garbage. */
+  columns: number[];
+};
+
+export type NextPieceGarbageOpportunity = {
+  piece: Piece;
+  /** Untimed geometric hard-drop outcomes for this piece on the supplied board. */
+  candidatePlacements: number;
+  /** Candidate outcomes that remove at least one original garbage row. */
+  placementsClearingGarbage: number;
+  /** Greatest number of original garbage rows cleared by one candidate outcome. */
+  maximumGarbageRowsFromOnePlacement: number;
+  /** First deterministic geometric witness that clears original garbage; never ranked as best. */
+  example: {
+    landing: PieceState;
+    landingCells: Array<{ x: number; y: number }>;
+    inputPath: PlacementInputAction[];
+    garbageRowsCleared: number;
+  } | null;
+  /** Current-position route to a requested first-stage landing; null when it is no longer reachable. */
+  targetInputPath?: PlacementInputAction[] | null;
+  method: typeof PLACEMENT_OPPORTUNITY_METHOD;
+};
+
+export type TwoPieceSetupExample = {
+  firstInputPath: PlacementInputAction[];
+  secondInputPath: PlacementInputAction[];
+  firstLanding: PieceState;
+  firstLandingCells: Array<{ x: number; y: number }>;
+  secondLanding: PieceState;
+  secondLandingCells: Array<{ x: number; y: number }>;
+  /** Garbage-row openings before and after the first setup placement, keyed by board row. */
+  openingChanges: Array<{ row: number; afterRow: number; beforeColumns: number[]; afterColumns: number[] }>;
+  garbageRowsClearedBySecond: number;
+};
+
+export type TwoPieceSetupOpportunity = {
+  firstPiece: Piece;
+  secondPiece: Piece;
+  firstPiecePlacements: number;
+  firstPlacementsWithRoute: number;
+  /** Ordered first/second landing pairs where the first sets up a later garbage clear. */
+  setupRoutes: number;
+  maximumGarbageRowsFromOneSetupRoute: number;
+  /** One reproducible geometric example; it is not ranked or recommended. */
+  example: TwoPieceSetupExample | null;
+  method: typeof PLACEMENT_OPPORTUNITY_METHOD;
+};
+
+export type ThreePieceRecoveryExample = {
+  firstInputPath: PlacementInputAction[];
+  secondInputPath: PlacementInputAction[];
+  thirdInputPath: PlacementInputAction[];
+  /** Board snapshots after the first and second locks, then immediately before the final clear. */
+  stages: Array<{ board: number[]; garbageMask: number[] }>;
+  firstLanding: PieceState;
+  firstLandingCells: Array<{ x: number; y: number }>;
+  secondLanding: PieceState;
+  secondLandingCells: Array<{ x: number; y: number }>;
+  thirdLanding: PieceState;
+  thirdLandingCells: Array<{ x: number; y: number }>;
+  garbageRowsClearedByThird: number;
+};
+
+export type ThreePieceRecoveryOpportunity = {
+  firstPiece: Piece;
+  secondPiece: Piece;
+  thirdPiece: Piece;
+  sampledFirstLandings: number;
+  maximumSecondLandingsPerFirst: number;
+  /** A witness only; no witness in this bounded search does not prove no route exists. */
+  example: ThreePieceRecoveryExample | null;
+  method: typeof PLACEMENT_OPPORTUNITY_METHOD;
+};
+
+export type ReplayPlacementImpact = {
+  lockedPiece: Piece;
+  nextPiece: Piece;
+  /** Reachable geometric landings for the piece that was just locked. */
+  candidateLandings: number;
+  /** Number of alternative landings sampled in addition to the actual landing. */
+  sampledAlternativeLandings: number;
+  /** Direct original-garbage-clearing options left for the actual next piece. */
+  actualNextPieceClearOptions: number;
+  minimumNextPieceClearOptions: number;
+  maximumNextPieceClearOptions: number;
+  /** Other reachable landings that leave more immediate options for the next piece. */
+  alternativeLandingsWithMoreOptions: number;
+};
+
+export type ReplayDownstackOpportunity = {
+  tick: number;
+  lockedPiece: PieceState;
+  garbageRowsRemaining: number;
+  openings: GarbageOpening[];
+  /** Empty columns filled by this lock in rows that still contain original-garbage cells. */
+  openingChanges: Array<{
+    row: number;
+    afterRow: number;
+    blockedColumns: number[];
+    remainingColumns: number[];
+  }>;
+  nextPiece: NextPieceGarbageOpportunity | null;
+  twoPieceSetup: TwoPieceSetupOpportunity | null;
+  placementImpact: ReplayPlacementImpact | null;
+  threePieceRecovery: ThreePieceRecoveryOpportunity | null;
+  status: "available" | "run-ended";
+};
+
+export function inspectNextPieceGarbageOpportunities(
+  board: Board,
+  garbageMask: Uint8Array,
+  piece: Piece,
+  initialPieceState?: PieceState,
+  targetLanding?: PieceState,
+): NextPieceGarbageOpportunity {
+  if (!(board instanceof Uint8Array) || board.length !== BOARD_WIDTH * BOARD_HEIGHT) {
+    throw new TypeError("Board must be a 10×40 Uint8Array");
+  }
+  if (!(garbageMask instanceof Uint8Array) || garbageMask.length !== BOARD_WIDTH * BOARD_HEIGHT) {
+    throw new TypeError("Garbage mask must be a 10×40 Uint8Array");
+  }
+  for (let index = 0; index < board.length; index += 1) {
+    if (board[index] !== 0 && board[index] !== 1) {
+      throw new RangeError("Board cells must be 0 or 1");
+    }
+    if (garbageMask[index] !== 0 && garbageMask[index] !== 1) {
+      throw new RangeError("Garbage mask cells must be 0 or 1");
+    }
+    if (garbageMask[index] === 1 && board[index] !== 1) {
+      throw new RangeError("Garbage mask cannot mark an empty board cell");
+    }
+  }
+  const opportunities = enumeratePlacementOpportunities(board, piece, initialPieceState);
+  let placementsClearingGarbage = 0;
+  let maximumGarbageRowsFromOnePlacement = 0;
+  let example: NextPieceGarbageOpportunity["example"] = null;
+
+  for (const candidate of opportunities.candidates) {
+    const lockedBoard = lockPiece(board, candidate.landing);
+    const cleared = clearFullLinesWithGarbage(lockedBoard, garbageMask);
+    if (cleared.garbageRowsCleared > 0) {
+      placementsClearingGarbage += 1;
+      if (!example) {
+        example = {
+          landing: { ...candidate.landing },
+          landingCells: candidate.landingCells.map((cell) => ({ ...cell })),
+          inputPath: [...candidate.inputPath],
+          garbageRowsCleared: cleared.garbageRowsCleared,
+        };
+      }
+    }
+    maximumGarbageRowsFromOnePlacement = Math.max(
+      maximumGarbageRowsFromOnePlacement,
+      cleared.garbageRowsCleared,
+    );
+  }
+
+  const targetCandidate = targetLanding && opportunities.status === "available"
+    ? opportunities.candidates.find((candidate) =>
+        candidate.landing.type === targetLanding.type &&
+        candidate.landing.orientation === targetLanding.orientation &&
+        candidate.landing.x === targetLanding.x &&
+        candidate.landing.y === targetLanding.y,
+      )
+    : undefined;
+
+  return {
+    piece,
+    candidatePlacements: opportunities.candidates.length,
+    placementsClearingGarbage,
+    maximumGarbageRowsFromOnePlacement,
+    example,
+    ...(targetLanding ? { targetInputPath: targetCandidate ? [...targetCandidate.inputPath] : null } : {}),
+    method: opportunities.method,
+  };
+}
+
+/**
+ * Compare the actual lock with other untimed reachable landings of that same
+ * active piece. The comparison measures only immediate garbage-clearing
+ * options for the next piece; it does not assign strategic value to a landing.
+ */
+export function inspectDownstackPlacementImpact(
+  board: Board,
+  garbageMask: Uint8Array,
+  initialPieceState: PieceState,
+  actualLanding: PieceState,
+  nextPiece: Piece,
+): ReplayPlacementImpact | null {
+  const opportunities = enumeratePlacementOpportunities(
+    board,
+    initialPieceState.type,
+    initialPieceState,
+  );
+  if (opportunities.status !== "available") return null;
+
+  const actualCandidate = opportunities.candidates.find((candidate) =>
+    candidate.landing.x === actualLanding.x &&
+    candidate.landing.y === actualLanding.y &&
+    candidate.landing.orientation === actualLanding.orientation,
+  );
+  if (!actualCandidate) return null;
+
+  // Keep replay review responsive: inspect the actual landing plus a deterministic,
+  // evenly distributed sample of at most six alternatives.
+  const alternatives = opportunities.candidates.filter((candidate) => candidate !== actualCandidate);
+  const alternativeSampleCount = Math.min(6, alternatives.length);
+  const sampledIndices = new Set(
+    alternativeSampleCount === 1
+      ? [Math.floor((alternatives.length - 1) / 2)]
+      : Array.from({ length: alternativeSampleCount }, (_, index) =>
+          Math.round(index * (alternatives.length - 1) / (alternativeSampleCount - 1)),
+        ),
+  );
+  const selected = [
+    actualCandidate,
+    ...alternatives.filter((_, index) => sampledIndices.has(index)),
+  ];
+  const values: number[] = [];
+  let actualNextPieceClearOptions: number | null = null;
+  let sampledAlternativeLandings = 0;
+
+  for (const candidate of selected) {
+    const cleared = clearFullLinesWithGarbage(
+      lockPiece(board, candidate.landing),
+      garbageMask,
+    );
+    if (hasHiddenRowOccupancy(cleared.board)) continue;
+
+    const nextOptions = inspectNextPieceGarbageOpportunities(
+      cleared.board,
+      cleared.garbageMask,
+      nextPiece,
+    ).placementsClearingGarbage;
+    values.push(nextOptions);
+
+    if (candidate === actualCandidate) {
+      actualNextPieceClearOptions = nextOptions;
+    } else {
+      sampledAlternativeLandings += 1;
+    }
+  }
+
+  if (actualNextPieceClearOptions === null || values.length === 0) return null;
+  return {
+    lockedPiece: initialPieceState.type,
+    nextPiece,
+    candidateLandings: opportunities.candidates.length,
+    sampledAlternativeLandings,
+    actualNextPieceClearOptions,
+    minimumNextPieceClearOptions: Math.min(...values),
+    maximumNextPieceClearOptions: Math.max(...values),
+    alternativeLandingsWithMoreOptions: values.filter(
+      (value) => value > actualNextPieceClearOptions!,
+    ).length,
+  };
+}
+
+function hasHiddenRowOccupancy(board: Board): boolean {
+  for (let index = 0; index < 20 * BOARD_WIDTH; index += 1) {
+    if (board[index] === 1) return true;
+  }
+  return false;
+}
+
+/**
+ * Find bounded, untimed two-piece setup routes using the actual upcoming pieces.
+ * A route is counted only when the first placement does not clear original
+ * garbage and the second placement does. HOLD and timing constraints are excluded.
+ */
+export function inspectTwoPieceSetupRoutes(
+  board: Board,
+  garbageMask: Uint8Array,
+  firstPiece: Piece,
+  secondPiece: Piece,
+  firstInitialState?: PieceState,
+): TwoPieceSetupOpportunity {
+  const first = enumeratePlacementOpportunities(board, firstPiece, firstInitialState);
+  // A second-piece landing that already clears garbage on the original board
+  // is not evidence that the first placement created a setup route.
+  const baselineSecond = enumeratePlacementOpportunities(board, secondPiece);
+  const baselineGarbageClears = new Set<string>();
+  if (baselineSecond.status === "available") {
+    for (const candidate of baselineSecond.candidates) {
+      const cleared = clearFullLinesWithGarbage(lockPiece(board, candidate.landing), garbageMask);
+      if (cleared.garbageRowsCleared > 0) {
+        baselineGarbageClears.add(
+          `${candidate.landing.orientation}:${candidate.landing.x}:${candidate.landing.y}`,
+        );
+      }
+    }
+  }
+  let firstPlacementsWithRoute = 0;
+  let setupRoutes = 0;
+  let maximumGarbageRowsFromOneSetupRoute = 0;
+  let example: TwoPieceSetupExample | null = null;
+
+  if (first.status === "available") {
+    for (const firstCandidate of first.candidates) {
+      const firstLocked = lockPiece(board, firstCandidate.landing);
+      const firstClear = clearFullLinesWithGarbage(firstLocked, garbageMask);
+      // Immediate clears are already reported separately; this metric is for setups.
+      if (firstClear.garbageRowsCleared > 0 || hasHiddenRowOccupancy(firstClear.board)) continue;
+
+      const second = enumeratePlacementOpportunities(firstClear.board, secondPiece);
+      if (second.status !== "available") continue;
+      let thisFirstHasRoute = false;
+
+      for (const secondCandidate of second.candidates) {
+        const landingKey = `${secondCandidate.landing.orientation}:${secondCandidate.landing.x}:${secondCandidate.landing.y}`;
+        if (baselineGarbageClears.has(landingKey)) continue;
+        const secondLocked = lockPiece(firstClear.board, secondCandidate.landing);
+        const secondClear = clearFullLinesWithGarbage(secondLocked, firstClear.garbageMask);
+        if (secondClear.garbageRowsCleared === 0 || hasHiddenRowOccupancy(secondClear.board)) continue;
+
+        setupRoutes += 1;
+        thisFirstHasRoute = true;
+        maximumGarbageRowsFromOneSetupRoute = Math.max(
+          maximumGarbageRowsFromOneSetupRoute,
+          firstClear.garbageRowsCleared + secondClear.garbageRowsCleared,
+        );
+        if (example === null) {
+          const beforeOpenings = inspectGarbageOpenings(board, garbageMask);
+          const afterOpenings = inspectGarbageOpenings(firstClear.board, firstClear.garbageMask);
+          const afterByRow = new Map(afterOpenings.map((opening) => [opening.row, opening.columns]));
+          const openingChanges = beforeOpenings.flatMap((opening) => {
+            // Ordinary player-built line clears can compact the field. Track this
+            // original-garbage row to its new position instead of comparing stale row numbers.
+            const clearedBelow = firstClear.clearedRows.filter((clearedRow) => clearedRow > opening.row).length;
+            const afterRow = opening.row + clearedBelow;
+            const afterColumns = afterByRow.get(afterRow);
+            if (!afterColumns || opening.columns.join(",") === afterColumns.join(",")) return [];
+            return [{
+              row: opening.row,
+              afterRow,
+              beforeColumns: [...opening.columns],
+              afterColumns: [...afterColumns],
+            }];
+          });
+          example = {
+            firstInputPath: [...firstCandidate.inputPath],
+            secondInputPath: [...secondCandidate.inputPath],
+            firstLanding: { ...firstCandidate.landing },
+            firstLandingCells: firstCandidate.landingCells.map((cell) => ({ ...cell })),
+            secondLanding: { ...secondCandidate.landing },
+            secondLandingCells: secondCandidate.landingCells.map((cell) => ({ ...cell })),
+            openingChanges,
+            garbageRowsClearedBySecond: secondClear.garbageRowsCleared,
+          };
+        }
+      }
+
+      if (thisFirstHasRoute) firstPlacementsWithRoute += 1;
+    }
+  }
+
+  return {
+    firstPiece,
+    secondPiece,
+    firstPiecePlacements: first.status === "available" ? first.candidates.length : 0,
+    firstPlacementsWithRoute,
+    setupRoutes,
+    maximumGarbageRowsFromOneSetupRoute,
+    example,
+    method: PLACEMENT_OPPORTUNITY_METHOD,
+  };
+}
+
+function samplePlacementCandidates<T>(items: readonly T[], maximum: number): T[] {
+  if (items.length <= maximum) return [...items];
+  if (maximum <= 1) return [items[Math.floor((items.length - 1) / 2)]];
+  const indices = new Set(
+    Array.from({ length: maximum }, (_, index) =>
+      Math.round(index * (items.length - 1) / (maximum - 1)),
+    ),
+  );
+  return [...indices].map((index) => items[index]);
+}
+
+/**
+ * Find one bounded three-piece recovery witness. The first two placements must
+ * preserve original garbage; the third must create a new garbage-clearing
+ * landing that was not already available after the first placement.
+ */
+export function inspectThreePieceRecoveryRoute(
+  board: Board,
+  garbageMask: Uint8Array,
+  firstPiece: Piece,
+  secondPiece: Piece,
+  thirdPiece: Piece,
+  firstInitialState?: PieceState,
+): ThreePieceRecoveryOpportunity {
+  const first = enumeratePlacementOpportunities(board, firstPiece, firstInitialState);
+  let example: ThreePieceRecoveryExample | null = null;
+  const firstCandidates = first.status === "available"
+    ? samplePlacementCandidates(first.candidates, 8)
+    : [];
+
+  for (const firstCandidate of firstCandidates) {
+    const firstLockedBoard = lockPiece(board, firstCandidate.landing);
+    const firstClear = clearFullLinesWithGarbage(firstLockedBoard, garbageMask);
+    if (firstClear.garbageRowsCleared > 0 || hasHiddenRowOccupancy(firstClear.board)) continue;
+
+    const baselineThird = enumeratePlacementOpportunities(firstClear.board, thirdPiece);
+    const baselineGarbageClears = new Set<string>();
+    if (baselineThird.status === "available") {
+      for (const candidate of baselineThird.candidates) {
+        const cleared = clearFullLinesWithGarbage(
+          lockPiece(firstClear.board, candidate.landing),
+          firstClear.garbageMask,
+        );
+        if (cleared.garbageRowsCleared > 0) {
+          baselineGarbageClears.add(
+            `${candidate.landing.orientation}:${candidate.landing.x}:${candidate.landing.y}`,
+          );
+        }
+      }
+    }
+
+    const second = enumeratePlacementOpportunities(firstClear.board, secondPiece);
+    if (second.status !== "available") continue;
+    const secondCandidates = samplePlacementCandidates(second.candidates, 8);
+
+    for (const secondCandidate of secondCandidates) {
+      const secondLockedBoard = lockPiece(firstClear.board, secondCandidate.landing);
+      const secondClear = clearFullLinesWithGarbage(secondLockedBoard, firstClear.garbageMask);
+      if (secondClear.garbageRowsCleared > 0 || hasHiddenRowOccupancy(secondClear.board)) continue;
+
+      const third = enumeratePlacementOpportunities(secondClear.board, thirdPiece);
+      if (third.status !== "available") continue;
+      for (const thirdCandidate of third.candidates) {
+        const key = `${thirdCandidate.landing.orientation}:${thirdCandidate.landing.x}:${thirdCandidate.landing.y}`;
+        if (baselineGarbageClears.has(key)) continue;
+        const thirdLockedBoard = lockPiece(secondClear.board, thirdCandidate.landing);
+        const thirdClear = clearFullLinesWithGarbage(
+          thirdLockedBoard,
+          secondClear.garbageMask,
+        );
+        if (thirdClear.garbageRowsCleared === 0 || hasHiddenRowOccupancy(thirdClear.board)) continue;
+        example = {
+          firstInputPath: [...firstCandidate.inputPath],
+          secondInputPath: [...secondCandidate.inputPath],
+          thirdInputPath: [...thirdCandidate.inputPath],
+          stages: [
+            { board: Array.from(firstLockedBoard), garbageMask: Array.from(garbageMask) },
+            { board: Array.from(secondLockedBoard), garbageMask: Array.from(firstClear.garbageMask) },
+            { board: Array.from(thirdLockedBoard), garbageMask: Array.from(secondClear.garbageMask) },
+          ],
+          firstLanding: { ...firstCandidate.landing },
+          firstLandingCells: firstCandidate.landingCells.map((cell) => ({ ...cell })),
+          secondLanding: { ...secondCandidate.landing },
+          secondLandingCells: secondCandidate.landingCells.map((cell) => ({ ...cell })),
+          thirdLanding: { ...thirdCandidate.landing },
+          thirdLandingCells: thirdCandidate.landingCells.map((cell) => ({ ...cell })),
+          garbageRowsClearedByThird: thirdClear.garbageRowsCleared,
+        };
+        break;
+      }
+      if (example) break;
+    }
+    if (example) break;
+  }
+
+  return {
+    firstPiece,
+    secondPiece,
+    thirdPiece,
+    sampledFirstLandings: firstCandidates.length,
+    maximumSecondLandingsPerFirst: 8,
+    example,
+    method: PLACEMENT_OPPORTUNITY_METHOD,
+  };
+}
+
+export function inspectGarbageOpenings(board: Board, garbageMask: Uint8Array): GarbageOpening[] {
+  const openings: GarbageOpening[] = [];
+  for (let row = 0; row < BOARD_HEIGHT; row += 1) {
+    const start = row * BOARD_WIDTH;
+    let containsOriginalGarbage = false;
+    const columns: number[] = [];
+    for (let column = 0; column < BOARD_WIDTH; column += 1) {
+      const index = start + column;
+      if (garbageMask[index] === 1) containsOriginalGarbage = true;
+      if (board[index] === 0) columns.push(column);
+    }
+    if (containsOriginalGarbage) openings.push({ row, columns });
+  }
+  return openings;
+}
+
+/**
+ * Explain which previously empty cells were filled by a confirmed lock, while tracking
+ * surviving original-garbage rows through any line-clear compaction.
+ */
+export function inspectGarbageOpeningChanges(
+  beforeBoard: Board,
+  beforeGarbageMask: Uint8Array,
+  afterBoard: Board,
+  afterGarbageMask: Uint8Array,
+  clearedRows: readonly number[],
+  rowsFed = 0,
+): ReplayDownstackOpportunity["openingChanges"] {
+  if (!Number.isSafeInteger(rowsFed) || rowsFed < 0 || rowsFed > BOARD_HEIGHT) {
+    throw new RangeError("Fed garbage row count must be a non-negative board-sized integer");
+  }
+  const validateBoardAndMask = (board: Board, mask: Uint8Array, label: string): void => {
+    if (!(board instanceof Uint8Array) || board.length !== BOARD_WIDTH * BOARD_HEIGHT) {
+      throw new TypeError(`${label} board must be a 10×40 Uint8Array`);
+    }
+    if (!(mask instanceof Uint8Array) || mask.length !== BOARD_WIDTH * BOARD_HEIGHT) {
+      throw new TypeError(`${label} garbage mask must be a 10×40 Uint8Array`);
+    }
+    for (let index = 0; index < board.length; index += 1) {
+      if (board[index] !== 0 && board[index] !== 1) {
+        throw new RangeError(`${label} board cells must be 0 or 1`);
+      }
+      if (mask[index] !== 0 && mask[index] !== 1) {
+        throw new RangeError(`${label} garbage mask cells must be 0 or 1`);
+      }
+      if (mask[index] === 1 && board[index] !== 1) {
+        throw new RangeError(`${label} garbage mask cannot mark an empty board cell`);
+      }
+    }
+  };
+  validateBoardAndMask(beforeBoard, beforeGarbageMask, "Before");
+  validateBoardAndMask(afterBoard, afterGarbageMask, "After");
+  if (!Array.isArray(clearedRows) || clearedRows.some((row) =>
+    !Number.isSafeInteger(row) || row < 0 || row >= BOARD_HEIGHT,
+  ) || new Set(clearedRows).size !== clearedRows.length) {
+    throw new RangeError("Cleared rows must be unique board row indices");
+  }
+  const beforeOpenings = inspectGarbageOpenings(beforeBoard, beforeGarbageMask);
+  const afterByRow = new Map(
+    inspectGarbageOpenings(afterBoard, afterGarbageMask).map((opening) => [opening.row, opening.columns]),
+  );
+  const cleared = new Set(clearedRows);
+
+  return beforeOpenings.flatMap((opening) => {
+    if (cleared.has(opening.row)) return [];
+    const afterRow = opening.row + clearedRows.filter((row) => row > opening.row).length - rowsFed;
+    if (afterRow < 0) return [];
+    const remainingColumns = afterByRow.get(afterRow);
+    if (!remainingColumns) return [];
+    const blockedColumns = opening.columns.filter((column) => !remainingColumns.includes(column));
+    return blockedColumns.length > 0
+      ? [{ row: opening.row, afterRow, blockedColumns, remainingColumns: [...remainingColumns] }]
+      : [];
+  });
+}
+
+function hasCheeseLock(before: SimulationState, after: SimulationState): boolean {
+  return after.piecesLocked === before.piecesLocked + 1 && Boolean(before.garbageMask && after.garbageMask);
+}
+
+/**
+ * Inspect a bounded, evenly distributed sample of confirmed Cheese locks.
+ * Opportunity counts describe only the actual next piece on the resulting
+ * board. The search is untimed and does not rank moves or prove survivability.
+ */
+export function inspectReplayDownstackOpportunities(
+  replay: Pick<ReplayRecord, "duration_ticks" | "events">,
+  playback: ReplayPlaybackSession,
+  maxPlacements = MAX_REPLAY_DOWNSTACK_SAMPLE,
+): ReplayDownstackOpportunity[] {
+  if (!Number.isSafeInteger(maxPlacements) || maxPlacements < 1 || maxPlacements > 32) {
+    throw new RangeError("Downstack sample size must be an integer from 1 to 32");
+  }
+
+  let lockCount = 0;
+  let before = playback.reset();
+  for (let tick = 0; tick < replay.duration_ticks; tick += 1) {
+    const after = playback.step();
+    if (hasCheeseLock(before.state, after.state)) lockCount += 1;
+    before = after;
+    if (after.state.status !== "active") break;
+  }
+  if (lockCount === 0) return [];
+
+  const sampleCount = Math.min(lockCount, maxPlacements);
+  const sampleIndices = new Set(
+    sampleCount === 1
+      ? [Math.floor((lockCount - 1) / 2)]
+      : Array.from({ length: sampleCount }, (_, index) =>
+          Math.round(index * (lockCount - 1) / (sampleCount - 1)),
+        ),
+  );
+
+  const observations: ReplayDownstackOpportunity[] = [];
+  let lockIndex = 0;
+  before = playback.reset();
+  for (let tick = 0; tick < replay.duration_ticks; tick += 1) {
+    const after = playback.step();
+    if (hasCheeseLock(before.state, after.state)) {
+      if (sampleIndices.has(lockIndex)) {
+        const nextPiece = after.state.status === "active"
+          ? inspectNextPieceGarbageOpportunities(
+              after.state.board,
+              after.state.garbageMask!,
+              after.state.activePiece.type,
+              after.state.activePiece,
+            )
+          : null;
+        const twoPieceSetup = after.state.status === "active" && after.state.queue.pending[0]
+          ? inspectTwoPieceSetupRoutes(
+              after.state.board,
+              after.state.garbageMask!,
+              after.state.activePiece.type,
+              after.state.queue.pending[0],
+              after.state.activePiece,
+            )
+          : null;
+        const lockClear = before.state.garbageMask && after.lockTransition
+          ? clearFullLinesWithGarbage(
+              lockPiece(before.state.board, after.lockTransition.piece),
+              before.state.garbageMask,
+            )
+          : null;
+        const openingChanges = before.state.garbageMask && after.state.garbageMask && lockClear
+          ? inspectGarbageOpeningChanges(
+              before.state.board,
+              before.state.garbageMask,
+              after.state.board,
+              after.state.garbageMask,
+              lockClear.clearedRows,
+              Math.max(0, (after.state.garbageRowsGenerated ?? 0) - (before.state.garbageRowsGenerated ?? 0)),
+            )
+          : [];
+        const placementImpact = after.state.status === "active" && before.state.garbageMask && after.lockTransition
+          ? inspectDownstackPlacementImpact(
+              before.state.board,
+              before.state.garbageMask,
+              before.state.activePiece,
+              after.lockTransition.piece,
+              after.state.activePiece.type,
+            )
+          : null;
+        const threePieceRecovery = after.state.status === "active" &&
+          nextPiece &&
+          nextPiece.placementsClearingGarbage === 0 &&
+          twoPieceSetup?.setupRoutes === 0 &&
+          after.state.queue.pending[0] &&
+          after.state.queue.pending[1]
+          ? inspectThreePieceRecoveryRoute(
+              after.state.board,
+              after.state.garbageMask!,
+              after.state.activePiece.type,
+              after.state.queue.pending[0],
+              after.state.queue.pending[1],
+              after.state.activePiece,
+            )
+          : null;
+        observations.push({
+          tick,
+          lockedPiece: { ...after.lockTransition!.piece },
+          garbageRowsRemaining: Math.max(
+            0,
+            (after.state.garbageRowsTarget ?? 0) - (after.state.garbageRowsCleared ?? 0),
+          ),
+          openings: inspectGarbageOpenings(after.state.board, after.state.garbageMask!),
+          openingChanges,
+          nextPiece,
+          twoPieceSetup,
+          placementImpact,
+          threePieceRecovery,
+          status: nextPiece ? "available" : "run-ended",
+        });
+      }
+      lockIndex += 1;
+    }
+    before = after;
+    if (after.state.status !== "active") break;
+  }
+
+  return observations;
+}

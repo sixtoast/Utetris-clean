@@ -1,0 +1,22 @@
+{
+  "fixture_id": "sprint40-v0.1-basic-hard-drop-placement",
+  "ruleset_id": "utetris.sprint40",
+  "ruleset_version": "0.1.0",
+  "randomiser_version": "xoshiro128ss-fy-v1",
+  "seed_words_hex": ["12345678", "9abcdef0", "0badf00d", "c001d00d"],
+  "duration_ticks": 1,
+  "events": [
+    { "tick": 0, "seq": 0, "type": "press", "action": "hard_drop" }
+  ],
+  "expected": {
+    "segment_count": 1,
+    "start_tick": 0,
+    "end_tick": 0,
+    "start_kind": "initial_spawn",
+    "outcome": "locked",
+    "lock_tick": 0,
+    "locked_cell_count": 4,
+    "unavailable_reason": null
+  },
+  "notes": "Minimal deterministic fixture for replay lifecycle segmentation. The four-cell geometry is checked against the canonical board delta and independently reconstructed hard-drop piece cells in sim-core tests. This fixture is not a finesse optimum or cost reference."
+}

@@ -1,0 +1,535 @@
+{
+  "schema_version": "utetris.same-tick-fixtures@1",
+  "ruleset_id": "utetris.sprint40",
+  "ruleset_version": "0.1.0",
+  "validation_status": "hand-authored; all six cases executed by canonical simulation integration test",
+  "decisions": "ADR-0005",
+  "cases": [
+    {
+      "case_id": "hard-drop-suppresses-due-das-and-soft-drop-but-allows-key-up",
+      "tick": 40,
+      "initial": {
+        "board_locked_cells": [],
+        "active_piece": {
+          "type": "T",
+          "orientation": 0,
+          "x": 3,
+          "y": 18
+        },
+        "queue": [
+          "O",
+          "S",
+          "Z"
+        ],
+        "hold_piece": null,
+        "hold_used_this_piece": false,
+        "held_controls": {
+          "left": true,
+          "right": false,
+          "soft_drop": true
+        },
+        "horizontal_repeat": {
+          "active_direction": "left",
+          "next_repeat_tick": 40,
+          "arr_ticks": 8
+        },
+        "drop_timing": {
+          "normal_gravity_elapsed_ticks": 239,
+          "soft_drop_held": true,
+          "soft_drop_next_tick": 40
+        }
+      },
+      "events": [
+        {
+          "tick": 40,
+          "seq": 1,
+          "type": "press",
+          "action": "hard_drop"
+        },
+        {
+          "tick": 40,
+          "seq": 2,
+          "type": "key_down",
+          "control": "right"
+        },
+        {
+          "tick": 40,
+          "seq": 3,
+          "type": "key_up",
+          "control": "left"
+        },
+        {
+          "tick": 40,
+          "seq": 4,
+          "type": "key_up",
+          "control": "soft_drop"
+        }
+      ],
+      "expected": {
+        "active_piece_before_lock": {
+          "type": "T",
+          "orientation": 0,
+          "x": 3,
+          "y": 38
+        },
+        "pending_hard_drop": true,
+        "ignored_events": [
+          2
+        ],
+        "processed_key_up_events": [
+          3,
+          4
+        ],
+        "das_arr_repeat_count": 0,
+        "vertical_step_count": 0,
+        "lock_phase_called_once": true,
+        "locked_cells": [
+          [
+            4,
+            38
+          ],
+          [
+            3,
+            39
+          ],
+          [
+            4,
+            39
+          ],
+          [
+            5,
+            39
+          ]
+        ],
+        "next_active_piece": {
+          "type": "O",
+          "orientation": 0,
+          "x": 4,
+          "y": 18
+        },
+        "next_queue": [
+          "S",
+          "Z"
+        ],
+        "held_controls_after_spawn": {
+          "left": false,
+          "right": false,
+          "soft_drop": false
+        },
+        "drop_timing_after_spawn": {
+          "normal_gravity_elapsed_ticks": 0,
+          "soft_drop_held": false,
+          "soft_drop_next_tick": null
+        },
+        "lines_cleared": 0,
+        "elapsed_ticks": 41,
+        "status": "active"
+      }
+    },
+    {
+      "case_id": "hold-event-order-targets-replacement-piece",
+      "tick": 0,
+      "initial": {
+        "board_locked_cells": [],
+        "active_piece": {
+          "type": "J",
+          "orientation": 0,
+          "x": 3,
+          "y": 18
+        },
+        "queue": [
+          "T",
+          "S",
+          "Z"
+        ],
+        "hold_piece": null,
+        "hold_used_this_piece": false,
+        "held_controls": {
+          "left": false,
+          "right": false,
+          "soft_drop": false
+        },
+        "horizontal_repeat": {
+          "active_direction": null,
+          "next_repeat_tick": null,
+          "arr_ticks": 8
+        },
+        "drop_timing": {
+          "normal_gravity_elapsed_ticks": 0,
+          "soft_drop_held": false,
+          "soft_drop_next_tick": null
+        }
+      },
+      "events": [
+        {
+          "tick": 0,
+          "seq": 1,
+          "type": "key_down",
+          "control": "left"
+        },
+        {
+          "tick": 0,
+          "seq": 2,
+          "type": "press",
+          "action": "hold"
+        },
+        {
+          "tick": 0,
+          "seq": 3,
+          "type": "key_down",
+          "control": "right"
+        },
+        {
+          "tick": 0,
+          "seq": 4,
+          "type": "press",
+          "action": "rotate_clockwise"
+        }
+      ],
+      "expected": {
+        "piece_before_hold": {
+          "type": "J",
+          "orientation": 0,
+          "x": 2,
+          "y": 18
+        },
+        "held_piece": "J",
+        "active_piece_after_events": {
+          "type": "T",
+          "orientation": 1,
+          "x": 4,
+          "y": 18
+        },
+        "hold_used_this_piece": true,
+        "queue_after_hold": [
+          "S",
+          "Z"
+        ],
+        "held_controls": {
+          "left": true,
+          "right": true,
+          "soft_drop": false
+        },
+        "active_horizontal_direction": "right",
+        "next_das_repeat_tick": 40,
+        "das_arr_repeat_count": 0,
+        "normal_gravity_elapsed_ticks_after_phase_3": 1,
+        "lock_state": {
+          "grounded": false,
+          "elapsed_grounded_ticks": null,
+          "resets_used": 0
+        },
+        "status": "active"
+      }
+    },
+    {
+      "case_id": "due-das-repeat-after-hold-moves-replacement-piece",
+      "tick": 40,
+      "initial": {
+        "board_locked_cells": [],
+        "active_piece": {
+          "type": "J",
+          "orientation": 0,
+          "x": 3,
+          "y": 18
+        },
+        "queue": [
+          "T",
+          "S"
+        ],
+        "hold_piece": null,
+        "hold_used_this_piece": false,
+        "held_controls": {
+          "left": true,
+          "right": false,
+          "soft_drop": false
+        },
+        "horizontal_repeat": {
+          "active_direction": "left",
+          "next_repeat_tick": 40,
+          "arr_ticks": 8
+        },
+        "drop_timing": {
+          "normal_gravity_elapsed_ticks": 0,
+          "soft_drop_held": false,
+          "soft_drop_next_tick": null
+        }
+      },
+      "events": [
+        {
+          "tick": 40,
+          "seq": 1,
+          "type": "press",
+          "action": "hold"
+        }
+      ],
+      "expected": {
+        "held_piece": "J",
+        "active_piece_after_phase_2": {
+          "type": "T",
+          "orientation": 0,
+          "x": 2,
+          "y": 18
+        },
+        "hold_used_this_piece": true,
+        "queue_after_hold": [
+          "S"
+        ],
+        "held_controls": {
+          "left": true,
+          "right": false,
+          "soft_drop": false
+        },
+        "active_horizontal_direction": "left",
+        "next_das_repeat_tick": 48,
+        "das_arr_repeat_count": 1,
+        "status": "active"
+      }
+    },
+    {
+      "case_id": "held-direction-and-das-deadline-survive-ordinary-lock-spawn",
+      "tick_sequence": [
+        41,
+        48
+      ],
+      "initial": {
+        "board_locked_cells": [],
+        "active_piece": {
+          "type": "J",
+          "orientation": 0,
+          "x": 3,
+          "y": 38
+        },
+        "queue": [
+          "T",
+          "S"
+        ],
+        "hold_piece": null,
+        "hold_used_this_piece": false,
+        "held_controls": {
+          "left": true,
+          "right": false,
+          "soft_drop": false
+        },
+        "horizontal_repeat": {
+          "active_direction": "left",
+          "next_repeat_tick": 48,
+          "arr_ticks": 8
+        }
+      },
+      "events": [
+        {
+          "tick": 41,
+          "seq": 1,
+          "type": "press",
+          "action": "hard_drop"
+        }
+      ],
+      "expected_after_tick_41": {
+        "locked_cells": [
+          [
+            3,
+            38
+          ],
+          [
+            3,
+            39
+          ],
+          [
+            4,
+            39
+          ],
+          [
+            5,
+            39
+          ]
+        ],
+        "next_active_piece": {
+          "type": "T",
+          "orientation": 0,
+          "x": 3,
+          "y": 18
+        },
+        "held_controls": {
+          "left": true,
+          "right": false,
+          "soft_drop": false
+        },
+        "next_das_repeat_tick": 48,
+        "das_arr_repeat_count": 0,
+        "elapsed_ticks": 42,
+        "status": "active"
+      },
+      "expected_after_tick_48": {
+        "active_piece": {
+          "type": "T",
+          "orientation": 0,
+          "x": 2,
+          "y": 18
+        },
+        "held_controls": {
+          "left": true,
+          "right": false,
+          "soft_drop": false
+        },
+        "next_das_repeat_tick": 56,
+        "das_arr_repeat_count": 1,
+        "elapsed_ticks": 49,
+        "status": "active"
+      }
+    },
+    {
+      "case_id": "soft-drop-held-through-hold-restarts-per-piece-interval",
+      "tick": 12,
+      "initial": {
+        "board_locked_cells": [],
+        "active_piece": {
+          "type": "J",
+          "orientation": 0,
+          "x": 3,
+          "y": 18
+        },
+        "queue": [
+          "T",
+          "S"
+        ],
+        "hold_piece": null,
+        "hold_used_this_piece": false,
+        "held_controls": {
+          "left": false,
+          "right": false,
+          "soft_drop": true
+        },
+        "horizontal_repeat": {
+          "active_direction": null,
+          "next_repeat_tick": null,
+          "arr_ticks": 8
+        },
+        "drop_timing": {
+          "normal_gravity_elapsed_ticks": 239,
+          "soft_drop_held": true,
+          "soft_drop_next_tick": 12
+        }
+      },
+      "events": [
+        {
+          "tick": 12,
+          "seq": 1,
+          "type": "press",
+          "action": "hold"
+        }
+      ],
+      "expected": {
+        "active_piece": {
+          "type": "T",
+          "orientation": 0,
+          "x": 3,
+          "y": 18
+        },
+        "held_piece": "J",
+        "soft_drop_held": true,
+        "soft_drop_next_tick": 24,
+        "normal_gravity_elapsed_ticks_after_phase_3": 0,
+        "soft_drop_step_at_tick_12": false,
+        "first_soft_drop_step_tick": 24,
+        "status": "active"
+      }
+    },
+    {
+      "case_id": "hard-drop-cutoff-consumes-due-horizontal-repeat-without-moving",
+      "tick": 40,
+      "initial": {
+        "board_locked_cells": [],
+        "active_piece": {
+          "type": "T",
+          "orientation": 0,
+          "x": 3,
+          "y": 18
+        },
+        "queue": [
+          "O",
+          "S",
+          "Z"
+        ],
+        "hold_piece": null,
+        "hold_used_this_piece": false,
+        "held_controls": {
+          "left": false,
+          "right": true,
+          "soft_drop": false
+        },
+        "horizontal_repeat": {
+          "active_direction": "right",
+          "next_repeat_tick": 40,
+          "arr_ticks": 8
+        },
+        "drop_timing": {
+          "normal_gravity_elapsed_ticks": 0,
+          "soft_drop_held": false,
+          "soft_drop_next_tick": null
+        }
+      },
+      "events": [
+        {
+          "tick": 40,
+          "seq": 1,
+          "type": "press",
+          "action": "hard_drop"
+        }
+      ],
+      "expected": {
+        "active_piece_before_lock": {
+          "type": "T",
+          "orientation": 0,
+          "x": 3,
+          "y": 38
+        },
+        "pending_hard_drop": true,
+        "due_horizontal_repeat_consumed": true,
+        "horizontal_repeat_movement_applied": false,
+        "next_horizontal_repeat_tick": 48,
+        "locked_cells": [
+          [
+            4,
+            38
+          ],
+          [
+            3,
+            39
+          ],
+          [
+            4,
+            39
+          ],
+          [
+            5,
+            39
+          ]
+        ],
+        "next_active_piece": {
+          "type": "O",
+          "orientation": 0,
+          "x": 4,
+          "y": 18
+        },
+        "held_controls_after_spawn": {
+          "left": false,
+          "right": true,
+          "soft_drop": false
+        },
+        "active_horizontal_direction": "right",
+        "elapsed_ticks": 41,
+        "status": "active",
+        "expected_after_tick_48": {
+          "active_piece": {
+            "type": "O",
+            "orientation": 0,
+            "x": 5,
+            "y": 18
+          },
+          "next_horizontal_repeat_tick": 56
+        }
+      }
+    }
+  ]
+}

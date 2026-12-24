@@ -1,0 +1,122 @@
+{
+  "schema_version": "utetris.replay-trace-fixtures@1",
+  "ruleset_id": "utetris.sprint40",
+  "ruleset_version": "0.1.0",
+  "replay_contract": "REPLAY_EVENT_CONTRACT_V0_1.md",
+  "cases": [
+    {
+      "case_id": "seed-a-i-piece-horizontal-das-and-hard-drop",
+      "derivation": "Hand-derived from seed_a's first bag IOZJLTS, the frozen I spawn mask/origin, immediate horizontal key-down movement, the 40-tick DAS deadline, the hard-drop lock phase and the hard-drop same-tick key-up rule. At tick 0 the I moves from x=3 to x=4; the DAS repeat at tick 40 moves it to x=5; tick 41 hard-drops it. The same-tick key-up clears the held direction without moving the newly spawned O. This is an independent checkpoint, not a completed run and not engine-generated.",
+      "seed_words_hex": [
+        "12345678",
+        "9abcdef0",
+        "0badf00d",
+        "c001d00d"
+      ],
+      "first_bag": "IOZJLTS",
+      "canonical_events": [
+        {
+          "tick": 0,
+          "seq": 0,
+          "type": "key_down",
+          "control": "right"
+        },
+        {
+          "tick": 41,
+          "seq": 1,
+          "type": "press",
+          "action": "hard_drop"
+        },
+        {
+          "tick": 41,
+          "seq": 2,
+          "type": "key_up",
+          "control": "right"
+        }
+      ],
+      "derived_horizontal_moves": [
+        {
+          "tick": 0,
+          "direction": "right",
+          "source": "keydown",
+          "origin_x_after": 4
+        },
+        {
+          "tick": 40,
+          "direction": "right",
+          "source": "das",
+          "origin_x_after": 5
+        }
+      ],
+      "expected_checkpoint": {
+        "after_processed_tick": 41,
+        "elapsed_ticks": 42,
+        "run_status": "active",
+        "lines_cleared": 0,
+        "pieces_locked": 1,
+        "final_board_rows_top_to_bottom": [
+          "0000000000",
+          "0000000000",
+          "0000000000",
+          "0000000000",
+          "0000000000",
+          "0000000000",
+          "0000000000",
+          "0000000000",
+          "0000000000",
+          "0000000000",
+          "0000000000",
+          "0000000000",
+          "0000000000",
+          "0000000000",
+          "0000000000",
+          "0000000000",
+          "0000000000",
+          "0000000000",
+          "0000000000",
+          "0000000000",
+          "0000000000",
+          "0000000000",
+          "0000000000",
+          "0000000000",
+          "0000000000",
+          "0000000000",
+          "0000000000",
+          "0000000000",
+          "0000000000",
+          "0000000000",
+          "0000000000",
+          "0000000000",
+          "0000000000",
+          "0000000000",
+          "0000000000",
+          "0000000000",
+          "0000000000",
+          "0000000000",
+          "0000000000",
+          "0000011110"
+        ],
+        "active_piece": {
+          "type": "O",
+          "orientation": "0",
+          "origin": [
+            4,
+            18
+          ]
+        },
+        "next_queue": [
+          "Z",
+          "J",
+          "L",
+          "T",
+          "S"
+        ],
+        "hold_slot": null,
+        "hold_used": false,
+        "held_controls_after_tick": [],
+        "active_gravity_accumulator": 0,
+        "active_lock_elapsed_ticks": null
+      }
+    }
+  ]
+}

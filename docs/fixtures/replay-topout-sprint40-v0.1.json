@@ -1,0 +1,228 @@
+{
+  "schema_version": "utetris.replay-terminal-fixtures@1",
+  "ruleset_id": "utetris.sprint40",
+  "ruleset_version": "0.1.0",
+  "randomiser_version": "xoshiro128ss-fy-v1",
+  "case": {
+    "case_id": "seed-a-hard-drop-stack-hidden-row-topout",
+    "derivation": "Independently derived from seed_a's first two seven-bags (IOZJLTS, ZSTJLIO), the frozen spawn masks/origins and direct vertical hard-drop collision. No movement, rotation or line clear occurs. Eleven successive hard drops lock I, O, Z, J, L, T, S, Z, S, T and J. The final J locks with one mino in hidden row 19, so hidden-row top-out occurs after lock resolution on tick 10. Each locked piece origin is listed to make the stack derivation auditable; the final 40-row board is a hand-derived expected result, not output copied from the production executor.",
+    "seed_words_hex": [
+      "12345678",
+      "9abcdef0",
+      "0badf00d",
+      "c001d00d"
+    ],
+    "first_two_bags": [
+      "IOZJLTS",
+      "ZSTJLIO"
+    ],
+    "duration_ticks": 11,
+    "canonical_events": [
+      {
+        "tick": 0,
+        "seq": 0,
+        "type": "press",
+        "action": "hard_drop"
+      },
+      {
+        "tick": 1,
+        "seq": 1,
+        "type": "press",
+        "action": "hard_drop"
+      },
+      {
+        "tick": 2,
+        "seq": 2,
+        "type": "press",
+        "action": "hard_drop"
+      },
+      {
+        "tick": 3,
+        "seq": 3,
+        "type": "press",
+        "action": "hard_drop"
+      },
+      {
+        "tick": 4,
+        "seq": 4,
+        "type": "press",
+        "action": "hard_drop"
+      },
+      {
+        "tick": 5,
+        "seq": 5,
+        "type": "press",
+        "action": "hard_drop"
+      },
+      {
+        "tick": 6,
+        "seq": 6,
+        "type": "press",
+        "action": "hard_drop"
+      },
+      {
+        "tick": 7,
+        "seq": 7,
+        "type": "press",
+        "action": "hard_drop"
+      },
+      {
+        "tick": 8,
+        "seq": 8,
+        "type": "press",
+        "action": "hard_drop"
+      },
+      {
+        "tick": 9,
+        "seq": 9,
+        "type": "press",
+        "action": "hard_drop"
+      },
+      {
+        "tick": 10,
+        "seq": 10,
+        "type": "press",
+        "action": "hard_drop"
+      }
+    ],
+    "locked_piece_origins": [
+      {
+        "tick": 0,
+        "piece": "I",
+        "origin": [
+          3,
+          38
+        ]
+      },
+      {
+        "tick": 1,
+        "piece": "O",
+        "origin": [
+          4,
+          37
+        ]
+      },
+      {
+        "tick": 2,
+        "piece": "Z",
+        "origin": [
+          3,
+          35
+        ]
+      },
+      {
+        "tick": 3,
+        "piece": "J",
+        "origin": [
+          3,
+          33
+        ]
+      },
+      {
+        "tick": 4,
+        "piece": "L",
+        "origin": [
+          3,
+          31
+        ]
+      },
+      {
+        "tick": 5,
+        "piece": "T",
+        "origin": [
+          3,
+          29
+        ]
+      },
+      {
+        "tick": 6,
+        "piece": "S",
+        "origin": [
+          3,
+          27
+        ]
+      },
+      {
+        "tick": 7,
+        "piece": "Z",
+        "origin": [
+          3,
+          25
+        ]
+      },
+      {
+        "tick": 8,
+        "piece": "S",
+        "origin": [
+          3,
+          23
+        ]
+      },
+      {
+        "tick": 9,
+        "piece": "T",
+        "origin": [
+          3,
+          21
+        ]
+      },
+      {
+        "tick": 10,
+        "piece": "J",
+        "origin": [
+          3,
+          19
+        ]
+      }
+    ],
+    "expected_result": {
+      "status": "failed",
+      "elapsed_ticks": 11,
+      "lines_cleared": 0,
+      "pieces_locked": 11,
+      "failure_reason": "hidden_row_topout",
+      "final_board_rows_top_to_bottom": [
+        "0000000000",
+        "0000000000",
+        "0000000000",
+        "0000000000",
+        "0000000000",
+        "0000000000",
+        "0000000000",
+        "0000000000",
+        "0000000000",
+        "0000000000",
+        "0000000000",
+        "0000000000",
+        "0000000000",
+        "0000000000",
+        "0000000000",
+        "0000000000",
+        "0000000000",
+        "0000000000",
+        "0000000000",
+        "0001000000",
+        "0001110000",
+        "0000100000",
+        "0001110000",
+        "0000110000",
+        "0001100000",
+        "0001100000",
+        "0000110000",
+        "0000110000",
+        "0001100000",
+        "0000100000",
+        "0001110000",
+        "0000010000",
+        "0001110000",
+        "0001000000",
+        "0001110000",
+        "0001100000",
+        "0000110000",
+        "0000110000",
+        "0000110000",
+        "0001111000"
+      ]
+    }
+  }
+}

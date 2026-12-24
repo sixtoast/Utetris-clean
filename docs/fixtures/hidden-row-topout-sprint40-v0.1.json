@@ -1,0 +1,125 @@
+{
+  "schema_version": "utetris.hidden-row-topout-fixtures@1",
+  "ruleset_id": "utetris.sprint40",
+  "ruleset_version": "0.1.0",
+  "board": {
+    "width": 10,
+    "height": 40,
+    "visible_rows": [
+      20,
+      39
+    ],
+    "hidden_rows": [
+      0,
+      19
+    ]
+  },
+  "contract": "Lock the supplied piece cells, clear every full row simultaneously, shift remaining rows above cleared rows down, then test whether any locked mino remains at y=0..19.",
+  "cases": [
+    {
+      "case_id": "hidden-mino-survives-no-clear",
+      "locked_cells_before": [
+        [
+          0,
+          19
+        ]
+      ],
+      "piece_cells_to_lock": [
+        [
+          4,
+          38
+        ],
+        [
+          5,
+          38
+        ],
+        [
+          4,
+          39
+        ],
+        [
+          5,
+          39
+        ]
+      ],
+      "expected_cleared_rows": [],
+      "expected_hidden_cells_after": [
+        [
+          0,
+          19
+        ]
+      ],
+      "expected": "topout"
+    },
+    {
+      "case_id": "hidden-mino-shifted-into-visible-after-one-clear",
+      "locked_cells_before": [
+        [
+          0,
+          19
+        ],
+        [
+          0,
+          39
+        ],
+        [
+          1,
+          39
+        ],
+        [
+          2,
+          39
+        ],
+        [
+          7,
+          39
+        ],
+        [
+          8,
+          39
+        ],
+        [
+          9,
+          39
+        ],
+        [
+          3,
+          39
+        ],
+        [
+          6,
+          39
+        ]
+      ],
+      "piece_cells_to_lock": [
+        [
+          4,
+          38
+        ],
+        [
+          5,
+          38
+        ],
+        [
+          4,
+          39
+        ],
+        [
+          5,
+          39
+        ]
+      ],
+      "expected_cleared_rows": [
+        39
+      ],
+      "expected_hidden_cells_after": [],
+      "expected_visible_cells_after_clear": [
+        [
+          0,
+          20
+        ]
+      ],
+      "expected": "continue"
+    }
+  ]
+}

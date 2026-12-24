@@ -1,0 +1,72 @@
+version: 2.1
+
+jobs:
+  test:
+    docker:
+      - image: cimg/node:22.16.0
+    resource_class: small
+    steps:
+      - checkout
+      - run:
+          name: Install dependencies
+          command: npm ci --no-audit --no-fund
+      - run:
+          name: Run deterministic simulation tests
+          command: npm test
+      - run:
+          name: Build browser client
+          command: npm run build
+
+  browser-e2e:
+    docker:
+      - image: mcr.microsoft.com/playwright:v1.66.0-noble
+    resource_class: medium
+    steps:
+      - checkout
+      - run:
+          name: Install dependencies
+          command: npm ci --no-audit --no-fund
+      - run:
+          name: Run Chromium browser tests
+          command: npm run test:e2e
+      - when:
+          condition: always
+          steps:
+            - store_test_results:
+                path: test-results
+            - store_artifacts:
+                path: playwright-report
+                destination: playwright-report
+            - store_artifacts:
+                path: test-results
+                destination: test-results
+
+workflows:
+  sim-core-and-web:
+    jobs:
+      - test:
+          filters:
+            branches:
+              only:
+                - main
+                - /^engine\/.*/
+                - /^fix\/.*/
+                - /^web\/.*/
+                - /^ux\/.*/
+                - /^test\/.*/
+                - /^feat\/.*/
+                - /^docs\/.*/
+                - /^security\/.*/
+                - ci/circleci-bootstrap
+      - browser-e2e:
+          filters:
+            branches:
+              only:
+                - main
+                - /^fix\/.*/
+                - /^web\/.*/
+                - /^ux\/.*/
+                - /^test\/.*/
+                - /^feat\/.*/
+                - /^docs\/.*/
+                - /^security\/.*/

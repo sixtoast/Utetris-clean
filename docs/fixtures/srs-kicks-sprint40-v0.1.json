@@ -1,0 +1,2997 @@
+{
+  "schema_version": "utetris.srs-kick-fixtures@1",
+  "ruleset_id": "utetris.sprint40",
+  "ruleset_version": "0.1.0",
+  "rotation_masks_file": "sprint40-v0.1.json",
+  "board": {
+    "width": 10,
+    "height": 40,
+    "coordinate_origin": "top-left",
+    "x_positive": "right",
+    "y_positive": "down"
+  },
+  "kick_offset_convention": "Each offset is [dx,dy_up]. Candidate origin is [anchor_x+dx,anchor_y-dy_up].",
+  "fixture_method": "Use the piece's from_state mask at anchor as the active piece; active minos are not locked cells. For each candidate in family transition order, rotate to to_state and apply the corresponding offset. A candidate succeeds only if all four minos are in bounds and do not intersect locked_cells. Expected result is the first successful candidate index, or null if all five fail.",
+  "transition_order": [
+    "0>R",
+    "R>0",
+    "R>2",
+    "2>R",
+    "2>L",
+    "L>2",
+    "L>0",
+    "0>L"
+  ],
+  "kick_tables": {
+    "JLSTZ": [
+      {
+        "transition": "0>R",
+        "offsets": [
+          [
+            0,
+            0
+          ],
+          [
+            -1,
+            0
+          ],
+          [
+            -1,
+            1
+          ],
+          [
+            0,
+            -2
+          ],
+          [
+            -1,
+            -2
+          ]
+        ]
+      },
+      {
+        "transition": "R>0",
+        "offsets": [
+          [
+            0,
+            0
+          ],
+          [
+            1,
+            0
+          ],
+          [
+            1,
+            -1
+          ],
+          [
+            0,
+            2
+          ],
+          [
+            1,
+            2
+          ]
+        ]
+      },
+      {
+        "transition": "R>2",
+        "offsets": [
+          [
+            0,
+            0
+          ],
+          [
+            1,
+            0
+          ],
+          [
+            1,
+            -1
+          ],
+          [
+            0,
+            2
+          ],
+          [
+            1,
+            2
+          ]
+        ]
+      },
+      {
+        "transition": "2>R",
+        "offsets": [
+          [
+            0,
+            0
+          ],
+          [
+            -1,
+            0
+          ],
+          [
+            -1,
+            1
+          ],
+          [
+            0,
+            -2
+          ],
+          [
+            -1,
+            -2
+          ]
+        ]
+      },
+      {
+        "transition": "2>L",
+        "offsets": [
+          [
+            0,
+            0
+          ],
+          [
+            1,
+            0
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            0,
+            -2
+          ],
+          [
+            1,
+            -2
+          ]
+        ]
+      },
+      {
+        "transition": "L>2",
+        "offsets": [
+          [
+            0,
+            0
+          ],
+          [
+            -1,
+            0
+          ],
+          [
+            -1,
+            -1
+          ],
+          [
+            0,
+            2
+          ],
+          [
+            -1,
+            2
+          ]
+        ]
+      },
+      {
+        "transition": "L>0",
+        "offsets": [
+          [
+            0,
+            0
+          ],
+          [
+            -1,
+            0
+          ],
+          [
+            -1,
+            -1
+          ],
+          [
+            0,
+            2
+          ],
+          [
+            -1,
+            2
+          ]
+        ]
+      },
+      {
+        "transition": "0>L",
+        "offsets": [
+          [
+            0,
+            0
+          ],
+          [
+            1,
+            0
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            0,
+            -2
+          ],
+          [
+            1,
+            -2
+          ]
+        ]
+      }
+    ],
+    "I": [
+      {
+        "transition": "0>R",
+        "offsets": [
+          [
+            0,
+            0
+          ],
+          [
+            -2,
+            0
+          ],
+          [
+            1,
+            0
+          ],
+          [
+            -2,
+            -1
+          ],
+          [
+            1,
+            2
+          ]
+        ]
+      },
+      {
+        "transition": "R>0",
+        "offsets": [
+          [
+            0,
+            0
+          ],
+          [
+            2,
+            0
+          ],
+          [
+            -1,
+            0
+          ],
+          [
+            2,
+            1
+          ],
+          [
+            -1,
+            -2
+          ]
+        ]
+      },
+      {
+        "transition": "R>2",
+        "offsets": [
+          [
+            0,
+            0
+          ],
+          [
+            -1,
+            0
+          ],
+          [
+            2,
+            0
+          ],
+          [
+            -1,
+            2
+          ],
+          [
+            2,
+            -1
+          ]
+        ]
+      },
+      {
+        "transition": "2>R",
+        "offsets": [
+          [
+            0,
+            0
+          ],
+          [
+            1,
+            0
+          ],
+          [
+            -2,
+            0
+          ],
+          [
+            1,
+            -2
+          ],
+          [
+            -2,
+            1
+          ]
+        ]
+      },
+      {
+        "transition": "2>L",
+        "offsets": [
+          [
+            0,
+            0
+          ],
+          [
+            2,
+            0
+          ],
+          [
+            -1,
+            0
+          ],
+          [
+            2,
+            1
+          ],
+          [
+            -1,
+            -2
+          ]
+        ]
+      },
+      {
+        "transition": "L>2",
+        "offsets": [
+          [
+            0,
+            0
+          ],
+          [
+            -2,
+            0
+          ],
+          [
+            1,
+            0
+          ],
+          [
+            -2,
+            -1
+          ],
+          [
+            1,
+            2
+          ]
+        ]
+      },
+      {
+        "transition": "L>0",
+        "offsets": [
+          [
+            0,
+            0
+          ],
+          [
+            1,
+            0
+          ],
+          [
+            -2,
+            0
+          ],
+          [
+            1,
+            -2
+          ],
+          [
+            -2,
+            1
+          ]
+        ]
+      },
+      {
+        "transition": "0>L",
+        "offsets": [
+          [
+            0,
+            0
+          ],
+          [
+            -1,
+            0
+          ],
+          [
+            2,
+            0
+          ],
+          [
+            -1,
+            2
+          ],
+          [
+            2,
+            -1
+          ]
+        ]
+      }
+    ]
+  },
+  "piece_cases": [
+    {
+      "piece": "J",
+      "family": "JLSTZ",
+      "transition": "0>R",
+      "from_state": "0",
+      "to_state": "R",
+      "anchor": [
+        3,
+        10
+      ],
+      "cases": [
+        {
+          "id": "basic-rotation",
+          "locked_cells": [],
+          "expected_kick_index": 0
+        },
+        {
+          "id": "first-kick-succeeds",
+          "locked_cells": [
+            [
+              5,
+              10
+            ]
+          ],
+          "expected_kick_index": 1
+        },
+        {
+          "id": "all-five-tests-fail",
+          "locked_cells": [
+            [
+              4,
+              10
+            ],
+            [
+              3,
+              9
+            ],
+            [
+              4,
+              12
+            ],
+            [
+              3,
+              12
+            ]
+          ],
+          "expected_kick_index": null
+        }
+      ]
+    },
+    {
+      "piece": "J",
+      "family": "JLSTZ",
+      "transition": "R>0",
+      "from_state": "R",
+      "to_state": "0",
+      "anchor": [
+        3,
+        10
+      ],
+      "cases": [
+        {
+          "id": "basic-rotation",
+          "locked_cells": [],
+          "expected_kick_index": 0
+        },
+        {
+          "id": "first-kick-succeeds",
+          "locked_cells": [
+            [
+              3,
+              10
+            ]
+          ],
+          "expected_kick_index": 1
+        },
+        {
+          "id": "all-five-tests-fail",
+          "locked_cells": [
+            [
+              3,
+              10
+            ],
+            [
+              5,
+              11
+            ],
+            [
+              5,
+              12
+            ],
+            [
+              3,
+              8
+            ],
+            [
+              4,
+              8
+            ]
+          ],
+          "expected_kick_index": null
+        }
+      ]
+    },
+    {
+      "piece": "J",
+      "family": "JLSTZ",
+      "transition": "R>2",
+      "from_state": "R",
+      "to_state": "2",
+      "anchor": [
+        3,
+        10
+      ],
+      "cases": [
+        {
+          "id": "basic-rotation",
+          "locked_cells": [],
+          "expected_kick_index": 0
+        },
+        {
+          "id": "first-kick-succeeds",
+          "locked_cells": [
+            [
+              3,
+              11
+            ]
+          ],
+          "expected_kick_index": 1
+        },
+        {
+          "id": "all-five-tests-fail",
+          "locked_cells": [
+            [
+              3,
+              11
+            ],
+            [
+              5,
+              11
+            ],
+            [
+              5,
+              12
+            ],
+            [
+              3,
+              9
+            ],
+            [
+              4,
+              9
+            ]
+          ],
+          "expected_kick_index": null
+        }
+      ]
+    },
+    {
+      "piece": "J",
+      "family": "JLSTZ",
+      "transition": "2>R",
+      "from_state": "2",
+      "to_state": "R",
+      "anchor": [
+        3,
+        10
+      ],
+      "cases": [
+        {
+          "id": "basic-rotation",
+          "locked_cells": [],
+          "expected_kick_index": 0
+        },
+        {
+          "id": "first-kick-succeeds",
+          "locked_cells": [
+            [
+              5,
+              10
+            ]
+          ],
+          "expected_kick_index": 1
+        },
+        {
+          "id": "all-five-tests-fail",
+          "locked_cells": [
+            [
+              4,
+              10
+            ],
+            [
+              3,
+              10
+            ],
+            [
+              3,
+              9
+            ],
+            [
+              4,
+              12
+            ],
+            [
+              3,
+              12
+            ]
+          ],
+          "expected_kick_index": null
+        }
+      ]
+    },
+    {
+      "piece": "J",
+      "family": "JLSTZ",
+      "transition": "2>L",
+      "from_state": "2",
+      "to_state": "L",
+      "anchor": [
+        3,
+        10
+      ],
+      "cases": [
+        {
+          "id": "basic-rotation",
+          "locked_cells": [],
+          "expected_kick_index": 0
+        },
+        {
+          "id": "first-kick-succeeds",
+          "locked_cells": [
+            [
+              4,
+              10
+            ]
+          ],
+          "expected_kick_index": 1
+        },
+        {
+          "id": "all-five-tests-fail",
+          "locked_cells": [
+            [
+              4,
+              10
+            ],
+            [
+              5,
+              10
+            ],
+            [
+              5,
+              9
+            ],
+            [
+              4,
+              12
+            ],
+            [
+              5,
+              13
+            ]
+          ],
+          "expected_kick_index": null
+        }
+      ]
+    },
+    {
+      "piece": "J",
+      "family": "JLSTZ",
+      "transition": "L>2",
+      "from_state": "L",
+      "to_state": "2",
+      "anchor": [
+        3,
+        10
+      ],
+      "cases": [
+        {
+          "id": "basic-rotation",
+          "locked_cells": [],
+          "expected_kick_index": 0
+        },
+        {
+          "id": "first-kick-succeeds",
+          "locked_cells": [
+            [
+              5,
+              11
+            ]
+          ],
+          "expected_kick_index": 1
+        },
+        {
+          "id": "all-five-tests-fail",
+          "locked_cells": [
+            [
+              3,
+              11
+            ],
+            [
+              2,
+              11
+            ],
+            [
+              2,
+              12
+            ],
+            [
+              3,
+              9
+            ],
+            [
+              2,
+              9
+            ]
+          ],
+          "expected_kick_index": null
+        }
+      ]
+    },
+    {
+      "piece": "J",
+      "family": "JLSTZ",
+      "transition": "L>0",
+      "from_state": "L",
+      "to_state": "0",
+      "anchor": [
+        3,
+        10
+      ],
+      "cases": [
+        {
+          "id": "basic-rotation",
+          "locked_cells": [],
+          "expected_kick_index": 0
+        },
+        {
+          "id": "first-kick-succeeds",
+          "locked_cells": [
+            [
+              3,
+              10
+            ]
+          ],
+          "expected_kick_index": 1
+        },
+        {
+          "id": "all-five-tests-fail",
+          "locked_cells": [
+            [
+              3,
+              10
+            ],
+            [
+              2,
+              10
+            ],
+            [
+              2,
+              11
+            ],
+            [
+              3,
+              8
+            ],
+            [
+              2,
+              8
+            ]
+          ],
+          "expected_kick_index": null
+        }
+      ]
+    },
+    {
+      "piece": "J",
+      "family": "JLSTZ",
+      "transition": "0>L",
+      "from_state": "0",
+      "to_state": "L",
+      "anchor": [
+        3,
+        10
+      ],
+      "cases": [
+        {
+          "id": "basic-rotation",
+          "locked_cells": [],
+          "expected_kick_index": 0
+        },
+        {
+          "id": "first-kick-succeeds",
+          "locked_cells": [
+            [
+              4,
+              10
+            ]
+          ],
+          "expected_kick_index": 1
+        },
+        {
+          "id": "all-five-tests-fail",
+          "locked_cells": [
+            [
+              4,
+              10
+            ],
+            [
+              5,
+              10
+            ],
+            [
+              5,
+              9
+            ],
+            [
+              4,
+              12
+            ],
+            [
+              5,
+              12
+            ]
+          ],
+          "expected_kick_index": null
+        }
+      ]
+    },
+    {
+      "piece": "L",
+      "family": "JLSTZ",
+      "transition": "0>R",
+      "from_state": "0",
+      "to_state": "R",
+      "anchor": [
+        3,
+        10
+      ],
+      "cases": [
+        {
+          "id": "basic-rotation",
+          "locked_cells": [],
+          "expected_kick_index": 0
+        },
+        {
+          "id": "first-kick-succeeds",
+          "locked_cells": [
+            [
+              4,
+              10
+            ]
+          ],
+          "expected_kick_index": 1
+        },
+        {
+          "id": "all-five-tests-fail",
+          "locked_cells": [
+            [
+              4,
+              10
+            ],
+            [
+              3,
+              10
+            ],
+            [
+              3,
+              9
+            ],
+            [
+              4,
+              12
+            ],
+            [
+              3,
+              12
+            ]
+          ],
+          "expected_kick_index": null
+        }
+      ]
+    },
+    {
+      "piece": "L",
+      "family": "JLSTZ",
+      "transition": "R>0",
+      "from_state": "R",
+      "to_state": "0",
+      "anchor": [
+        3,
+        10
+      ],
+      "cases": [
+        {
+          "id": "basic-rotation",
+          "locked_cells": [],
+          "expected_kick_index": 0
+        },
+        {
+          "id": "first-kick-succeeds",
+          "locked_cells": [
+            [
+              5,
+              10
+            ]
+          ],
+          "expected_kick_index": 1
+        },
+        {
+          "id": "all-five-tests-fail",
+          "locked_cells": [
+            [
+              5,
+              10
+            ],
+            [
+              6,
+              10
+            ],
+            [
+              6,
+              11
+            ],
+            [
+              5,
+              8
+            ],
+            [
+              6,
+              8
+            ]
+          ],
+          "expected_kick_index": null
+        }
+      ]
+    },
+    {
+      "piece": "L",
+      "family": "JLSTZ",
+      "transition": "R>2",
+      "from_state": "R",
+      "to_state": "2",
+      "anchor": [
+        3,
+        10
+      ],
+      "cases": [
+        {
+          "id": "basic-rotation",
+          "locked_cells": [],
+          "expected_kick_index": 0
+        },
+        {
+          "id": "first-kick-succeeds",
+          "locked_cells": [
+            [
+              3,
+              11
+            ]
+          ],
+          "expected_kick_index": 1
+        },
+        {
+          "id": "all-five-tests-fail",
+          "locked_cells": [
+            [
+              3,
+              11
+            ],
+            [
+              5,
+              11
+            ],
+            [
+              6,
+              12
+            ],
+            [
+              3,
+              9
+            ],
+            [
+              4,
+              9
+            ]
+          ],
+          "expected_kick_index": null
+        }
+      ]
+    },
+    {
+      "piece": "L",
+      "family": "JLSTZ",
+      "transition": "2>R",
+      "from_state": "2",
+      "to_state": "R",
+      "anchor": [
+        3,
+        10
+      ],
+      "cases": [
+        {
+          "id": "basic-rotation",
+          "locked_cells": [],
+          "expected_kick_index": 0
+        },
+        {
+          "id": "first-kick-succeeds",
+          "locked_cells": [
+            [
+              4,
+              10
+            ]
+          ],
+          "expected_kick_index": 1
+        },
+        {
+          "id": "all-five-tests-fail",
+          "locked_cells": [
+            [
+              4,
+              10
+            ],
+            [
+              3,
+              10
+            ],
+            [
+              3,
+              9
+            ],
+            [
+              4,
+              12
+            ],
+            [
+              3,
+              13
+            ]
+          ],
+          "expected_kick_index": null
+        }
+      ]
+    },
+    {
+      "piece": "L",
+      "family": "JLSTZ",
+      "transition": "2>L",
+      "from_state": "2",
+      "to_state": "L",
+      "anchor": [
+        3,
+        10
+      ],
+      "cases": [
+        {
+          "id": "basic-rotation",
+          "locked_cells": [],
+          "expected_kick_index": 0
+        },
+        {
+          "id": "first-kick-succeeds",
+          "locked_cells": [
+            [
+              3,
+              10
+            ]
+          ],
+          "expected_kick_index": 1
+        },
+        {
+          "id": "all-five-tests-fail",
+          "locked_cells": [
+            [
+              3,
+              10
+            ],
+            [
+              4,
+              10
+            ],
+            [
+              4,
+              9
+            ],
+            [
+              4,
+              12
+            ]
+          ],
+          "expected_kick_index": null
+        }
+      ]
+    },
+    {
+      "piece": "L",
+      "family": "JLSTZ",
+      "transition": "L>2",
+      "from_state": "L",
+      "to_state": "2",
+      "anchor": [
+        3,
+        10
+      ],
+      "cases": [
+        {
+          "id": "basic-rotation",
+          "locked_cells": [],
+          "expected_kick_index": 0
+        },
+        {
+          "id": "first-kick-succeeds",
+          "locked_cells": [
+            [
+              5,
+              11
+            ]
+          ],
+          "expected_kick_index": 1
+        },
+        {
+          "id": "all-five-tests-fail",
+          "locked_cells": [
+            [
+              3,
+              11
+            ],
+            [
+              2,
+              11
+            ],
+            [
+              2,
+              12
+            ],
+            [
+              3,
+              9
+            ],
+            [
+              2,
+              9
+            ]
+          ],
+          "expected_kick_index": null
+        }
+      ]
+    },
+    {
+      "piece": "L",
+      "family": "JLSTZ",
+      "transition": "L>0",
+      "from_state": "L",
+      "to_state": "0",
+      "anchor": [
+        3,
+        10
+      ],
+      "cases": [
+        {
+          "id": "basic-rotation",
+          "locked_cells": [],
+          "expected_kick_index": 0
+        },
+        {
+          "id": "first-kick-succeeds",
+          "locked_cells": [
+            [
+              5,
+              10
+            ]
+          ],
+          "expected_kick_index": 1
+        },
+        {
+          "id": "all-five-tests-fail",
+          "locked_cells": [
+            [
+              5,
+              10
+            ],
+            [
+              2,
+              11
+            ],
+            [
+              2,
+              12
+            ],
+            [
+              5,
+              8
+            ],
+            [
+              4,
+              8
+            ]
+          ],
+          "expected_kick_index": null
+        }
+      ]
+    },
+    {
+      "piece": "L",
+      "family": "JLSTZ",
+      "transition": "0>L",
+      "from_state": "0",
+      "to_state": "L",
+      "anchor": [
+        3,
+        10
+      ],
+      "cases": [
+        {
+          "id": "basic-rotation",
+          "locked_cells": [],
+          "expected_kick_index": 0
+        },
+        {
+          "id": "first-kick-succeeds",
+          "locked_cells": [
+            [
+              3,
+              10
+            ]
+          ],
+          "expected_kick_index": 1
+        },
+        {
+          "id": "all-five-tests-fail",
+          "locked_cells": [
+            [
+              3,
+              10
+            ],
+            [
+              4,
+              10
+            ],
+            [
+              4,
+              9
+            ],
+            [
+              3,
+              12
+            ],
+            [
+              4,
+              12
+            ]
+          ],
+          "expected_kick_index": null
+        }
+      ]
+    },
+    {
+      "piece": "S",
+      "family": "JLSTZ",
+      "transition": "0>R",
+      "from_state": "0",
+      "to_state": "R",
+      "anchor": [
+        3,
+        10
+      ],
+      "cases": [
+        {
+          "id": "basic-rotation",
+          "locked_cells": [],
+          "expected_kick_index": 0
+        },
+        {
+          "id": "first-kick-succeeds",
+          "locked_cells": [
+            [
+              5,
+              11
+            ]
+          ],
+          "expected_kick_index": 1
+        },
+        {
+          "id": "all-five-tests-fail",
+          "locked_cells": [
+            [
+              5,
+              11
+            ],
+            [
+              3,
+              10
+            ],
+            [
+              3,
+              9
+            ],
+            [
+              4,
+              12
+            ],
+            [
+              3,
+              12
+            ]
+          ],
+          "expected_kick_index": null
+        }
+      ]
+    },
+    {
+      "piece": "S",
+      "family": "JLSTZ",
+      "transition": "R>0",
+      "from_state": "R",
+      "to_state": "0",
+      "anchor": [
+        3,
+        10
+      ],
+      "cases": [
+        {
+          "id": "basic-rotation",
+          "locked_cells": [],
+          "expected_kick_index": 0
+        },
+        {
+          "id": "first-kick-succeeds",
+          "locked_cells": [
+            [
+              3,
+              11
+            ]
+          ],
+          "expected_kick_index": 1
+        },
+        {
+          "id": "all-five-tests-fail",
+          "locked_cells": [
+            [
+              5,
+              10
+            ],
+            [
+              6,
+              11
+            ],
+            [
+              4,
+              8
+            ],
+            [
+              5,
+              8
+            ]
+          ],
+          "expected_kick_index": null
+        }
+      ]
+    },
+    {
+      "piece": "S",
+      "family": "JLSTZ",
+      "transition": "R>2",
+      "from_state": "R",
+      "to_state": "2",
+      "anchor": [
+        3,
+        10
+      ],
+      "cases": [
+        {
+          "id": "basic-rotation",
+          "locked_cells": [],
+          "expected_kick_index": 0
+        },
+        {
+          "id": "first-kick-succeeds",
+          "locked_cells": [
+            [
+              3,
+              12
+            ]
+          ],
+          "expected_kick_index": 1
+        },
+        {
+          "id": "all-five-tests-fail",
+          "locked_cells": [
+            [
+              3,
+              12
+            ],
+            [
+              6,
+              11
+            ],
+            [
+              6,
+              12
+            ],
+            [
+              4,
+              9
+            ],
+            [
+              5,
+              9
+            ]
+          ],
+          "expected_kick_index": null
+        }
+      ]
+    },
+    {
+      "piece": "S",
+      "family": "JLSTZ",
+      "transition": "2>R",
+      "from_state": "2",
+      "to_state": "R",
+      "anchor": [
+        3,
+        10
+      ],
+      "cases": [
+        {
+          "id": "basic-rotation",
+          "locked_cells": [],
+          "expected_kick_index": 0
+        },
+        {
+          "id": "first-kick-succeeds",
+          "locked_cells": [
+            [
+              4,
+              10
+            ]
+          ],
+          "expected_kick_index": 1
+        },
+        {
+          "id": "all-five-tests-fail",
+          "locked_cells": [
+            [
+              4,
+              10
+            ],
+            [
+              3,
+              10
+            ],
+            [
+              3,
+              9
+            ],
+            [
+              4,
+              13
+            ],
+            [
+              3,
+              13
+            ]
+          ],
+          "expected_kick_index": null
+        }
+      ]
+    },
+    {
+      "piece": "S",
+      "family": "JLSTZ",
+      "transition": "2>L",
+      "from_state": "2",
+      "to_state": "L",
+      "anchor": [
+        3,
+        10
+      ],
+      "cases": [
+        {
+          "id": "basic-rotation",
+          "locked_cells": [],
+          "expected_kick_index": 0
+        },
+        {
+          "id": "first-kick-succeeds",
+          "locked_cells": [
+            [
+              3,
+              10
+            ]
+          ],
+          "expected_kick_index": 1
+        },
+        {
+          "id": "all-five-tests-fail",
+          "locked_cells": [
+            [
+              3,
+              10
+            ],
+            [
+              4,
+              10
+            ],
+            [
+              4,
+              9
+            ],
+            [
+              3,
+              13
+            ],
+            [
+              4,
+              13
+            ]
+          ],
+          "expected_kick_index": null
+        }
+      ]
+    },
+    {
+      "piece": "S",
+      "family": "JLSTZ",
+      "transition": "L>2",
+      "from_state": "L",
+      "to_state": "2",
+      "anchor": [
+        3,
+        10
+      ],
+      "cases": [
+        {
+          "id": "basic-rotation",
+          "locked_cells": [],
+          "expected_kick_index": 0
+        },
+        {
+          "id": "first-kick-succeeds",
+          "locked_cells": [
+            [
+              5,
+              11
+            ]
+          ],
+          "expected_kick_index": 1
+        },
+        {
+          "id": "all-five-tests-fail",
+          "locked_cells": [
+            [
+              5,
+              11
+            ],
+            [
+              2,
+              12
+            ],
+            [
+              3,
+              12
+            ],
+            [
+              4,
+              9
+            ],
+            [
+              3,
+              9
+            ]
+          ],
+          "expected_kick_index": null
+        }
+      ]
+    },
+    {
+      "piece": "S",
+      "family": "JLSTZ",
+      "transition": "L>0",
+      "from_state": "L",
+      "to_state": "0",
+      "anchor": [
+        3,
+        10
+      ],
+      "cases": [
+        {
+          "id": "basic-rotation",
+          "locked_cells": [],
+          "expected_kick_index": 0
+        },
+        {
+          "id": "first-kick-succeeds",
+          "locked_cells": [
+            [
+              5,
+              10
+            ]
+          ],
+          "expected_kick_index": 1
+        },
+        {
+          "id": "all-five-tests-fail",
+          "locked_cells": [
+            [
+              4,
+              10
+            ],
+            [
+              2,
+              12
+            ],
+            [
+              4,
+              8
+            ],
+            [
+              3,
+              8
+            ]
+          ],
+          "expected_kick_index": null
+        }
+      ]
+    },
+    {
+      "piece": "S",
+      "family": "JLSTZ",
+      "transition": "0>L",
+      "from_state": "0",
+      "to_state": "L",
+      "anchor": [
+        3,
+        10
+      ],
+      "cases": [
+        {
+          "id": "basic-rotation",
+          "locked_cells": [],
+          "expected_kick_index": 0
+        },
+        {
+          "id": "first-kick-succeeds",
+          "locked_cells": [
+            [
+              3,
+              10
+            ]
+          ],
+          "expected_kick_index": 1
+        },
+        {
+          "id": "all-five-tests-fail",
+          "locked_cells": [
+            [
+              3,
+              10
+            ],
+            [
+              5,
+              11
+            ],
+            [
+              4,
+              9
+            ],
+            [
+              3,
+              12
+            ],
+            [
+              4,
+              12
+            ]
+          ],
+          "expected_kick_index": null
+        }
+      ]
+    },
+    {
+      "piece": "T",
+      "family": "JLSTZ",
+      "transition": "0>R",
+      "from_state": "0",
+      "to_state": "R",
+      "anchor": [
+        3,
+        10
+      ],
+      "cases": [
+        {
+          "id": "basic-rotation",
+          "locked_cells": [],
+          "expected_kick_index": 0
+        },
+        {
+          "id": "first-kick-succeeds",
+          "locked_cells": [
+            [
+              4,
+              12
+            ]
+          ],
+          "expected_kick_index": 1
+        },
+        {
+          "id": "all-five-tests-fail",
+          "locked_cells": [
+            [
+              4,
+              12
+            ],
+            [
+              3,
+              10
+            ],
+            [
+              3,
+              9
+            ],
+            [
+              3,
+              12
+            ]
+          ],
+          "expected_kick_index": null
+        }
+      ]
+    },
+    {
+      "piece": "T",
+      "family": "JLSTZ",
+      "transition": "R>0",
+      "from_state": "R",
+      "to_state": "0",
+      "anchor": [
+        3,
+        10
+      ],
+      "cases": [
+        {
+          "id": "basic-rotation",
+          "locked_cells": [],
+          "expected_kick_index": 0
+        },
+        {
+          "id": "first-kick-succeeds",
+          "locked_cells": [
+            [
+              3,
+              11
+            ]
+          ],
+          "expected_kick_index": 1
+        },
+        {
+          "id": "all-five-tests-fail",
+          "locked_cells": [
+            [
+              3,
+              11
+            ],
+            [
+              5,
+              10
+            ],
+            [
+              5,
+              12
+            ],
+            [
+              4,
+              8
+            ],
+            [
+              5,
+              8
+            ]
+          ],
+          "expected_kick_index": null
+        }
+      ]
+    },
+    {
+      "piece": "T",
+      "family": "JLSTZ",
+      "transition": "R>2",
+      "from_state": "R",
+      "to_state": "2",
+      "anchor": [
+        3,
+        10
+      ],
+      "cases": [
+        {
+          "id": "basic-rotation",
+          "locked_cells": [],
+          "expected_kick_index": 0
+        },
+        {
+          "id": "first-kick-succeeds",
+          "locked_cells": [
+            [
+              3,
+              11
+            ]
+          ],
+          "expected_kick_index": 1
+        },
+        {
+          "id": "all-five-tests-fail",
+          "locked_cells": [
+            [
+              3,
+              11
+            ],
+            [
+              6,
+              11
+            ],
+            [
+              5,
+              12
+            ],
+            [
+              3,
+              9
+            ],
+            [
+              4,
+              9
+            ]
+          ],
+          "expected_kick_index": null
+        }
+      ]
+    },
+    {
+      "piece": "T",
+      "family": "JLSTZ",
+      "transition": "2>R",
+      "from_state": "2",
+      "to_state": "R",
+      "anchor": [
+        3,
+        10
+      ],
+      "cases": [
+        {
+          "id": "basic-rotation",
+          "locked_cells": [],
+          "expected_kick_index": 0
+        },
+        {
+          "id": "first-kick-succeeds",
+          "locked_cells": [
+            [
+              4,
+              10
+            ]
+          ],
+          "expected_kick_index": 1
+        },
+        {
+          "id": "all-five-tests-fail",
+          "locked_cells": [
+            [
+              4,
+              10
+            ],
+            [
+              3,
+              10
+            ],
+            [
+              3,
+              9
+            ],
+            [
+              4,
+              13
+            ],
+            [
+              3,
+              12
+            ]
+          ],
+          "expected_kick_index": null
+        }
+      ]
+    },
+    {
+      "piece": "T",
+      "family": "JLSTZ",
+      "transition": "2>L",
+      "from_state": "2",
+      "to_state": "L",
+      "anchor": [
+        3,
+        10
+      ],
+      "cases": [
+        {
+          "id": "basic-rotation",
+          "locked_cells": [],
+          "expected_kick_index": 0
+        },
+        {
+          "id": "first-kick-succeeds",
+          "locked_cells": [
+            [
+              4,
+              10
+            ]
+          ],
+          "expected_kick_index": 1
+        },
+        {
+          "id": "all-five-tests-fail",
+          "locked_cells": [
+            [
+              4,
+              10
+            ],
+            [
+              5,
+              10
+            ],
+            [
+              5,
+              9
+            ],
+            [
+              3,
+              13
+            ],
+            [
+              5,
+              12
+            ]
+          ],
+          "expected_kick_index": null
+        }
+      ]
+    },
+    {
+      "piece": "T",
+      "family": "JLSTZ",
+      "transition": "L>2",
+      "from_state": "L",
+      "to_state": "2",
+      "anchor": [
+        3,
+        10
+      ],
+      "cases": [
+        {
+          "id": "basic-rotation",
+          "locked_cells": [],
+          "expected_kick_index": 0
+        },
+        {
+          "id": "first-kick-succeeds",
+          "locked_cells": [
+            [
+              5,
+              11
+            ]
+          ],
+          "expected_kick_index": 1
+        },
+        {
+          "id": "all-five-tests-fail",
+          "locked_cells": [
+            [
+              5,
+              11
+            ],
+            [
+              2,
+              11
+            ],
+            [
+              2,
+              12
+            ],
+            [
+              3,
+              9
+            ],
+            [
+              2,
+              9
+            ]
+          ],
+          "expected_kick_index": null
+        }
+      ]
+    },
+    {
+      "piece": "T",
+      "family": "JLSTZ",
+      "transition": "L>0",
+      "from_state": "L",
+      "to_state": "0",
+      "anchor": [
+        3,
+        10
+      ],
+      "cases": [
+        {
+          "id": "basic-rotation",
+          "locked_cells": [],
+          "expected_kick_index": 0
+        },
+        {
+          "id": "first-kick-succeeds",
+          "locked_cells": [
+            [
+              5,
+              11
+            ]
+          ],
+          "expected_kick_index": 1
+        },
+        {
+          "id": "all-five-tests-fail",
+          "locked_cells": [
+            [
+              5,
+              11
+            ],
+            [
+              3,
+              10
+            ],
+            [
+              2,
+              12
+            ],
+            [
+              4,
+              8
+            ],
+            [
+              3,
+              8
+            ]
+          ],
+          "expected_kick_index": null
+        }
+      ]
+    },
+    {
+      "piece": "T",
+      "family": "JLSTZ",
+      "transition": "0>L",
+      "from_state": "0",
+      "to_state": "L",
+      "anchor": [
+        3,
+        10
+      ],
+      "cases": [
+        {
+          "id": "basic-rotation",
+          "locked_cells": [],
+          "expected_kick_index": 0
+        },
+        {
+          "id": "first-kick-succeeds",
+          "locked_cells": [
+            [
+              4,
+              12
+            ]
+          ],
+          "expected_kick_index": 1
+        },
+        {
+          "id": "all-five-tests-fail",
+          "locked_cells": [
+            [
+              4,
+              12
+            ],
+            [
+              5,
+              10
+            ],
+            [
+              5,
+              9
+            ],
+            [
+              5,
+              12
+            ]
+          ],
+          "expected_kick_index": null
+        }
+      ]
+    },
+    {
+      "piece": "Z",
+      "family": "JLSTZ",
+      "transition": "0>R",
+      "from_state": "0",
+      "to_state": "R",
+      "anchor": [
+        3,
+        10
+      ],
+      "cases": [
+        {
+          "id": "basic-rotation",
+          "locked_cells": [],
+          "expected_kick_index": 0
+        },
+        {
+          "id": "first-kick-succeeds",
+          "locked_cells": [
+            [
+              5,
+              10
+            ]
+          ],
+          "expected_kick_index": 1
+        },
+        {
+          "id": "all-five-tests-fail",
+          "locked_cells": [
+            [
+              5,
+              10
+            ],
+            [
+              3,
+              11
+            ],
+            [
+              4,
+              9
+            ],
+            [
+              5,
+              12
+            ],
+            [
+              4,
+              12
+            ]
+          ],
+          "expected_kick_index": null
+        }
+      ]
+    },
+    {
+      "piece": "Z",
+      "family": "JLSTZ",
+      "transition": "R>0",
+      "from_state": "R",
+      "to_state": "0",
+      "anchor": [
+        3,
+        10
+      ],
+      "cases": [
+        {
+          "id": "basic-rotation",
+          "locked_cells": [],
+          "expected_kick_index": 0
+        },
+        {
+          "id": "first-kick-succeeds",
+          "locked_cells": [
+            [
+              3,
+              10
+            ]
+          ],
+          "expected_kick_index": 1
+        },
+        {
+          "id": "all-five-tests-fail",
+          "locked_cells": [
+            [
+              3,
+              10
+            ],
+            [
+              4,
+              10
+            ],
+            [
+              5,
+              12
+            ],
+            [
+              3,
+              8
+            ],
+            [
+              4,
+              8
+            ]
+          ],
+          "expected_kick_index": null
+        }
+      ]
+    },
+    {
+      "piece": "Z",
+      "family": "JLSTZ",
+      "transition": "R>2",
+      "from_state": "R",
+      "to_state": "2",
+      "anchor": [
+        3,
+        10
+      ],
+      "cases": [
+        {
+          "id": "basic-rotation",
+          "locked_cells": [],
+          "expected_kick_index": 0
+        },
+        {
+          "id": "first-kick-succeeds",
+          "locked_cells": [
+            [
+              3,
+              11
+            ]
+          ],
+          "expected_kick_index": 1
+        },
+        {
+          "id": "all-five-tests-fail",
+          "locked_cells": [
+            [
+              3,
+              11
+            ],
+            [
+              5,
+              12
+            ],
+            [
+              3,
+              9
+            ],
+            [
+              4,
+              9
+            ]
+          ],
+          "expected_kick_index": null
+        }
+      ]
+    },
+    {
+      "piece": "Z",
+      "family": "JLSTZ",
+      "transition": "2>R",
+      "from_state": "2",
+      "to_state": "R",
+      "anchor": [
+        3,
+        10
+      ],
+      "cases": [
+        {
+          "id": "basic-rotation",
+          "locked_cells": [],
+          "expected_kick_index": 0
+        },
+        {
+          "id": "first-kick-succeeds",
+          "locked_cells": [
+            [
+              5,
+              10
+            ]
+          ],
+          "expected_kick_index": 1
+        },
+        {
+          "id": "all-five-tests-fail",
+          "locked_cells": [
+            [
+              5,
+              10
+            ],
+            [
+              4,
+              10
+            ],
+            [
+              4,
+              9
+            ],
+            [
+              4,
+              13
+            ],
+            [
+              3,
+              13
+            ]
+          ],
+          "expected_kick_index": null
+        }
+      ]
+    },
+    {
+      "piece": "Z",
+      "family": "JLSTZ",
+      "transition": "2>L",
+      "from_state": "2",
+      "to_state": "L",
+      "anchor": [
+        3,
+        10
+      ],
+      "cases": [
+        {
+          "id": "basic-rotation",
+          "locked_cells": [],
+          "expected_kick_index": 0
+        },
+        {
+          "id": "first-kick-succeeds",
+          "locked_cells": [
+            [
+              4,
+              10
+            ]
+          ],
+          "expected_kick_index": 1
+        },
+        {
+          "id": "all-five-tests-fail",
+          "locked_cells": [
+            [
+              4,
+              10
+            ],
+            [
+              5,
+              10
+            ],
+            [
+              5,
+              9
+            ],
+            [
+              3,
+              13
+            ],
+            [
+              4,
+              13
+            ]
+          ],
+          "expected_kick_index": null
+        }
+      ]
+    },
+    {
+      "piece": "Z",
+      "family": "JLSTZ",
+      "transition": "L>2",
+      "from_state": "L",
+      "to_state": "2",
+      "anchor": [
+        3,
+        10
+      ],
+      "cases": [
+        {
+          "id": "basic-rotation",
+          "locked_cells": [],
+          "expected_kick_index": 0
+        },
+        {
+          "id": "first-kick-succeeds",
+          "locked_cells": [
+            [
+              5,
+              12
+            ]
+          ],
+          "expected_kick_index": 1
+        },
+        {
+          "id": "all-five-tests-fail",
+          "locked_cells": [
+            [
+              4,
+              12
+            ],
+            [
+              2,
+              11
+            ],
+            [
+              2,
+              12
+            ],
+            [
+              3,
+              9
+            ],
+            [
+              2,
+              9
+            ]
+          ],
+          "expected_kick_index": null
+        }
+      ]
+    },
+    {
+      "piece": "Z",
+      "family": "JLSTZ",
+      "transition": "L>0",
+      "from_state": "L",
+      "to_state": "0",
+      "anchor": [
+        3,
+        10
+      ],
+      "cases": [
+        {
+          "id": "basic-rotation",
+          "locked_cells": [],
+          "expected_kick_index": 0
+        },
+        {
+          "id": "first-kick-succeeds",
+          "locked_cells": [
+            [
+              5,
+              11
+            ]
+          ],
+          "expected_kick_index": 1
+        },
+        {
+          "id": "all-five-tests-fail",
+          "locked_cells": [
+            [
+              3,
+              10
+            ],
+            [
+              2,
+              10
+            ],
+            [
+              2,
+              11
+            ],
+            [
+              3,
+              8
+            ],
+            [
+              2,
+              8
+            ]
+          ],
+          "expected_kick_index": null
+        }
+      ]
+    },
+    {
+      "piece": "Z",
+      "family": "JLSTZ",
+      "transition": "0>L",
+      "from_state": "0",
+      "to_state": "L",
+      "anchor": [
+        3,
+        10
+      ],
+      "cases": [
+        {
+          "id": "basic-rotation",
+          "locked_cells": [],
+          "expected_kick_index": 0
+        },
+        {
+          "id": "first-kick-succeeds",
+          "locked_cells": [
+            [
+              3,
+              11
+            ]
+          ],
+          "expected_kick_index": 1
+        },
+        {
+          "id": "all-five-tests-fail",
+          "locked_cells": [
+            [
+              3,
+              11
+            ],
+            [
+              5,
+              10
+            ],
+            [
+              5,
+              9
+            ],
+            [
+              4,
+              12
+            ],
+            [
+              5,
+              12
+            ]
+          ],
+          "expected_kick_index": null
+        }
+      ]
+    },
+    {
+      "piece": "I",
+      "family": "I",
+      "transition": "0>R",
+      "from_state": "0",
+      "to_state": "R",
+      "anchor": [
+        3,
+        10
+      ],
+      "cases": [
+        {
+          "id": "basic-rotation",
+          "locked_cells": [],
+          "expected_kick_index": 0
+        },
+        {
+          "id": "first-kick-succeeds",
+          "locked_cells": [
+            [
+              5,
+              10
+            ]
+          ],
+          "expected_kick_index": 1
+        },
+        {
+          "id": "all-five-tests-fail",
+          "locked_cells": [
+            [
+              5,
+              10
+            ],
+            [
+              3,
+              10
+            ],
+            [
+              6,
+              10
+            ],
+            [
+              3,
+              12
+            ],
+            [
+              6,
+              8
+            ]
+          ],
+          "expected_kick_index": null
+        }
+      ]
+    },
+    {
+      "piece": "I",
+      "family": "I",
+      "transition": "R>0",
+      "from_state": "R",
+      "to_state": "0",
+      "anchor": [
+        3,
+        10
+      ],
+      "cases": [
+        {
+          "id": "basic-rotation",
+          "locked_cells": [],
+          "expected_kick_index": 0
+        },
+        {
+          "id": "first-kick-succeeds",
+          "locked_cells": [
+            [
+              3,
+              11
+            ]
+          ],
+          "expected_kick_index": 1
+        },
+        {
+          "id": "all-five-tests-fail",
+          "locked_cells": [
+            [
+              3,
+              11
+            ],
+            [
+              6,
+              11
+            ],
+            [
+              2,
+              11
+            ],
+            [
+              6,
+              10
+            ],
+            [
+              2,
+              13
+            ]
+          ],
+          "expected_kick_index": null
+        }
+      ]
+    },
+    {
+      "piece": "I",
+      "family": "I",
+      "transition": "R>2",
+      "from_state": "R",
+      "to_state": "2",
+      "anchor": [
+        3,
+        10
+      ],
+      "cases": [
+        {
+          "id": "basic-rotation",
+          "locked_cells": [],
+          "expected_kick_index": 0
+        },
+        {
+          "id": "first-kick-succeeds",
+          "locked_cells": [
+            [
+              6,
+              12
+            ]
+          ],
+          "expected_kick_index": 1
+        },
+        {
+          "id": "all-five-tests-fail",
+          "locked_cells": [
+            [
+              3,
+              12
+            ],
+            [
+              2,
+              12
+            ],
+            [
+              6,
+              12
+            ],
+            [
+              2,
+              10
+            ],
+            [
+              6,
+              13
+            ]
+          ],
+          "expected_kick_index": null
+        }
+      ]
+    },
+    {
+      "piece": "I",
+      "family": "I",
+      "transition": "2>R",
+      "from_state": "2",
+      "to_state": "R",
+      "anchor": [
+        3,
+        10
+      ],
+      "cases": [
+        {
+          "id": "basic-rotation",
+          "locked_cells": [],
+          "expected_kick_index": 0
+        },
+        {
+          "id": "first-kick-succeeds",
+          "locked_cells": [
+            [
+              5,
+              10
+            ]
+          ],
+          "expected_kick_index": 1
+        },
+        {
+          "id": "all-five-tests-fail",
+          "locked_cells": [
+            [
+              5,
+              10
+            ],
+            [
+              6,
+              10
+            ],
+            [
+              3,
+              10
+            ],
+            [
+              6,
+              13
+            ],
+            [
+              3,
+              9
+            ]
+          ],
+          "expected_kick_index": null
+        }
+      ]
+    },
+    {
+      "piece": "I",
+      "family": "I",
+      "transition": "2>L",
+      "from_state": "2",
+      "to_state": "L",
+      "anchor": [
+        3,
+        10
+      ],
+      "cases": [
+        {
+          "id": "basic-rotation",
+          "locked_cells": [],
+          "expected_kick_index": 0
+        },
+        {
+          "id": "first-kick-succeeds",
+          "locked_cells": [
+            [
+              4,
+              10
+            ]
+          ],
+          "expected_kick_index": 1
+        },
+        {
+          "id": "all-five-tests-fail",
+          "locked_cells": [
+            [
+              4,
+              10
+            ],
+            [
+              6,
+              10
+            ],
+            [
+              3,
+              10
+            ],
+            [
+              6,
+              9
+            ],
+            [
+              3,
+              13
+            ]
+          ],
+          "expected_kick_index": null
+        }
+      ]
+    },
+    {
+      "piece": "I",
+      "family": "I",
+      "transition": "L>2",
+      "from_state": "L",
+      "to_state": "2",
+      "anchor": [
+        3,
+        10
+      ],
+      "cases": [
+        {
+          "id": "basic-rotation",
+          "locked_cells": [],
+          "expected_kick_index": 0
+        },
+        {
+          "id": "first-kick-succeeds",
+          "locked_cells": [
+            [
+              5,
+              12
+            ]
+          ],
+          "expected_kick_index": 1
+        },
+        {
+          "id": "all-five-tests-fail",
+          "locked_cells": [
+            [
+              3,
+              12
+            ],
+            [
+              1,
+              12
+            ],
+            [
+              5,
+              12
+            ],
+            [
+              1,
+              13
+            ],
+            [
+              5,
+              10
+            ]
+          ],
+          "expected_kick_index": null
+        }
+      ]
+    },
+    {
+      "piece": "I",
+      "family": "I",
+      "transition": "L>0",
+      "from_state": "L",
+      "to_state": "0",
+      "anchor": [
+        3,
+        10
+      ],
+      "cases": [
+        {
+          "id": "basic-rotation",
+          "locked_cells": [],
+          "expected_kick_index": 0
+        },
+        {
+          "id": "first-kick-succeeds",
+          "locked_cells": [
+            [
+              3,
+              11
+            ]
+          ],
+          "expected_kick_index": 1
+        },
+        {
+          "id": "all-five-tests-fail",
+          "locked_cells": [
+            [
+              3,
+              11
+            ],
+            [
+              5,
+              11
+            ],
+            [
+              1,
+              11
+            ],
+            [
+              5,
+              13
+            ],
+            [
+              1,
+              10
+            ]
+          ],
+          "expected_kick_index": null
+        }
+      ]
+    },
+    {
+      "piece": "I",
+      "family": "I",
+      "transition": "0>L",
+      "from_state": "0",
+      "to_state": "L",
+      "anchor": [
+        3,
+        10
+      ],
+      "cases": [
+        {
+          "id": "basic-rotation",
+          "locked_cells": [],
+          "expected_kick_index": 0
+        },
+        {
+          "id": "first-kick-succeeds",
+          "locked_cells": [
+            [
+              4,
+              10
+            ]
+          ],
+          "expected_kick_index": 1
+        },
+        {
+          "id": "all-five-tests-fail",
+          "locked_cells": [
+            [
+              4,
+              10
+            ],
+            [
+              3,
+              10
+            ],
+            [
+              6,
+              10
+            ],
+            [
+              3,
+              8
+            ],
+            [
+              6,
+              12
+            ]
+          ],
+          "expected_kick_index": null
+        }
+      ]
+    }
+  ]
+}

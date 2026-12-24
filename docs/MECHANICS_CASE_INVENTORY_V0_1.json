@@ -1,0 +1,393 @@
+{
+  "schema_version": "utetris.mechanics-case-inventory@1",
+  "ruleset_id": "utetris.sprint40",
+  "ruleset_version": "0.1.0",
+  "baseline_commit": "755a10a8cfbcda8e4d3467670ae9befa6c3df558",
+  "evidence_levels": {
+    "U": "Isolated helper/unit test",
+    "S": "Canonical simulation tick integration",
+    "R": "Canonical replay execution with state assertions",
+    "G": "Independently authored expected result executed through canonical replay",
+    "M": "Required dimensions enumerated, executed and reviewed"
+  },
+  "cases": [
+    {
+      "case_id": "golden.sprint40.complete.100-piece",
+      "subsystem": "terminal",
+      "status": "covered",
+      "evidence": [
+        "G"
+      ],
+      "source": [
+        "packages/sim-core/test/golden-sprint40.test.ts"
+      ],
+      "fixture": "docs/fixtures/sprint40-golden-reference-v0.1.json",
+      "asserts": [
+        "complete status",
+        "40 lines",
+        "100 locked pieces",
+        "100 elapsed ticks",
+        "exact final board"
+      ]
+    },
+    {
+      "case_id": "golden.topout.hidden-row.11-piece",
+      "subsystem": "terminal",
+      "status": "covered",
+      "evidence": [
+        "G"
+      ],
+      "source": [
+        "packages/sim-core/test/replay.test.ts"
+      ],
+      "fixture": "docs/fixtures/replay-topout-sprint40-v0.1.json",
+      "asserts": [
+        "failed status",
+        "hidden_row_topout",
+        "11 locked pieces",
+        "11 elapsed ticks",
+        "exact final board and terminal active-piece state"
+      ]
+    },
+    {
+      "case_id": "srs.stack.z.clockwise.kick-2",
+      "subsystem": "rotation",
+      "status": "covered-selected",
+      "evidence": [
+        "R",
+        "G"
+      ],
+      "source": [
+        "packages/sim-core/test/replay-srs-kick-integration.test.ts"
+      ],
+      "fixture": "docs/fixtures/replay-placement-paths-sprint40-v0.1.json",
+      "asserts": [
+        "pre-rotation state",
+        "kick index 2",
+        "post-rotation state",
+        "exact locked cells"
+      ]
+    },
+    {
+      "case_id": "srs.all-piece-transition-kick-outcomes",
+      "subsystem": "rotation",
+      "status": "unit-covered-matrix-gap",
+      "evidence": [
+        "U"
+      ],
+      "source": [
+        "packages/sim-core/test/rotation.test.ts"
+      ],
+      "fixture": [
+        "docs/fixtures/srs-kicks-sprint40-v0.1.json",
+        "docs/fixtures/srs-boundary-sprint40-v0.1.json",
+        "docs/fixtures/srs-stack-sprint40-v0.1.json"
+      ],
+      "asserts": [
+        "kick-table parity",
+        "basic and kick-index outcomes",
+        "all-fail cases"
+      ],
+      "missing": "Replay-level execution across wall, floor, ceiling, stack and all-fail classes."
+    },
+    {
+      "case_id": "lock.grounded-rotation.reset-cap",
+      "subsystem": "lock-delay",
+      "status": "unit-covered-integration-gap",
+      "evidence": [
+        "U"
+      ],
+      "source": [
+        "packages/sim-core/test/lock-delay.test.ts"
+      ],
+      "asserts": [
+        "successful grounded rotation reset",
+        "reset cap does not increment beyond maximum",
+        "lock phase advances after capped action"
+      ],
+      "missing": "Broader timer/reset/action cross-product through canonical replay."
+    },
+    {
+      "case_id": "lock.ledge-departure-reground",
+      "subsystem": "lock-delay",
+      "status": "covered-selected",
+      "evidence": [
+        "U",
+        "R"
+      ],
+      "source": [
+        "packages/sim-core/test/lock-delay.test.ts",
+        "packages/sim-core/test/replay-lock-delay-integration.test.ts"
+      ],
+      "fixture": "docs/fixtures/lock-delay-sprint40-v0.1.json",
+      "asserts": [
+        "timer suspended after successful movement off a stack ledge",
+        "airborne interval leaves lock timer null",
+        "first re-grounded tick starts a fresh timer at zero",
+        "piece remains active at 119 subsequent grounded ticks",
+        "piece locks after the 120th subsequent grounded tick",
+        "exact final locked-cell coordinates"
+      ],
+      "missing": "Replay-level rotation variants and the full ledge/reset-count/timer cross-product."
+    },
+    {
+      "case_id": "input.same-tick.soft-drop.down-up-order",
+      "subsystem": "event-order",
+      "status": "covered-selected",
+      "evidence": [
+        "R"
+      ],
+      "source": [
+        "packages/sim-core/test/replay-input-timing-integration.test.ts"
+      ],
+      "asserts": [
+        "down then up cancels before vertical phase",
+        "up then down remains held and steps at tick 12"
+      ]
+    },
+    {
+      "case_id": "input.same-tick.opposite-direction-order",
+      "subsystem": "event-order",
+      "status": "covered-selected",
+      "evidence": [
+        "R"
+      ],
+      "source": [
+        "packages/sim-core/test/replay-input-timing-integration.test.ts"
+      ],
+      "asserts": [
+        "ordered held flags",
+        "active direction",
+        "fresh DAS deadline",
+        "subsequent repeat position"
+      ]
+    },
+    {
+      "case_id": "input.same-tick.hard-drop-cutoff-keyup-cleanup",
+      "subsystem": "event-order",
+      "status": "covered-selected",
+      "evidence": [
+        "S"
+      ],
+      "source": [
+        "packages/sim-core/test/simulation.test.ts"
+      ],
+      "asserts": [
+        "events after hard-drop cutoff ignored except key-up cleanup"
+      ]
+    },
+    {
+      "case_id": "input.hold-rotation-drop-orderings",
+      "subsystem": "event-order",
+      "status": "covered-selected",
+      "evidence": [
+        "S"
+      ],
+      "asserts": [
+        "same-tick HOLD consumes the next queued piece and stores the outgoing active piece",
+        "clockwise rotation applies to the replacement piece rather than the outgoing piece",
+        "hard drop locks the rotated replacement piece on the same tick",
+        "post-lock spawn consumes the following queue piece",
+        "held piece, queue order, hold-use reset, board and elapsed tick are asserted",
+        "expected locked cells are independently specified as literal coordinates, not calculated using production rotation/drop helpers"
+      ],
+      "missing": "Replay-level pairwise/triple ordering matrix, including reverse orderings and held horizontal/soft-drop continuity.",
+      "source": [
+        "packages/sim-core/test/simulation.test.ts"
+      ]
+    },
+    {
+      "case_id": "hold.replacement-spawn-collision",
+      "subsystem": "hold",
+      "status": "simulation-covered-selected",
+      "evidence": [
+        "S"
+      ],
+      "source": [
+        "packages/sim-core/test/simulation.test.ts"
+      ],
+      "asserts": [
+        "replacement collision fails immediately",
+        "held piece and queue invariants"
+      ]
+    },
+    {
+      "case_id": "queue.long-run-snapshot-restore-cross-runtime",
+      "subsystem": "randomiser-queue",
+      "status": "gap",
+      "evidence": [],
+      "source": [
+        "packages/sim-core/test/queue.test.ts"
+      ],
+      "asserts": [
+        "identical future queue after snapshot/restore",
+        "same bag boundaries and PRNG state"
+      ],
+      "missing": "Long-run second-runtime byte-for-byte parity."
+    },
+    {
+      "case_id": "replay.input.bounds-and-metadata-limits",
+      "subsystem": "replay-validation",
+      "status": "covered",
+      "evidence": [
+        "U"
+      ],
+      "source": [
+        "packages/sim-core/test/replay.test.ts"
+      ],
+      "asserts": [
+        "event count ceiling",
+        "metadata byte/depth/value ceilings",
+        "malformed input rejection"
+      ]
+    },
+    {
+      "case_id": "platform.cross-runtime.deterministic-replay",
+      "subsystem": "portability",
+      "status": "gap",
+      "evidence": [],
+      "asserts": [
+        "same seed and event stream yield identical canonical result and final board"
+      ],
+      "missing": "Independent second runtime and byte-for-byte comparison."
+    },
+    {
+      "case_id": "device.iphone.touch-frame-pacing-accessibility",
+      "subsystem": "device-validation",
+      "status": "not-started",
+      "evidence": [],
+      "asserts": [
+        "measured input latency",
+        "frame pacing",
+        "touch repeat behaviour",
+        "background/resume",
+        "accessibility"
+      ],
+      "missing": "Physical iPhone testing; browser automation is not a substitute."
+    },
+    {
+      "case_id": "lock.grounded-rotation.reset-cap.simulation",
+      "subsystem": "lock-delay",
+      "status": "covered-selected",
+      "evidence": [
+        "S"
+      ],
+      "source": [
+        "packages/sim-core/test/simulation.test.ts"
+      ],
+      "asserts": [
+        "grounded SRS rotation at elapsed tick 119",
+        "fourteenth reset becomes fifteenth and timer resets to zero",
+        "reset action tick is not counted",
+        "following tick advances timer to one without exceeding reset cap"
+      ]
+    },
+    {
+      "case_id": "lock.failed-rotation.expiry.simulation",
+      "subsystem": "lock-delay",
+      "status": "covered-selected",
+      "evidence": [
+        "S"
+      ],
+      "source": [
+        "packages/sim-core/test/simulation.test.ts"
+      ],
+      "asserts": [
+        "all SRS candidates blocked by surrounding stack",
+        "failed rotation leaves orientation unchanged",
+        "elapsed tick 119 advances to lock expiry",
+        "original active piece locks without consuming a reset"
+      ]
+    },
+    {
+      "case_id": "input.same-tick.hold-hard-drop-order",
+      "subsystem": "event-order",
+      "status": "covered-selected",
+      "evidence": [
+        "R"
+      ],
+      "source": [
+        "packages/sim-core/test/replay-input-timing-integration.test.ts"
+      ],
+      "asserts": [
+        "HOLD then hard drop locks the replacement O piece and stores the outgoing I",
+        "hard drop then HOLD locks the original I and ignores the later press after the hard-drop cutoff",
+        "next active piece and exact independently specified locked mino coordinates are asserted for both orderings"
+      ],
+      "missing": "Broader replay-level pairwise/triple ordering matrix, including reverse rotation combinations and held horizontal/soft-drop continuity."
+    },
+    {
+      "case_id": "input.same-tick.rotation-hard-drop-order",
+      "subsystem": "event-order",
+      "status": "covered-selected",
+      "evidence": [
+        "R"
+      ],
+      "source": [
+        "packages/sim-core/test/replay-input-timing-integration.test.ts"
+      ],
+      "asserts": [
+        "clockwise rotation before hard drop locks the vertical I piece at literal cells [[5,36],[5,37],[5,38],[5,39]]",
+        "hard drop before clockwise rotation locks the unrotated horizontal I at literal cells [[3,39],[4,39],[5,39],[6,39]]",
+        "both event orders lock exactly one piece and advance to the next O spawn"
+      ],
+      "missing": "Same-tick rotation/HOLD orderings, additional rotation directions and held-control continuity across piece transitions."
+    },
+    {
+      "case_id": "input.same-tick.hold-rotation-order",
+      "subsystem": "event-order",
+      "status": "covered-selected",
+      "evidence": [
+        "R"
+      ],
+      "source": [
+        "packages/sim-core/test/replay-hold-rotation-order-integration.test.ts"
+      ],
+      "asserts": [
+        "HOLD then clockwise rotation applies to the replacement T piece, leaving it at orientation 1",
+        "clockwise rotation then HOLD leaves the replacement T piece at orientation 0",
+        "both orderings store the outgoing L piece, consume the same queue entry and complete one canonical replay tick"
+      ],
+      "missing": "The outgoing piece's orientation is not preserved by the current HOLD data model; held horizontal/soft-drop continuity and broader pairwise/triple orderings remain open."
+    },
+    {
+      "case_id": "lock.grounded-I.floor-kick.reset-expiry",
+      "subsystem": "lock-delay",
+      "status": "covered-selected",
+      "evidence": [
+        "R",
+        "G"
+      ],
+      "source": [
+        "packages/sim-core/test/replay-lock-delay-integration.test.ts"
+      ],
+      "asserts": [
+        "seed-A I-piece reaches grounded floor contact",
+        "0>R floor kick rotates while preserving grounded contact",
+        "lock timer resets to zero and reset count increments to one",
+        "piece remains active at 119 subsequent grounded ticks",
+        "piece locks on the 120th subsequent grounded tick",
+        "independently specified final locked cells [[6,36],[6,37],[6,38],[6,39]]"
+      ],
+      "missing": "Replay-level rotation variants across other pieces, kick outcomes, reset counts 14/15, failed rotations and airborne/ledge transitions."
+    },
+    {
+      "case_id": "lock.grounded-blocked-movement.expiry",
+      "subsystem": "lock-delay",
+      "status": "covered-selected",
+      "evidence": [
+        "R"
+      ],
+      "source": [
+        "packages/sim-core/test/replay-lock-delay-integration.test.ts"
+      ],
+      "asserts": [
+        "seed-A I piece is at the left wall and grounded with 119 elapsed grounded ticks",
+        "a blocked left movement does not reset or defer lock timing",
+        "the piece locks on the 120th subsequent grounded tick",
+        "independently specified final locked cells [[0,39],[1,39],[2,39],[3,39]]"
+      ],
+      "missing": "Broader lock-delay action/reset/ledge cross-product, including failed rotations and interactions between reset-count boundaries and re-grounding."
+    }
+  ]
+}

@@ -1,0 +1,1182 @@
+{
+  "schema_version": "utetris.srs-stack-fixtures@1",
+  "ruleset_id": "utetris.sprint40",
+  "ruleset_version": "0.1.0",
+  "source_masks": "sprint40-v0.1.json",
+  "source_kick_tables": "srs-kicks-sprint40-v0.1.json",
+  "contract": "For each case, blockers are locked stack cells that invalidate every candidate before kick index 2 while leaving the initial active piece and candidate 2 collision-free. The expected rotation selects the first legal candidate, index 2. These fixtures test stack collision/kick selection rather than wall or board-boundary behaviour.",
+  "cases": [
+    {
+      "piece": "J",
+      "family": "JLSTZ",
+      "transition": "0>R",
+      "from_state": "0",
+      "to_state": "R",
+      "anchor": [
+        3,
+        10
+      ],
+      "locked_cells": [
+        [
+          4,
+          10
+        ]
+      ],
+      "expected_kick_index": 2,
+      "expected_origin": [
+        2,
+        9
+      ]
+    },
+    {
+      "piece": "J",
+      "family": "JLSTZ",
+      "transition": "R>0",
+      "from_state": "R",
+      "to_state": "0",
+      "anchor": [
+        3,
+        10
+      ],
+      "locked_cells": [
+        [
+          3,
+          10
+        ],
+        [
+          5,
+          11
+        ]
+      ],
+      "expected_kick_index": 2,
+      "expected_origin": [
+        4,
+        11
+      ]
+    },
+    {
+      "piece": "J",
+      "family": "JLSTZ",
+      "transition": "R>2",
+      "from_state": "R",
+      "to_state": "2",
+      "anchor": [
+        3,
+        10
+      ],
+      "locked_cells": [
+        [
+          3,
+          11
+        ],
+        [
+          5,
+          11
+        ]
+      ],
+      "expected_kick_index": 2,
+      "expected_origin": [
+        4,
+        11
+      ]
+    },
+    {
+      "piece": "J",
+      "family": "JLSTZ",
+      "transition": "2>R",
+      "from_state": "2",
+      "to_state": "R",
+      "anchor": [
+        3,
+        10
+      ],
+      "locked_cells": [
+        [
+          4,
+          10
+        ]
+      ],
+      "expected_kick_index": 2,
+      "expected_origin": [
+        2,
+        9
+      ]
+    },
+    {
+      "piece": "J",
+      "family": "JLSTZ",
+      "transition": "2>L",
+      "from_state": "2",
+      "to_state": "L",
+      "anchor": [
+        3,
+        10
+      ],
+      "locked_cells": [
+        [
+          4,
+          10
+        ],
+        [
+          4,
+          12
+        ]
+      ],
+      "expected_kick_index": 2,
+      "expected_origin": [
+        4,
+        9
+      ]
+    },
+    {
+      "piece": "J",
+      "family": "JLSTZ",
+      "transition": "L>2",
+      "from_state": "L",
+      "to_state": "2",
+      "anchor": [
+        3,
+        10
+      ],
+      "locked_cells": [
+        [
+          3,
+          11
+        ],
+        [
+          2,
+          11
+        ]
+      ],
+      "expected_kick_index": 2,
+      "expected_origin": [
+        2,
+        11
+      ]
+    },
+    {
+      "piece": "J",
+      "family": "JLSTZ",
+      "transition": "L>0",
+      "from_state": "L",
+      "to_state": "0",
+      "anchor": [
+        3,
+        10
+      ],
+      "locked_cells": [
+        [
+          3,
+          10
+        ],
+        [
+          2,
+          10
+        ]
+      ],
+      "expected_kick_index": 2,
+      "expected_origin": [
+        2,
+        11
+      ]
+    },
+    {
+      "piece": "J",
+      "family": "JLSTZ",
+      "transition": "0>L",
+      "from_state": "0",
+      "to_state": "L",
+      "anchor": [
+        3,
+        10
+      ],
+      "locked_cells": [
+        [
+          4,
+          10
+        ],
+        [
+          4,
+          12
+        ]
+      ],
+      "expected_kick_index": 2,
+      "expected_origin": [
+        4,
+        9
+      ]
+    },
+    {
+      "piece": "L",
+      "family": "JLSTZ",
+      "transition": "0>R",
+      "from_state": "0",
+      "to_state": "R",
+      "anchor": [
+        3,
+        10
+      ],
+      "locked_cells": [
+        [
+          4,
+          10
+        ],
+        [
+          3,
+          12
+        ]
+      ],
+      "expected_kick_index": 2,
+      "expected_origin": [
+        2,
+        9
+      ]
+    },
+    {
+      "piece": "L",
+      "family": "JLSTZ",
+      "transition": "R>0",
+      "from_state": "R",
+      "to_state": "0",
+      "anchor": [
+        3,
+        10
+      ],
+      "locked_cells": [
+        [
+          5,
+          10
+        ],
+        [
+          6,
+          10
+        ]
+      ],
+      "expected_kick_index": 2,
+      "expected_origin": [
+        4,
+        11
+      ]
+    },
+    {
+      "piece": "L",
+      "family": "JLSTZ",
+      "transition": "R>2",
+      "from_state": "R",
+      "to_state": "2",
+      "anchor": [
+        3,
+        10
+      ],
+      "locked_cells": [
+        [
+          3,
+          11
+        ],
+        [
+          5,
+          11
+        ]
+      ],
+      "expected_kick_index": 2,
+      "expected_origin": [
+        4,
+        11
+      ]
+    },
+    {
+      "piece": "L",
+      "family": "JLSTZ",
+      "transition": "2>R",
+      "from_state": "2",
+      "to_state": "R",
+      "anchor": [
+        3,
+        10
+      ],
+      "locked_cells": [
+        [
+          4,
+          10
+        ],
+        [
+          4,
+          12
+        ]
+      ],
+      "expected_kick_index": 2,
+      "expected_origin": [
+        2,
+        9
+      ]
+    },
+    {
+      "piece": "L",
+      "family": "JLSTZ",
+      "transition": "2>L",
+      "from_state": "2",
+      "to_state": "L",
+      "anchor": [
+        3,
+        10
+      ],
+      "locked_cells": [
+        [
+          3,
+          10
+        ],
+        [
+          4,
+          10
+        ]
+      ],
+      "expected_kick_index": 2,
+      "expected_origin": [
+        4,
+        9
+      ]
+    },
+    {
+      "piece": "L",
+      "family": "JLSTZ",
+      "transition": "L>2",
+      "from_state": "L",
+      "to_state": "2",
+      "anchor": [
+        3,
+        10
+      ],
+      "locked_cells": [
+        [
+          3,
+          11
+        ],
+        [
+          2,
+          11
+        ]
+      ],
+      "expected_kick_index": 2,
+      "expected_origin": [
+        2,
+        11
+      ]
+    },
+    {
+      "piece": "L",
+      "family": "JLSTZ",
+      "transition": "L>0",
+      "from_state": "L",
+      "to_state": "0",
+      "anchor": [
+        3,
+        10
+      ],
+      "locked_cells": [
+        [
+          5,
+          10
+        ],
+        [
+          2,
+          11
+        ]
+      ],
+      "expected_kick_index": 2,
+      "expected_origin": [
+        2,
+        11
+      ]
+    },
+    {
+      "piece": "L",
+      "family": "JLSTZ",
+      "transition": "0>L",
+      "from_state": "0",
+      "to_state": "L",
+      "anchor": [
+        3,
+        10
+      ],
+      "locked_cells": [
+        [
+          3,
+          10
+        ],
+        [
+          4,
+          10
+        ]
+      ],
+      "expected_kick_index": 2,
+      "expected_origin": [
+        4,
+        9
+      ]
+    },
+    {
+      "piece": "S",
+      "family": "JLSTZ",
+      "transition": "0>R",
+      "from_state": "0",
+      "to_state": "R",
+      "anchor": [
+        3,
+        10
+      ],
+      "locked_cells": [
+        [
+          5,
+          11
+        ],
+        [
+          4,
+          12
+        ]
+      ],
+      "expected_kick_index": 2,
+      "expected_origin": [
+        2,
+        9
+      ]
+    },
+    {
+      "piece": "S",
+      "family": "JLSTZ",
+      "transition": "R>0",
+      "from_state": "R",
+      "to_state": "0",
+      "anchor": [
+        3,
+        10
+      ],
+      "locked_cells": [
+        [
+          5,
+          10
+        ]
+      ],
+      "expected_kick_index": 2,
+      "expected_origin": [
+        4,
+        11
+      ]
+    },
+    {
+      "piece": "S",
+      "family": "JLSTZ",
+      "transition": "R>2",
+      "from_state": "R",
+      "to_state": "2",
+      "anchor": [
+        3,
+        10
+      ],
+      "locked_cells": [
+        [
+          3,
+          12
+        ],
+        [
+          6,
+          11
+        ]
+      ],
+      "expected_kick_index": 2,
+      "expected_origin": [
+        4,
+        11
+      ]
+    },
+    {
+      "piece": "S",
+      "family": "JLSTZ",
+      "transition": "2>R",
+      "from_state": "2",
+      "to_state": "R",
+      "anchor": [
+        3,
+        10
+      ],
+      "locked_cells": [
+        [
+          5,
+          12
+        ],
+        [
+          3,
+          11
+        ]
+      ],
+      "expected_kick_index": 2,
+      "expected_origin": [
+        2,
+        9
+      ]
+    },
+    {
+      "piece": "S",
+      "family": "JLSTZ",
+      "transition": "2>L",
+      "from_state": "2",
+      "to_state": "L",
+      "anchor": [
+        3,
+        10
+      ],
+      "locked_cells": [
+        [
+          3,
+          10
+        ],
+        [
+          5,
+          12
+        ]
+      ],
+      "expected_kick_index": 2,
+      "expected_origin": [
+        4,
+        9
+      ]
+    },
+    {
+      "piece": "S",
+      "family": "JLSTZ",
+      "transition": "L>2",
+      "from_state": "L",
+      "to_state": "2",
+      "anchor": [
+        3,
+        10
+      ],
+      "locked_cells": [
+        [
+          5,
+          11
+        ],
+        [
+          2,
+          12
+        ]
+      ],
+      "expected_kick_index": 2,
+      "expected_origin": [
+        2,
+        11
+      ]
+    },
+    {
+      "piece": "S",
+      "family": "JLSTZ",
+      "transition": "L>0",
+      "from_state": "L",
+      "to_state": "0",
+      "anchor": [
+        3,
+        10
+      ],
+      "locked_cells": [
+        [
+          4,
+          10
+        ]
+      ],
+      "expected_kick_index": 2,
+      "expected_origin": [
+        2,
+        11
+      ]
+    },
+    {
+      "piece": "S",
+      "family": "JLSTZ",
+      "transition": "0>L",
+      "from_state": "0",
+      "to_state": "L",
+      "anchor": [
+        3,
+        10
+      ],
+      "locked_cells": [
+        [
+          3,
+          10
+        ],
+        [
+          5,
+          12
+        ]
+      ],
+      "expected_kick_index": 2,
+      "expected_origin": [
+        4,
+        9
+      ]
+    },
+    {
+      "piece": "T",
+      "family": "JLSTZ",
+      "transition": "0>R",
+      "from_state": "0",
+      "to_state": "R",
+      "anchor": [
+        3,
+        10
+      ],
+      "locked_cells": [
+        [
+          4,
+          12
+        ],
+        [
+          3,
+          12
+        ]
+      ],
+      "expected_kick_index": 2,
+      "expected_origin": [
+        2,
+        9
+      ]
+    },
+    {
+      "piece": "T",
+      "family": "JLSTZ",
+      "transition": "R>0",
+      "from_state": "R",
+      "to_state": "0",
+      "anchor": [
+        3,
+        10
+      ],
+      "locked_cells": [
+        [
+          3,
+          11
+        ],
+        [
+          5,
+          10
+        ]
+      ],
+      "expected_kick_index": 2,
+      "expected_origin": [
+        4,
+        11
+      ]
+    },
+    {
+      "piece": "T",
+      "family": "JLSTZ",
+      "transition": "R>2",
+      "from_state": "R",
+      "to_state": "2",
+      "anchor": [
+        3,
+        10
+      ],
+      "locked_cells": [
+        [
+          3,
+          11
+        ],
+        [
+          6,
+          11
+        ]
+      ],
+      "expected_kick_index": 2,
+      "expected_origin": [
+        4,
+        11
+      ]
+    },
+    {
+      "piece": "T",
+      "family": "JLSTZ",
+      "transition": "L>2",
+      "from_state": "L",
+      "to_state": "2",
+      "anchor": [
+        3,
+        10
+      ],
+      "locked_cells": [
+        [
+          5,
+          11
+        ],
+        [
+          2,
+          11
+        ]
+      ],
+      "expected_kick_index": 2,
+      "expected_origin": [
+        2,
+        11
+      ]
+    },
+    {
+      "piece": "T",
+      "family": "JLSTZ",
+      "transition": "L>0",
+      "from_state": "L",
+      "to_state": "0",
+      "anchor": [
+        3,
+        10
+      ],
+      "locked_cells": [
+        [
+          5,
+          11
+        ],
+        [
+          3,
+          10
+        ]
+      ],
+      "expected_kick_index": 2,
+      "expected_origin": [
+        2,
+        11
+      ]
+    },
+    {
+      "piece": "T",
+      "family": "JLSTZ",
+      "transition": "0>L",
+      "from_state": "0",
+      "to_state": "L",
+      "anchor": [
+        3,
+        10
+      ],
+      "locked_cells": [
+        [
+          4,
+          12
+        ],
+        [
+          5,
+          12
+        ]
+      ],
+      "expected_kick_index": 2,
+      "expected_origin": [
+        4,
+        9
+      ]
+    },
+    {
+      "piece": "Z",
+      "family": "JLSTZ",
+      "transition": "0>R",
+      "from_state": "0",
+      "to_state": "R",
+      "anchor": [
+        3,
+        10
+      ],
+      "locked_cells": [
+        [
+          5,
+          10
+        ],
+        [
+          3,
+          12
+        ]
+      ],
+      "expected_kick_index": 2,
+      "expected_origin": [
+        2,
+        9
+      ]
+    },
+    {
+      "piece": "Z",
+      "family": "JLSTZ",
+      "transition": "R>0",
+      "from_state": "R",
+      "to_state": "0",
+      "anchor": [
+        3,
+        10
+      ],
+      "locked_cells": [
+        [
+          3,
+          10
+        ],
+        [
+          4,
+          10
+        ]
+      ],
+      "expected_kick_index": 2,
+      "expected_origin": [
+        4,
+        11
+      ]
+    },
+    {
+      "piece": "Z",
+      "family": "JLSTZ",
+      "transition": "R>2",
+      "from_state": "R",
+      "to_state": "2",
+      "anchor": [
+        3,
+        10
+      ],
+      "locked_cells": [
+        [
+          3,
+          11
+        ],
+        [
+          6,
+          12
+        ]
+      ],
+      "expected_kick_index": 2,
+      "expected_origin": [
+        4,
+        11
+      ]
+    },
+    {
+      "piece": "Z",
+      "family": "JLSTZ",
+      "transition": "2>R",
+      "from_state": "2",
+      "to_state": "R",
+      "anchor": [
+        3,
+        10
+      ],
+      "locked_cells": [
+        [
+          5,
+          10
+        ],
+        [
+          3,
+          12
+        ]
+      ],
+      "expected_kick_index": 2,
+      "expected_origin": [
+        2,
+        9
+      ]
+    },
+    {
+      "piece": "Z",
+      "family": "JLSTZ",
+      "transition": "2>L",
+      "from_state": "2",
+      "to_state": "L",
+      "anchor": [
+        3,
+        10
+      ],
+      "locked_cells": [
+        [
+          3,
+          12
+        ],
+        [
+          5,
+          11
+        ]
+      ],
+      "expected_kick_index": 2,
+      "expected_origin": [
+        4,
+        9
+      ]
+    },
+    {
+      "piece": "Z",
+      "family": "JLSTZ",
+      "transition": "L>2",
+      "from_state": "L",
+      "to_state": "2",
+      "anchor": [
+        3,
+        10
+      ],
+      "locked_cells": [
+        [
+          4,
+          12
+        ],
+        [
+          2,
+          11
+        ]
+      ],
+      "expected_kick_index": 2,
+      "expected_origin": [
+        2,
+        11
+      ]
+    },
+    {
+      "piece": "Z",
+      "family": "JLSTZ",
+      "transition": "L>0",
+      "from_state": "L",
+      "to_state": "0",
+      "anchor": [
+        3,
+        10
+      ],
+      "locked_cells": [
+        [
+          3,
+          10
+        ],
+        [
+          2,
+          10
+        ]
+      ],
+      "expected_kick_index": 2,
+      "expected_origin": [
+        2,
+        11
+      ]
+    },
+    {
+      "piece": "Z",
+      "family": "JLSTZ",
+      "transition": "0>L",
+      "from_state": "0",
+      "to_state": "L",
+      "anchor": [
+        3,
+        10
+      ],
+      "locked_cells": [
+        [
+          3,
+          11
+        ],
+        [
+          4,
+          12
+        ]
+      ],
+      "expected_kick_index": 2,
+      "expected_origin": [
+        4,
+        9
+      ]
+    },
+    {
+      "piece": "I",
+      "family": "I",
+      "transition": "0>R",
+      "from_state": "0",
+      "to_state": "R",
+      "anchor": [
+        3,
+        10
+      ],
+      "locked_cells": [
+        [
+          5,
+          10
+        ],
+        [
+          3,
+          10
+        ]
+      ],
+      "expected_kick_index": 2,
+      "expected_origin": [
+        4,
+        10
+      ]
+    },
+    {
+      "piece": "I",
+      "family": "I",
+      "transition": "R>0",
+      "from_state": "R",
+      "to_state": "0",
+      "anchor": [
+        3,
+        10
+      ],
+      "locked_cells": [
+        [
+          6,
+          11
+        ]
+      ],
+      "expected_kick_index": 2,
+      "expected_origin": [
+        2,
+        10
+      ]
+    },
+    {
+      "piece": "I",
+      "family": "I",
+      "transition": "R>2",
+      "from_state": "R",
+      "to_state": "2",
+      "anchor": [
+        3,
+        10
+      ],
+      "locked_cells": [
+        [
+          3,
+          12
+        ],
+        [
+          2,
+          12
+        ]
+      ],
+      "expected_kick_index": 2,
+      "expected_origin": [
+        5,
+        10
+      ]
+    },
+    {
+      "piece": "I",
+      "family": "I",
+      "transition": "2>R",
+      "from_state": "2",
+      "to_state": "R",
+      "anchor": [
+        3,
+        10
+      ],
+      "locked_cells": [
+        [
+          5,
+          10
+        ],
+        [
+          6,
+          10
+        ]
+      ],
+      "expected_kick_index": 2,
+      "expected_origin": [
+        1,
+        10
+      ]
+    },
+    {
+      "piece": "I",
+      "family": "I",
+      "transition": "2>L",
+      "from_state": "2",
+      "to_state": "L",
+      "anchor": [
+        3,
+        10
+      ],
+      "locked_cells": [
+        [
+          4,
+          10
+        ],
+        [
+          6,
+          10
+        ]
+      ],
+      "expected_kick_index": 2,
+      "expected_origin": [
+        2,
+        10
+      ]
+    },
+    {
+      "piece": "I",
+      "family": "I",
+      "transition": "L>2",
+      "from_state": "L",
+      "to_state": "2",
+      "anchor": [
+        3,
+        10
+      ],
+      "locked_cells": [
+        [
+          3,
+          12
+        ],
+        [
+          1,
+          12
+        ]
+      ],
+      "expected_kick_index": 2,
+      "expected_origin": [
+        4,
+        10
+      ]
+    },
+    {
+      "piece": "I",
+      "family": "I",
+      "transition": "L>0",
+      "from_state": "L",
+      "to_state": "0",
+      "anchor": [
+        3,
+        10
+      ],
+      "locked_cells": [
+        [
+          5,
+          11
+        ]
+      ],
+      "expected_kick_index": 2,
+      "expected_origin": [
+        1,
+        10
+      ]
+    },
+    {
+      "piece": "I",
+      "family": "I",
+      "transition": "0>L",
+      "from_state": "0",
+      "to_state": "L",
+      "anchor": [
+        3,
+        10
+      ],
+      "locked_cells": [
+        [
+          4,
+          10
+        ],
+        [
+          3,
+          10
+        ]
+      ],
+      "expected_kick_index": 2,
+      "expected_origin": [
+        5,
+        10
+      ]
+    }
+  ]
+}

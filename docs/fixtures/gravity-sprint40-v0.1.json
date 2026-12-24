@@ -1,0 +1,25 @@
+{
+  "schema_version": "utetris.gravity-fixtures@1",
+  "ruleset_id": "utetris.sprint40",
+  "ruleset_version": "0.1.0",
+  "normal_gravity_interval_ticks": 240,
+  "blocked_attempt_contract": "A blocked normal-gravity attempt retains the due interval at 239 elapsed ticks and retries on the next tick. If the piece becomes unblocked, it moves on that next tick. A successful gravity step resets the accumulator to zero.",
+  "cases": [
+    {
+      "case_id": "normal-gravity-step-after-240-ticks",
+      "initial_normal_gravity_elapsed_ticks": 239,
+      "piece_origin": [3, 17],
+      "expected_step_tick": 0,
+      "expected_piece_origin": [3, 18],
+      "expected_accumulator_after_step": 0
+    },
+    {
+      "case_id": "blocked-gravity-retries-after-support-clears",
+      "initial_normal_gravity_elapsed_ticks": 239,
+      "piece_origin": [3, 37],
+      "support_cells": [[3, 39], [4, 39], [5, 39], [6, 39]],
+      "expected_first_attempt": { "tick": 0, "moved": false, "accumulator": 239 },
+      "expected_retry": { "tick": 1, "support_removed": true, "moved": true, "piece_origin": [3, 38], "accumulator": 0 }
+    }
+  ]
+}

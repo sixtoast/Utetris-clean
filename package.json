@@ -1,0 +1,22 @@
+{
+  "name": "utetris",
+  "private": true,
+  "version": "0.1.0",
+  "description": "UTetris single-player training and competition platform",
+  "scripts": {
+    "dev": "vite --config apps/web/vite.config.ts",
+    "build": "vite build --config apps/web/vite.config.ts",
+    "test:sim-core": "node --experimental-strip-types --test packages/sim-core/test/*.test.ts",
+    "test:web-input": "node --experimental-strip-types --test apps/web/test/*.test.ts",
+    "test": "npm run test:sim-core && npm run test:web-input",
+    "test:e2e": "playwright test"
+  },
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "type": "module",
+  "devDependencies": {
+    "@playwright/test": "1.66.0",
+    "vite": "8.4.4"
+  }
+}

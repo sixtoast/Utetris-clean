@@ -1,0 +1,60 @@
+# Focused Practice Implementation
+
+## Implemented exercises
+
+### HOLD swap
+
+Status: merged and deployed in PR #177.
+
+The Sprint Foundations section now offers a focused HOLD exercise. It starts a fresh canonical simulation without starting or incrementing a Sprint run. The player must perform a real HOLD action.
+
+### Evidence and verification
+
+- The live tick loop compares the simulation state immediately before and after each tick.
+- A candidate success requires `holdUsedThisPiece` to transition from false to true and the held piece to equal the piece that was active before the action.
+- On success, the attempt is paused and captured as a bounded partial replay with `expected_result: null`.
+- The partial replay is re-executed through the existing replay playback path and checked by `inspectReplayHoldSwaps`.
+- Only a replay-confirmed swap is reported as passed.
+- A partial practice replay is explicitly not represented as a completed or verified Sprint result.
+
+### Product and data boundaries
+
+- Practice attempts do not call `startLocalRun` or `recordLocalRun`.
+- Practice does not update Sprint personal bests or Sprint Foundations baselines.
+- A failed/top-out practice attempt is not counted as a Sprint run.
+- The player can retry or return to Sprint.
+- The practice action uses the existing keyboard and touch HOLD controls; no separate input semantics are introduced.
+
+### Rotation and placement
+
+Status: merged and deployed in PR #179 (merge SHA `1fa94a318082455eb1683f352fadc23d499bb29e`).
+
+The second exercise asks the player to rotate the active piece and then lock that same piece. The tick loop detects a lock transition and captures a bounded partial replay. `inspectReplayRotationPlacements` must confirm that an actual orientation change occurred and that the same piece was subsequently locked. A rotation input alone does not pass.
+
+### Shared product and data boundaries
+
+- Both exercises use fixed-seed, versioned foundation scenarios (`hold-swap-foundation@1` and `rotation-placement-foundation@1`) with the canonical simulation and existing keyboard/touch controls.
+- Scenario version 1 fixes the initial empty board, deterministic piece queue seed and objective. Attempts record scenario ID/version so future comparisons can restrict themselves to compatible evidence.
+- Existing random-seed history is retained as `legacy-random@0`; it is not silently grouped into the new comparable scenario cohort.
+- Practice attempts do not call `startLocalRun` or `recordLocalRun`.
+- Practice does not update Sprint personal bests or Sprint Foundations baselines.
+- A failed/top-out attempt is not counted as a Sprint run.
+- Partial practice replays use `expected_result: null`; they prove only the exercise objective, not a completed Sprint result.
+- Neither exercise grades strategic quality or creates a persistent skill rating.
+- Replay-verification errors are recorded as `unverified`, shown separately from abandoned/completed attempts, and excluded from comparable pass rates and repeat-practice recommendations.
+
+### Current limitations
+
+- HOLD verifies a successful swap, not strategic HOLD timing or optimality.
+- Rotation verifies an orientation change followed by locking the same piece; it does not grade whether the chosen rotation or placement was strategically best.
+- Cross-session skill assessment, calibrated ratings and adaptive learning remain unimplemented.
+- Future comparisons must also check ruleset and simulation-build compatibility; scenario identity alone is not sufficient.
+- Soft-drop, hard-drop, finesse, stacking and queue-planning practice remain future work, each requiring a suitable objective and evidence model.
+- Browser E2E covers both exercise success paths, absence of Sprint-stat side effects, and local practice-history persistence/reset. PR #180 local history and its practice-history browser E2E are merged; CircleCI `test` and `browser-e2e` both passed on merge SHA `fbf99dc59579462e47935376dc9dcb021903c5dc`.
+
+The next priority is to validate these repeatable scenarios in a real player journey, then define a skill-specific assessment only where the metric and opportunity are defensible.
+
+
+## Hole-avoidance evidence denominator
+
+The replay-backed hole-avoidance drill reports both the numerator and denominator: successful placements that did not increase the hole count, divided by all confirmed non-line-clearing locks with comparable before/after geometry. Confirmed line-clearing locks are counted separately as excluded opportunities because row compaction changes the board. When there are no eligible placements, the UI says **Not assessed** rather than implying a failed attempt. This remains a narrow observation about buried empty cells, not a complete stacking assessment or skill grade.

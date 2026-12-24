@@ -1,0 +1,1793 @@
+{
+  "schema_version": "utetris.srs-boundary-fixtures@1",
+  "ruleset_id": "utetris.sprint40",
+  "ruleset_version": "0.1.0",
+  "rotation_masks_file": "sprint40-v0.1.json",
+  "kick_fixtures_file": "srs-kicks-sprint40-v0.1.json",
+  "board": {
+    "width": 10,
+    "height": 40,
+    "coordinate_origin": "top-left",
+    "x_positive": "right",
+    "y_positive": "down"
+  },
+  "fixture_method": "Each case starts with a valid in-bounds active piece and an empty locked board. Candidate zero is expected to leave the board; the expected result is the first later kick candidate whose four minos are all in bounds. These fixtures isolate board-boundary handling from stack collision handling.",
+  "cases": [
+    {
+      "piece": "J",
+      "transition": "0>R",
+      "from_state": "0",
+      "to_state": "R",
+      "anchor": [
+        0,
+        38
+      ],
+      "boundary": "floor",
+      "initial_piece_cells": [
+        [
+          0,
+          38
+        ],
+        [
+          0,
+          39
+        ],
+        [
+          1,
+          39
+        ],
+        [
+          2,
+          39
+        ]
+      ],
+      "candidate_zero_out_of_bounds": [
+        [
+          1,
+          40
+        ]
+      ],
+      "expected_kick_index": 2
+    },
+    {
+      "piece": "J",
+      "transition": "R>0",
+      "from_state": "R",
+      "to_state": "0",
+      "anchor": [
+        -1,
+        0
+      ],
+      "boundary": "left-wall",
+      "initial_piece_cells": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          2
+        ]
+      ],
+      "candidate_zero_out_of_bounds": [
+        [
+          -1,
+          0
+        ],
+        [
+          -1,
+          1
+        ]
+      ],
+      "expected_kick_index": 1
+    },
+    {
+      "piece": "J",
+      "transition": "R>2",
+      "from_state": "R",
+      "to_state": "2",
+      "anchor": [
+        -1,
+        0
+      ],
+      "boundary": "left-wall",
+      "initial_piece_cells": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          2
+        ]
+      ],
+      "candidate_zero_out_of_bounds": [
+        [
+          -1,
+          1
+        ]
+      ],
+      "expected_kick_index": 1
+    },
+    {
+      "piece": "J",
+      "transition": "2>R",
+      "from_state": "2",
+      "to_state": "R",
+      "anchor": [
+        0,
+        -1
+      ],
+      "boundary": "ceiling",
+      "initial_piece_cells": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          2,
+          0
+        ],
+        [
+          2,
+          1
+        ]
+      ],
+      "candidate_zero_out_of_bounds": [
+        [
+          1,
+          -1
+        ],
+        [
+          2,
+          -1
+        ]
+      ],
+      "expected_kick_index": 3
+    },
+    {
+      "piece": "J",
+      "transition": "2>L",
+      "from_state": "2",
+      "to_state": "L",
+      "anchor": [
+        0,
+        -1
+      ],
+      "boundary": "ceiling",
+      "initial_piece_cells": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          2,
+          0
+        ],
+        [
+          2,
+          1
+        ]
+      ],
+      "candidate_zero_out_of_bounds": [
+        [
+          1,
+          -1
+        ]
+      ],
+      "expected_kick_index": 3
+    },
+    {
+      "piece": "J",
+      "transition": "L>2",
+      "from_state": "L",
+      "to_state": "2",
+      "anchor": [
+        8,
+        0
+      ],
+      "boundary": "right-wall",
+      "initial_piece_cells": [
+        [
+          9,
+          0
+        ],
+        [
+          9,
+          1
+        ],
+        [
+          8,
+          2
+        ],
+        [
+          9,
+          2
+        ]
+      ],
+      "candidate_zero_out_of_bounds": [
+        [
+          10,
+          1
+        ],
+        [
+          10,
+          2
+        ]
+      ],
+      "expected_kick_index": 1
+    },
+    {
+      "piece": "J",
+      "transition": "L>0",
+      "from_state": "L",
+      "to_state": "0",
+      "anchor": [
+        8,
+        0
+      ],
+      "boundary": "right-wall",
+      "initial_piece_cells": [
+        [
+          9,
+          0
+        ],
+        [
+          9,
+          1
+        ],
+        [
+          8,
+          2
+        ],
+        [
+          9,
+          2
+        ]
+      ],
+      "candidate_zero_out_of_bounds": [
+        [
+          10,
+          1
+        ]
+      ],
+      "expected_kick_index": 1
+    },
+    {
+      "piece": "J",
+      "transition": "0>L",
+      "from_state": "0",
+      "to_state": "L",
+      "anchor": [
+        0,
+        38
+      ],
+      "boundary": "floor",
+      "initial_piece_cells": [
+        [
+          0,
+          38
+        ],
+        [
+          0,
+          39
+        ],
+        [
+          1,
+          39
+        ],
+        [
+          2,
+          39
+        ]
+      ],
+      "candidate_zero_out_of_bounds": [
+        [
+          0,
+          40
+        ],
+        [
+          1,
+          40
+        ]
+      ],
+      "expected_kick_index": 2
+    },
+    {
+      "piece": "L",
+      "transition": "0>R",
+      "from_state": "0",
+      "to_state": "R",
+      "anchor": [
+        0,
+        38
+      ],
+      "boundary": "floor",
+      "initial_piece_cells": [
+        [
+          2,
+          38
+        ],
+        [
+          0,
+          39
+        ],
+        [
+          1,
+          39
+        ],
+        [
+          2,
+          39
+        ]
+      ],
+      "candidate_zero_out_of_bounds": [
+        [
+          1,
+          40
+        ],
+        [
+          2,
+          40
+        ]
+      ],
+      "expected_kick_index": 2
+    },
+    {
+      "piece": "L",
+      "transition": "R>0",
+      "from_state": "R",
+      "to_state": "0",
+      "anchor": [
+        -1,
+        0
+      ],
+      "boundary": "left-wall",
+      "initial_piece_cells": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          2
+        ],
+        [
+          1,
+          2
+        ]
+      ],
+      "candidate_zero_out_of_bounds": [
+        [
+          -1,
+          1
+        ]
+      ],
+      "expected_kick_index": 1
+    },
+    {
+      "piece": "L",
+      "transition": "R>2",
+      "from_state": "R",
+      "to_state": "2",
+      "anchor": [
+        -1,
+        0
+      ],
+      "boundary": "left-wall",
+      "initial_piece_cells": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          2
+        ],
+        [
+          1,
+          2
+        ]
+      ],
+      "candidate_zero_out_of_bounds": [
+        [
+          -1,
+          1
+        ],
+        [
+          -1,
+          2
+        ]
+      ],
+      "expected_kick_index": 1
+    },
+    {
+      "piece": "L",
+      "transition": "2>R",
+      "from_state": "2",
+      "to_state": "R",
+      "anchor": [
+        0,
+        -1
+      ],
+      "boundary": "ceiling",
+      "initial_piece_cells": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          2,
+          0
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "candidate_zero_out_of_bounds": [
+        [
+          1,
+          -1
+        ]
+      ],
+      "expected_kick_index": 3
+    },
+    {
+      "piece": "L",
+      "transition": "2>L",
+      "from_state": "2",
+      "to_state": "L",
+      "anchor": [
+        0,
+        -1
+      ],
+      "boundary": "ceiling",
+      "initial_piece_cells": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          2,
+          0
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "candidate_zero_out_of_bounds": [
+        [
+          0,
+          -1
+        ],
+        [
+          1,
+          -1
+        ]
+      ],
+      "expected_kick_index": 3
+    },
+    {
+      "piece": "L",
+      "transition": "L>2",
+      "from_state": "L",
+      "to_state": "2",
+      "anchor": [
+        8,
+        0
+      ],
+      "boundary": "right-wall",
+      "initial_piece_cells": [
+        [
+          8,
+          0
+        ],
+        [
+          9,
+          0
+        ],
+        [
+          9,
+          1
+        ],
+        [
+          9,
+          2
+        ]
+      ],
+      "candidate_zero_out_of_bounds": [
+        [
+          10,
+          1
+        ]
+      ],
+      "expected_kick_index": 1
+    },
+    {
+      "piece": "L",
+      "transition": "L>0",
+      "from_state": "L",
+      "to_state": "0",
+      "anchor": [
+        8,
+        0
+      ],
+      "boundary": "right-wall",
+      "initial_piece_cells": [
+        [
+          8,
+          0
+        ],
+        [
+          9,
+          0
+        ],
+        [
+          9,
+          1
+        ],
+        [
+          9,
+          2
+        ]
+      ],
+      "candidate_zero_out_of_bounds": [
+        [
+          10,
+          0
+        ],
+        [
+          10,
+          1
+        ]
+      ],
+      "expected_kick_index": 1
+    },
+    {
+      "piece": "L",
+      "transition": "0>L",
+      "from_state": "0",
+      "to_state": "L",
+      "anchor": [
+        0,
+        38
+      ],
+      "boundary": "floor",
+      "initial_piece_cells": [
+        [
+          2,
+          38
+        ],
+        [
+          0,
+          39
+        ],
+        [
+          1,
+          39
+        ],
+        [
+          2,
+          39
+        ]
+      ],
+      "candidate_zero_out_of_bounds": [
+        [
+          1,
+          40
+        ]
+      ],
+      "expected_kick_index": 2
+    },
+    {
+      "piece": "S",
+      "transition": "0>R",
+      "from_state": "0",
+      "to_state": "R",
+      "anchor": [
+        0,
+        38
+      ],
+      "boundary": "floor",
+      "initial_piece_cells": [
+        [
+          1,
+          38
+        ],
+        [
+          2,
+          38
+        ],
+        [
+          0,
+          39
+        ],
+        [
+          1,
+          39
+        ]
+      ],
+      "candidate_zero_out_of_bounds": [
+        [
+          2,
+          40
+        ]
+      ],
+      "expected_kick_index": 2
+    },
+    {
+      "piece": "S",
+      "transition": "R>0",
+      "from_state": "R",
+      "to_state": "0",
+      "anchor": [
+        -1,
+        0
+      ],
+      "boundary": "left-wall",
+      "initial_piece_cells": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          1,
+          2
+        ]
+      ],
+      "candidate_zero_out_of_bounds": [
+        [
+          -1,
+          1
+        ]
+      ],
+      "expected_kick_index": 1
+    },
+    {
+      "piece": "S",
+      "transition": "R>2",
+      "from_state": "R",
+      "to_state": "2",
+      "anchor": [
+        -1,
+        0
+      ],
+      "boundary": "left-wall",
+      "initial_piece_cells": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          1,
+          2
+        ]
+      ],
+      "candidate_zero_out_of_bounds": [
+        [
+          -1,
+          2
+        ]
+      ],
+      "expected_kick_index": 1
+    },
+    {
+      "piece": "S",
+      "transition": "2>R",
+      "from_state": "2",
+      "to_state": "R",
+      "anchor": [
+        0,
+        -1
+      ],
+      "boundary": "ceiling",
+      "initial_piece_cells": [
+        [
+          1,
+          0
+        ],
+        [
+          2,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          1
+        ]
+      ],
+      "candidate_zero_out_of_bounds": [
+        [
+          1,
+          -1
+        ]
+      ],
+      "expected_kick_index": 3
+    },
+    {
+      "piece": "S",
+      "transition": "2>L",
+      "from_state": "2",
+      "to_state": "L",
+      "anchor": [
+        0,
+        -1
+      ],
+      "boundary": "ceiling",
+      "initial_piece_cells": [
+        [
+          1,
+          0
+        ],
+        [
+          2,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          1
+        ]
+      ],
+      "candidate_zero_out_of_bounds": [
+        [
+          0,
+          -1
+        ]
+      ],
+      "expected_kick_index": 3
+    },
+    {
+      "piece": "S",
+      "transition": "L>2",
+      "from_state": "L",
+      "to_state": "2",
+      "anchor": [
+        8,
+        0
+      ],
+      "boundary": "right-wall",
+      "initial_piece_cells": [
+        [
+          8,
+          0
+        ],
+        [
+          8,
+          1
+        ],
+        [
+          9,
+          1
+        ],
+        [
+          9,
+          2
+        ]
+      ],
+      "candidate_zero_out_of_bounds": [
+        [
+          10,
+          1
+        ]
+      ],
+      "expected_kick_index": 1
+    },
+    {
+      "piece": "S",
+      "transition": "L>0",
+      "from_state": "L",
+      "to_state": "0",
+      "anchor": [
+        8,
+        0
+      ],
+      "boundary": "right-wall",
+      "initial_piece_cells": [
+        [
+          8,
+          0
+        ],
+        [
+          8,
+          1
+        ],
+        [
+          9,
+          1
+        ],
+        [
+          9,
+          2
+        ]
+      ],
+      "candidate_zero_out_of_bounds": [
+        [
+          10,
+          0
+        ]
+      ],
+      "expected_kick_index": 1
+    },
+    {
+      "piece": "S",
+      "transition": "0>L",
+      "from_state": "0",
+      "to_state": "L",
+      "anchor": [
+        0,
+        38
+      ],
+      "boundary": "floor",
+      "initial_piece_cells": [
+        [
+          1,
+          38
+        ],
+        [
+          2,
+          38
+        ],
+        [
+          0,
+          39
+        ],
+        [
+          1,
+          39
+        ]
+      ],
+      "candidate_zero_out_of_bounds": [
+        [
+          1,
+          40
+        ]
+      ],
+      "expected_kick_index": 2
+    },
+    {
+      "piece": "T",
+      "transition": "0>R",
+      "from_state": "0",
+      "to_state": "R",
+      "anchor": [
+        0,
+        38
+      ],
+      "boundary": "floor",
+      "initial_piece_cells": [
+        [
+          1,
+          38
+        ],
+        [
+          0,
+          39
+        ],
+        [
+          1,
+          39
+        ],
+        [
+          2,
+          39
+        ]
+      ],
+      "candidate_zero_out_of_bounds": [
+        [
+          1,
+          40
+        ]
+      ],
+      "expected_kick_index": 2
+    },
+    {
+      "piece": "T",
+      "transition": "R>0",
+      "from_state": "R",
+      "to_state": "0",
+      "anchor": [
+        -1,
+        0
+      ],
+      "boundary": "left-wall",
+      "initial_piece_cells": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          0,
+          2
+        ]
+      ],
+      "candidate_zero_out_of_bounds": [
+        [
+          -1,
+          1
+        ]
+      ],
+      "expected_kick_index": 1
+    },
+    {
+      "piece": "T",
+      "transition": "R>2",
+      "from_state": "R",
+      "to_state": "2",
+      "anchor": [
+        -1,
+        0
+      ],
+      "boundary": "left-wall",
+      "initial_piece_cells": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          0,
+          2
+        ]
+      ],
+      "candidate_zero_out_of_bounds": [
+        [
+          -1,
+          1
+        ]
+      ],
+      "expected_kick_index": 1
+    },
+    {
+      "piece": "T",
+      "transition": "2>R",
+      "from_state": "2",
+      "to_state": "R",
+      "anchor": [
+        0,
+        -1
+      ],
+      "boundary": "ceiling",
+      "initial_piece_cells": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          2,
+          0
+        ],
+        [
+          1,
+          1
+        ]
+      ],
+      "candidate_zero_out_of_bounds": [
+        [
+          1,
+          -1
+        ]
+      ],
+      "expected_kick_index": 3
+    },
+    {
+      "piece": "T",
+      "transition": "2>L",
+      "from_state": "2",
+      "to_state": "L",
+      "anchor": [
+        0,
+        -1
+      ],
+      "boundary": "ceiling",
+      "initial_piece_cells": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          2,
+          0
+        ],
+        [
+          1,
+          1
+        ]
+      ],
+      "candidate_zero_out_of_bounds": [
+        [
+          1,
+          -1
+        ]
+      ],
+      "expected_kick_index": 3
+    },
+    {
+      "piece": "T",
+      "transition": "L>2",
+      "from_state": "L",
+      "to_state": "2",
+      "anchor": [
+        8,
+        0
+      ],
+      "boundary": "right-wall",
+      "initial_piece_cells": [
+        [
+          9,
+          0
+        ],
+        [
+          8,
+          1
+        ],
+        [
+          9,
+          1
+        ],
+        [
+          9,
+          2
+        ]
+      ],
+      "candidate_zero_out_of_bounds": [
+        [
+          10,
+          1
+        ]
+      ],
+      "expected_kick_index": 1
+    },
+    {
+      "piece": "T",
+      "transition": "L>0",
+      "from_state": "L",
+      "to_state": "0",
+      "anchor": [
+        8,
+        0
+      ],
+      "boundary": "right-wall",
+      "initial_piece_cells": [
+        [
+          9,
+          0
+        ],
+        [
+          8,
+          1
+        ],
+        [
+          9,
+          1
+        ],
+        [
+          9,
+          2
+        ]
+      ],
+      "candidate_zero_out_of_bounds": [
+        [
+          10,
+          1
+        ]
+      ],
+      "expected_kick_index": 1
+    },
+    {
+      "piece": "T",
+      "transition": "0>L",
+      "from_state": "0",
+      "to_state": "L",
+      "anchor": [
+        0,
+        38
+      ],
+      "boundary": "floor",
+      "initial_piece_cells": [
+        [
+          1,
+          38
+        ],
+        [
+          0,
+          39
+        ],
+        [
+          1,
+          39
+        ],
+        [
+          2,
+          39
+        ]
+      ],
+      "candidate_zero_out_of_bounds": [
+        [
+          1,
+          40
+        ]
+      ],
+      "expected_kick_index": 2
+    },
+    {
+      "piece": "Z",
+      "transition": "0>R",
+      "from_state": "0",
+      "to_state": "R",
+      "anchor": [
+        0,
+        38
+      ],
+      "boundary": "floor",
+      "initial_piece_cells": [
+        [
+          0,
+          38
+        ],
+        [
+          1,
+          38
+        ],
+        [
+          1,
+          39
+        ],
+        [
+          2,
+          39
+        ]
+      ],
+      "candidate_zero_out_of_bounds": [
+        [
+          1,
+          40
+        ]
+      ],
+      "expected_kick_index": 2
+    },
+    {
+      "piece": "Z",
+      "transition": "R>0",
+      "from_state": "R",
+      "to_state": "0",
+      "anchor": [
+        -1,
+        0
+      ],
+      "boundary": "left-wall",
+      "initial_piece_cells": [
+        [
+          1,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          0,
+          2
+        ]
+      ],
+      "candidate_zero_out_of_bounds": [
+        [
+          -1,
+          0
+        ]
+      ],
+      "expected_kick_index": 1
+    },
+    {
+      "piece": "Z",
+      "transition": "R>2",
+      "from_state": "R",
+      "to_state": "2",
+      "anchor": [
+        -1,
+        0
+      ],
+      "boundary": "left-wall",
+      "initial_piece_cells": [
+        [
+          1,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          0,
+          2
+        ]
+      ],
+      "candidate_zero_out_of_bounds": [
+        [
+          -1,
+          1
+        ]
+      ],
+      "expected_kick_index": 1
+    },
+    {
+      "piece": "Z",
+      "transition": "2>R",
+      "from_state": "2",
+      "to_state": "R",
+      "anchor": [
+        0,
+        -1
+      ],
+      "boundary": "ceiling",
+      "initial_piece_cells": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          2,
+          1
+        ]
+      ],
+      "candidate_zero_out_of_bounds": [
+        [
+          2,
+          -1
+        ]
+      ],
+      "expected_kick_index": 3
+    },
+    {
+      "piece": "Z",
+      "transition": "2>L",
+      "from_state": "2",
+      "to_state": "L",
+      "anchor": [
+        0,
+        -1
+      ],
+      "boundary": "ceiling",
+      "initial_piece_cells": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          2,
+          1
+        ]
+      ],
+      "candidate_zero_out_of_bounds": [
+        [
+          1,
+          -1
+        ]
+      ],
+      "expected_kick_index": 3
+    },
+    {
+      "piece": "Z",
+      "transition": "L>2",
+      "from_state": "L",
+      "to_state": "2",
+      "anchor": [
+        8,
+        0
+      ],
+      "boundary": "right-wall",
+      "initial_piece_cells": [
+        [
+          9,
+          0
+        ],
+        [
+          8,
+          1
+        ],
+        [
+          9,
+          1
+        ],
+        [
+          8,
+          2
+        ]
+      ],
+      "candidate_zero_out_of_bounds": [
+        [
+          10,
+          2
+        ]
+      ],
+      "expected_kick_index": 1
+    },
+    {
+      "piece": "Z",
+      "transition": "L>0",
+      "from_state": "L",
+      "to_state": "0",
+      "anchor": [
+        8,
+        0
+      ],
+      "boundary": "right-wall",
+      "initial_piece_cells": [
+        [
+          9,
+          0
+        ],
+        [
+          8,
+          1
+        ],
+        [
+          9,
+          1
+        ],
+        [
+          8,
+          2
+        ]
+      ],
+      "candidate_zero_out_of_bounds": [
+        [
+          10,
+          1
+        ]
+      ],
+      "expected_kick_index": 1
+    },
+    {
+      "piece": "Z",
+      "transition": "0>L",
+      "from_state": "0",
+      "to_state": "L",
+      "anchor": [
+        0,
+        38
+      ],
+      "boundary": "floor",
+      "initial_piece_cells": [
+        [
+          0,
+          38
+        ],
+        [
+          1,
+          38
+        ],
+        [
+          1,
+          39
+        ],
+        [
+          2,
+          39
+        ]
+      ],
+      "candidate_zero_out_of_bounds": [
+        [
+          0,
+          40
+        ]
+      ],
+      "expected_kick_index": 2
+    },
+    {
+      "piece": "I",
+      "transition": "0>R",
+      "from_state": "0",
+      "to_state": "R",
+      "anchor": [
+        0,
+        -1
+      ],
+      "boundary": "ceiling",
+      "initial_piece_cells": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          2,
+          0
+        ],
+        [
+          3,
+          0
+        ]
+      ],
+      "candidate_zero_out_of_bounds": [
+        [
+          2,
+          -1
+        ]
+      ],
+      "expected_kick_index": 3
+    },
+    {
+      "piece": "I",
+      "transition": "R>0",
+      "from_state": "R",
+      "to_state": "0",
+      "anchor": [
+        -2,
+        0
+      ],
+      "boundary": "left-wall",
+      "initial_piece_cells": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          2
+        ],
+        [
+          0,
+          3
+        ]
+      ],
+      "candidate_zero_out_of_bounds": [
+        [
+          -2,
+          1
+        ],
+        [
+          -1,
+          1
+        ]
+      ],
+      "expected_kick_index": 1
+    },
+    {
+      "piece": "I",
+      "transition": "R>2",
+      "from_state": "R",
+      "to_state": "2",
+      "anchor": [
+        -2,
+        0
+      ],
+      "boundary": "left-wall",
+      "initial_piece_cells": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          2
+        ],
+        [
+          0,
+          3
+        ]
+      ],
+      "candidate_zero_out_of_bounds": [
+        [
+          -2,
+          2
+        ],
+        [
+          -1,
+          2
+        ]
+      ],
+      "expected_kick_index": 2
+    },
+    {
+      "piece": "I",
+      "transition": "2>R",
+      "from_state": "2",
+      "to_state": "R",
+      "anchor": [
+        0,
+        -2
+      ],
+      "boundary": "ceiling",
+      "initial_piece_cells": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          2,
+          0
+        ],
+        [
+          3,
+          0
+        ]
+      ],
+      "candidate_zero_out_of_bounds": [
+        [
+          2,
+          -2
+        ],
+        [
+          2,
+          -1
+        ]
+      ],
+      "expected_kick_index": 3
+    },
+    {
+      "piece": "I",
+      "transition": "2>L",
+      "from_state": "2",
+      "to_state": "L",
+      "anchor": [
+        0,
+        -2
+      ],
+      "boundary": "ceiling",
+      "initial_piece_cells": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          2,
+          0
+        ],
+        [
+          3,
+          0
+        ]
+      ],
+      "candidate_zero_out_of_bounds": [
+        [
+          1,
+          -2
+        ],
+        [
+          1,
+          -1
+        ]
+      ],
+      "expected_kick_index": 4
+    },
+    {
+      "piece": "I",
+      "transition": "L>2",
+      "from_state": "L",
+      "to_state": "2",
+      "anchor": [
+        -1,
+        0
+      ],
+      "boundary": "left-wall",
+      "initial_piece_cells": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          2
+        ],
+        [
+          0,
+          3
+        ]
+      ],
+      "candidate_zero_out_of_bounds": [
+        [
+          -1,
+          2
+        ]
+      ],
+      "expected_kick_index": 2
+    },
+    {
+      "piece": "I",
+      "transition": "L>0",
+      "from_state": "L",
+      "to_state": "0",
+      "anchor": [
+        -1,
+        0
+      ],
+      "boundary": "left-wall",
+      "initial_piece_cells": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          2
+        ],
+        [
+          0,
+          3
+        ]
+      ],
+      "candidate_zero_out_of_bounds": [
+        [
+          -1,
+          1
+        ]
+      ],
+      "expected_kick_index": 1
+    },
+    {
+      "piece": "I",
+      "transition": "0>L",
+      "from_state": "0",
+      "to_state": "L",
+      "anchor": [
+        0,
+        -1
+      ],
+      "boundary": "ceiling",
+      "initial_piece_cells": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          2,
+          0
+        ],
+        [
+          3,
+          0
+        ]
+      ],
+      "candidate_zero_out_of_bounds": [
+        [
+          1,
+          -1
+        ]
+      ],
+      "expected_kick_index": 4
+    }
+  ]
+}

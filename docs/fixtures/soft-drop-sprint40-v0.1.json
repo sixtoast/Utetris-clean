@@ -1,0 +1,159 @@
+{
+  "schema_version": "utetris.soft-drop-fixtures@1",
+  "ruleset_id": "utetris.sprint40",
+  "ruleset_version": "0.1.0",
+  "timing": {
+    "soft_drop_interval_ticks": 12,
+    "normal_gravity_interval_ticks": 240
+  },
+  "contract": "A soft_drop key-down at tick t starts a fresh soft-drop interval; the first soft-drop step is due at t+12 and then every 12 ticks while held. Key-up is processed before a due soft-drop step and cancels it. The normal-gravity accumulator is paused while soft drop is held and resumes from its previous value after release. Soft drop replaces rather than adds to normal gravity. A blocked soft-drop step does not move the piece and does not reset lock delay.",
+  "cases": [
+    {
+      "case_id": "first-step-after-12-held-ticks",
+      "initial": {
+        "soft_drop_held": false,
+        "soft_drop_elapsed_ticks": 0,
+        "normal_gravity_elapsed_ticks": 0
+      },
+      "events": [
+        {
+          "tick": 0,
+          "type": "key_down",
+          "control": "soft_drop"
+        },
+        {
+          "tick": 11,
+          "type": "observe"
+        },
+        {
+          "tick": 12,
+          "type": "observe"
+        },
+        {
+          "tick": 24,
+          "type": "observe"
+        },
+        {
+          "tick": 36,
+          "type": "observe"
+        }
+      ],
+      "expected_soft_drop_steps": [
+        12,
+        24,
+        36
+      ],
+      "expected_no_step_ticks": [
+        0,
+        11
+      ]
+    },
+    {
+      "case_id": "release-before-first-step-cancels",
+      "events": [
+        {
+          "tick": 0,
+          "type": "key_down",
+          "control": "soft_drop"
+        },
+        {
+          "tick": 11,
+          "type": "key_up",
+          "control": "soft_drop"
+        },
+        {
+          "tick": 12,
+          "type": "observe"
+        }
+      ],
+      "expected_soft_drop_steps": []
+    },
+    {
+      "case_id": "repress-starts-fresh-interval",
+      "events": [
+        {
+          "tick": 0,
+          "type": "key_down",
+          "control": "soft_drop"
+        },
+        {
+          "tick": 5,
+          "type": "key_up",
+          "control": "soft_drop"
+        },
+        {
+          "tick": 8,
+          "type": "key_down",
+          "control": "soft_drop"
+        },
+        {
+          "tick": 19,
+          "type": "observe"
+        },
+        {
+          "tick": 20,
+          "type": "observe"
+        }
+      ],
+      "expected_soft_drop_steps": [
+        20
+      ]
+    },
+    {
+      "case_id": "normal-gravity-accumulator-pauses-during-soft-drop",
+      "initial": {
+        "normal_gravity_elapsed_ticks": 239,
+        "soft_drop_held": false
+      },
+      "events": [
+        {
+          "tick": 0,
+          "type": "key_down",
+          "control": "soft_drop"
+        },
+        {
+          "tick": 12,
+          "type": "observe"
+        },
+        {
+          "tick": 13,
+          "type": "key_up",
+          "control": "soft_drop"
+        },
+        {
+          "tick": 14,
+          "type": "observe"
+        }
+      ],
+      "expected": {
+        "soft_drop_step_tick": 12,
+        "normal_gravity_elapsed_ticks_after_soft_drop": 239,
+        "normal_gravity_step_tick": 13
+      }
+    },
+    {
+      "case_id": "blocked-soft-drop-does-not-reset-lock",
+      "initial": {
+        "grounded": true,
+        "lock_elapsed_ticks": 40,
+        "lock_resets_used": 2
+      },
+      "events": [
+        {
+          "tick": 0,
+          "type": "key_down",
+          "control": "soft_drop"
+        },
+        {
+          "tick": 12,
+          "type": "observe"
+        }
+      ],
+      "expected": {
+        "piece_moved": false,
+        "lock_elapsed_ticks": 53,
+        "lock_resets_used": 2
+      }
+    }
+  ]
+}

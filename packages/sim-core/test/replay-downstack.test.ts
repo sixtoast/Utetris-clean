@@ -1,0 +1,412 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+
+import { BOARD_HEIGHT, BOARD_WIDTH, createEmptyBoard } from "../src/board.ts";
+import { inspectDownstackPlacementImpact, inspectGarbageOpeningChanges, inspectNextPieceGarbageOpportunities, inspectReplayDownstackOpportunities, inspectThreePieceRecoveryRoute, inspectTwoPieceSetupRoutes } from "../src/replay-downstack.ts";
+import { createReplayPlayback, REPLAY_SCHEMA_VERSION, type ReplayRecord } from "../src/replay.ts";
+import { RANDOMISER_VERSION, RULESET_ID, RULESET_VERSION } from "../src/simulation.ts";
+import type { SeedWordsHex } from "../src/randomiser.ts";
+
+const seed = ["12345678", "9abcdef0", "0badf00d", "c001d00d"] as unknown as SeedWordsHex;
+const options = { simulationBuildId: "downstack-opportunity-test", maxDurationTicks: 20 };
+
+function cheeseReplay(events: ReplayRecord["events"], durationTicks = 1): ReplayRecord {
+  return {
+    replay_schema_version: REPLAY_SCHEMA_VERSION,
+    ruleset_id: RULESET_ID,
+    ruleset_version: RULESET_VERSION,
+    randomiser_version: RANDOMISER_VERSION,
+    seed,
+    simulation_build_id: options.simulationBuildId,
+    duration_ticks: durationTicks,
+    events,
+    expected_result: null,
+    challenge: {
+      mode: "cheese",
+      garbage_height: 10,
+      garbage_generator_version: "utetris.cheese-garbage-v1",
+    },
+  };
+}
+
+test("next-piece downstack opportunities respect the active piece's current side of the field", () => {
+  const board = createEmptyBoard();
+  const garbageMask = new Uint8Array(board.length);
+
+  // A deep wall separates the two four-column chambers. Starting above it
+  // would let the piece travel across the board, so begin below its top.
+  for (let y = 25; y < BOARD_HEIGHT; y += 1) {
+    board[y * BOARD_WIDTH + 4] = 1;
+    board[y * BOARD_WIDTH + 5] = 1;
+  }
+
+  const rowStart = (BOARD_HEIGHT - 1) * BOARD_WIDTH;
+  // The row is otherwise solid, with its only gap at column 9. Only the
+  // three cells in the right chamber are original garbage; the left side
+  // and divider are ordinary stack cells.
+  for (let x = 0; x < 9; x += 1) {
+    board[rowStart + x] = 1;
+  }
+  for (const x of [6, 7, 8]) {
+    garbageMask[rowStart + x] = 1;
+  }
+
+  const fromRightChamber = inspectNextPieceGarbageOpportunities(
+    board,
+    garbageMask,
+    "I",
+    { type: "I", orientation: 0, x: 6, y: 30 },
+  );
+  const fromLeftChamber = inspectNextPieceGarbageOpportunities(
+    board,
+    garbageMask,
+    "I",
+    { type: "I", orientation: 0, x: 0, y: 30 },
+  );
+
+  assert.ok(fromRightChamber.candidatePlacements > 0);
+  assert.ok(fromLeftChamber.candidatePlacements > 0);
+  assert.ok(fromRightChamber.placementsClearingGarbage > 0);
+  assert.equal(fromLeftChamber.placementsClearingGarbage, 0);
+  assert.equal(fromRightChamber.maximumGarbageRowsFromOnePlacement, 1);
+  assert.equal(fromRightChamber.piece, "I");
+  assert.ok(fromRightChamber.example);
+  assert.equal(fromRightChamber.example!.landing.type, "I");
+  assert.equal(fromRightChamber.example!.landingCells.length, 4);
+  assert.equal(fromRightChamber.example!.garbageRowsCleared, 1);
+  assert.equal(fromLeftChamber.example, null);
+});
+
+test("refreshes a multi-piece witness input path from the active piece's current position", () => {
+  const board = createEmptyBoard();
+  const garbageMask = new Uint8Array(board.length);
+  const result = inspectNextPieceGarbageOpportunities(
+    board,
+    garbageMask,
+    "O",
+    { type: "O", orientation: 0, x: 5, y: 0 },
+    { type: "O", orientation: 0, x: 0, y: 38 },
+  );
+
+  assert.ok(result.targetInputPath);
+  assert.equal(result.targetInputPath!.at(-1), "hard_drop");
+  assert.equal(result.targetInputPath!.filter((action) => action === "left").length, 5);
+});
+
+test("records actual Cheese board openings and the real next piece after a lock", () => {
+  const record = cheeseReplay([
+    { tick: 0, seq: 0, type: "press", action: "hard_drop" },
+  ]);
+  const observations = inspectReplayDownstackOpportunities(
+    record,
+    createReplayPlayback(record, options),
+  );
+
+  assert.equal(observations.length, 1);
+  assert.equal(observations[0].tick, 0);
+  assert.ok(observations[0].garbageRowsRemaining > 0);
+  assert.equal(observations[0].openings.length, observations[0].garbageRowsRemaining);
+  assert.equal(observations[0].status, "available");
+  assert.ok(Array.isArray(observations[0].openingChanges));
+  assert.ok(observations[0].nextPiece);
+  assert.ok(observations[0].nextPiece!.candidatePlacements > 0);
+  assert.ok(observations[0].placementImpact);
+  assert.ok(observations[0].placementImpact!.candidateLandings > 0);
+  assert.ok(
+    observations[0].placementImpact!.sampledAlternativeLandings <= 6,
+  );
+  assert.ok(
+    observations[0].nextPiece!.placementsClearingGarbage
+      <= observations[0].nextPiece!.candidatePlacements,
+  );
+  if (observations[0].nextPiece!.placementsClearingGarbage > 0) {
+    assert.ok(observations[0].nextPiece!.example);
+    assert.equal(observations[0].nextPiece!.example!.landingCells.length, 4);
+  }
+});
+
+test("rejects a garbage mask that marks an empty cell", () => {
+  const board = createEmptyBoard();
+  const garbageMask = new Uint8Array(board.length);
+  garbageMask[BOARD_WIDTH * (BOARD_HEIGHT - 1)] = 1;
+  assert.throws(
+    () => inspectNextPieceGarbageOpportunities(board, garbageMask, "I"),
+    /cannot mark an empty board cell/,
+  );
+});
+
+test("rejects an excessive replay sample size", () => {
+  const record = cheeseReplay([{ tick: 0, seq: 0, type: "press", action: "hard_drop" }]);
+  assert.throws(
+    () => inspectReplayDownstackOpportunities(record, createReplayPlayback(record, options), 33),
+    /sample size/,
+  );
+});
+
+test("does not produce downstack coaching observations for ordinary Sprint replays", () => {
+  const record: ReplayRecord = {
+    replay_schema_version: REPLAY_SCHEMA_VERSION,
+    ruleset_id: RULESET_ID,
+    ruleset_version: RULESET_VERSION,
+    randomiser_version: RANDOMISER_VERSION,
+    seed,
+    simulation_build_id: options.simulationBuildId,
+    duration_ticks: 1,
+    events: [{ tick: 0, seq: 0, type: "press", action: "hard_drop" }],
+    expected_result: null,
+  };
+  assert.deepEqual(
+    inspectReplayDownstackOpportunities(record, createReplayPlayback(record, options)),
+    [],
+  );
+});
+
+test("finds a real two-piece setup route without claiming it is a timed or optimal route", () => {
+  const board = createEmptyBoard();
+  const garbageMask = new Uint8Array(board.length);
+  const bottom = (BOARD_HEIGHT - 1) * BOARD_WIDTH;
+  for (const x of [0, 1, 2, 7, 8, 9]) {
+    board[bottom + x] = 1;
+    garbageMask[bottom + x] = 1;
+  }
+
+  // The I can already clear the four-cell opening without a setup, so an
+  // O-then-I sequence must not be labelled as a newly created route.
+  const preExistingRoute = inspectTwoPieceSetupRoutes(board, garbageMask, "O", "I");
+  assert.equal(preExistingRoute.setupRoutes, 0);
+  assert.equal(preExistingRoute.example, null);
+
+  // Two O pieces can fill the four-cell opening in sequence. The first O
+  // alone does not clear garbage; it creates a new landing route for the second.
+  const result = inspectTwoPieceSetupRoutes(board, garbageMask, "O", "O");
+  assert.ok(result.firstPiecePlacements > 0);
+  assert.ok(result.firstPlacementsWithRoute > 0);
+  assert.ok(result.setupRoutes > 0);
+  assert.equal(result.firstPiece, "O");
+  assert.equal(result.secondPiece, "O");
+  assert.equal(result.maximumGarbageRowsFromOneSetupRoute, 1);
+  assert.ok(result.example);
+  assert.equal(result.example!.firstLanding.type, "O");
+  assert.equal(result.example!.secondLanding.type, "O");
+  assert.equal(result.example!.garbageRowsClearedBySecond, 1);
+  assert.equal(result.example!.firstLandingCells.length, 4);
+  assert.equal(result.example!.secondLandingCells.length, 4);
+  assert.equal(result.example!.firstInputPath.at(-1), "hard_drop");
+  assert.equal(result.example!.secondInputPath.at(-1), "hard_drop");
+  assert.ok(result.example!.openingChanges.length > 0);
+  assert.ok(result.example!.openingChanges.some((change) =>
+    change.beforeColumns.length > change.afterColumns.length,
+  ));
+});
+
+test("three-piece recovery search does not invent a route when no original garbage exists", () => {
+  const board = createEmptyBoard();
+  const garbageMask = new Uint8Array(board.length);
+  const result = inspectThreePieceRecoveryRoute(
+    board,
+    garbageMask,
+    "O",
+    "T",
+    "I",
+  );
+  assert.equal(result.example, null);
+  assert.equal(result.firstPiece, "O");
+  assert.equal(result.secondPiece, "T");
+  assert.equal(result.thirdPiece, "I");
+  assert.ok(result.sampledFirstLandings > 0);
+  assert.ok(result.sampledFirstLandings <= 8);
+});
+
+test("finds a bounded three-piece route that creates new access to original garbage", () => {
+  const board = createEmptyBoard();
+  const garbageMask = new Uint8Array(board.length);
+  const upperRow = (BOARD_HEIGHT - 3) * BOARD_WIDTH;
+  const middleRow = (BOARD_HEIGHT - 2) * BOARD_WIDTH;
+  const bottomRow = (BOARD_HEIGHT - 1) * BOARD_WIDTH;
+
+  // A player-built overhang blocks the direct route to the four-cell opening.
+  board[upperRow + 4] = 1;
+  board[middleRow + 7] = 1;
+  board[middleRow + 8] = 1;
+  for (let x = 4; x < BOARD_WIDTH; x += 1) {
+    board[bottomRow + x] = 1;
+    garbageMask[bottomRow + x] = 1;
+  }
+
+  const result = inspectThreePieceRecoveryRoute(
+    board,
+    garbageMask,
+    "Z",
+    "T",
+    "L",
+    { type: "Z", orientation: 0, x: 5, y: 18 },
+  );
+
+  assert.ok(result.example, "expected a reproducible three-piece recovery witness");
+  assert.equal(result.firstPiece, "Z");
+  assert.equal(result.secondPiece, "T");
+  assert.equal(result.thirdPiece, "L");
+  assert.equal(result.example!.firstLanding.type, "Z");
+  assert.equal(result.example!.secondLanding.type, "T");
+  assert.equal(result.example!.thirdLanding.type, "L");
+  assert.equal(result.example!.firstInputPath.at(-1), "hard_drop");
+  assert.equal(result.example!.secondInputPath.at(-1), "hard_drop");
+  assert.equal(result.example!.thirdInputPath.at(-1), "hard_drop");
+  assert.equal(result.example!.garbageRowsClearedByThird, 1);
+  assert.equal(result.example!.stages.length, 3);
+  for (const stage of result.example!.stages) {
+    assert.equal(stage.board.length, BOARD_WIDTH * BOARD_HEIGHT);
+    assert.equal(stage.garbageMask.length, BOARD_WIDTH * BOARD_HEIGHT);
+  }
+  for (const cell of result.example!.firstLandingCells) {
+    assert.equal(result.example!.stages[0].board[cell.y * BOARD_WIDTH + cell.x], 1);
+    assert.equal(result.example!.stages[0].garbageMask[cell.y * BOARD_WIDTH + cell.x], 0);
+  }
+  for (const cell of result.example!.secondLandingCells) {
+    assert.equal(result.example!.stages[1].board[cell.y * BOARD_WIDTH + cell.x], 1);
+    assert.equal(result.example!.stages[1].garbageMask[cell.y * BOARD_WIDTH + cell.x], 0);
+  }
+  for (const cell of result.example!.thirdLandingCells) {
+    assert.equal(result.example!.stages[2].board[cell.y * BOARD_WIDTH + cell.x], 1);
+    assert.equal(result.example!.stages[2].garbageMask[cell.y * BOARD_WIDTH + cell.x], 0);
+  }
+  assert.ok(result.sampledFirstLandings <= 8);
+});
+
+test("compares the actual lock with alternate landings by next-piece garbage options", () => {
+  const board = createEmptyBoard();
+  const garbageMask = new Uint8Array(board.length);
+  const bottom = (BOARD_HEIGHT - 1) * BOARD_WIDTH;
+  for (const x of [0, 1, 2, 7, 8, 9]) {
+    board[bottom + x] = 1;
+    garbageMask[bottom + x] = 1;
+  }
+
+  const spawn = { type: "O" as const, orientation: 0 as const, x: 3, y: 0 };
+  const actualLanding = { ...spawn, y: BOARD_HEIGHT - 2 };
+  const impact = inspectDownstackPlacementImpact(
+    board,
+    garbageMask,
+    spawn,
+    actualLanding,
+    "I",
+  );
+
+  assert.ok(impact);
+  assert.equal(impact.lockedPiece, "O");
+  assert.equal(impact.nextPiece, "I");
+  assert.ok(impact.candidateLandings > 1);
+  assert.ok(impact.sampledAlternativeLandings > 0);
+  assert.ok(impact.minimumNextPieceClearOptions <= impact.actualNextPieceClearOptions);
+  assert.ok(impact.actualNextPieceClearOptions <= impact.maximumNextPieceClearOptions);
+  assert.ok(impact.alternativeLandingsWithMoreOptions > 0);
+  assert.ok(impact.maximumNextPieceClearOptions > impact.actualNextPieceClearOptions);
+});
+
+
+test("reports empty cells filled in surviving original-garbage rows through compaction", () => {
+  const beforeBoard = createEmptyBoard();
+  const beforeMask = new Uint8Array(beforeBoard.length);
+  const afterBoard = createEmptyBoard();
+  const afterMask = new Uint8Array(afterBoard.length);
+  const firstRow = BOARD_HEIGHT - 3;
+  const secondRow = BOARD_HEIGHT - 1;
+
+  // First original-garbage row has two empty cells. The left cell is filled;
+  // the right empty cell remains. A separate full row below it is cleared, so
+  // the first row moves down by one position.
+  for (let x = 0; x < BOARD_WIDTH; x += 1) {
+    if (x !== 2 && x !== 7) {
+      beforeBoard[firstRow * BOARD_WIDTH + x] = 1;
+      beforeMask[firstRow * BOARD_WIDTH + x] = 1;
+    }
+    beforeBoard[secondRow * BOARD_WIDTH + x] = 1;
+    beforeMask[secondRow * BOARD_WIDTH + x] = 1;
+  }
+  beforeBoard[firstRow * BOARD_WIDTH + 7] = 0;
+  beforeMask[firstRow * BOARD_WIDTH + 7] = 0;
+
+  // Construct the resulting board/mask directly: the row at firstRow was
+  // shifted down by the cleared bottom row, and its column-2 hole was filled.
+  afterBoard.set(beforeBoard);
+  afterMask.set(beforeMask);
+  afterBoard[firstRow * BOARD_WIDTH + 2] = 1;
+  afterBoard[firstRow * BOARD_WIDTH + 7] = 0;
+  afterMask[firstRow * BOARD_WIDTH + 2] = 0;
+  afterMask[firstRow * BOARD_WIDTH + 7] = 0;
+  const clearedRows = [secondRow];
+
+  // Rebuild the compacted arrays to represent the actual line-clear result.
+  const compactedBoard = createEmptyBoard();
+  const compactedMask = new Uint8Array(afterMask.length);
+  for (let row = 0; row < BOARD_HEIGHT; row += 1) {
+    if (row === secondRow) continue;
+    const destination = row + 1;
+    compactedBoard.set(afterBoard.subarray(row * BOARD_WIDTH, (row + 1) * BOARD_WIDTH), destination * BOARD_WIDTH);
+    compactedMask.set(afterMask.subarray(row * BOARD_WIDTH, (row + 1) * BOARD_WIDTH), destination * BOARD_WIDTH);
+  }
+
+  const changes = inspectGarbageOpeningChanges(
+    beforeBoard,
+    beforeMask,
+    compactedBoard,
+    compactedMask,
+    clearedRows,
+  );
+  assert.deepEqual(changes, [{
+    row: firstRow,
+    afterRow: firstRow + 1,
+    blockedColumns: [2],
+    remainingColumns: [7],
+  }]);
+
+  // A 100L refill pushes the compacted field up by one more row. The same
+  // original-garbage row therefore returns to its starting row index.
+  const refilledBoard = compactedBoard.slice();
+  const refilledMask = compactedMask.slice();
+  refilledBoard.copyWithin(0, BOARD_WIDTH);
+  refilledMask.copyWithin(0, BOARD_WIDTH);
+  const refillBottom = (BOARD_HEIGHT - 1) * BOARD_WIDTH;
+  refilledBoard.fill(1, refillBottom, refillBottom + BOARD_WIDTH);
+  refilledMask.fill(1, refillBottom, refillBottom + BOARD_WIDTH);
+  refilledBoard[refillBottom + 4] = 0;
+  refilledMask[refillBottom + 4] = 0;
+  const refilledChanges = inspectGarbageOpeningChanges(
+    beforeBoard,
+    beforeMask,
+    refilledBoard,
+    refilledMask,
+    clearedRows,
+    1,
+  );
+  assert.deepEqual(refilledChanges, [{
+    row: firstRow,
+    afterRow: firstRow,
+    blockedColumns: [2],
+    remainingColumns: [7],
+  }]);
+});
+
+
+test("rejects invalid row metadata and inconsistent garbage masks for opening changes", () => {
+  const board = createEmptyBoard();
+  const mask = new Uint8Array(board.length);
+  const afterBoard = board.slice();
+  const afterMask = mask.slice();
+
+  assert.throws(
+    () => inspectGarbageOpeningChanges(board, mask, afterBoard, afterMask, [BOARD_HEIGHT]),
+    /unique board row indices/,
+  );
+  assert.throws(
+    () => inspectGarbageOpeningChanges(board, mask, afterBoard, afterMask, [1, 1]),
+    /unique board row indices/,
+  );
+
+  const invalidMask = mask.slice();
+  invalidMask[0] = 1;
+  assert.throws(
+    () => inspectGarbageOpeningChanges(board, invalidMask, afterBoard, afterMask, []),
+    /cannot mark an empty board cell/,
+  );
+});

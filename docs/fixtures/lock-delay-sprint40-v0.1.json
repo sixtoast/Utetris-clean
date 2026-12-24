@@ -1,0 +1,449 @@
+{
+  "schema_version": "utetris.lock-delay-fixtures@1",
+  "ruleset_id": "utetris.sprint40",
+  "ruleset_version": "0.1.0",
+  "timing": {
+    "ticks_per_second": 240,
+    "lock_delay_ticks": 120,
+    "max_resets_per_piece": 15
+  },
+  "contract": "Each scenario is a domain-level grounded-state sequence. A first grounded tick, a successful grounded-to-grounded reset tick, or the first tick after re-grounding sets elapsed grounded ticks to zero and does not increment it. Each later grounded tick increments by one. A successful grounded-to-grounded move/rotation resets only while fewer than 15 resets have been used. Failed actions and actions after the cap do not reset; if still grounded, their tick increments the timer.",
+  "cases": [
+    {
+      "case_id": "initial-contact-and-expiry",
+      "initial": {
+        "grounded": false,
+        "lock_elapsed_ticks": null,
+        "lock_resets_used": 0
+      },
+      "steps": [
+        {
+          "action": "first_grounded_tick",
+          "expected": {
+            "grounded": true,
+            "lock_elapsed_ticks": 0,
+            "lock_resets_used": 0,
+            "status": "active"
+          }
+        },
+        {
+          "action": "wait_grounded_ticks",
+          "ticks": 119,
+          "expected": {
+            "grounded": true,
+            "lock_elapsed_ticks": 119,
+            "lock_resets_used": 0,
+            "status": "active"
+          }
+        },
+        {
+          "action": "wait_grounded_ticks",
+          "ticks": 1,
+          "expected": {
+            "grounded": true,
+            "lock_elapsed_ticks": 120,
+            "lock_resets_used": 0,
+            "status": "locked"
+          }
+        }
+      ]
+    },
+    {
+      "case_id": "fifteenth-reset-allowed-sixteenth-does-not",
+      "initial": {
+        "grounded": true,
+        "lock_elapsed_ticks": 0,
+        "lock_resets_used": 0
+      },
+      "steps": [
+        {
+          "action": "wait_grounded_ticks",
+          "ticks": 119,
+          "expected": {
+            "grounded": true,
+            "lock_elapsed_ticks": 119,
+            "lock_resets_used": 0,
+            "status": "active"
+          }
+        },
+        {
+          "action": "successful_grounded_move",
+          "expected": {
+            "grounded": true,
+            "lock_elapsed_ticks": 0,
+            "lock_resets_used": 1,
+            "status": "active"
+          },
+          "note": "Reset tick is not counted toward the new interval."
+        },
+        {
+          "action": "wait_grounded_ticks",
+          "ticks": 119,
+          "expected": {
+            "grounded": true,
+            "lock_elapsed_ticks": 119,
+            "lock_resets_used": 1,
+            "status": "active"
+          }
+        },
+        {
+          "action": "successful_grounded_move",
+          "expected": {
+            "grounded": true,
+            "lock_elapsed_ticks": 0,
+            "lock_resets_used": 2,
+            "status": "active"
+          },
+          "note": "Reset tick is not counted toward the new interval."
+        },
+        {
+          "action": "wait_grounded_ticks",
+          "ticks": 119,
+          "expected": {
+            "grounded": true,
+            "lock_elapsed_ticks": 119,
+            "lock_resets_used": 2,
+            "status": "active"
+          }
+        },
+        {
+          "action": "successful_grounded_move",
+          "expected": {
+            "grounded": true,
+            "lock_elapsed_ticks": 0,
+            "lock_resets_used": 3,
+            "status": "active"
+          },
+          "note": "Reset tick is not counted toward the new interval."
+        },
+        {
+          "action": "wait_grounded_ticks",
+          "ticks": 119,
+          "expected": {
+            "grounded": true,
+            "lock_elapsed_ticks": 119,
+            "lock_resets_used": 3,
+            "status": "active"
+          }
+        },
+        {
+          "action": "successful_grounded_move",
+          "expected": {
+            "grounded": true,
+            "lock_elapsed_ticks": 0,
+            "lock_resets_used": 4,
+            "status": "active"
+          },
+          "note": "Reset tick is not counted toward the new interval."
+        },
+        {
+          "action": "wait_grounded_ticks",
+          "ticks": 119,
+          "expected": {
+            "grounded": true,
+            "lock_elapsed_ticks": 119,
+            "lock_resets_used": 4,
+            "status": "active"
+          }
+        },
+        {
+          "action": "successful_grounded_move",
+          "expected": {
+            "grounded": true,
+            "lock_elapsed_ticks": 0,
+            "lock_resets_used": 5,
+            "status": "active"
+          },
+          "note": "Reset tick is not counted toward the new interval."
+        },
+        {
+          "action": "wait_grounded_ticks",
+          "ticks": 119,
+          "expected": {
+            "grounded": true,
+            "lock_elapsed_ticks": 119,
+            "lock_resets_used": 5,
+            "status": "active"
+          }
+        },
+        {
+          "action": "successful_grounded_move",
+          "expected": {
+            "grounded": true,
+            "lock_elapsed_ticks": 0,
+            "lock_resets_used": 6,
+            "status": "active"
+          },
+          "note": "Reset tick is not counted toward the new interval."
+        },
+        {
+          "action": "wait_grounded_ticks",
+          "ticks": 119,
+          "expected": {
+            "grounded": true,
+            "lock_elapsed_ticks": 119,
+            "lock_resets_used": 6,
+            "status": "active"
+          }
+        },
+        {
+          "action": "successful_grounded_move",
+          "expected": {
+            "grounded": true,
+            "lock_elapsed_ticks": 0,
+            "lock_resets_used": 7,
+            "status": "active"
+          },
+          "note": "Reset tick is not counted toward the new interval."
+        },
+        {
+          "action": "wait_grounded_ticks",
+          "ticks": 119,
+          "expected": {
+            "grounded": true,
+            "lock_elapsed_ticks": 119,
+            "lock_resets_used": 7,
+            "status": "active"
+          }
+        },
+        {
+          "action": "successful_grounded_move",
+          "expected": {
+            "grounded": true,
+            "lock_elapsed_ticks": 0,
+            "lock_resets_used": 8,
+            "status": "active"
+          },
+          "note": "Reset tick is not counted toward the new interval."
+        },
+        {
+          "action": "wait_grounded_ticks",
+          "ticks": 119,
+          "expected": {
+            "grounded": true,
+            "lock_elapsed_ticks": 119,
+            "lock_resets_used": 8,
+            "status": "active"
+          }
+        },
+        {
+          "action": "successful_grounded_move",
+          "expected": {
+            "grounded": true,
+            "lock_elapsed_ticks": 0,
+            "lock_resets_used": 9,
+            "status": "active"
+          },
+          "note": "Reset tick is not counted toward the new interval."
+        },
+        {
+          "action": "wait_grounded_ticks",
+          "ticks": 119,
+          "expected": {
+            "grounded": true,
+            "lock_elapsed_ticks": 119,
+            "lock_resets_used": 9,
+            "status": "active"
+          }
+        },
+        {
+          "action": "successful_grounded_move",
+          "expected": {
+            "grounded": true,
+            "lock_elapsed_ticks": 0,
+            "lock_resets_used": 10,
+            "status": "active"
+          },
+          "note": "Reset tick is not counted toward the new interval."
+        },
+        {
+          "action": "wait_grounded_ticks",
+          "ticks": 119,
+          "expected": {
+            "grounded": true,
+            "lock_elapsed_ticks": 119,
+            "lock_resets_used": 10,
+            "status": "active"
+          }
+        },
+        {
+          "action": "successful_grounded_move",
+          "expected": {
+            "grounded": true,
+            "lock_elapsed_ticks": 0,
+            "lock_resets_used": 11,
+            "status": "active"
+          },
+          "note": "Reset tick is not counted toward the new interval."
+        },
+        {
+          "action": "wait_grounded_ticks",
+          "ticks": 119,
+          "expected": {
+            "grounded": true,
+            "lock_elapsed_ticks": 119,
+            "lock_resets_used": 11,
+            "status": "active"
+          }
+        },
+        {
+          "action": "successful_grounded_move",
+          "expected": {
+            "grounded": true,
+            "lock_elapsed_ticks": 0,
+            "lock_resets_used": 12,
+            "status": "active"
+          },
+          "note": "Reset tick is not counted toward the new interval."
+        },
+        {
+          "action": "wait_grounded_ticks",
+          "ticks": 119,
+          "expected": {
+            "grounded": true,
+            "lock_elapsed_ticks": 119,
+            "lock_resets_used": 12,
+            "status": "active"
+          }
+        },
+        {
+          "action": "successful_grounded_move",
+          "expected": {
+            "grounded": true,
+            "lock_elapsed_ticks": 0,
+            "lock_resets_used": 13,
+            "status": "active"
+          },
+          "note": "Reset tick is not counted toward the new interval."
+        },
+        {
+          "action": "wait_grounded_ticks",
+          "ticks": 119,
+          "expected": {
+            "grounded": true,
+            "lock_elapsed_ticks": 119,
+            "lock_resets_used": 13,
+            "status": "active"
+          }
+        },
+        {
+          "action": "successful_grounded_move",
+          "expected": {
+            "grounded": true,
+            "lock_elapsed_ticks": 0,
+            "lock_resets_used": 14,
+            "status": "active"
+          },
+          "note": "Reset tick is not counted toward the new interval."
+        },
+        {
+          "action": "wait_grounded_ticks",
+          "ticks": 119,
+          "expected": {
+            "grounded": true,
+            "lock_elapsed_ticks": 119,
+            "lock_resets_used": 14,
+            "status": "active"
+          }
+        },
+        {
+          "action": "successful_grounded_move",
+          "expected": {
+            "grounded": true,
+            "lock_elapsed_ticks": 0,
+            "lock_resets_used": 15,
+            "status": "active"
+          },
+          "note": "Reset tick is not counted toward the new interval."
+        },
+        {
+          "action": "wait_grounded_ticks",
+          "ticks": 119,
+          "expected": {
+            "grounded": true,
+            "lock_elapsed_ticks": 119,
+            "lock_resets_used": 15,
+            "status": "active"
+          }
+        },
+        {
+          "action": "successful_grounded_move",
+          "expected": {
+            "grounded": true,
+            "lock_elapsed_ticks": 120,
+            "lock_resets_used": 15,
+            "status": "locked"
+          },
+          "note": "The sixteenth eligible move cannot reset; this tick advances the existing timer to 120."
+        }
+      ]
+    },
+    {
+      "case_id": "failed-grounded-action-does-not-reset",
+      "initial": {
+        "grounded": true,
+        "lock_elapsed_ticks": 119,
+        "lock_resets_used": 4
+      },
+      "steps": [
+        {
+          "action": "failed_grounded_move",
+          "expected": {
+            "grounded": true,
+            "lock_elapsed_ticks": 120,
+            "lock_resets_used": 4,
+            "status": "locked"
+          }
+        }
+      ]
+    },
+    {
+      "case_id": "ledge-departure-and-regrounding",
+      "initial": {
+        "grounded": true,
+        "lock_elapsed_ticks": 40,
+        "lock_resets_used": 3
+      },
+      "steps": [
+        {
+          "action": "successful_move_off_ledge",
+          "expected": {
+            "grounded": false,
+            "lock_elapsed_ticks": null,
+            "lock_resets_used": 3,
+            "status": "active"
+          }
+        },
+        {
+          "action": "wait_airborne_ticks",
+          "ticks": 17,
+          "expected": {
+            "grounded": false,
+            "lock_elapsed_ticks": null,
+            "lock_resets_used": 3,
+            "status": "active"
+          }
+        },
+        {
+          "action": "first_grounded_tick",
+          "expected": {
+            "grounded": true,
+            "lock_elapsed_ticks": 0,
+            "lock_resets_used": 3,
+            "status": "active"
+          }
+        },
+        {
+          "action": "wait_grounded_ticks",
+          "ticks": 120,
+          "expected": {
+            "grounded": true,
+            "lock_elapsed_ticks": 120,
+            "lock_resets_used": 3,
+            "status": "locked"
+          }
+        }
+      ]
+    }
+  ]
+}

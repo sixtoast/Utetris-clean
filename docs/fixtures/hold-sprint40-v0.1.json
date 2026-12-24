@@ -1,0 +1,162 @@
+{
+  "schema_version": "utetris.hold-fixtures@1",
+  "ruleset_id": "utetris.sprint40",
+  "ruleset_version": "0.1.0",
+  "contract": "Queue entries are deterministic symbolic test inputs; queue[0] is the next piece to spawn. A hold stores/swaps the piece type and resets recalled pieces to canonical spawn orientation/origin. Hold may be used once per active piece. A second hold before lock is ignored without consuming queue or changing state. After lock and next spawn, hold becomes available. Spawn collision after hold causes top-out.",
+  "cases": [
+    {
+      "case_id": "empty-hold-consumes-next-queue-piece",
+      "initial": {
+        "active": "J",
+        "queue": [
+          "L",
+          "S",
+          "T",
+          "Z",
+          "I"
+        ],
+        "hold": null,
+        "hold_used": false
+      },
+      "action": "hold",
+      "expected": {
+        "active": "L",
+        "queue": [
+          "S",
+          "T",
+          "Z",
+          "I"
+        ],
+        "hold": "J",
+        "hold_used": true,
+        "active_orientation": "0",
+        "active_origin": [
+          3,
+          18
+        ],
+        "gravity_accumulator": 0,
+        "lock_elapsed_ticks": null,
+        "lock_resets_used": 0
+      }
+    },
+    {
+      "case_id": "second-hold-before-lock-is-ignored",
+      "initial": {
+        "active": "L",
+        "queue": [
+          "S",
+          "T",
+          "Z"
+        ],
+        "hold": "J",
+        "hold_used": true
+      },
+      "action": "hold",
+      "expected": {
+        "active": "L",
+        "queue": [
+          "S",
+          "T",
+          "Z"
+        ],
+        "hold": "J",
+        "hold_used": true,
+        "ignored": true
+      }
+    },
+    {
+      "case_id": "occupied-hold-swaps-active-and-held",
+      "initial": {
+        "active": "T",
+        "queue": [
+          "Z",
+          "I",
+          "O"
+        ],
+        "hold": "S",
+        "hold_used": false,
+        "active_orientation": "R",
+        "active_origin": [
+          2,
+          25
+        ]
+      },
+      "action": "hold",
+      "expected": {
+        "active": "S",
+        "queue": [
+          "Z",
+          "I",
+          "O"
+        ],
+        "hold": "T",
+        "hold_used": true,
+        "active_orientation": "0",
+        "active_origin": [
+          3,
+          18
+        ],
+        "gravity_accumulator": 0,
+        "lock_elapsed_ticks": null,
+        "lock_resets_used": 0
+      }
+    },
+    {
+      "case_id": "hold-reenabled-after-lock-and-next-spawn",
+      "initial": {
+        "active": "J",
+        "queue": [
+          "L",
+          "S",
+          "T"
+        ],
+        "hold": "I",
+        "hold_used": true
+      },
+      "events": [
+        {
+          "action": "lock_active_piece"
+        },
+        {
+          "action": "spawn_next_piece"
+        }
+      ],
+      "expected": {
+        "active": "L",
+        "queue": [
+          "S",
+          "T"
+        ],
+        "hold": "I",
+        "hold_used": false,
+        "hold_available": true
+      }
+    },
+    {
+      "case_id": "hold-spawn-collision-topout",
+      "initial": {
+        "active": "J",
+        "queue": [
+          "L",
+          "S"
+        ],
+        "hold": null,
+        "hold_used": false,
+        "locked_cells": [
+          [
+            5,
+            18
+          ]
+        ]
+      },
+      "action": "hold",
+      "expected": {
+        "active": "L",
+        "hold": "J",
+        "hold_used": true,
+        "status": "topout",
+        "reason": "recalled piece spawn overlaps locked cell"
+      }
+    }
+  ]
+}

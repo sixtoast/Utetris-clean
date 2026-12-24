@@ -1,0 +1,259 @@
+{
+  "ruleset_id": "utetris.sprint40",
+  "ruleset_version": "0.1.0",
+  "randomiser_version": "xoshiro128ss-fy-v1",
+  "coordinate_convention": {
+    "board_origin": "top-left",
+    "x_positive": "right",
+    "y_positive": "down",
+    "kick_table_y": "positive is up; negate when applying to board coordinates"
+  },
+  "seeds": {
+    "seed_a": {
+      "seed_words_hex": [
+        "12345678",
+        "9abcdef0",
+        "0badf00d",
+        "c001d00d"
+      ],
+      "first_8_prng_outputs_hex": [
+        "99981812",
+        "cb17b2ff",
+        "7d014a0c",
+        "61b30a91",
+        "3ee012b2",
+        "719f2dab",
+        "441ef1ff",
+        "ad562ff0"
+      ],
+      "first_10_bags": [
+        "IOZJLTS",
+        "ZSTJLIO",
+        "SOJTIZL",
+        "TOIJLZS",
+        "OJTSZIL",
+        "TOSLIJZ",
+        "JIZSTOL",
+        "SLTZJOI",
+        "TLZIJSO",
+        "JLSZITO"
+      ]
+    },
+    "seed_b": {
+      "seed_words_hex": [
+        "ffffffff",
+        "00000001",
+        "80000000",
+        "7fffffff"
+      ],
+      "first_8_prng_outputs_hex": [
+        "00001680",
+        "ffffd537",
+        "002d0240",
+        "0167d540",
+        "ca000000",
+        "677945c0",
+        "05b6d4d4",
+        "dfffeaa9"
+      ],
+      "first_10_bags": [
+        "LOSITJZ",
+        "OSLZITJ",
+        "SJITOLZ",
+        "ILOZTJS",
+        "SOLIZJT",
+        "JOSZILT",
+        "OJITSLZ",
+        "JTSLIZO",
+        "IZTLJOS",
+        "TZSLJOI"
+      ]
+    },
+    "seed_c": {
+      "seed_words_hex": [
+        "deadbeef",
+        "12345678",
+        "87654321",
+        "0f1e2d3c"
+      ],
+      "first_8_prng_outputs_hex": [
+        "99998d95",
+        "b5178125",
+        "42460e3e",
+        "6d104d36",
+        "c76ca8e3",
+        "9c5ccebd",
+        "fd43b41d",
+        "53cf408e"
+      ],
+      "first_10_bags": [
+        "ZTISLJO",
+        "TZJIOSL",
+        "OISZTLJ",
+        "SIJTOZL",
+        "TZLJSIO",
+        "LZTSOJI",
+        "LZJTISO",
+        "ZLIJOST",
+        "ISZJTLO",
+        "ZJTSLIO"
+      ]
+    }
+  },
+  "rotation_masks": {
+    "I": [
+      [
+        "0000",
+        "1111",
+        "0000",
+        "0000"
+      ],
+      [
+        "0010",
+        "0010",
+        "0010",
+        "0010"
+      ],
+      [
+        "0000",
+        "0000",
+        "1111",
+        "0000"
+      ],
+      [
+        "0100",
+        "0100",
+        "0100",
+        "0100"
+      ]
+    ],
+    "J": [
+      [
+        "100",
+        "111",
+        "000"
+      ],
+      [
+        "011",
+        "010",
+        "010"
+      ],
+      [
+        "000",
+        "111",
+        "001"
+      ],
+      [
+        "010",
+        "010",
+        "110"
+      ]
+    ],
+    "L": [
+      [
+        "001",
+        "111",
+        "000"
+      ],
+      [
+        "010",
+        "010",
+        "011"
+      ],
+      [
+        "000",
+        "111",
+        "100"
+      ],
+      [
+        "110",
+        "010",
+        "010"
+      ]
+    ],
+    "O": [
+      [
+        "11",
+        "11"
+      ],
+      [
+        "11",
+        "11"
+      ],
+      [
+        "11",
+        "11"
+      ],
+      [
+        "11",
+        "11"
+      ]
+    ],
+    "S": [
+      [
+        "011",
+        "110",
+        "000"
+      ],
+      [
+        "010",
+        "011",
+        "001"
+      ],
+      [
+        "000",
+        "011",
+        "110"
+      ],
+      [
+        "100",
+        "110",
+        "010"
+      ]
+    ],
+    "T": [
+      [
+        "010",
+        "111",
+        "000"
+      ],
+      [
+        "010",
+        "011",
+        "010"
+      ],
+      [
+        "000",
+        "111",
+        "010"
+      ],
+      [
+        "010",
+        "110",
+        "010"
+      ]
+    ],
+    "Z": [
+      [
+        "110",
+        "011",
+        "000"
+      ],
+      [
+        "001",
+        "011",
+        "010"
+      ],
+      [
+        "000",
+        "110",
+        "011"
+      ],
+      [
+        "010",
+        "110",
+        "100"
+      ]
+    ]
+  }
+}

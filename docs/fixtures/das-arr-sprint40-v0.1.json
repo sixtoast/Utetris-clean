@@ -1,0 +1,215 @@
+{
+  "schema_version": "utetris.das-arr-fixtures@1",
+  "ruleset_id": "utetris.sprint40",
+  "ruleset_version": "0.1.0",
+  "timing": {
+    "das_ticks": 40,
+    "arr_ticks": 8
+  },
+  "contract": "Tick indices are inclusive. A key-down at tick t moves one cell immediately and schedules the first repeat for t+40. Each subsequent repeat is scheduled 8 ticks after the prior repeat. Key-up is processed before due repeats on its tick, cancelling that direction's pending repeat. Most-recently-pressed held direction wins; when it is released, the other still-held direction becomes active with a fresh 40-tick DAS. A newly spawned piece accepts no input until the following tick.",
+  "cases": [
+    {
+      "case_id": "immediate-das-arr-sequence",
+      "events": [
+        {
+          "tick": 0,
+          "action": "right_down"
+        },
+        {
+          "tick": 40,
+          "action": "tick"
+        },
+        {
+          "tick": 48,
+          "action": "tick"
+        },
+        {
+          "tick": 56,
+          "action": "tick"
+        },
+        {
+          "tick": 64,
+          "action": "tick"
+        }
+      ],
+      "expected_moves": [
+        {
+          "tick": 0,
+          "direction": "right",
+          "source": "keydown"
+        },
+        {
+          "tick": 40,
+          "direction": "right",
+          "source": "das"
+        },
+        {
+          "tick": 48,
+          "direction": "right",
+          "source": "arr"
+        },
+        {
+          "tick": 56,
+          "direction": "right",
+          "source": "arr"
+        },
+        {
+          "tick": 64,
+          "direction": "right",
+          "source": "arr"
+        }
+      ]
+    },
+    {
+      "case_id": "release-before-das-cancels-repeat",
+      "events": [
+        {
+          "tick": 0,
+          "action": "left_down"
+        },
+        {
+          "tick": 39,
+          "action": "left_up"
+        },
+        {
+          "tick": 40,
+          "action": "tick"
+        }
+      ],
+      "expected_moves": [
+        {
+          "tick": 0,
+          "direction": "left",
+          "source": "keydown"
+        }
+      ]
+    },
+    {
+      "case_id": "most-recent-direction-wins-and-fallback-fresh-das",
+      "events": [
+        {
+          "tick": 0,
+          "action": "left_down"
+        },
+        {
+          "tick": 10,
+          "action": "right_down"
+        },
+        {
+          "tick": 20,
+          "action": "right_up"
+        },
+        {
+          "tick": 59,
+          "action": "tick"
+        },
+        {
+          "tick": 60,
+          "action": "tick"
+        },
+        {
+          "tick": 68,
+          "action": "tick"
+        }
+      ],
+      "expected_moves": [
+        {
+          "tick": 0,
+          "direction": "left",
+          "source": "keydown"
+        },
+        {
+          "tick": 10,
+          "direction": "right",
+          "source": "keydown"
+        },
+        {
+          "tick": 60,
+          "direction": "left",
+          "source": "das"
+        },
+        {
+          "tick": 68,
+          "direction": "left",
+          "source": "arr"
+        }
+      ]
+    },
+    {
+      "case_id": "release-on-das-deadline-cancels-repeat",
+      "events": [
+        {
+          "tick": 0,
+          "action": "right_down"
+        },
+        {
+          "tick": 40,
+          "action": "right_up"
+        }
+      ],
+      "expected_moves": [
+        {
+          "tick": 0,
+          "direction": "right",
+          "source": "keydown"
+        }
+      ]
+    },
+    {
+      "case_id": "hard-drop-spawned-piece-input-deferred",
+      "events": [
+        {
+          "tick": 100,
+          "action": "hard_drop"
+        },
+        {
+          "tick": 100,
+          "action": "left_down"
+        }
+      ],
+      "expected": {
+        "hard_drop_locks_at_tick": 100,
+        "new_piece_spawned_at_tick": 100,
+        "new_piece_ignores_same_tick_input": true,
+        "next_eligible_tick": 101
+      }
+    },
+    {
+      "case_id": "hard-drop-ignores-later-gameplay-but-honours-key-release",
+      "events": [
+        {
+          "tick": 99,
+          "seq": 0,
+          "type": "key_down",
+          "control": "left"
+        },
+        {
+          "tick": 100,
+          "seq": 1,
+          "type": "press",
+          "action": "hard_drop"
+        },
+        {
+          "tick": 100,
+          "seq": 2,
+          "type": "key_up",
+          "control": "left"
+        },
+        {
+          "tick": 100,
+          "seq": 3,
+          "type": "key_down",
+          "control": "right"
+        }
+      ],
+      "expected": {
+        "hard_drop_locks_at_tick": 100,
+        "left_held_after_tick": false,
+        "right_held_after_tick": false,
+        "later_key_up_processed": true,
+        "later_key_down_ignored": true,
+        "new_piece_accepts_input_from_tick": 101
+      }
+    }
+  ]
+}
