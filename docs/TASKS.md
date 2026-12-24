@@ -21,6 +21,19 @@ The source transfer itself is complete and verified: 152 files, including all se
 
 Continue UT-012 using sustained Cheese runs, varied piece sequences and garbage patterns, and replay evidence. Build coaching around what the player actually did, not predetermined permutations or generic stack advice. Define a defensible completion standard and validate it before moving on to finesse. Current analysis is bounded and untimed; it is not an optimal-route solver or calibrated skill grade.
 
+### Replay-derived downstack practice — implemented and CI validated
+
+- [x] Capture exact post-lock Cheese replay states only when a bounded one-, two- or three-piece geometric clear witness exists.
+- [x] Launch a challenge from the player's actual board, original-garbage mask, active piece and upcoming queue.
+- [x] Preserve Cheese generator metadata and garbage provenance while resetting only practice-local clocks and lock counters.
+- [x] Verify the objective against original-garbage rows cleared, with a one-, two- or three-placement window.
+- [x] Keep the source replay available for review and export during practice.
+- [x] Validate the new replay-to-practice journey in Chromium E2E.
+
+Validation: [GitLab pipeline 3243722078](https://gitlab.com/six-group5701852/utetris/-/pipelines/3243722078) passed: 519 simulation tests, 58 web tests, production build and 54/54 browser E2E tests. The six changed files match the GitHub feature branch by blob SHA. The feature remains on `feat/replay-derived-downstack-practice` pending PR review and merge.
+
+**Limitations:** the challenge is derived from a bounded untimed geometric witness; that witness is not a guarantee of optimality, strategic quality or timed finesse. This feature does not complete downstack coaching.
+
 ## Next training priorities
 
 After downstack coaching is complete:
