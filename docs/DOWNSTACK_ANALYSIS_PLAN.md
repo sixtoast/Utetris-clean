@@ -1,6 +1,6 @@
 # Downstack Analysis and Coaching Plan
 
-**Status:** planned specification; not yet implemented or validated as a complete analysis engine.  
+**Status:** specification complete; bounded multi-piece search prototype implemented in the simulation package, not yet integrated into replay UI or validated by execution.  
 **Owner priority:** finish downstack coaching before moving to finesse, lookahead, T-spins or openers.  
 **Scope:** replay analysis and guided practice for Cheese 10L, 18L and 100L. No live multiplayer, paid service or mandatory external dependency.
 
@@ -87,6 +87,23 @@ Coaching language must distinguish:
 
 Never label a move a blunder, mistake, best move or optimal route based only on a heuristic or bounded sample.
 
+## First bounded search implementation
+
+The first core increment adds `inspectMultiPieceDownstackRoute` to `packages/sim-core/src/replay-downstack.ts`.
+
+- Searches the exact supplied sequence of one to five pieces, in piece-depth order.
+- Uses existing SRS placement enumeration, canonical lock geometry and garbage-provenance line clearing.
+- Deduplicates equivalent board + garbage-mask states at each depth.
+- Default limits are 96 expanded search nodes and 12 deterministically sampled landing candidates per node; callers may raise them within hard caps (512 nodes and 128 candidates per node).
+- A found witness records each piece, landing pose, input path, resulting board and garbage mask, lines cleared, original-garbage rows cleared, refill rows fed, remaining garbage rows and top-out status.
+- 100L refill is reproduced only when the exact replay hole sequence, generated-row cursor and target are supplied. No future garbage holes are invented.
+- Search stops at the first demonstrated original-garbage clear. It does not yet compare alternative full routes, calculate residue cost or continue through subsequent clears.
+- HOLD is not searched. The supplied piece sequence is treated as exact; callers must derive the post-HOLD sequence from replay state.
+- A missing route returns `not-found-within-search` with budget/sampling completeness flags. It never claims that a route is impossible. A found witness is not a fastest or optimal route.
+- This is a simulation-package prototype only. Replay review, route comparison UI and corpus evaluation are not yet connected.
+
+Tests authored cover a multi-piece witness with a five-piece preview, exact 100L refill-hole handling, budget-limited no-route wording and rejection of previews longer than five. **These tests have not been executed.**
+
 ## Validation and acceptance criteria
 
 The feature is not complete merely because a search function or panel exists. Completion requires:
@@ -102,8 +119,8 @@ The feature is not complete merely because a search function or panel exists. Co
 ## Delivery stages
 
 - **A. Research-backed specification:** this document and the links above. Complete.
-- **B. Route search design:** choose deterministic bounded search and data structures; prove budget/runtime bounds before wiring into replay analysis.
-- **C. Five-piece route witnesses:** implement and test route stepping, original-garbage tracking and queue-horizon caveats.
+- **B. Route search design:** complete for the first prototype. The search is breadth-first by known-piece depth, deduplicates equivalent board/provenance states per depth, samples a deterministic maximum number of landings per state, and enforces explicit node/candidate caps. The prototype lives in `packages/sim-core/src/replay-downstack.ts` as `inspectMultiPieceDownstackRoute`.
+- **C. Five-piece route witnesses:** partially implemented. The helper accepts one to five exact known pieces and returns reproducible landing/input-path and post-resolution board/provenance snapshots up to the first original-garbage clear. For 100L, callers must supply the exact hole sequence and generated-row cursor; the helper feeds only those recorded holes. HOLD is not searched, and the caller must provide the actual post-HOLD piece sequence. Unit fixtures have been authored but not executed.
 - **D. Route-cost comparison:** measure residue, hole access and temporary-upstack trade-offs over identical queue windows; do not produce a single grade.
 - **E. Replay coach integration:** show board-centred alternatives, exact tick navigation and canonical-engine retry.
 - **F. Varied-run evaluation:** validate across 10L/18L/100L corpora and compare selected 100L positions with Blockfish where fair.
