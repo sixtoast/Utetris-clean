@@ -291,6 +291,11 @@ ROOT.innerHTML = `
               <div class="replay-move-review-metrics"><span>HOLES <b id="replay-move-review-holes">—</b></span><span>MAX HEIGHT <b id="replay-move-review-height">—</b></span></div>
             </div>
             <div id="replay-move-review-list" class="replay-move-review-list" role="group" aria-label="Piece placement review"></div>
+            <section id="replay-move-review-alternatives" class="replay-move-review-alternatives" aria-label="Selected placement alternatives" hidden>
+              <div class="replay-move-review-alternatives-heading"><span class="eyebrow">POSITION COMPARISON</span><strong id="replay-move-review-alternatives-title">Compare the resulting boards</strong></div>
+              <p id="replay-move-review-alternatives-note"></p>
+              <div id="replay-move-review-alternatives-boards" class="replay-move-review-alternatives-boards"></div>
+            </section>
             <p class="replay-move-review-footnote">These are replay-measured observations, not move grades. A line clear changes row geometry, so hole and height differences are not attributed to that lock. Use the board and queue to judge the wider position.</p>
           </section>
           <div id="replay-analytics" class="replay-analytics" aria-label="Replay analytics"></div>
@@ -813,6 +818,11 @@ const replayMoveReviewHoles = getElement<HTMLElement>("replay-move-review-holes"
 const replayMoveReviewHeight = getElement<HTMLElement>("replay-move-review-height");
 let replayMoveReviewEntries: ReplayMoveReview[] = [];
 let replayMoveReviewSelectedTick: number | null = null;
+let replayPlacementContinuationResults: ReturnType<typeof inspectReplayPlacementOpportunities> = [];
+const replayMoveReviewAlternatives = getElement<HTMLElement>("replay-move-review-alternatives");
+const replayMoveReviewAlternativesTitle = getElement<HTMLElement>("replay-move-review-alternatives-title");
+const replayMoveReviewAlternativesNote = getElement<HTMLElement>("replay-move-review-alternatives-note");
+const replayMoveReviewAlternativesBoards = getElement<HTMLDivElement>("replay-move-review-alternatives-boards");
 const holdDrillElement = getElement<HTMLElement>("hold-swap-drill");
 const holdDrillStatusElement = getElement<HTMLElement>("hold-swap-drill-status");
 const holdDrillFeedbackElement = getElement<HTMLElement>("hold-swap-drill-feedback");
@@ -994,6 +1004,76 @@ function syncReplayMoveReview(snapshot: ReplayPlaybackSnapshot | null): void {
   replayMoveReviewExplanation.textContent = selected.insight.explanation;
   replayMoveReviewHoles.textContent = selected.insight.holesText;
   replayMoveReviewHeight.textContent = selected.insight.heightText;
+  renderReplayMoveReviewAlternatives(selected);
+}
+
+function renderReplayMoveReviewAlternatives(selected: ReplayMoveReview | null): void {
+  replayMoveReviewAlternatives.hidden = false;
+  replayMoveReviewAlternativesBoards.replaceChildren();
+  if (!selected) {
+    replayMoveReviewAlternatives.hidden = true;
+    return;
+  }
+  const evidence = replayPlacementContinuationResults.find(result => result.tick === selected.tick);
+  if (!evidence) {
+    replayMoveReviewAlternativesTitle.textContent = "Alternative comparison not sampled";
+    replayMoveReviewAlternativesNote.textContent =
+      "This move is outside the bounded 12-position alternative search. The replay board and measured coaching above remain available.";
+    return;
+  }
+  const continuation = evidence.continuation;
+  if (!continuation?.observedPlacement) {
+    replayMoveReviewAlternativesTitle.textContent = "No safe comparison for this placement";
+    replayMoveReviewAlternativesNote.textContent =
+      evidence.status === "held-piece-not-assessed"
+        ? "HOLD changed the active piece during this tick, so the untimed starting-piece comparison is not applicable."
+        : evidence.status === "blocked-start"
+          ? "The starting position was blocked; no candidate comparison was produced."
+          : "The observed landing did not match the bounded untimed candidate set, so no alternative is presented.";
+    return;
+  }
+
+  replayMoveReviewAlternativesTitle.textContent = "Your landing vs alternative landings";
+  replayMoveReviewAlternativesNote.textContent =
+    "The next " + continuation.nextPiece + " piece had " +
+    continuation.observedPlacement.landingCount +
+    " untimed geometric landing outcomes after your placement. Alternatives below show the lowest and highest immediate counts found; neither is a quality score.";
+  const observed = continuation.observedPlacement;
+  const candidates = [
+    { label: "YOUR PLACEMENT", candidate: observed },
+    { label: "FEWEST NEXT OPTIONS", candidate: continuation.minimumAlternative },
+    { label: "MOST NEXT OPTIONS", candidate: continuation.maximumAlternative },
+  ];
+  const unique = candidates.filter((item, index, all) =>
+    all.findIndex(other => other.candidate.x === item.candidate.x
+      && other.candidate.y === item.candidate.y
+      && other.candidate.orientation === item.candidate.orientation) === index,
+  );
+  for (const item of unique) {
+    const panel = document.createElement("article");
+    panel.className = "replay-move-review-alternative";
+    const heading = document.createElement("strong");
+    heading.textContent = item.label;
+    const metrics = measureStackingBoard(Uint8Array.from(item.candidate.resultingBoard));
+    const detail = document.createElement("span");
+    detail.textContent =
+      "Column " + (item.candidate.x + 1) +
+      " · orientation " + item.candidate.orientation +
+      " · " + item.candidate.landingCount + " next-piece outcomes" +
+      " · " + metrics.holes + " holes · max height " + metrics.maxHeight;
+    const grid = document.createElement("div");
+    grid.className = "replay-move-review-alternative-board";
+    for (let y = 20; y < 40; y += 1) {
+      for (let x = 0; x < 10; x += 1) {
+        const cell = document.createElement("i");
+        cell.className = "replay-move-review-alternative-cell";
+        if (item.candidate.resultingBoard[y * 10 + x] === 1) cell.classList.add("is-filled");
+        grid.append(cell);
+      }
+    }
+    panel.append(heading, detail, grid);
+    replayMoveReviewAlternativesBoards.append(panel);
+  }
 }
 
 function renderCheeseDownstackCoaching(
@@ -1389,6 +1469,8 @@ function renderPlacementContinuation(
   results: ReturnType<typeof inspectReplayPlacementOpportunities>,
 ): void {
   placementContinuationElement.hidden = false;
+  replayPlacementContinuationResults = results;
+  syncReplayMoveReview(replayPlaybackSnapshot);
   const assessed = results.filter(result =>
     result.continuation !== null && result.continuation.observedPlacementCount !== null,
   );
@@ -1649,6 +1731,9 @@ replayFileInput.addEventListener("change", async () => {
   replayMoveReviewList.replaceChildren();
   replayMoveReviewEntries = [];
   replayMoveReviewSelectedTick = null;
+  replayPlacementContinuationResults = [];
+  replayMoveReviewAlternatives.hidden = true;
+  replayMoveReviewAlternativesBoards.replaceChildren();
   replayPlayback = null;
   replayPlaybackSnapshot = null;
   replayPlaybackRunning = false;
