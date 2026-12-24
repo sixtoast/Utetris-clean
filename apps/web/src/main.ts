@@ -542,9 +542,10 @@ function renderPracticeHistory(): void {
     const passes = downstackAttempts.filter((attempt) => attempt.outcome === "passed").length;
     const failures = downstackAttempts.filter((attempt) => attempt.outcome === "failed").length;
     const abandoned = downstackAttempts.filter((attempt) => attempt.outcome === "abandoned").length;
+    const unverified = downstackAttempts.filter((attempt) => attempt.outcome === "unverified").length;
     const attemptLabel = downstackAttempts.length === 1 ? "ATTEMPT" : "ATTEMPTS";
     const positionLabel = positions === 1 ? "POSITION" : "POSITIONS";
-    detail.textContent = `${downstackAttempts.length} ${attemptLabel} · ${positions} EXACT ${positionLabel} · ${passes} PASSED · ${failures} FAILED · ${abandoned} ABANDONED`;
+    detail.textContent = `${downstackAttempts.length} ${attemptLabel} · ${positions} EXACT ${positionLabel} · ${passes} PASSED · ${failures} FAILED · ${abandoned} ABANDONED · ${unverified} UNVERIFIED`;
     row.append(name, detail);
     practiceHistoryRowsElement.append(row);
   }
@@ -561,14 +562,15 @@ function renderDownstackPositionHistory(element: HTMLElement, scenarioKey: strin
     practiceProgress, "downstack", "replay-downstack", 1, scenarioKey,
   );
   const abandoned = summary.abandoned > 0 ? ` · ${summary.abandoned} ABANDONED` : "";
+  const unverified = summary.unverified > 0 ? ` · ${summary.unverified} UNVERIFIED` : "";
   const best = summary.bestPassPlacements === null || summary.bestPassPlacements === undefined
     ? ""
     : ` · BEST ${summary.bestPassPlacements} PIECE(S)`;
   if (summary.completedAttempts === 0) {
-    element.textContent = `THIS EXACT POSITION · NOT PRACTISED YET${abandoned}`;
+    element.textContent = `THIS EXACT POSITION · NOT PRACTISED YET${abandoned}${unverified}`;
     return;
   }
-  element.textContent = `THIS EXACT POSITION · ${summary.passes}/${summary.completedAttempts} PASSED · ${summary.failures} FAILED${best}${abandoned}`;
+  element.textContent = `THIS EXACT POSITION · ${summary.passes}/${summary.completedAttempts} PASSED · ${summary.failures} FAILED${best}${abandoned}${unverified}`;
   if (recommendation.status === "repeat-exercise") {
     element.textContent += ` · REPEAT THIS EXACT POSITION: ${recommendation.failures} OF YOUR LAST ${recommendation.completedAttempts} COMPLETED ATTEMPTS DID NOT CLEAR ORIGINAL GARBAGE.`;
   } else if (recommendation.status === "insufficient-evidence") {
