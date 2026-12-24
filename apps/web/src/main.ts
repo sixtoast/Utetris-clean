@@ -2659,9 +2659,18 @@ function finishCompleteLineTraining(): void {
   completeLineHintButton.disabled = true;
   completeLineHintButton.textContent = "LESSON COMPLETE";
   if (scenario.id === "replay-downstack") {
-    completeLineStatusElement.textContent = `PASSED · ${result.progress} / ${result.target} ORIGINAL GARBAGE ROWS CLEARED`;
-    completeLineFeedbackElement.textContent = "You cleared an original-garbage row from a position taken from your own Cheese replay. The challenge used the same board and upcoming queue; it did not change your original run or Sprint records. " + describeDownstackPracticeHistory(scenario.scenarioKey);
-    statusElement.textContent = "DOWNSTACK PRACTICE COMPLETE";
+    const toppedOutAfterClear = simulation.status === "failed";
+    completeLineStatusElement.textContent = `PASSED · ${result.progress} / ${result.target} ORIGINAL GARBAGE ROWS CLEARED` +
+      (toppedOutAfterClear ? " · RUN TOPPED OUT" : "");
+    completeLineFeedbackElement.textContent = "You cleared an original-garbage row from a position taken from your own Cheese replay. " +
+      (toppedOutAfterClear
+        ? "The same lock also topped out, so this counts as completing the clear objective, not as surviving the run. "
+        : "") +
+      "The challenge used the same board and upcoming queue; it did not change your original run or Sprint records. " +
+      describeDownstackPracticeHistory(scenario.scenarioKey);
+    statusElement.textContent = toppedOutAfterClear
+      ? "DOWNSTACK OBJECTIVE COMPLETE · RUN TOPPED OUT"
+      : "DOWNSTACK PRACTICE COMPLETE";
     statusElement.className = "status-complete";
     return;
   }
