@@ -577,6 +577,33 @@ function recordPracticeOutcome(exercise: PracticeExerciseId, outcome: PracticeAt
   renderPracticeHistory();
 }
 
+function recordReplayDownstackPracticeOutcome(outcome: PracticeAttemptOutcome): string {
+  const scenario = completeLineScenario;
+  if (scenario?.id !== "replay-downstack") return "";
+  if (completeLinePracticeOutcomeRecorded) return completeLinePracticeRepeatPrompt;
+  completeLinePracticeOutcomeRecorded = true;
+  practiceProgress = recordPracticeAttempt(practiceProgress, {
+    exercise: "replay-downstack",
+    outcome,
+    scenarioId: scenario.practiceScenarioId,
+    scenarioVersion: scenario.version,
+    elapsedTicks: simulation?.elapsedTicks ?? 0,
+    finishedAt: Date.now(),
+  });
+  savePracticeProgress();
+  renderPracticeHistory();
+  const recommendation = recommendPracticeRepeat(
+    practiceProgress,
+    "replay-downstack",
+    scenario.practiceScenarioId,
+    scenario.version,
+  );
+  completeLinePracticeRepeatPrompt = recommendation.status === "repeat-exercise"
+    ? `This exact board and queue did not meet the objective in ${recommendation.failures} of your last ${recommendation.completedAttempts} completed attempts. Consider repeating this position for consistency.`
+    : "";
+  return completeLinePracticeRepeatPrompt;
+}
+
 function abandonActivePractice(): void {
   if (holdPracticeActive) {
     recordPracticeOutcome("hold-swap", "abandoned");
@@ -584,6 +611,9 @@ function abandonActivePractice(): void {
   } else if (rotationPracticeActive) {
     recordPracticeOutcome("rotation-placement", "abandoned");
     rotationPracticeActive = false;
+  } else if (completeLineTrainingActive && completeLineScenario?.id === "replay-downstack") {
+    recordReplayDownstackPracticeOutcome("abandoned");
+    completeLineTrainingActive = false;
   }
 }
 
@@ -1551,6 +1581,8 @@ let completeLineHintIndex = 0;
 let completeLineInitialLines = 0;
 let completeLineInitialGarbageRows = 0;
 let completeLineScenario: PreparedTrainingScenario | null = null;
+let completeLinePracticeOutcomeRecorded = false;
+let completeLinePracticeRepeatPrompt = "";
 let lastReplay: ReplayRecord | null = null;
 const pendingEvents = new Map<number, PendingInput[]>();
 const physicallyHeld = new Set<string>();
@@ -1662,12 +1694,12 @@ function enqueue(event: PendingInput): void {
 }
 
 function startRun(mode: GameMode = currentMode, seedOverride: SeedWordsHex | null = null): void {
+  abandonActivePractice();
   completeLineTrainingMode = false;
   completeLineTrainingActive = false;
   completeLineScenario = null;
   currentMode = mode;
   renderModeSelection();
-  abandonActivePractice();
   holdPracticeActive = false;
   holdPracticeMode = false;
   holdPracticeCompleted = false;
