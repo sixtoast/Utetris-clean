@@ -171,7 +171,9 @@ export function summariseComparablePracticeAttempts(
     attempt.exercise === exercise &&
     attempt.scenarioId === scenarioId &&
     attempt.scenarioVersion === scenarioVersion &&
-    (scenarioKey === undefined || attempt.scenarioKey === scenarioKey)
+    (exercise === "downstack"
+      ? typeof scenarioKey === "string" && attempt.scenarioKey === scenarioKey
+      : scenarioKey === undefined || attempt.scenarioKey === scenarioKey)
   );
   const passes = comparable.filter((attempt) => attempt.outcome === "passed");
   const failures = comparable.filter((attempt) => attempt.outcome === "failed");
@@ -224,7 +226,9 @@ export function recommendPracticeRepeat(
     attempt.exercise === exercise &&
     attempt.scenarioId === scenarioId &&
     attempt.scenarioVersion === scenarioVersion &&
-    (scenarioKey === undefined || attempt.scenarioKey === scenarioKey) &&
+    (exercise === "downstack"
+      ? typeof scenarioKey === "string" && attempt.scenarioKey === scenarioKey
+      : scenarioKey === undefined || attempt.scenarioKey === scenarioKey) &&
     attempt.outcome !== "abandoned" &&
     attempt.outcome !== "unverified"
   ).slice(0, PRACTICE_RECOMMENDATION_SAMPLE_SIZE);
