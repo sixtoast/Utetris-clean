@@ -1905,7 +1905,7 @@ replayMoveReviewRetryButton.addEventListener("click", () => {
   } catch (error) {
     replayRetryReturnState = null;
     replayMoveReviewExplanation.textContent =
-      "This replay position cannot be retried safely: "
+      "This replay position cannot be retried safely: " +
       (error instanceof Error ? error.message : "the prepared state was invalid") + ".";
   }
 });
