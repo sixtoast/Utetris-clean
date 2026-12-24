@@ -204,6 +204,7 @@ export type DownstackPracticeWindowContext = {
   rulesetVersion: string;
   randomiserVersion: string;
   garbageGeneratorVersion: string;
+  garbageRowsTarget: number;
 };
 
 type ReplayDownstackIdentity = {
@@ -213,6 +214,7 @@ type ReplayDownstackIdentity = {
   rulesetVersion: string;
   randomiserVersion: string;
   garbageGeneratorVersion: string;
+  garbageRowsTarget: number;
 };
 
 const PIECE_IDS = new Set(["I", "O", "T", "S", "Z", "J", "L"]);
@@ -233,12 +235,14 @@ function parseReplayDownstackIdentity(scenarioKey: string): ReplayDownstackIdent
     const rulesetVersion = identity.rulesetVersion;
     const randomiserVersion = identity.randomiserVersion;
     const garbageGeneratorVersion = identity.garbageGeneratorVersion;
+    const garbageRowsTarget = identity.garbageRowsTarget;
     if (
       identity.version !== 2 ||
       typeof rulesetId !== "string" || rulesetId.length === 0 || rulesetId.length > 128 ||
       typeof rulesetVersion !== "string" || rulesetVersion.length === 0 || rulesetVersion.length > 128 ||
       typeof randomiserVersion !== "string" || randomiserVersion.length === 0 || randomiserVersion.length > 128 ||
       typeof garbageGeneratorVersion !== "string" || garbageGeneratorVersion.length === 0 || garbageGeneratorVersion.length > 128 ||
+      typeof garbageRowsTarget !== "number" || !Number.isSafeInteger(garbageRowsTarget) || garbageRowsTarget < 1 || garbageRowsTarget > 1000 ||
       !Array.isArray(seed) || seed.length !== 4 ||
       !seed.every((word) => typeof word === "string" && /^[0-9a-f]{8}$/i.test(word)) ||
       !Array.isArray(board) || board.length !== 400 ||
@@ -270,6 +274,7 @@ function parseReplayDownstackIdentity(scenarioKey: string): ReplayDownstackIdent
       rulesetVersion,
       randomiserVersion,
       garbageGeneratorVersion,
+      garbageRowsTarget,
     };
   } catch {
     return null;
@@ -313,7 +318,8 @@ export function summariseDownstackPracticeWindow(
       identity.rulesetId !== context.rulesetId ||
       identity.rulesetVersion !== context.rulesetVersion ||
       identity.randomiserVersion !== context.randomiserVersion ||
-      identity.garbageGeneratorVersion !== context.garbageGeneratorVersion
+      identity.garbageGeneratorVersion !== context.garbageGeneratorVersion ||
+      identity.garbageRowsTarget !== context.garbageRowsTarget
     ) return [];
     return [{ attempt, identity }];
   });
