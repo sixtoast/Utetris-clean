@@ -1,3 +1,10 @@
+## 2026-12-24 — bound total discovered downstack search states
+
+- Static review found that the initial node budget limited expanded states but not the queued frontier. A high branching factor could therefore retain many unexpanded states despite the nominal node cap.
+- Changed the budget to cap total unique discovered states, including the initial position and queued frontier. The result now exposes both `nodesExpanded` and `nodesDiscovered`; both remain within the configured budget.
+- Added assertions for the discovered-state bound and updated the search specification/task status. The test has not been executed; this is a static-review correction, not validated runtime behaviour.
+- Exact head after this correction: to be recorded after the documentation commits. PR #10 remains the sole active PR; no merge or deployment.
+
 ## 2026-12-24 — first bounded multi-piece downstack search prototype
 
 - Re-read `AGENTS.md`, the downstack specification, project state, tasks, latest session notes and existing canonical placement/garbage-provenance code before implementation. Continued on the existing PR #10 branch; no new branch or PR.
