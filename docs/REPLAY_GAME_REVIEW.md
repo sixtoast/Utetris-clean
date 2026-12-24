@@ -23,7 +23,7 @@ The move list is capped at 200 evenly distributed placements to keep DOM size bo
 
 ## Current implementation
 
-The first interactive review increment is implemented in `apps/web/src/replay-review.ts` and integrated into both imported replays and verified live Sprint replays.
+The first interactive review increment is implemented in `apps/web/src/replay-review.ts` and integrated into imported replays, verified live Sprint runs and verified live Cheese runs.
 
 Each reviewed lock can show one of these factual labels:
 - **LINE CLEAR:** the lock cleared one or more rows.
@@ -65,6 +65,6 @@ Do not move on to finesse training while the downstack coaching priority and its
 
 ## Validation
 
-The helper has unit coverage for hole increases, hole reductions, stack-height changes, line-clear geometry exclusions and bounded sampling. Browser E2E asserts that a seeded live Sprint exposes the review list, that selecting a placement updates the tick position and that the selected explanation changes. The next GitLab Beta pipeline must run on the exact updated PR branch head before this implementation is described as CI-validated.
+The helper has unit coverage for hole increases, hole reductions, stack-height changes, line-clear geometry exclusions and bounded sampling. Browser E2E asserts that seeded live Sprint and live Cheese runs expose the review list and that selecting a placement updates the tick position and selected state. The next GitLab Beta pipeline must run on the exact updated PR branch head before this implementation is described as CI-validated.
 
 The earlier position-balanced downstack evidence commit passed GitLab pipeline [3244391568](https://gitlab.com/six-group5701852/utetris/-/pipelines/3244391568). That result predates the interactive review changes and does not validate them.
