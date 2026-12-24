@@ -1,3 +1,9 @@
+## 2026-12-24 — Sprint start focus hand-off
+
+- Starting a run from the overlay now transfers focus to the visible pause control after the overlay is hidden. The old Start button is inside a visibility-hidden overlay and cannot reliably retain focus.
+- The change is limited to starts where the overlay was visible; restarting an already-active run does not steal focus from the restart control.
+- Updated the visible-controls/keyboard Sprint E2E expectation accordingly. This is an authored regression check, not an executed result. Build, tests, browser E2E and physical device validation remain unverified.
+
 ## 2026-12-24 — synthetic corpus outcome reporting expanded
 
 - The nine-case test diagnostic now includes discovered route depths and per-run target, lock count, original garbage rows cleared and terminal status, alongside route/direct-clear/fallback selection counts.
