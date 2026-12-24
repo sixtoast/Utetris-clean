@@ -527,6 +527,8 @@ export type MultiPieceDownstackRouteResult = {
   route: DownstackRouteStep[] | null;
   /** Expanded board/queue states, not individual geometric movement states. */
   nodesExpanded: number;
+  /** Total unique states discovered, including the initial position and queued frontier. */
+  nodesDiscovered: number;
   /** Landing candidates actually simulated. */
   candidatesExamined: number;
   /** True only when every candidate in every reached state was inspected within budget. */
@@ -639,6 +641,7 @@ export function inspectMultiPieceDownstackRoute(
   };
   let frontier: SearchNode[] = [{ board: board.slice(), garbageMask: garbageMask.slice(), route: [] }];
   let nodesExpanded = 0;
+  let nodesDiscovered = 1;
   let candidatesExamined = 0;
   let candidateSamplingLimited = false;
   let budgetExhausted = false;
@@ -709,6 +712,7 @@ export function inspectMultiPieceDownstackRoute(
             pieces: [...pieces],
             route,
             nodesExpanded,
+            nodesDiscovered,
             candidatesExamined,
             searchComplete: false,
             nodeBudget: maxNodes,
@@ -720,9 +724,15 @@ export function inspectMultiPieceDownstackRoute(
         if (topOut || depth === pieces.length - 1) continue;
         const key = downstackSearchStateKey(nextBoard, nextGarbageMask);
         if (seenNext.has(key)) continue;
+        if (nodesDiscovered >= maxNodes) {
+          budgetExhausted = true;
+          break;
+        }
         seenNext.add(key);
         nextFrontier.push({ board: nextBoard, garbageMask: nextGarbageMask, route });
+        nodesDiscovered += 1;
       }
+      if (budgetExhausted) break;
     }
     if (budgetExhausted) break;
     frontier = nextFrontier;
@@ -735,6 +745,7 @@ export function inspectMultiPieceDownstackRoute(
     pieces: [...pieces],
     route: null,
     nodesExpanded,
+    nodesDiscovered,
     candidatesExamined,
     searchComplete,
     nodeBudget: maxNodes,
