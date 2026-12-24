@@ -1679,7 +1679,16 @@ test("captures and verifies a terminal 100L Cheese replay with the queued challe
   await expect(page.locator("#replay-result-summary")).toContainText("VERIFIED CHEESE RUN");
   await expect(page.locator("#export-replay-button")).toBeVisible();
 
-  const reviewButton = page.locator("[data-downstack-review-tick]").first();
+  const runSummary = page.locator("[data-downstack-run-summary]");
+  await expect(runSummary).toBeVisible();
+  await expect(runSummary).toContainText("NEXT PRACTICE FOCUS");
+  await expect(runSummary).toContainText("Based on this replay only");
+
+  const downstackReview = await page.locator("#replay-analytics").innerText();
+  expect(downstackReview).toContain("One reachable clear route from this replay position:");
+  expect(downstackReview).toContain("Inputs from this position:");
+
+  const reviewButton = page.locator("[data-downstack-focus]").first();
   await expect(reviewButton).toBeVisible();
   const reviewTick = Number(await reviewButton.getAttribute("data-downstack-review-tick"));
   expect(Number.isSafeInteger(reviewTick)).toBe(true);
