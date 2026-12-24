@@ -126,6 +126,8 @@ test("replay placement retry preserves the exact Cheese position and original la
   const source = createCheeseSimulation([
     "12345678", "9abcdef0", "0badf00d", "c001d00d",
   ] as unknown as SeedWordsHex, 10);
+  source.heldPiece = "T";
+  source.holdUsedThisPiece = true;
   const expectedPlacement = { ...source.activePiece };
   const expectedBoard = source.board.slice();
   const scenario = createReplayPlacementScenario(
@@ -147,6 +149,8 @@ test("replay placement retry preserves the exact Cheese position and original la
   assert.deepEqual(scenario.initialState.queue.randomState, source.queue.randomState);
   assert.equal(scenario.initialState.garbageRowsTarget, source.garbageRowsTarget);
   assert.equal(scenario.initialState.garbageRowsCleared, source.garbageRowsCleared);
+  assert.equal(scenario.initialState.heldPiece, "T");
+  assert.equal(scenario.initialState.holdUsedThisPiece, true);
   assert.equal(scenario.initialState.nextTick, 0);
   assert.equal(scenario.initialState.elapsedTicks, 0);
   assert.equal(scenario.initialState.piecesLocked, 0);
