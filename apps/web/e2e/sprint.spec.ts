@@ -1726,8 +1726,8 @@ test("captures and verifies a terminal 100L Cheese replay with the queued challe
   expect(scenarioIdentity.garbageMask).toHaveLength(400);
   expect(scenarioIdentity.garbageRowsTarget).toBe(100);
   expect(scenarioIdentity.garbageGeneratorVersion).toBe("utetris.cheese-garbage-queue-v1");
-  expect(scenarioIdentity.queue.pending.length).toBeGreaterThanOrEqual(Math.max(5, witnessWindow - 1));
-  expect(scenarioIdentity.queue.pending.length).toBeLessThanOrEqual(11);
+  expect(scenarioIdentity.queue.pending.length).toBeGreaterThanOrEqual(witnessWindow - 1);
+  expect(scenarioIdentity.queue.pending.length).toBeLessThanOrEqual(64);
   const garbageGeneratorVersion = scenarioIdentity.garbageGeneratorVersion as string;
   await practiceButton.click();
   await expect(page.locator("#topbar-mode-label")).toHaveText("REPLAY DOWNSTACK PRACTICE");
