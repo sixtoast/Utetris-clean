@@ -1710,6 +1710,17 @@ test("captures and verifies a terminal 100L Cheese replay with the queued challe
   // The source replay remains available for review/export while the derived
   // practice attempt runs; practice does not replace or rewrite that replay.
   await expect(page.locator("#export-replay-button")).toBeVisible();
+  await expect(page.locator("#complete-line-feedback")).toContainText("No completed attempts on this exact position yet.");
+
+  await page.evaluate(() => { window.confirm = () => true; });
+  await page.locator("#complete-line-return").click();
+  const savedDownstackAttempts = await page.evaluate(() => {
+    const raw = localStorage.getItem("utetris.downstack-practice-progress.v1");
+    return raw ? JSON.parse(raw).attempts : [];
+  });
+  expect(savedDownstackAttempts).toHaveLength(1);
+  expect(savedDownstackAttempts[0].outcome).toBe("abandoned");
+  expect(savedDownstackAttempts[0].scenarioKey).toContain("simulationBuildId");
 });
 
 
