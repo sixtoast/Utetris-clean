@@ -562,6 +562,8 @@ export type DownstackRouteComparison = {
   finalOpenings: GarbageOpening[];
   /** Occupied cells vertically above each still-open garbage-row hole, summed across openings. */
   occupiedCellsAboveFinalOpenings: number;
+  /** Per-original-hole residue history for this exact route; observations follow row compaction/refill. */
+  residueTraces: DownstackResidueTrace[];
   initialAggregateHeight: number;
   peakAggregateHeight: number;
   peakAggregateHeightIncrease: number;
@@ -862,6 +864,7 @@ export function inspectMultiPieceDownstackRoute(
       finalRemainingGarbageRows: finalStep.remainingGarbageRows,
       finalOpenings,
       occupiedCellsAboveFinalOpenings,
+      residueTraces: inspectDownstackRouteResidue(board, garbageMask, route),
       initialAggregateHeight: initialMetrics.aggregateHeight,
       peakAggregateHeight,
       peakAggregateHeightIncrease: Math.max(0, peakAggregateHeight - initialMetrics.aggregateHeight),
