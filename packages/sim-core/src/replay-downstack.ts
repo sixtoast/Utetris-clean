@@ -1,6 +1,7 @@
 import { BOARD_HEIGHT, BOARD_WIDTH, lockPiece, type Board } from "./board.ts";
 import { clearFullLinesWithGarbage } from "./garbage-provenance.ts";
 import { enumeratePlacementOpportunities, PLACEMENT_OPPORTUNITY_METHOD, type PlacementInputAction } from "./placement-opportunity.ts";
+import { measureStackingBoard } from "./replay-stacking.ts";
 import type { ReplayPlaybackSession, ReplayRecord } from "./replay.ts";
 import type { PieceState } from "./pieces.ts";
 import type { Piece } from "./randomiser.ts";
@@ -494,6 +495,7 @@ export function inspectThreePieceRecoveryRoute(
 export const MAX_DOWNSTACK_ROUTE_HORIZON = 5;
 export const DEFAULT_DOWNSTACK_ROUTE_NODE_BUDGET = 96;
 export const DEFAULT_DOWNSTACK_ROUTE_CANDIDATES_PER_NODE = 12;
+export const DEFAULT_DOWNSTACK_ROUTE_LIMIT = 8;
 
 export type DownstackRouteRefill = {
   /** Full deterministic 100L hole sequence from the replay's exact position. */
@@ -514,6 +516,8 @@ export type DownstackRouteStep = {
   board: number[];
   garbageMask: number[];
   linesCleared: number;
+  /** Exact row indices removed before compaction, from the pre-clear board. */
+  clearedRows: number[];
   garbageRowsCleared: number;
   garbageRowsFed: number;
   remainingGarbageRows: number;
@@ -521,10 +525,34 @@ export type DownstackRouteStep = {
   topOut: boolean;
 };
 
+export type DownstackRouteComparison = {
+  /** Number of placements from the shared starting position to the first garbage clear. */
+  placementsToFirstGarbageClear: number;
+  totalLinesCleared: number;
+  originalGarbageRowsCleared: number;
+  /** Rows cleared that contained no original-garbage cells; descriptive, not a residue verdict. */
+  nonGarbageRowsCleared: number;
+  finalRemainingGarbageRows: number;
+  finalOpenings: GarbageOpening[];
+  /** Occupied cells vertically above each still-open garbage-row hole, summed across openings. */
+  occupiedCellsAboveFinalOpenings: number;
+  initialAggregateHeight: number;
+  finalAggregateHeight: number;
+  initialMaxHeight: number;
+  peakMaxHeight: number;
+  finalMaxHeight: number;
+  finalHoles: number;
+};
+
 export type MultiPieceDownstackRouteResult = {
   status: "found" | "not-found-within-search";
   pieces: Piece[];
+  /** First route found, retained for compatibility with the original prototype. */
   route: DownstackRouteStep[] | null;
+  /** Distinct terminal board/provenance witnesses, ordered by piece depth then discovery. */
+  routes: DownstackRouteStep[][];
+  /** Side-by-side factual metrics for each returned route. */
+  comparisons: DownstackRouteComparison[];
   /** Expanded board/queue states, not individual geometric movement states. */
   nodesExpanded: number;
   /** Total unique states discovered, including the initial position and queued frontier. */
@@ -544,7 +572,8 @@ export type MultiPieceDownstackRouteResult = {
 const MULTI_PIECE_ROUTE_LIMITATIONS = [
   "Uses untimed one-cell movement and SRS geometric reachability; gravity, DAS/ARR, lock delay and per-tick input ordering are not simulated.",
   "Treats the supplied pieces as the exact known sequence. HOLD is not searched or substituted; provide the replay's actual post-HOLD sequence.",
-  "Searches only the supplied preview (maximum five pieces) and stops at the first demonstrated original-garbage clear.",
+  "Searches only the supplied preview (maximum five pieces); each returned route stops at its first demonstrated original-garbage clear.",
+  "Route comparisons describe the sampled witnesses only. Non-garbage rows cleared are not automatically identified as residue above a particular hole.",
   "Candidate sampling and node budgets can omit routes. A missing route is not proof that no route exists.",
   "A found route is an inspectable witness, not a fastest, safest, best or optimal route.",
 ] as const;
@@ -590,6 +619,7 @@ export function inspectMultiPieceDownstackRoute(
     initialPieceState?: PieceState;
     maxNodes?: number;
     maxCandidatesPerNode?: number;
+    maxRoutes?: number;
     refill?: DownstackRouteRefill;
   } = {},
 ): MultiPieceDownstackRouteResult {
@@ -616,6 +646,10 @@ export function inspectMultiPieceDownstackRoute(
   }
   if (!Number.isSafeInteger(maxCandidatesPerNode) || maxCandidatesPerNode < 1 || maxCandidatesPerNode > 128) {
     throw new RangeError("Downstack route candidate cap must be an integer from 1 to 128");
+  }
+  const maxRoutes = options.maxRoutes ?? DEFAULT_DOWNSTACK_ROUTE_LIMIT;
+  if (!Number.isSafeInteger(maxRoutes) || maxRoutes < 1 || maxRoutes > 32) {
+    throw new RangeError("Downstack route limit must be an integer from 1 to 32");
   }
   if (options.initialPieceState && options.initialPieceState.type !== pieces[0]) {
     throw new TypeError("Initial state piece must match the first known piece");
@@ -645,6 +679,9 @@ export function inspectMultiPieceDownstackRoute(
   let candidatesExamined = 0;
   let candidateSamplingLimited = false;
   let budgetExhausted = false;
+  let routeLimitReached = false;
+  const routes: DownstackRouteStep[][] = [];
+  const seenRouteEnds = new Set<string>();
 
   for (let depth = 0; depth < pieces.length; depth += 1) {
     const nextFrontier: SearchNode[] = [];
@@ -699,6 +736,7 @@ export function inspectMultiPieceDownstackRoute(
           board: Array.from(nextBoard),
           garbageMask: Array.from(nextGarbageMask),
           linesCleared: cleared.linesCleared,
+          clearedRows: [...cleared.clearedRows],
           garbageRowsCleared: cleared.garbageRowsCleared,
           garbageRowsFed,
           remainingGarbageRows: countRemainingOriginalGarbageRows(nextGarbageMask),
@@ -707,19 +745,16 @@ export function inspectMultiPieceDownstackRoute(
         };
         const route = [...node.route, step];
         if (cleared.garbageRowsCleared > 0) {
-          return {
-            status: "found",
-            pieces: [...pieces],
-            route,
-            nodesExpanded,
-            nodesDiscovered,
-            candidatesExamined,
-            searchComplete: false,
-            nodeBudget: maxNodes,
-            candidatesPerNode: maxCandidatesPerNode,
-            candidateSamplingLimited,
-            limitations: MULTI_PIECE_ROUTE_LIMITATIONS,
-          };
+          const routeEndKey = downstackSearchStateKey(nextBoard, nextGarbageMask);
+          if (!seenRouteEnds.has(routeEndKey)) {
+            if (routes.length >= maxRoutes) {
+              routeLimitReached = true;
+            } else {
+              seenRouteEnds.add(routeEndKey);
+              routes.push(route);
+            }
+          }
+          continue;
         }
         if (topOut || depth === pieces.length - 1) continue;
         const key = downstackSearchStateKey(nextBoard, nextGarbageMask);
@@ -739,11 +774,47 @@ export function inspectMultiPieceDownstackRoute(
     if (frontier.length === 0) break;
   }
 
-  const searchComplete = !budgetExhausted && !candidateSamplingLimited;
+  const searchComplete = !budgetExhausted && !candidateSamplingLimited && !routeLimitReached;
+  const initialMetrics = measureStackingBoard(board);
+  const comparisons = routes.map((route): DownstackRouteComparison => {
+    const finalStep = route[route.length - 1];
+    const finalBoard = Uint8Array.from(finalStep.board);
+    const finalMask = Uint8Array.from(finalStep.garbageMask);
+    const finalMetrics = measureStackingBoard(finalBoard);
+    const finalOpenings = inspectGarbageOpenings(finalBoard, finalMask);
+    const occupiedCellsAboveFinalOpenings = finalOpenings.reduce((total, opening) => {
+      let occupied = 0;
+      for (let row = 0; row < opening.row; row += 1) {
+        if (finalBoard[row * BOARD_WIDTH + opening.columns[0]] === 1) occupied += 1;
+      }
+      return total + occupied * opening.columns.length;
+    }, 0);
+    let peakMaxHeight = initialMetrics.maxHeight;
+    for (const step of route) {
+      peakMaxHeight = Math.max(peakMaxHeight, measureStackingBoard(Uint8Array.from(step.board)).maxHeight);
+    }
+    return {
+      placementsToFirstGarbageClear: route.length,
+      totalLinesCleared: route.reduce((sum, step) => sum + step.linesCleared, 0),
+      originalGarbageRowsCleared: route.reduce((sum, step) => sum + step.garbageRowsCleared, 0),
+      nonGarbageRowsCleared: route.reduce((sum, step) => sum + step.linesCleared - step.garbageRowsCleared, 0),
+      finalRemainingGarbageRows: finalStep.remainingGarbageRows,
+      finalOpenings,
+      occupiedCellsAboveFinalOpenings,
+      initialAggregateHeight: initialMetrics.aggregateHeight,
+      finalAggregateHeight: finalMetrics.aggregateHeight,
+      initialMaxHeight: initialMetrics.maxHeight,
+      peakMaxHeight,
+      finalMaxHeight: finalMetrics.maxHeight,
+      finalHoles: finalMetrics.holes,
+    };
+  });
   return {
-    status: "not-found-within-search",
+    status: routes.length > 0 ? "found" : "not-found-within-search",
     pieces: [...pieces],
-    route: null,
+    route: routes[0] ?? null,
+    routes,
+    comparisons,
     nodesExpanded,
     nodesDiscovered,
     candidatesExamined,
@@ -751,6 +822,8 @@ export function inspectMultiPieceDownstackRoute(
     nodeBudget: maxNodes,
     candidatesPerNode: maxCandidatesPerNode,
     candidateSamplingLimited,
+    routeLimit: maxRoutes,
+    routeLimitReached,
     limitations: MULTI_PIECE_ROUTE_LIMITATIONS,
   };
 }
