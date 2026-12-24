@@ -292,7 +292,7 @@ export function identifyReplayKeyMoments(
           evidence.multiPieceRoute.candidatesExamined + " landing candidates. " +
           (evidence.multiPieceRoute.searchComplete
             ? "The retained deduplicated search completed within its limits; this is still not a timed or optimal recommendation."
-            : "The search was limited or sampled; this is a witness, not proof that this is the only or best route."),
+            : "The search hit candidate-sampling, node-budget or route-count limits; this is a witness, not proof that this is the only or best route."),
       };
     } else {
       const changedOpenings = evidence.openingChanges.filter(change => change.blockedColumns.length > 0);
