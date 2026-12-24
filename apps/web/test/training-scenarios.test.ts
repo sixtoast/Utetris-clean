@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import type { SeedWordsHex } from "../../../packages/sim-core/src/randomiser.ts";
 
-import { advanceSimulationTick, createCheeseSimulation } from "../../../packages/sim-core/src/simulation.ts";
+import { advanceSimulationTick, createCheeseRaceSimulation, createCheeseSimulation } from "../../../packages/sim-core/src/simulation.ts";
 import {
   createCompleteTheLineScenario,
   createFourLineWellScenario,
@@ -150,6 +150,23 @@ test("replay placement retry preserves the exact Cheese position and original la
   assert.equal(scenario.initialState.nextTick, 0);
   assert.equal(scenario.initialState.elapsedTicks, 0);
   assert.equal(scenario.initialState.piecesLocked, 0);
+});
+
+test("replay placement retry preserves the live 100L Cheese refill sequence", () => {
+  const source = createCheeseRaceSimulation([
+    "12345678", "9abcdef0", "0badf00d", "c001d00d",
+  ] as unknown as SeedWordsHex, 10);
+  const scenario = createReplayPlacementScenario(
+    source,
+    99,
+    { ...source.activePiece },
+    source.board.slice(),
+    0,
+  );
+  assert.deepEqual(scenario.initialState.garbageHoles, source.garbageHoles);
+  assert.equal(scenario.initialState.garbageRowsGenerated, source.garbageRowsGenerated);
+  assert.equal(scenario.initialState.garbageRowsTarget, 100);
+  assert.equal(scenario.initialState.garbageGeneratorVersion, source.garbageGeneratorVersion);
 });
 
 test("replay placement retry objective completes after exactly one confirmed lock", () => {
