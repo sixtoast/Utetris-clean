@@ -462,6 +462,36 @@ test("finds a reproducible multi-piece route using a five-piece known preview", 
   assert.ok(result.candidatesExamined > 0);
 });
 
+test("finds a genuine four-placement recovery route when four O pieces are required", () => {
+  const board = createEmptyBoard();
+  const garbageMask = new Uint8Array(board.length);
+  const bottom = (BOARD_HEIGHT - 1) * BOARD_WIDTH;
+
+  // Eight adjacent empty cells in one original-garbage row require four
+  // two-cell O placements. No earlier placement can complete the row.
+  for (const x of [8, 9]) {
+    board[bottom + x] = 1;
+    garbageMask[bottom + x] = 1;
+  }
+
+  const result = inspectMultiPieceDownstackRoute(
+    board,
+    garbageMask,
+    ["O", "O", "O", "O"],
+    { maxNodes: 512, maxCandidatesPerNode: 128, maxRoutes: 1 },
+  );
+
+  assert.equal(result.status, "found");
+  assert.ok(result.route);
+  assert.equal(result.route.length, 4);
+  assert.deepEqual(result.route.map(step => step.piece), ["O", "O", "O", "O"]);
+  assert.deepEqual(result.route.map(step => step.garbageRowsCleared), [0, 0, 0, 1]);
+  assert.equal(result.route[3]?.remainingGarbageRows, 0);
+  assert.equal(result.pieces.length, 4);
+  assert.ok(result.nodesExpanded <= result.nodeBudget);
+  assert.ok(result.nodesDiscovered <= result.nodeBudget);
+});
+
 test("tracks an original garbage hole even when a player placement currently covers it", () => {
   const board = createEmptyBoard();
   const garbageMask = new Uint8Array(board.length);
