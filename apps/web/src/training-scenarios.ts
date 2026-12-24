@@ -41,6 +41,7 @@ export type ReplayDownstackScenario = PreparedTrainingScenarioBase & {
   targetGarbageRows: 1;
   initialGarbageRowsCleared: number;
   sourceTick: number;
+  practiceScenarioId: `replay-downstack-position:${string}`;
 };
 
 export type PreparedTrainingScenario =
@@ -135,6 +136,42 @@ export function createFourLineWellScenario(
   };
 }
 
+function hashReplayPosition(value: string, offset: number): number {
+  let hash = offset >>> 0;
+  for (let index = 0; index < value.length; index += 1) {
+    hash = Math.imul(hash ^ value.charCodeAt(index), 0x01000193) >>> 0;
+  }
+  return hash >>> 0;
+}
+
+/**
+ * Identifies one exact practice position. Different boards or queues never
+ * share repeat recommendations; the short hash is only a local grouping key,
+ * not a security or integrity mechanism.
+ */
+function replayDownstackPracticeScenarioId(source: SimulationState): `replay-downstack-position:${string}` {
+  const identity = JSON.stringify({
+    seed: source.seed,
+    board: Array.from(source.board),
+    garbageMask: Array.from(source.garbageMask ?? []),
+    activePiece: source.activePiece,
+    queue: {
+      pending: source.queue.pending,
+      randomState: source.queue.randomState,
+    },
+    heldPiece: source.heldPiece,
+    garbageRowsTarget: source.garbageRowsTarget,
+    garbageRowsCleared: source.garbageRowsCleared,
+    garbageCellsCleared: source.garbageCellsCleared,
+    garbageGeneratorVersion: source.garbageGeneratorVersion,
+    garbageHoles: source.garbageHoles,
+    garbageRowsGenerated: source.garbageRowsGenerated,
+  });
+  const first = hashReplayPosition(identity, 0x811c9dc5);
+  const second = hashReplayPosition(identity.split("").reverse().join(""), 0x9e3779b9);
+  return `replay-downstack-position:${first.toString(16).padStart(8, "0")}${second.toString(16).padStart(8, "0")}`;
+}
+
 /**
  * Build a bounded downstack challenge from a real Cheese replay position.
  * The exact board, garbage provenance and upcoming queue are preserved, while
@@ -201,6 +238,7 @@ export function createReplayDownstackScenario(
     targetGarbageRows: 1,
     initialGarbageRowsCleared: source.garbageRowsCleared,
     sourceTick,
+    practiceScenarioId: replayDownstackPracticeScenarioId(source),
   };
 }
 
