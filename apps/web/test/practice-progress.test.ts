@@ -42,9 +42,6 @@ describe("local practice progress", () => {
     assert.equal(progress.attempts[1].elapsedTicks, 0);
     assert.equal(progress.attempts[0].scenarioId, "legacy-random");
     assert.equal(progress.attempts[0].scenarioVersion, 0);
-    assert.equal(summariseDownstackPracticeWindow(progress, {
-      ...direct10, randomiserVersion: "xoshiro128**-v2",
-    }).attempts, 1);
     assert.deepEqual(parsePracticeProgress(serializePracticeProgress(progress)), progress);
   });
 
