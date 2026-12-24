@@ -7,8 +7,9 @@
 - Added [REPLAY_GAME_REVIEW.md](REPLAY_GAME_REVIEW.md) and updated the focused-practice implementation, task list, roadmap and project-state record.
 - The earlier position-balanced downstack evidence commit passed GitLab Beta pipeline [3244391568](https://gitlab.com/six-group5701852/utetris/-/pipelines/3244391568) on mirror commit `b7f79ff2082614e28a55111c5ee1d674da11f48d`.
 - The first interactive-review snapshot passed GitLab Beta pipeline [3244414388](https://gitlab.com/six-group5701852/utetris/-/pipelines/3244414388): 519 simulation tests, 70 web tests, production build and 54/54 Chromium E2E tests. The source mirror matched all 13 changed files. This snapshot predates the later live-Cheese move-review integration and its browser assertion, so it is not the final branch validation.
-- Added move review to live Cheese runs and an E2E check after pipeline 3244414388 started. A final exact-head mirror and pipeline is pending.
-- Vercel automatically generated a PR preview at https://utetris-clean-git-feat-downstack-position-firs-e57cb3-sixtoast1.vercel.app. It has not been manually tested. No production deployment was initiated, and no physical-device test is claimed. Local tests were not run.
+- Added move review to live Cheese runs and an E2E check after pipeline 3244414388 started. Final exact-source mirror commit `3a143c89c00c7fe0ebdab97749688b314ac0bd69` contains all 13 changed files with matching GitHub/GitLab blob SHAs.
+- Final GitLab Beta pipeline [3244425783](https://gitlab.com/six-group5701852/utetris/-/pipelines/3244425783) passed: 519 simulation tests, 70 web tests, production build and 54/54 Chromium E2E tests. The live 100L Cheese review test passed as E2E test 49.
+- Vercel automatically generated a ready PR preview at https://utetris-clean-git-feat-downstack-position-firs-e57cb3-sixtoast1.vercel.app. It has not been manually tested. No production deployment was initiated; physical iPhone/mobile Safari testing remains outstanding. Local tests were not run.
 
 ---
 
