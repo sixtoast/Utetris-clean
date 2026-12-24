@@ -101,7 +101,7 @@ This is repeatability evidence for one exact challenge, not cross-run skill grad
 
 ### Cross-run evidence by Cheese target and witness window
 
-The local profile now shows separate sample summaries for 10L, 18L and 100L Cheese, each split into direct-clear (one-piece), two-piece setup and three-piece recovery witnesses. Each summary is limited to the current simulation build, ruleset ID/version, randomiser version and garbage-generator version. It reports completed passes/failures, pass rate, distinct source seeds and distinct exact positions. Abandoned and unverified attempts remain visible but are excluded from the completed pass rate and distinct-position/seed counts.
+The local profile now shows separate sample summaries for 10L, 18L and 100L Cheese, each split into direct-clear (one-piece), two-piece setup and three-piece recovery witnesses. Each summary is limited to the ruleset ID/version, randomiser version and garbage-generator version. It reports completed passes/failures, pass rate, distinct source seeds and distinct exact positions. Abandoned and unverified attempts remain visible but are excluded from the completed pass rate and distinct-position/seed counts.
 
 Different Cheese targets, witness windows or mechanics versions are never pooled. Different boards and queues are intentionally pooled only within one compatible target/window group; the seed and position counts make that sample diversity visible. These are descriptive practice samples, not a calibrated skill rating, a verdict on individual moves or a completion standard. The summaries do not yet establish improvement over time.
 
