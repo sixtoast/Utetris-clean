@@ -123,14 +123,14 @@ export type ReplayKeyMoment = {
  * No arbitrary quality thresholds or move grades are applied.
  */
 export function identifyReplayKeyMoments(
-  observations: readonly ReplayMoveReviewSource[],
+  observations: readonly (ReplayMoveReviewSource & { moveNumber?: number })[],
 ): ReplayKeyMoment[] {
   const moments: ReplayKeyMoment[] = [];
   observations.forEach((observation, index) => {
     if (observation.linesCleared > 0) {
       moments.push({
         tick: observation.tick,
-        moveNumber: index + 1,
+        moveNumber: observation.moveNumber ?? index + 1,
         kind: "line-clear",
         label: observation.linesCleared + "-LINE CLEAR",
         detail: "This placement cleared " + observation.linesCleared +
@@ -181,7 +181,7 @@ export function findAdjacentReplayKeyMoment(
   }
   for (let index = moments.length - 1; index >= 0; index -= 1) {
     const moment = moments[index];
-    if (moment && moment.tick < processedTicks) return moment;
+    if (moment && moment.tick < processedTicks - 1) return moment;
   }
   return null;
 }
