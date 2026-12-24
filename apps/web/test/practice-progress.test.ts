@@ -464,6 +464,41 @@ describe("downstack evidence across varied replay positions", () => {
     );
   });
 
+  it("reports the earliest retained completed outcome per position separately from retry-weighted results", () => {
+    let progress = parsePracticeProgress(null);
+    const firstPosition = scenarioKey("12345678", 1, 1);
+    const secondPosition = scenarioKey("22345678", 2, 1);
+    const add = (key: string, outcome: "passed" | "failed" | "abandoned" | "unverified", finishedAt: number) => {
+      progress = recordPracticeAttempt(progress, {
+        exercise: "downstack",
+        outcome,
+        scenarioId: "replay-downstack",
+        scenarioVersion: 1,
+        scenarioKey: key,
+        elapsedTicks: 20,
+        finishedAt,
+        placementsUsed: outcome === "passed" ? 1 : 2,
+        garbageRowsCleared: outcome === "passed" ? 1 : 0,
+      });
+    };
+
+    add(firstPosition, "failed", 100);
+    add(firstPosition, "passed", 200);
+    add(secondPosition, "passed", 300);
+    add(secondPosition, "abandoned", 400);
+
+    const summary = summariseDownstackPracticeWindow(progress, 1, context);
+    assert.equal(summary.completedAttempts, 3);
+    assert.equal(summary.passes, 2);
+    assert.equal(summary.failures, 1);
+    assert.equal(summary.passRatePercent, (2 / 3) * 100);
+    assert.equal(summary.distinctPositions, 2);
+    assert.equal(summary.positionFirstCompletedAttempts, 2);
+    assert.equal(summary.positionFirstPasses, 1);
+    assert.equal(summary.positionFirstFailures, 1);
+    assert.equal(summary.positionFirstPassRatePercent, 50);
+  });
+
   it("ignores malformed or obsolete challenge identities in cross-run summaries", () => {
     const wrongBoard = JSON.parse(scenarioKey("12345678", 1, 1));
     wrongBoard.board = Array.from({ length: 200 }, () => 0);
