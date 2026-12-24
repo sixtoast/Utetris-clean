@@ -2922,16 +2922,17 @@ function render(): void {
   const terminal = simulation ? getSimulationResult(simulation) : null;
   const ticks = simulation?.elapsedTicks ?? 0;
   const lines = simulation?.linesCleared ?? 0;
-  const replayDownstackTraining = completeLineTrainingMode && completeLineScenario?.id === "replay-downstack";
-  const objectiveProgress = completeLineTrainingMode && completeLineScenario
-    ? replayDownstackTraining
-      ? Math.max(0, (simulation?.garbageRowsCleared ?? completeLineInitialGarbageRows) - completeLineInitialGarbageRows)
-      : lines
-    : currentMode === "cheese"
-      ? (simulation?.garbageRowsCleared ?? previewState.garbageRowsCleared ?? 0)
-      : lines;
+  const objectiveProgress = completeLineTrainingMode && completeLineScenario?.id === "replay-downstack"
+    ? Math.max(0, (simulation?.garbageRowsCleared ?? completeLineInitialGarbageRows) - completeLineInitialGarbageRows)
+    : completeLineTrainingMode
+      ? lines
+      : currentMode === "cheese"
+        ? (simulation?.garbageRowsCleared ?? previewState.garbageRowsCleared ?? 0)
+        : lines;
   const objectiveTarget = completeLineTrainingMode && completeLineScenario
-    ? replayDownstackTraining ? completeLineScenario.targetGarbageRows : completeLineScenario.targetLines
+    ? completeLineScenario.id === "replay-downstack"
+      ? completeLineScenario.targetGarbageRows
+      : completeLineScenario.targetLines
     : currentMode === "cheese"
       ? (simulation?.garbageRowsTarget ?? previewState.garbageRowsTarget ?? cheeseGarbageHeight)
       : 40;
@@ -2941,15 +2942,17 @@ function render(): void {
   linesElement.textContent = String(objectiveProgress);
   if (completeLineTrainingMode && completeLineScenario) {
     modePillTitle.textContent = "TRAINING";
-    modePillSubtitle.textContent = replayDownstackTraining
-      ? `DOWNSTACK · ${completeLineScenario.maxPlacements} PIECES`
-      : `${completeLineScenario.targetLines}-LINE LESSON`;
-    topbarModeLabel.textContent = replayDownstackTraining
-      ? "REPLAY DOWNSTACK PRACTICE"
-      : completeLineScenario.id === "four-line-well" ? "FOUR-LINE WELL LESSON" : "COMPLETE THE LINE";
     boardRulesetElement.textContent = `${completeLineScenario.id.toUpperCase()} · V1`;
     objectiveTotalElement.textContent = String(objectiveTarget);
-    objectiveUnitElement.textContent = replayDownstackTraining ? "ORIGINAL GARBAGE ROWS" : "LINES CLEARED";
+    if (completeLineScenario.id === "replay-downstack") {
+      modePillSubtitle.textContent = `DOWNSTACK · ${completeLineScenario.maxPlacements} PIECES`;
+      topbarModeLabel.textContent = "REPLAY DOWNSTACK PRACTICE";
+      objectiveUnitElement.textContent = "ORIGINAL GARBAGE ROWS";
+    } else {
+      modePillSubtitle.textContent = `${completeLineScenario.targetLines}-LINE LESSON`;
+      topbarModeLabel.textContent = completeLineScenario.id === "four-line-well" ? "FOUR-LINE WELL LESSON" : "COMPLETE THE LINE";
+      objectiveUnitElement.textContent = "LINES CLEARED";
+    }
   }
   getElement<HTMLElement>("lines-left").textContent = String(Math.max(0, objectiveTarget - objectiveProgress));
   const percent = Math.min(100, (objectiveProgress / objectiveTarget) * 100);
