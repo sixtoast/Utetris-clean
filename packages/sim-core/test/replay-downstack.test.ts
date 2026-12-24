@@ -517,7 +517,7 @@ test("tracks uncleared garbage rows through clear compaction and 100L refill", (
       initialBoard[garbageStart + x] = 1;
       initialMask[garbageStart + x] = 1;
     }
-    if (x !== 2) {
+    if (x < 1 || x > 3) {
       initialBoard[bottom + x] = 1;
       initialMask[bottom + x] = 1;
     }
@@ -535,11 +535,17 @@ test("tracks uncleared garbage rows through clear compaction and 100L refill", (
       afterMask[bottom + x] = 1;
     }
   }
+  afterBoard[(BOARD_HEIGHT - 2) * BOARD_WIDTH + 2] = 1; // T top cell after the row clear and refill.
 
   const trace = inspectDownstackRouteResidue(initialBoard, initialMask, [{
-    piece: "I",
-    landing: { type: "I", orientation: 0, x: 3, y: 18 },
-    landingCells: [],
+    piece: "T",
+    landing: { type: "T", orientation: 0, x: 1, y: BOARD_HEIGHT - 2 },
+    landingCells: [
+      { x: 2, y: BOARD_HEIGHT - 2 },
+      { x: 1, y: BOARD_HEIGHT - 1 },
+      { x: 2, y: BOARD_HEIGHT - 1 },
+      { x: 3, y: BOARD_HEIGHT - 1 },
+    ],
     inputPath: ["hard_drop"],
     board: Array.from(afterBoard),
     garbageMask: Array.from(afterMask),
