@@ -22,12 +22,12 @@ PR #1 was squash-merged into `main` at `9177af15045eb129db71729165e2845b7f88e852
 - Focused practice drills, prepared scenarios and Cheese Race 10L/18L/100L modes.
 - Stacking and downstack observations, including original-garbage provenance and replay review.
 
-These capabilities are present in the clean port. The current PR head passed GitLab CI, including deterministic simulation/web-input tests, the production build and all 54 browser E2E tests. This does not establish physical-device or production readiness.
+These capabilities are present in the clean port. The merged source passed GitLab CI, including deterministic simulation/web-input tests, the production build and all 54 browser E2E tests. This does not establish physical-device or production readiness.
 
 ## Validation and release state
 
 - **Port integrity:** verified; the 152-file source snapshot matches legacy main by Git blob SHA. The GitLab validation mirror contains the 157-file PR source tree; the latest changed client and E2E files were synced from GitHub.
-- **CI:** passed on GitLab Beta pipeline [3243672060](https://gitlab.com/six-group5701852/utetris/-/pipelines/3243672060), mirror commit `2c5a1979be0d3f108f1d0678cd7c219d91e8d198`, corresponding to GitHub PR #1 head `690e7eaa26cf657a99b53d633a093b549c6f5862`.
+- **CI:** passed on GitLab Beta pipeline [3243672060](https://gitlab.com/six-group5701852/utetris/-/pipelines/3243672060), mirror commit `2c5a1979be0d3f108f1d0678cd7c219d91e8d198`, with all 13 changed PR files verified byte-for-byte by Git blob SHA. The final documentation update also passed [pipeline 3243688950](https://gitlab.com/six-group5701852/utetris/-/pipelines/3243688950), mirror commit `12dbc3ac2e1b3e5c9b991cf8e098d2fd3664cc88`.
 - **Simulation tests:** 519 passed, 0 failed.
 - **Web input tests:** passed.
 - **Production build:** passed.
@@ -43,8 +43,8 @@ The clean port is merged and CI-validated, but it is not deployed, physically de
 
 1. Continue downstack coaching using sustained Cheese runs, real piece sequences, garbage patterns and replay evidence.
 2. Define and validate a defensible downstack completion standard. Current observations are bounded and untimed; they are not a validated skill grade, optimal-route solver or complete adaptive lesson.
-4. Only after downstack coaching is complete, move to finesse, then lookahead, then T-spins/openers and other advanced modules.
-5. Keep improving the complete player journey: start, play, controls, feedback, finish, results and restart.
+3. Only after downstack coaching is complete, move to finesse, then lookahead, then T-spins/openers and other advanced modules.
+4. Keep improving the complete player journey: start, play, controls, feedback, finish, results and restart.
 
 ## Product and engineering constraints
 
