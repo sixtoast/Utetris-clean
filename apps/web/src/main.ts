@@ -1162,11 +1162,15 @@ function renderCheeseDownstackCoaching(
   const recoveryFocus = noImmediateClear.find((observation) =>
     observation.threePieceRecovery?.example !== null && observation.threePieceRecovery?.example !== undefined,
   );
+  const multiPieceFocus = observations.find((observation) =>
+    observation.multiPieceRoute?.status === "found" &&
+    (observation.multiPieceRoute.route?.length ?? 0) >= 4,
+  );
   const alternativeFocus = alternativesWithMoreOptions[0];
   const noClearFocus = noImmediateClear[0];
   const openingFocus = changedOpenings[0];
   const focusObservation = blockedAndNoClear ?? alternativeFocus ?? setupFocus ??
-    recoveryFocus ?? noClearFocus ?? openingFocus ?? observations[0];
+    recoveryFocus ?? multiPieceFocus ?? noClearFocus ?? openingFocus ?? observations[0];
 
   let focusTitle = "Review the post-clear field";
   let focusDetail = "Check what the next preview can do on the board after this lock. This replay did not surface a stronger cue in the sampled positions.";
@@ -1195,6 +1199,15 @@ function renderCheeseDownstackCoaching(
     focusTitle = "Recover when the immediate route is unavailable";
     focusDetail = "At tick " + recoveryFocus.tick + ", the next " + recoveryFocus.nextPiece.piece +
       " had no direct clear, but a bounded three-piece search found a recovery witness. Inspect its board stages before deciding whether it fits the position.";
+  } else if (multiPieceFocus?.multiPieceRoute?.route) {
+    const route = multiPieceFocus.multiPieceRoute;
+    focusTitle = "Inspect the longer recovery route";
+    focusDetail = "At tick " + multiPieceFocus.tick + ", a bounded search found a " +
+      route.route.length + "-placement route using " + route.pieces.slice(0, route.route.length).join(" → ") +
+      ". The route uses only the known preview and the exact recorded 100L refill sequence when available. " +
+      (route.searchComplete
+        ? "The retained deduplicated search completed within its limits, but this is not a timed or optimal recommendation."
+        : "The search was sampled or budget-limited, so this is one demonstrated witness, not proof that no other or better route exists.");
   } else if (noClearFocus?.nextPiece) {
     focusTitle = "Plan beyond the immediate clear";
     focusDetail = "At tick " + noClearFocus.tick + ", no immediate garbage clear was found for the next " +
@@ -1307,6 +1320,19 @@ function renderCheeseDownstackCoaching(
         " direct clear option(s); " + impact.alternativeLandingsWithMoreOptions +
         " of the sampled alternatives left more immediate options. More immediate clears are not automatically better overall. "
       : "";
+    const multiRoute = observation.multiPieceRoute?.status === "found"
+      ? observation.multiPieceRoute
+      : null;
+    const multiRouteText = multiRoute?.route && multiRoute.route.length >= 4
+      ? " Bounded " + multiRoute.route.length + "-piece recovery witness: " +
+        multiRoute.pieces.slice(0, multiRoute.route.length).join(" → ") +
+        " clears original garbage after " + multiRoute.route.length + " placements. It examined " +
+        multiRoute.nodesExpanded + " board states and " + multiRoute.candidatesExamined +
+        " landing candidates. " +
+        (multiRoute.searchComplete
+          ? "The retained deduplicated search completed within its limits; the route is not timed or optimal."
+          : "The search was sampled or budget-limited; this is a witness, not a best-route verdict.")
+      : "";
     const recovery = observation.threePieceRecovery;
     const recoveryText = recovery
       ? recovery.example
@@ -1356,7 +1382,7 @@ function renderCheeseDownstackCoaching(
         : "No two-piece no-hold setup route was found for " + setup.firstPiece + " then " +
           setup.secondPiece + " in this geometric search. That does not prove no route exists."
       : "A second preview piece was unavailable for route inspection.";
-    detail.textContent = openingText + openingChangeText + " " + nextText + impactText + setupText + recoveryText;
+    detail.textContent = openingText + openingChangeText + " " + nextText + impactText + setupText + recoveryText + multiRouteText;
     replayAnalyticsElement.append(detail);
 
     const reviewButton = document.createElement("button");
@@ -1397,6 +1423,36 @@ function renderCheeseDownstackCoaching(
         startTrainingScenario(practiceScenario);
       });
       replayAnalyticsElement.append(practiceButton);
+    }
+
+    if (multiRoute?.route && multiRoute.route.length >= 4) {
+      const routeVisual = document.createElement("div");
+      routeVisual.className = "downstack-route-visual downstack-route-visual-multi";
+      routeVisual.setAttribute("aria-label", "Bounded multi-piece downstack route, one post-lock board per placement");
+      for (const [index, step] of multiRoute.route.entries()) {
+        const panel = document.createElement("div");
+        panel.className = "downstack-route-stage";
+        const label = document.createElement("strong");
+        label.textContent = (index + 1) + " · " + step.piece +
+          (step.linesCleared > 0 ? " · " + step.linesCleared + "L" : "");
+        const board = document.createElement("div");
+        board.className = "downstack-route-board";
+        board.setAttribute("role", "img");
+        board.setAttribute("aria-label", "Board after placement " + (index + 1) + " with " + step.piece);
+        for (let cellIndex = 20 * 10; cellIndex < step.board.length; cellIndex += 1) {
+          const cell = document.createElement("i");
+          if (step.garbageMask[cellIndex] === 1) cell.classList.add("is-garbage");
+          else if (step.board[cellIndex] === 1) cell.classList.add("is-locked");
+          board.append(cell);
+        }
+        panel.append(label, board);
+        routeVisual.append(panel);
+      }
+      const explanation = document.createElement("p");
+      explanation.className = "replay-analytics-note";
+      explanation.textContent = "Each panel shows the board after that placement and line-clear/refill resolution. The final panel is the first demonstrated original-garbage clear. These are post-lock snapshots from an untimed geometric search, not a timed execution recommendation.";
+      routeVisual.append(explanation);
+      replayAnalyticsElement.append(routeVisual);
     }
 
     if (recovery?.example) {
