@@ -538,10 +538,15 @@ export type DownstackRouteComparison = {
   occupiedCellsAboveFinalOpenings: number;
   initialAggregateHeight: number;
   peakAggregateHeight: number;
+  peakAggregateHeightIncrease: number;
   finalAggregateHeight: number;
+  finalAggregateHeightDelta: number;
   initialMaxHeight: number;
   peakMaxHeight: number;
+  peakMaxHeightIncrease: number;
   finalMaxHeight: number;
+  finalMaxHeightDelta: number;
+  initialHoles: number;
   finalHoles: number;
 };
 
@@ -811,10 +816,15 @@ export function inspectMultiPieceDownstackRoute(
       occupiedCellsAboveFinalOpenings,
       initialAggregateHeight: initialMetrics.aggregateHeight,
       peakAggregateHeight,
+      peakAggregateHeightIncrease: Math.max(0, peakAggregateHeight - initialMetrics.aggregateHeight),
       finalAggregateHeight: finalMetrics.aggregateHeight,
+      finalAggregateHeightDelta: finalMetrics.aggregateHeight - initialMetrics.aggregateHeight,
       initialMaxHeight: initialMetrics.maxHeight,
       peakMaxHeight,
+      peakMaxHeightIncrease: Math.max(0, peakMaxHeight - initialMetrics.maxHeight),
       finalMaxHeight: finalMetrics.maxHeight,
+      finalMaxHeightDelta: finalMetrics.maxHeight - initialMetrics.maxHeight,
+      initialHoles: initialMetrics.holes,
       finalHoles: finalMetrics.holes,
     };
   });
