@@ -341,6 +341,32 @@ describe("downstack evidence across varied replay positions", () => {
     });
   };
 
+  it("retains legacy exact-position attempts without pooling them into versioned cross-run evidence", () => {
+    const legacyKey = JSON.stringify({
+      version: 1,
+      seed: ["12345678", "9abcdef0", "0badc0de", "c001d00d"],
+      board: Array.from({ length: 400 }, () => 0),
+      maxPlacements: 1,
+    });
+    const progress = parsePracticeProgress(JSON.stringify({ attempts: [{
+      exercise: "downstack",
+      outcome: "passed",
+      scenarioId: "replay-downstack",
+      scenarioVersion: 1,
+      scenarioKey: legacyKey,
+      elapsedTicks: 120,
+      finishedAt: 120,
+      placementsUsed: 1,
+      garbageRowsCleared: 1,
+    }] }));
+    assert.equal(progress.attempts.length, 1);
+    assert.equal(
+      summariseComparablePracticeAttempts(progress, "downstack", "replay-downstack", 1, legacyKey).completedAttempts,
+      1,
+    );
+    assert.equal(summariseDownstackPracticeWindow(progress, 1, context).attempts, 0);
+  });
+
   it("summarises completed attempts across seeds without mixing witness windows or mechanics versions", () => {
     let progress = parsePracticeProgress(null);
     const add = (
