@@ -1,3 +1,11 @@
+## 2026-12-24 — solver-guided Cheese trace coverage
+
+- [x] Add deterministic solver-guided synthetic replay traces across 10L, 18L and 100L Cheese.
+- [x] Execute chosen route/direct-clear input paths through the canonical tick engine and reconstruct the same run from replay events.
+- [x] Check deterministic replay-derived coaching observations and one lock per selected placement.
+- [ ] Execute the focused simulation tests and inspect the trace distribution; the new test is authored but unexecuted.
+- [ ] Add real player replay evaluation and human review before making downstack completion claims.
+
 ## 2026-12-24 — alternative route outcome context
 
 - [x] Show each retained alternative's first-placement board together with its complete bounded witness outcome (garbage rows, placements, lines, peak maximum-height increase and remaining holes).
