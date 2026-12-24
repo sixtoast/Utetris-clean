@@ -10,6 +10,23 @@ Reference material:
 - [Chess.com: How to use Game Analysis](https://support.chess.com/en/articles/8583757-how-do-i-use-game-analysis)
 - [Chess.com: How to use the Analysis board](https://support.chess.com/en/articles/8583825-how-do-i-use-the-analysis-board)
 
+## Chess.com reference behaviour
+
+The official Game Review documentation describes a board-centred review with a move list, a game/evaluation graph, coach feedback that changes with each selected move, and navigation to key moments. For a critical move, the player can inspect suggested continuations with **Show**, inspect the engine's strongest move with **Best**, or use **Retry** to replay the position and try again. A separate Self Analysis surface exposes engine lines, evaluation bars and suggestion arrows for open-ended exploration. The mobile experience keeps the board, move list and coach feedback connected, with swipe/arrow navigation and a direct jump to the next key move.
+
+UTetris adopts the interaction pattern, not chess's move labels or ratings:
+- Keep the board as the primary visual and make every coach statement navigable to the exact replay moment.
+- Distinguish factual replay observations from searched alternatives and from strategic recommendations.
+- Make retries start from the exact position and give immediate, inspectable feedback.
+- Add key-moment navigation only for moments supported by explicit replay evidence.
+- Keep free exploration separate from guided review when a future Tetris self-analysis mode is added.
+- Do not add accuracy percentages, "blunder" labels or best-move arrows until a validated Tetris evaluation model can justify them.
+
+Official references:
+- [Chess.com Game Review: how it works](https://support.chess.com/en/articles/8584089-how-does-game-review-work)
+- [Chess.com Game Review on the app](https://support.chess.com/en/articles/10328363-how-do-i-use-game-review-on-the-app)
+- [Chess.com Game Analysis](https://support.chess.com/en/articles/8583757-how-do-i-use-game-analysis)
+
 ## Interaction model
 
 The intended review experience has four connected areas:
