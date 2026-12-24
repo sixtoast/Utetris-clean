@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   describeReplayPlacement,
+  findAdjacentReplayKeyMoment,
+  identifyReplayKeyMoments,
   sampleReplayMoveReview,
   type ReplayMoveReviewSource,
 } from "../src/replay-review.ts";
@@ -56,4 +58,41 @@ test("samples review placements across the whole run and preserves original move
   assert.equal(sampled[0]?.tick, 0);
   assert.equal(sampled.at(-1)?.tick, 1200);
   assert.throws(() => sampleReplayMoveReview(observations, 501), /from 1 to 500/);
+});
+
+
+test("identifies key moments only from explicit replay evidence", () => {
+  const moments = identifyReplayKeyMoments([
+    observation({ tick: 3, linesCleared: 1, geometryComparable: false }),
+    observation({ tick: 9, holesDelta: 2, maxHeightDelta: 3 }),
+    observation({ tick: 15, holesDelta: -1, maxHeightDelta: -2 }),
+    observation({ tick: 21, holesDelta: 0, maxHeightDelta: 2 }),
+    observation({ tick: 27, holesDelta: 0, maxHeightDelta: 0 }),
+    observation({ tick: 33, linesCleared: 2, geometryComparable: false, holesDelta: -4 }),
+    observation({ tick: 39, geometryComparable: false, holesDelta: 1, maxHeightDelta: 1 }),
+  ]);
+  assert.deepEqual(moments.map(moment => [moment.tick, moment.kind, moment.label]), [
+    [3, "line-clear", "1-LINE CLEAR"],
+    [9, "hole-change", "HOLES INCREASED"],
+    [15, "hole-change", "HOLES REDUCED"],
+    [21, "height-change", "STACK HEIGHT ROSE"],
+    [33, "line-clear", "2-LINE CLEAR"],
+  ]);
+  assert.match(moments[1]?.detail ?? "", /2 more buried holes/);
+});
+
+test("navigates to the adjacent key moment without selecting the current event twice", () => {
+  const moments = identifyReplayKeyMoments([
+    observation({ tick: 3, linesCleared: 1 }),
+    observation({ tick: 9, holesDelta: 1 }),
+    observation({ tick: 15, maxHeightDelta: 2, holesDelta: 0 }),
+  ]);
+  assert.equal(findAdjacentReplayKeyMoment(moments, 0, "next")?.tick, 3);
+  assert.equal(findAdjacentReplayKeyMoment(moments, 4, "next")?.tick, 9);
+  assert.equal(findAdjacentReplayKeyMoment(moments, 4, "previous"), null);
+  assert.equal(findAdjacentReplayKeyMoment(moments, 4, "next")?.moveNumber, 2);
+  assert.equal(findAdjacentReplayKeyMoment(moments, 10, "previous")?.tick, 3);
+  assert.equal(findAdjacentReplayKeyMoment(moments, 10, "next")?.tick, 15);
+  assert.equal(findAdjacentReplayKeyMoment(moments, 16, "next"), null);
+  assert.equal(findAdjacentReplayKeyMoment(moments, 16, "previous")?.tick, 9);
 });
