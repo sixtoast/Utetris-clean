@@ -505,6 +505,72 @@ test("traces player residue naturally removed by a line clear above a garbage ho
   assert.equal(trace[0].status, "residue-cleared-before-garbage");
 });
 
+test("reports rebuilt residue as the final state while retaining the earlier clear event", () => {
+  const initialBoard = createEmptyBoard();
+  const initialMask = new Uint8Array(initialBoard.length);
+  const garbageRow = BOARD_HEIGHT - 1;
+  const garbageStart = garbageRow * BOARD_WIDTH;
+  for (let x = 0; x < BOARD_WIDTH; x += 1) {
+    if (x === 4) continue;
+    initialBoard[garbageStart + x] = 1;
+    initialMask[garbageStart + x] = 1;
+  }
+  const playerRow = (garbageRow - 1) * BOARD_WIDTH;
+  for (let x = 3; x < BOARD_WIDTH; x += 1) initialBoard[playerRow + x] = 1;
+
+  const clearedBoard = createEmptyBoard();
+  const clearedMask = new Uint8Array(clearedBoard.length);
+  for (let x = 0; x < BOARD_WIDTH; x += 1) {
+    if (x === 4) continue;
+    clearedBoard[garbageStart + x] = 1;
+    clearedMask[garbageStart + x] = 1;
+  }
+  clearedBoard[playerRow + 1] = 1;
+
+  const rebuiltBoard = clearedBoard.slice();
+  rebuiltBoard[(garbageRow - 2) * BOARD_WIDTH + 4] = 1;
+
+  const trace = inspectDownstackRouteResidue(initialBoard, initialMask, [
+    {
+      piece: "T",
+      landing: { type: "T", orientation: 0, x: 0, y: garbageRow - 2 },
+      landingCells: [{ x: 1, y: garbageRow - 2 }, { x: 0, y: garbageRow - 1 }, { x: 1, y: garbageRow - 1 }, { x: 2, y: garbageRow - 1 }],
+      inputPath: ["hard_drop"],
+      board: Array.from(clearedBoard),
+      garbageMask: Array.from(clearedMask),
+      linesCleared: 1,
+      clearedRows: [garbageRow - 1],
+      garbageRowsCleared: 0,
+      garbageRowsFed: 0,
+      remainingGarbageRows: 1,
+      objectiveComplete: false,
+      topOut: false,
+    },
+    {
+      piece: "I",
+      landing: { type: "I", orientation: 0, x: 3, y: garbageRow - 3 },
+      landingCells: [{ x: 4, y: garbageRow - 3 }, { x: 4, y: garbageRow - 2 }, { x: 4, y: garbageRow - 1 }, { x: 4, y: garbageRow }],
+      inputPath: ["hard_drop"],
+      board: Array.from(rebuiltBoard),
+      garbageMask: Array.from(clearedMask),
+      linesCleared: 0,
+      clearedRows: [],
+      garbageRowsCleared: 0,
+      garbageRowsFed: 0,
+      remainingGarbageRows: 1,
+      objectiveComplete: false,
+      topOut: false,
+    },
+  ]);
+
+  assert.equal(trace.length, 1);
+  assert.equal(trace[0].residueClearedAtPlacement, 1);
+  assert.equal(trace[0].residueClearedByLineClear, true);
+  assert.equal(trace[0].finalPlayerCellsAboveHole, 1);
+  assert.equal(trace[0].finalHoleStillOpen, true);
+  assert.equal(trace[0].status, "residue-remains");
+});
+
 test("tracks uncleared garbage rows through clear compaction and 100L refill", () => {
   const initialBoard = createEmptyBoard();
   const initialMask = new Uint8Array(initialBoard.length);
