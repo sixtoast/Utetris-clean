@@ -565,6 +565,8 @@ export type MultiPieceDownstackRouteResult = {
   candidatesPerNode: number;
   /** True when one or more states had more candidates than the per-node sample cap. */
   candidateSamplingLimited: boolean;
+  routeLimit: number;
+  routeLimitReached: boolean;
   /** A route is a reproducible geometric witness, not a timed or optimal recommendation. */
   limitations: readonly string[];
 };
