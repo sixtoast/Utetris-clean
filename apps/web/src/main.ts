@@ -1901,6 +1901,10 @@ replayMoveReviewRetryButton.addEventListener("click", () => {
       after.state.linesCleared - before.state.linesCleared,
     );
     startTrainingScenario(scenario);
+    if (completeLineScenario !== scenario) {
+      replayRetryReturnState = null;
+      return;
+    }
     pauseButton.focus();
   } catch (error) {
     replayRetryReturnState = null;
