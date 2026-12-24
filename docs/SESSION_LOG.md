@@ -1,3 +1,13 @@
+## 2026-12-24 — residue-trace validation checkpoint
+
+- Added `inspectDownstackRouteResidue` to follow player-built cells above each initially open original-garbage hole through exact route snapshots. It uses `clearedRows` and `garbageRowsFed` to follow row positions through compaction/refill, records whether the hole remains open, and reports when residue disappears after a line clear above the row.
+- Regression fixtures now include a physically consistent T placement clearing a player-built row above a garbage hole, plus a separate T downstack clear and 100L refill while an upper original-garbage row survives.
+- The source/test changes were committed through `74df9149b9b1956aeeeabd4f7df4b60341418797`; documentation changes through `9ab7d41aa4e920fe30ac70981602471b4badabce` preceded this log update.
+- Static review also clarified that equivalent route states with the same observable signature may merge different input histories. `searchComplete` therefore applies to the retained deduplicated search, not every possible input path.
+- Validation remains blocked: GitLab mirror branch is stale at `3c421fb6407fc7d2de1e85d5f6c510d9e8e652ef`; its last pipeline [3244563783](https://gitlab.com/six-group5701852/utetris/-/pipelines/3244563783) failed before runner startup with `ci_quota_exceeded`. GitHub Actions has no runs for the new source, TestMu HyperExecute has no jobs and no job-submission tool, and Vercel reports only a build-rate-limit failure. Unit tests, build and E2E are not run on the exact head.
+- PR #10 remains open/unmerged and has most recently reported `mergeable: false`. No new branch/PR, merge or deployment.
+- Next: obtain a free exact-head test runner, then connect the multi-route comparison and residue trace to exact replay positions. Counterfactual extra-placement cost and varied-run evaluation remain the next analysis requirements.
+
 ## 2026-12-24 — trace residue above original garbage holes
 
 - Added `inspectDownstackRouteResidue` to the simulation package. It follows each initial original-garbage row/opening through `clearedRows` compaction and recorded 100L refill rows, counts player-built cells above the original hole at each placement, and records whether the hole stays open.
