@@ -635,6 +635,13 @@
 
 ---
 
+## 2026-12-24 — community-informed garbage-opening coaching
+
+- Reviewed community downstack material: Tetris Concept's hole-covering/upstack-residue guidance, the TETRIS-FAQ Cheese guide's next-hole and preview-planning advice, and How to Tetris' discussion of connected downstack routes.
+- Reviewed community tools: Blockfish (Cheese Race solver/practice bot), four-tris (field exploration/game review) and Fumen (field/solution notation). Blockfish is LGPL-2.1 and a separate Rust engine; it is retained as a future comparison reference, not copied or integrated. No new dependency was added.
+- Improved replay focus selection so a recorded covered opening plus no immediate next-piece clear takes priority over generic alternative counts. Coach text names the covered columns and explains the possible extra upstack needed before reaching garbage, without calling the move a mistake.
+- Added regression coverage for exact affected-column text. Tests/build/E2E were not run; CI remains quota-blocked. PR #10 remains unmerged and undeployed.
+
 # UTetris Session Log
 
 ## 2026-12-23 — PR #254 merged; 18L Cheese Race added
