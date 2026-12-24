@@ -441,7 +441,17 @@ describe("cross-run downstack evidence", () => {
       scenarioVersion: 1, scenarioKey: JSON.stringify(malformed), elapsedTicks: 10,
       finishedAt: 10, placementsUsed: 1, garbageRowsCleared: 0,
     }] }));
-    assert.deepEqual(invalid, { attempts: [] });
+    assert.equal(invalid.attempts.length, 1);
+    const summary = summariseDownstackPracticeWindow(invalid, {
+      witnessWindow: 1,
+      garbageRowsTarget: 10,
+      rulesetId: "CHEESE",
+      rulesetVersion: "v1",
+      randomiserVersion: "xoshiro128**-v1",
+      garbageGeneratorVersion: "cheese-garbage-v1",
+    });
+    assert.equal(summary.attempts, 0);
+    assert.equal(summary.completedAttempts, 0);
   });
 });
 
