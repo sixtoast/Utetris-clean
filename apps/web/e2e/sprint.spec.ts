@@ -176,7 +176,7 @@ test("starts Cheese with a seeded garbage field and tracks original garbage rows
   await expect(page.locator("#hold-piece")).toBeVisible();
   await expect(page.locator("#downstack-live-coach")).toBeVisible();
   await expect(page.locator("#downstack-live-title")).toContainText("CURRENT PIECE");
-  await expect(page.locator("#downstack-live-count")).toContainText("reachable landings");
+  await expect(page.locator("#downstack-live-count")).toContainText("reachable landings clear garbage");
   await expect(page.locator("#downstack-live-advice")).not.toBeEmpty();
   await expect(page.locator("#downstack-live-setup")).not.toBeEmpty();
 
@@ -194,6 +194,57 @@ test("starts Cheese with a seeded garbage field and tracks original garbage rows
     cells.map((cell) => cell.classList.contains("is-garbage")).join("|"),
   );
   expect(restartedGarbageField).toBe(initialGarbageField);
+});
+
+test("refreshes live Cheese downstack coaching after a piece locks", async ({ page }) => {
+  await page.locator("#mode-cheese-button").click();
+  await page.evaluate(() => {
+    const api = (window as Window & {
+      __UTETRIS_E2E__?: {
+        schedule(events: Array<{ tick: number; input: unknown }>): void;
+      };
+    }).__UTETRIS_E2E__;
+    if (!api) throw new Error("E2E-only deterministic input seam is unavailable");
+    api.schedule([{ tick: 0, input: { type: "press", action: "hard_drop" } }]);
+  });
+
+  await page.locator("#start-button").click();
+  await expect(page.locator("#pieces-locked")).toHaveText("1");
+  await expect(page.locator("#downstack-live-coach")).toBeVisible();
+  await expect(page.locator("#downstack-live-title")).toContainText("CURRENT PIECE");
+  // The coach starts analysing the new board after the lock. Wait for its
+  // completed result rather than accepting the transient loading message.
+  await expect(page.locator("#downstack-live-count")).toContainText("reachable landings clear garbage");
+  await expect(page.locator("#downstack-live-advice")).not.toBeEmpty();
+  await expect(page.locator("#downstack-live-setup")).not.toBeEmpty();
+});
+
+test("falls back to main-thread Cheese coaching when a worker response cannot be deserialised", async ({ page }) => {
+  await page.addInitScript(() => {
+    (window as Window & { __utetrisWorkerFailureCount?: number }).__utetrisWorkerFailureCount = 0;
+    Object.defineProperty(window, "Worker", {
+      configurable: true,
+      value: class extends EventTarget {
+        postMessage(): void {
+          (window as Window & { __utetrisWorkerFailureCount?: number }).__utetrisWorkerFailureCount! += 1;
+          queueMicrotask(() => this.dispatchEvent(new MessageEvent("messageerror")));
+        }
+        terminate(): void {}
+      },
+    });
+  });
+
+  await page.locator("#mode-cheese-button").click();
+  await page.locator("#start-button").click();
+  await expect(page.locator("#run-status")).toHaveText("RUNNING");
+  await expect(page.locator("#downstack-live-coach")).toBeVisible();
+  await expect(page.locator("#downstack-live-count")).toContainText("reachable landings clear garbage");
+  await expect(page.locator("#downstack-live-advice")).not.toBeEmpty();
+
+  const workerRequests = await page.evaluate(() =>
+    (window as Window & { __utetrisWorkerFailureCount?: number }).__utetrisWorkerFailureCount ?? 0,
+  );
+  expect(workerRequests).toBe(1);
 });
 
 test("offers the established 18-line Cheese Race practice length", async ({ page }) => {
