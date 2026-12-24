@@ -37,11 +37,11 @@ These capabilities are present in the clean port. The merged source passed GitLa
 - **Deployment:** none from the clean repository. No deployment is authorised without explicit approval.
 - **CI constraints:** CircleCI usage budget remains exhausted; do not trigger CircleCI. GitLab Beta is the approved no-cost validation route.
 
-The clean port is merged and CI-validated, but it is not deployed, physically device-tested or production-ready.
+The clean port and the replay-derived downstack coaching increment are merged and CI-validated, but they are not deployed, physically device-tested or production-ready.
 
 ## Current product priorities
 
-1. Continue downstack coaching using sustained Cheese runs, real piece sequences, garbage patterns and replay evidence. The next increment combines replay-level next-practice focus, replay-derived one-to-three-piece practice from the exact board/queue, and concrete input-path examples; it is awaiting full CI validation and merge.
+1. Continue downstack coaching using sustained Cheese runs, real piece sequences, garbage patterns and replay evidence. PR #2 merged replay-level next-practice focus, replay-derived one-to-three-piece practice from the exact board/queue, and concrete input-path examples. This is a meaningful step, not a validated skill grade or completion standard.
 2. Define and validate a defensible downstack completion standard. Current observations are bounded and untimed; they are not a validated skill grade, optimal-route solver or complete adaptive lesson.
 3. Only after downstack coaching is complete, move to finesse, then lookahead, then T-spins/openers and other advanced modules.
 4. Keep improving the complete player journey: start, play, controls, feedback, finish, results and restart.
