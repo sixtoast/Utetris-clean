@@ -450,6 +450,8 @@ test("finds a reproducible multi-piece route using a five-piece known preview", 
   assert.equal(result.route![1].garbageMask.length, BOARD_WIDTH * BOARD_HEIGHT);
   assert.equal(result.searchComplete, false, "a found witness is not proof of optimality or exhaustive search");
   assert.ok(result.nodesExpanded <= result.nodeBudget);
+  assert.ok(result.nodesDiscovered <= result.nodeBudget);
+  assert.ok(result.nodesDiscovered >= result.nodesExpanded);
   assert.ok(result.candidatesExamined > 0);
 });
 
@@ -495,6 +497,7 @@ test("reports a bounded no-route result without claiming that no route exists", 
   assert.equal(result.status, "not-found-within-search");
   assert.equal(result.route, null);
   assert.equal(result.nodesExpanded, 1);
+  assert.equal(result.nodesDiscovered, 1);
   assert.equal(result.searchComplete, false);
   assert.equal(result.candidateSamplingLimited, true);
   assert.ok(result.limitations.some((limitation) => limitation.includes("not proof that no route exists")));
