@@ -149,7 +149,7 @@ The Git repository and its commit history are the durable source of truth. Conve
 ## Current simulation integration design
 
 - PR #9 merged `packages/sim-core/src/line-clear.ts` and its fixture-driven test file at `4f44467c4e475ae0545e4f9f68c677a40c34bbd9`.
-- PR #8 is closed as superseded; its original branch remains preserved. Do not treat the original branch's historical 46-test reconstruction as verified test evidence.
+- Legacy-repository PR #8 was closed as superseded; its original branch remains preserved. Do not treat that legacy branch's historical 46-test reconstruction as verified test evidence.
 - A state-machine integration contract is being documented in `docs/SIMULATION_STATE_MACHINE_V0_1.md`.
 - Missing implementation pieces identified by the source audit: deterministic queue/run state ownership, horizontal DAS/ARR scheduler, hold transition, hidden-row/spawn top-out orchestration, and the canonical tick/replay executor.
 - No full simulation test suite has been executed in this session. Hosted Actions allowance remains exhausted; the owner has no local computer.
