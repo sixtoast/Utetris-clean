@@ -1489,6 +1489,52 @@ function renderCheeseDownstackCoaching(
       routeVisual.className = "downstack-route-visual downstack-route-visual-multi";
       routeVisual.tabIndex = 0;
       routeVisual.setAttribute("aria-label", "Bounded multi-piece downstack route, one post-lock board per placement. Scroll horizontally to inspect each step.");
+
+      const seenLandingKeys = new Set<string>();
+      const firstPlacementAlternatives = multiRoute.routes
+        .map((route, index) => ({ route, comparison: multiRoute.comparisons[index] }))
+        .filter((entry): entry is { route: typeof multiRoute.routes[number]; comparison: typeof multiRoute.comparisons[number] } => {
+          const first = entry.route[0]?.landing;
+          if (!first) return false;
+          const key = first.type + ":" + first.orientation + ":" + first.x + ":" + first.y;
+          if (seenLandingKeys.has(key)) return false;
+          seenLandingKeys.add(key);
+          return true;
+        })
+        .slice(0, 3);
+      if (firstPlacementAlternatives.length > 1) {
+        const alternativesHeading = document.createElement("p");
+        alternativesHeading.className = "replay-analytics-note";
+        alternativesHeading.textContent = "OTHER RETAINED FIRST-PLACEMENT WITNESSES · SAME STARTING BOARD AND PREVIEW";
+        routeVisual.append(alternativesHeading);
+        for (const [index, alternative] of firstPlacementAlternatives.entries()) {
+          const step = alternative.route[0];
+          const comparison = alternative.comparison;
+          const panel = document.createElement("div");
+          panel.className = "downstack-route-stage";
+          const label = document.createElement("strong");
+          const stillOpen = comparison.firstPlacementOpeningAccess.filter((opening) => opening.status === "still-open").length;
+          const covered = comparison.firstPlacementOpeningAccess.filter((opening) => opening.status === "covered-by-first-placement").length;
+          label.textContent = "ALT " + (index + 1) + " · " + step.piece +
+            " · COL " + (step.landing.x + 1) + " · ROT " + step.landing.orientation;
+          const board = document.createElement("div");
+          board.className = "downstack-route-board";
+          board.setAttribute("role", "img");
+          board.setAttribute("aria-label", "Board after alternative first placement " + (index + 1) + " with " + step.piece);
+          for (let cellIndex = 20 * 10; cellIndex < step.board.length; cellIndex += 1) {
+            const cell = document.createElement("i");
+            if (step.garbageMask[cellIndex] === 1) cell.classList.add("is-garbage");
+            else if (step.board[cellIndex] === 1) cell.classList.add("is-locked");
+            board.append(cell);
+          }
+          const note = document.createElement("span");
+          note.className = "replay-analytics-note";
+          note.textContent = stillOpen + " holes remain open · " + covered + " covered by first placement";
+          panel.append(label, board, note);
+          routeVisual.append(panel);
+        }
+      }
+
       for (const [index, step] of multiRoute.route.entries()) {
         const panel = document.createElement("div");
         panel.className = "downstack-route-stage";
