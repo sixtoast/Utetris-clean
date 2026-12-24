@@ -1709,6 +1709,7 @@ test("captures and verifies a terminal 100L Cheese replay with the queued challe
   await expect(page.locator("#objective-total")).toHaveText("1");
   await expect(page.locator("#objective-unit")).toHaveText("ORIGINAL GARBAGE ROWS");
   await expect(page.locator("#complete-line-status")).toContainText("IN PROGRESS · 0 / 1 ORIGINAL GARBAGE ROWS CLEARED");
+  await expect(page.locator("#complete-line-feedback")).toContainText("No completed attempts on this exact position yet.");
   await expect(page.locator("#board .board-cell.is-garbage").first()).toBeVisible();
   await expect(page.locator("#next-pieces .next-item")).toHaveCount(5);
   // The source replay remains available for review/export while the derived
@@ -1718,6 +1719,7 @@ test("captures and verifies a terminal 100L Cheese replay with the queued challe
   page.once("dialog", (dialog) => dialog.accept());
   await page.locator("#restart-button").click();
   await expect(page.locator("#complete-line-status")).toContainText("IN PROGRESS");
+  await expect(page.locator("[data-downstack-position-history]").filter({ hasText: "1 ABANDONED" })).toContainText("1 ABANDONED");
   const history = await page.evaluate(() => JSON.parse(
     localStorage.getItem("utetris.practice-progress.v1") ?? "{\"attempts\":[]}",
   ));
@@ -1736,7 +1738,7 @@ test("captures and verifies a terminal 100L Cheese replay with the queued challe
   await expect(page.locator("#practice-history-rows")).toContainText("REPLAY DOWNSTACK");
   await expect(page.locator("#practice-history-rows")).toContainText("1 EXACT POSITION");
   await expect(page.locator("#practice-history-rows")).toContainText("1 ABANDONED");
-  const windowHistory = page.locator(`[data-downstack-window-history="${witnessWindow}"]`);
+  const windowHistory = page.locator(`[data-downstack-window-history="100-${witnessWindow}"]`);
   await expect(windowHistory).toContainText("NO COMPLETED ATTEMPTS");
   await expect(windowHistory).toContainText("1 ABANDONED");
 });

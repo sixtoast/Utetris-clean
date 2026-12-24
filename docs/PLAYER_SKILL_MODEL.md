@@ -170,6 +170,7 @@ This rule is a transparent product heuristic for choosing a useful next practice
 - Replay-derived per-piece placement lifecycle evidence, including spawn/HOLD replacement boundaries and confirmed lock evidence where unambiguous.
 - Live Sprint replay analysis and eight drill categories: HOLD swaps, rotation placements, line clears, multi-line clears, hard drops, horizontal repeats, hole-avoidance placements and soft drops. Hole avoidance reports successful versus eligible non-line-clearing placements; it is not a complete stacking grade.
 - Automatic display of those replay-backed drills after completed live Sprint runs.
+- Replay-derived downstack practice history with exact-position repeat prompts and descriptive cross-run samples separated by Cheese target, witness window and compatible simulation/ruleset/generator versions. These samples are not a calibrated skill rating.
 
 **Not yet implemented or validated**
 - A cross-session player skill profile or adaptive learning path.

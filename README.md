@@ -42,7 +42,7 @@ UTetris aims to bring the depth and progression of a chess-learning platform to 
 
 ## Current status — 2026-12-24
 
-**Repository migration:** The clean repository contains a verified port of 152 files from legacy `sixtoast/UTetris` commit `ec10b90b13c5505a7a1b2b0cd3423c4bc692c4b2`. The seven original incoming images were preserved byte-for-byte. The complete historical session log is now included at [docs/SESSION_LOG.md](docs/SESSION_LOG.md), preserved byte-for-byte from the legacy repository. The old repository remains untouched as a fallback; its branch history and open PRs have not been copied.
+**Repository migration:** The clean repository contains a verified port of 152 files from legacy `sixtoast/UTetris` commit `ec10b90b13c5505a7a1b2b0cd3423c4bc692c4b2`. The seven original incoming images were preserved byte-for-byte. The historical session log was intentionally not copied. The old repository remains untouched as a fallback; its branch history and open PRs have not been copied.
 
 **Current implementation:** The port includes the deterministic simulation core, Sprint browser client, keyboard/touch input, profile and progress, replay capture/import/playback, practice drills, Cheese Race formats, replay analysis, fixtures and tests. These are transferred source files, not a claim that the new repository has been validated.
 

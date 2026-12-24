@@ -6,7 +6,6 @@ import {
   serializePracticeProgress,
   summarisePracticeExercise,
   summariseComparablePracticeAttempts,
-  summariseDownstackPracticeWindow,
   recommendPracticeRepeat,
 } from "../src/practice-progress.ts";
 
@@ -197,14 +196,6 @@ describe("evidence-limited practice recommendations", () => {
 describe("replay-derived downstack practice evidence", () => {
   it("compares repeat attempts only for the exact replay position and witness window", () => {
     let progress = parsePracticeProgress(null);
-    const positionA = JSON.stringify({
-      version: 2, rulesetId: "utetris.sprint40", rulesetVersion: "0.1.0", randomiserVersion: "xoshiro128ss-fy-v1", seed: ["12345678", "9abcdef0", "0badc0de", "c001d00d"],
-      board: [1], maxPlacements: 3,
-    });
-    const positionB = JSON.stringify({
-      version: 2, rulesetId: "utetris.sprint40", rulesetVersion: "0.1.0", randomiserVersion: "xoshiro128ss-fy-v1", seed: ["22345678", "9abcdef0", "0badc0de", "c001d00d"],
-      board: [2], maxPlacements: 3,
-    });
     const add = (
       scenarioKey: string,
       outcome: "passed" | "failed" | "abandoned",
@@ -223,14 +214,14 @@ describe("replay-derived downstack practice evidence", () => {
         garbageRowsCleared: outcome === "passed" ? 1 : 0,
       });
     };
-    add(positionA, "failed", 100, 2);
-    add(positionA, "abandoned", 110, 0);
-    add(positionA, "failed", 120, 3);
-    add(positionA, "passed", 130, 1);
-    add(positionB, "passed", 140, 1);
+    add("position-a", "failed", 100, 2);
+    add("position-a", "abandoned", 110, 0);
+    add("position-a", "failed", 120, 3);
+    add("position-a", "passed", 130, 1);
+    add("position-b", "passed", 140, 1);
 
     assert.deepEqual(summariseComparablePracticeAttempts(
-      progress, "downstack", "replay-downstack", 1, positionA,
+      progress, "downstack", "replay-downstack", 1, "position-a",
     ), {
       completedAttempts: 3,
       passes: 1,
@@ -243,7 +234,7 @@ describe("replay-derived downstack practice evidence", () => {
       bestPassPlacements: 1,
     });
     assert.deepEqual(recommendPracticeRepeat(
-      progress, "downstack", "replay-downstack", 1, positionA,
+      progress, "downstack", "replay-downstack", 1, "position-a",
     ), {
       status: "repeat-exercise",
       completedAttempts: 3,
@@ -251,7 +242,7 @@ describe("replay-derived downstack practice evidence", () => {
       failures: 2,
     });
     assert.deepEqual(recommendPracticeRepeat(
-      progress, "downstack", "replay-downstack", 1, positionB,
+      progress, "downstack", "replay-downstack", 1, "position-b",
     ), {
       status: "insufficient-evidence",
       completedAttempts: 1,
@@ -309,79 +300,62 @@ describe("replay-derived downstack practice evidence", () => {
 });
 
 
-describe("downstack evidence across varied replay positions", () => {
-  it("preserves legacy v1 attempts without including them in cross-run evidence", () => {
-    const legacyKey = JSON.stringify({
-      version: 1,
-      seed: ["12345678", "9abcdef0", "0badc0de", "c001d00d"],
-      board: [1],
-      maxPlacements: 3,
-    });
-    const progress = recordPracticeAttempt(parsePracticeProgress(null), {
-      exercise: "downstack",
-      outcome: "passed",
-      scenarioId: "replay-downstack",
-      scenarioVersion: 1,
-      scenarioKey: legacyKey,
-      elapsedTicks: 120,
-      finishedAt: 120,
-      placementsUsed: 1,
-      garbageRowsCleared: 1,
-    });
-    assert.equal(progress.attempts.length, 1);
-    assert.equal(summariseDownstackPracticeWindow(progress, 3).attempts, 0);
-  });
-
-  it("does not pool downstack evidence across ruleset or randomiser versions", () => {
-    const otherVersionKey = JSON.stringify({
+describe("cross-run downstack evidence", () => {
+  const makeScenarioKey = (
+    seedWord: string,
+    boardMarker: number,
+    witnessWindow: 1 | 2 | 3,
+    garbageRowsTarget: 10 | 18 | 100 = 10,
+    simulationBuildId = "sim-build-a",
+    rulesetVersion = "v1",
+  ) => {
+    const board = Array<number>(400).fill(0);
+    board[boardMarker] = 1;
+    const garbageMask = Array<number>(400).fill(0);
+    garbageMask[390] = 1;
+    return JSON.stringify({
       version: 2,
-      rulesetId: "utetris.sprint40",
-      rulesetVersion: "9.9.9",
-      randomiserVersion: "xoshiro128ss-fy-v1",
-      seed: ["12345678", "9abcdef0", "0badc0de", "c001d00d"],
-      board: [1],
-      maxPlacements: 3,
+      simulationBuildId,
+      rulesetId: "CHEESE",
+      rulesetVersion,
+      randomiserVersion: "xoshiro128**-v1",
+      seed: [seedWord, "9abcdef0", "0badc0de", "c001d00d"],
+      board,
+      garbageMask,
+      garbageRowsTarget,
+      garbageRowsCleared: 0,
+      garbageCellsCleared: 0,
+      garbageGeneratorVersion: garbageRowsTarget === 100 ? "cheese-race-v1" : "cheese-garbage-v1",
+      garbageHoles: garbageRowsTarget === 100 ? Array<number>(10).fill(4) : null,
+      garbageRowsGenerated: garbageRowsTarget === 100 ? 10 : null,
+      activePiece: { type: "T", orientation: 0, x: 3, y: 20 },
+      queue: {
+        pending: ["I", "O", "T", "S", "Z"],
+        randomState: ["12345678", "9abcdef0", "0badc0de", "c001d00d"],
+      },
+      heldPiece: null,
+      maxPlacements: witnessWindow,
     });
-    const progress = recordPracticeAttempt(parsePracticeProgress(null), {
-      exercise: "downstack",
-      outcome: "passed",
-      scenarioId: "replay-downstack",
-      scenarioVersion: 1,
-      scenarioKey: otherVersionKey,
-      elapsedTicks: 120,
-      finishedAt: 120,
-      placementsUsed: 1,
-      garbageRowsCleared: 1,
-    });
-    assert.equal(progress.attempts.length, 1);
-    assert.equal(summariseDownstackPracticeWindow(progress, 3).attempts, 0);
-  });
+  };
 
-  const scenarioKey = (seed: string, boardMarker: number, maxPlacements: 1 | 2 | 3) => JSON.stringify({
-    version: 2,
-    rulesetId: "utetris.sprint40",
-    rulesetVersion: "0.1.0",
-    randomiserVersion: "xoshiro128ss-fy-v1",
-    seed: [seed, "9abcdef0", "0badc0de", "c001d00d"],
-    board: [boardMarker],
-    maxPlacements,
-  });
-
-  it("summarises completed evidence across different seeds without mixing witness windows", () => {
+  it("summarises distinct seeds and positions only within a compatible Cheese target and witness window", () => {
     let progress = parsePracticeProgress(null);
     const add = (
       seed: string,
-      boardMarker: number,
+      marker: number,
       witnessWindow: 1 | 2 | 3,
       outcome: "passed" | "failed" | "abandoned" | "unverified",
       finishedAt: number,
+      target: 10 | 18 | 100 = 10,
+      build = "sim-build-a",
+      rulesetVersion = "v1",
     ) => {
       progress = recordPracticeAttempt(progress, {
         exercise: "downstack",
         outcome,
         scenarioId: "replay-downstack",
         scenarioVersion: 1,
-        scenarioKey: scenarioKey(seed, boardMarker, witnessWindow),
+        scenarioKey: makeScenarioKey(seed, marker, witnessWindow, target, build, rulesetVersion),
         elapsedTicks: 20,
         finishedAt,
         placementsUsed: outcome === "passed" ? 1 : 2,
@@ -391,61 +365,75 @@ describe("downstack evidence across varied replay positions", () => {
 
     add("12345678", 1, 1, "passed", 100);
     add("22345678", 2, 1, "failed", 110);
-    add("12345678", 3, 1, "abandoned", 120);
-    add("32345678", 4, 2, "passed", 130);
-    add("32345678", 4, 2, "unverified", 140);
+    add("12345678", 3, 1, "failed", 120);
+    add("32345678", 4, 1, "abandoned", 130);
+    add("42345678", 5, 1, "unverified", 140);
+    add("52345678", 6, 2, "passed", 150);
+    add("62345678", 7, 1, "passed", 160, 18);
+    add("72345678", 8, 1, "passed", 170, 10, "sim-build-b");
+    add("82345678", 9, 1, "passed", 180, 10, "sim-build-a", "v2");
 
-    assert.deepEqual(summariseDownstackPracticeWindow(progress, 1), {
+    const direct10 = {
+      witnessWindow: 1 as const,
+      garbageRowsTarget: 10 as const,
+      simulationBuildId: "sim-build-a",
+      rulesetId: "CHEESE",
+      rulesetVersion: "v1",
+      randomiserVersion: "xoshiro128**-v1",
+      garbageGeneratorVersion: "cheese-garbage-v1",
+    };
+    assert.deepEqual(summariseDownstackPracticeWindow(progress, direct10), {
       witnessWindow: 1,
-      attempts: 3,
-      completedAttempts: 2,
+      garbageRowsTarget: 10,
+      attempts: 5,
+      completedAttempts: 3,
       passes: 1,
-      failures: 1,
+      failures: 2,
       abandoned: 1,
-      unverified: 0,
+      unverified: 1,
       distinctSeeds: 2,
-      distinctPositions: 2,
-      passRatePercent: 50,
+      distinctPositions: 3,
+      passRatePercent: (1 / 3) * 100,
     });
-    assert.deepEqual(summariseDownstackPracticeWindow(progress, 2), {
+    assert.deepEqual(summariseDownstackPracticeWindow(progress, {
+      ...direct10, witnessWindow: 2,
+    }), {
       witnessWindow: 2,
-      attempts: 2,
+      garbageRowsTarget: 10,
+      attempts: 1,
       completedAttempts: 1,
       passes: 1,
       failures: 0,
       abandoned: 0,
-      unverified: 1,
+      unverified: 0,
       distinctSeeds: 1,
       distinctPositions: 1,
       passRatePercent: 100,
     });
-    assert.deepEqual(summariseDownstackPracticeWindow(progress, 3), {
-      witnessWindow: 3,
-      attempts: 0,
-      completedAttempts: 0,
-      passes: 0,
-      failures: 0,
-      abandoned: 0,
-      unverified: 0,
-      distinctSeeds: 0,
-      distinctPositions: 0,
-      passRatePercent: null,
-    });
+    assert.equal(summariseDownstackPracticeWindow(progress, {
+      ...direct10, garbageRowsTarget: 18,
+    }).passes, 1);
+    assert.equal(summariseDownstackPracticeWindow(progress, {
+      ...direct10, garbageRowsTarget: 100, garbageGeneratorVersion: "cheese-race-v1",
+    }).attempts, 0);
+    assert.equal(summariseDownstackPracticeWindow(progress, {
+      ...direct10, simulationBuildId: "sim-build-b",
+    }).attempts, 1);
+    assert.equal(summariseDownstackPracticeWindow(progress, {
+      ...direct10, rulesetVersion: "v2",
+    }).attempts, 1);
+    assert.deepEqual(parsePracticeProgress(serializePracticeProgress(progress)), progress);
   });
 
-  it("rejects a downstack position key without a versioned seed and witness window", () => {
-    const progress = parsePracticeProgress(JSON.stringify({ attempts: [{
-      exercise: "downstack",
-      outcome: "failed",
-      scenarioId: "replay-downstack",
-      scenarioVersion: 1,
-      scenarioKey: JSON.stringify({ version: 1, seed: ["not-a-seed"], maxPlacements: 4 }),
-      elapsedTicks: 10,
-      finishedAt: 10,
-      placementsUsed: 1,
-      garbageRowsCleared: 0,
+  it("rejects malformed versioned replay identities", () => {
+    const valid = JSON.parse(makeScenarioKey("12345678", 1, 1)) as Record<string, unknown>;
+    const malformed = { ...valid, simulationBuildId: "" };
+    const invalid = parsePracticeProgress(JSON.stringify({ attempts: [{
+      exercise: "downstack", outcome: "failed", scenarioId: "replay-downstack",
+      scenarioVersion: 1, scenarioKey: JSON.stringify(malformed), elapsedTicks: 10,
+      finishedAt: 10, placementsUsed: 1, garbageRowsCleared: 0,
     }] }));
-    assert.deepEqual(progress, { attempts: [] });
+    assert.deepEqual(invalid, { attempts: [] });
   });
 });
 
