@@ -2445,7 +2445,7 @@ function startTrainingScenario(scenario: PreparedTrainingScenario): void {
   pauseButton.setAttribute("aria-pressed", "false");
   const target = replayDownstack ? scenario.targetGarbageRows : replayPlacement ? scenario.targetPlacements : scenario.targetLines;
   const unit = replayDownstack ? "ORIGINAL GARBAGE ROWS" : replayPlacement ? "PLACEMENTS" : "LINES";
-  completeLineStatusElement.textContent = `IN PROGRESS · 0 / ${target} ${unit} CLEARED`;
+  completeLineStatusElement.textContent = `IN PROGRESS · 0 / ${target} ${unit} ${replayPlacement ? "LOCKED" : "CLEARED"}`;
   completeLineFeedbackElement.textContent = replayDownstack
     ? scenario.hintSteps[0] + " " + describeDownstackPracticeHistory(scenario.scenarioKey)
     : scenario.hintSteps[0];
