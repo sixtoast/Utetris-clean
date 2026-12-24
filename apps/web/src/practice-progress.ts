@@ -245,9 +245,9 @@ function parseReplayDownstackIdentity(scenarioKey: string): ReplayDownstackIdent
       typeof garbageRowsTarget !== "number" || !Number.isSafeInteger(garbageRowsTarget) || garbageRowsTarget < 1 || garbageRowsTarget > 1000 ||
       !Array.isArray(seed) || seed.length !== 4 ||
       !seed.every((word) => typeof word === "string" && /^[0-9a-f]{8}$/i.test(word)) ||
-      !Array.isArray(board) || board.length !== 400 ||
+      !Array.isArray(board) || board.length !== 200 ||
       !board.every((cell) => typeof cell === "number" && Number.isSafeInteger(cell) && cell >= 0 && cell <= 255) ||
-      !Array.isArray(garbageMask) || garbageMask.length !== 400 ||
+      !Array.isArray(garbageMask) || garbageMask.length !== 200 ||
       !garbageMask.every((cell) => cell === 0 || cell === 1) ||
       typeof activePiece !== "object" || activePiece === null || Array.isArray(activePiece) ||
       !PIECE_IDS.has(String((activePiece as Record<string, unknown>).type)) ||
