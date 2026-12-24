@@ -333,26 +333,22 @@ export function summariseDownstackPracticeWindow(
   const passes = completed.filter(({ attempt }) => attempt.outcome === "passed").length;
   const failures = completed.length - passes;
 
-  // History is stored newest-first and capped. Select the earliest retained
-  // completed attempt per exact position so retries cannot dominate this view.
-  const earliestCompletedByPosition = new Map<string, { attempt: PracticeAttempt; index: number }>();
-  for (let index = 0; index < attempts.length; index += 1) {
+  // History is stored newest-first and capped. Walk it backwards so the
+  // earliest retained completed attempt per exact position is selected by
+  // insertion order, not device-clock timestamps.
+  const earliestCompletedByPosition = new Map<string, PracticeAttempt>();
+  for (let index = attempts.length - 1; index >= 0; index -= 1) {
     const entry = attempts[index];
     if (!entry) continue;
     const { attempt } = entry;
     if (attempt.outcome !== "passed" && attempt.outcome !== "failed") continue;
     const key = attempt.scenarioKey!;
-    const existing = earliestCompletedByPosition.get(key);
-    if (
-      !existing ||
-      attempt.finishedAt < existing.attempt.finishedAt ||
-      (attempt.finishedAt === existing.attempt.finishedAt && index > existing.index)
-    ) {
-      earliestCompletedByPosition.set(key, { attempt, index });
+    if (!earliestCompletedByPosition.has(key)) {
+      earliestCompletedByPosition.set(key, attempt);
     }
   }
   const positionFirstCompleted = [...earliestCompletedByPosition.values()];
-  const positionFirstPasses = positionFirstCompleted.filter(({ attempt }) => attempt.outcome === "passed").length;
+  const positionFirstPasses = positionFirstCompleted.filter((attempt) => attempt.outcome === "passed").length;
   const positionFirstFailures = positionFirstCompleted.length - positionFirstPasses;
   return {
     witnessWindow,
