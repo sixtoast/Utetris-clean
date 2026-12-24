@@ -3195,12 +3195,18 @@ function frame(now: number): void {
           statusElement.textContent = "LESSON NOT COMPLETED";
           statusElement.className = "status-ready";
         } else if (objective.status === "failed") {
+          if (completeLineScenario.id === "replay-downstack") {
+            recordDownstackPracticeOutcome("failed");
+            completeLineFeedbackElement.textContent =
+              objective.message + " " + describeDownstackPracticeHistory(completeLineScenario.scenarioKey);
+          } else {
+            completeLineFeedbackElement.textContent = objective.message;
+          }
           completeLineTrainingActive = false;
           paused = true;
           pauseButton.disabled = true;
           completeLineHintButton.disabled = true;
           completeLineStatusElement.textContent = "NOT COMPLETED";
-          completeLineFeedbackElement.textContent = objective.message;
           statusElement.textContent = "LESSON NOT COMPLETED";
           statusElement.className = "status-ready";
         }
