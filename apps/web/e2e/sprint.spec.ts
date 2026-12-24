@@ -1699,6 +1699,9 @@ test("captures and verifies a terminal 100L Cheese replay with the queued challe
   await cheeseReviewEntries.first().click();
   await expect(cheeseReviewEntries.first()).toHaveAttribute("aria-pressed", "true");
   await expect(page.locator("#replay-tick-position")).toContainText("TICK " + (cheeseReviewTick + 1));
+  await expect(page.locator("#replay-move-review-alternatives")).toBeVisible();
+  await expect(page.locator("#replay-move-review-alternatives-title")).toContainText("Your landing vs alternative landings");
+  await expect(page.locator("#replay-move-review-alternatives-boards .replay-move-review-alternative").first()).toContainText("YOUR PLACEMENT");
 
   const runSummary = page.locator("[data-downstack-run-summary]");
   await expect(runSummary).toBeVisible();
