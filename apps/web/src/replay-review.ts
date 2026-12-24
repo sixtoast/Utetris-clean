@@ -178,7 +178,7 @@ export function identifyReplayKeyMoments(
     if (observation.holesDelta !== 0) {
       const increased = observation.holesDelta > 0;
       const amount = Math.abs(observation.holesDelta);
-      moments.push({
+      momentsByTick.set(observation.tick, {
         tick: observation.tick,
         moveNumber: observation.moveNumber ?? index + 1,
         kind: "hole-change",
@@ -192,7 +192,7 @@ export function identifyReplayKeyMoments(
     if (observation.maxHeightDelta !== 0) {
       const increased = observation.maxHeightDelta > 0;
       const amount = Math.abs(observation.maxHeightDelta);
-      moments.push({
+      momentsByTick.set(observation.tick, {
         tick: observation.tick,
         moveNumber: observation.moveNumber ?? index + 1,
         kind: "height-change",
