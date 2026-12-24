@@ -2,7 +2,7 @@
 
 **Last updated:** 2026-12-24  
 **Canonical repository:** https://github.com/sixtoast/Utetris-clean  
-**Working branch:** `main`  
+**Working branch:** `feat/downstack-position-first-attempt-evidence` (PR #10)  
 **Port source:** `sixtoast/UTetris` commit `ec10b90b13c5505a7a1b2b0cd3423c4bc692c4b2`  
 **Port commit:** `d3ebad668eafaa9c67e3ae088927b01617df2eba`
 
@@ -36,8 +36,9 @@ These capabilities are present in the clean port. The merged source passed GitLa
 - **Production build:** passed.
 - **Browser E2E:** 54 passed, 0 failed, using Chromium and one Playwright worker. This includes the worker deserialisation-fallback path, pause/resume focus, replay playback, seeded Sprint and Cheese runs, mobile layouts, and both prepared lessons.
 - **Local tests:** not run; validation evidence is from the GitLab CI runner.
+- **PR #10:** open; GitHub branch head `b31ad57f879a2e832e00e1bc0a7dd3a63afffa72`. The GitLab validation mirror contains all 13 changed files with matching blob SHAs at commit `022131d6a1bd5c3c9e9aa7d7d6af11ad8cf4d856`; pipeline [3244414388](https://gitlab.com/six-group5701852/utetris/-/pipelines/3244414388) is running. Vercel generated an automatic PR preview for the branch head at https://utetris-clean-git-feat-downstack-position-firs-e57cb3-sixtoast1.vercel.app; this has not been manually tested.
 - **Physical iPhone/mobile Safari:** not tested.
-- **Deployment:** none from the clean repository. No deployment is authorised without explicit approval.
+- **Deployment:** an automatic Vercel PR preview exists for PR #10; no production deployment was initiated. The preview has not been manually tested. Do not initiate a production deployment without explicit approval.
 - **CI constraints:** CircleCI usage budget remains exhausted; do not trigger CircleCI. GitLab Beta is the approved no-cost validation route.
 
 The clean port and the replay-derived downstack coaching increment are merged and CI-validated, but they are not deployed, physically device-tested or production-ready.
