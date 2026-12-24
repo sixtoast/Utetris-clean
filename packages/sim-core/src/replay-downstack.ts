@@ -490,6 +490,244 @@ export function inspectThreePieceRecoveryRoute(
   };
 }
 
+
+export const MAX_DOWNSTACK_ROUTE_HORIZON = 5;
+export const DEFAULT_DOWNSTACK_ROUTE_NODE_BUDGET = 96;
+export const DEFAULT_DOWNSTACK_ROUTE_CANDIDATES_PER_NODE = 12;
+
+export type DownstackRouteRefill = {
+  /** Full deterministic 100L hole sequence from the replay's exact position. */
+  holes: readonly number[];
+  /** Number of garbage rows already generated, used as the next hole index. */
+  rowsGenerated: number;
+  /** Total original-garbage target (normally 100). */
+  rowsTarget: number;
+};
+
+export type DownstackRouteStep = {
+  piece: Piece;
+  landing: PieceState;
+  landingCells: Array<{ x: number; y: number }>;
+  inputPath: PlacementInputAction[];
+  board: number[];
+  garbageMask: number[];
+  linesCleared: number;
+  garbageRowsCleared: number;
+  garbageRowsFed: number;
+  remainingGarbageRows: number;
+  topOut: boolean;
+};
+
+export type MultiPieceDownstackRouteResult = {
+  status: "found" | "not-found-within-search";
+  pieces: Piece[];
+  route: DownstackRouteStep[] | null;
+  /** Expanded board/queue states, not individual geometric movement states. */
+  nodesExpanded: number;
+  /** Landing candidates actually simulated. */
+  candidatesExamined: number;
+  /** True only when every candidate in every reached state was inspected within budget. */
+  searchComplete: boolean;
+  nodeBudget: number;
+  candidatesPerNode: number;
+  /** True when one or more states had more candidates than the per-node sample cap. */
+  candidateSamplingLimited: boolean;
+  /** A route is a reproducible geometric witness, not a timed or optimal recommendation. */
+  limitations: readonly string[];
+};
+
+const MULTI_PIECE_ROUTE_LIMITATIONS = [
+  "Uses untimed one-cell movement and SRS geometric reachability; gravity, DAS/ARR, lock delay and per-tick input ordering are not simulated.",
+  "Treats the supplied pieces as the exact known sequence. HOLD is not searched or substituted; provide the replay's actual post-HOLD sequence.",
+  "Searches only the supplied preview (maximum five pieces) and stops at the first demonstrated original-garbage clear.",
+  "Candidate sampling and node budgets can omit routes. A missing route is not proof that no route exists.",
+  "A found route is an inspectable witness, not a fastest, safest, best or optimal route.",
+] as const;
+
+function countRemainingOriginalGarbageRows(garbageMask: Uint8Array): number {
+  let count = 0;
+  for (let row = 0; row < BOARD_HEIGHT; row += 1) {
+    const start = row * BOARD_WIDTH;
+    let containsGarbage = false;
+    for (let column = 0; column < BOARD_WIDTH; column += 1) {
+      if (garbageMask[start + column] === 1) {
+        containsGarbage = true;
+        break;
+      }
+    }
+    if (containsGarbage) count += 1;
+  }
+  return count;
+}
+
+function downstackSearchStateKey(board: Board, garbageMask: Uint8Array): string {
+  let key = "";
+  for (let index = 0; index < board.length; index += 1) {
+    key += board[index] === 1 ? "1" : "0";
+    key += garbageMask[index] === 1 ? "1" : "0";
+  }
+  return key;
+}
+
+/**
+ * Search a deterministic, bounded tree of up to five known pieces for the first
+ * reproducible original-garbage clear. Each branch uses the canonical board,
+ * SRS placement enumeration and garbage-provenance line-clear functions.
+ *
+ * For 100L replay positions, pass the exact refill holes and generated-row
+ * cursor. The helper never generates or guesses future pieces or garbage holes.
+ */
+export function inspectMultiPieceDownstackRoute(
+  board: Board,
+  garbageMask: Uint8Array,
+  pieces: readonly Piece[],
+  options: {
+    initialPieceState?: PieceState;
+    maxNodes?: number;
+    maxCandidatesPerNode?: number;
+    refill?: DownstackRouteRefill;
+  } = {},
+): MultiPieceDownstackRouteResult {
+  if (!Array.isArray(pieces) || pieces.length < 1 || pieces.length > MAX_DOWNSTACK_ROUTE_HORIZON) {
+    throw new RangeError("Downstack route search requires one to five known pieces");
+  }
+  if (!(board instanceof Uint8Array) || board.length !== BOARD_WIDTH * BOARD_HEIGHT) {
+    throw new TypeError("Board must be a 10×40 Uint8Array");
+  }
+  if (!(garbageMask instanceof Uint8Array) || garbageMask.length !== board.length) {
+    throw new TypeError("Garbage mask must be a 10×40 Uint8Array");
+  }
+  for (let index = 0; index < board.length; index += 1) {
+    if ((board[index] !== 0 && board[index] !== 1) ||
+        (garbageMask[index] !== 0 && garbageMask[index] !== 1) ||
+        (garbageMask[index] === 1 && board[index] !== 1)) {
+      throw new RangeError("Board and original-garbage mask must contain consistent binary cells");
+    }
+  }
+  const maxNodes = options.maxNodes ?? DEFAULT_DOWNSTACK_ROUTE_NODE_BUDGET;
+  const maxCandidatesPerNode = options.maxCandidatesPerNode ?? DEFAULT_DOWNSTACK_ROUTE_CANDIDATES_PER_NODE;
+  if (!Number.isSafeInteger(maxNodes) || maxNodes < 1 || maxNodes > 512) {
+    throw new RangeError("Downstack route node budget must be an integer from 1 to 512");
+  }
+  if (!Number.isSafeInteger(maxCandidatesPerNode) || maxCandidatesPerNode < 1 || maxCandidatesPerNode > 128) {
+    throw new RangeError("Downstack route candidate cap must be an integer from 1 to 128");
+  }
+  if (options.initialPieceState && options.initialPieceState.type !== pieces[0]) {
+    throw new TypeError("Initial state piece must match the first known piece");
+  }
+  if (options.refill) {
+    const refill = options.refill;
+    if (!Array.isArray(refill.holes) || !Number.isSafeInteger(refill.rowsTarget) ||
+        refill.rowsTarget < 1 || refill.rowsTarget > refill.holes.length ||
+        !Number.isSafeInteger(refill.rowsGenerated) || refill.rowsGenerated < 0 ||
+        refill.rowsGenerated > refill.rowsTarget ||
+        refill.holes.some((hole) => !Number.isInteger(hole) || hole < 0 || hole >= BOARD_WIDTH)) {
+      throw new RangeError("100L refill state must contain a valid hole sequence and generated-row cursor");
+    }
+  }
+
+  type SearchNode = {
+    board: Board;
+    garbageMask: Uint8Array;
+    route: DownstackRouteStep[];
+  };
+  let frontier: SearchNode[] = [{ board: board.slice(), garbageMask: garbageMask.slice(), route: [] }];
+  let nodesExpanded = 0;
+  let candidatesExamined = 0;
+  let candidateSamplingLimited = false;
+  let budgetExhausted = false;
+
+  for (let depth = 0; depth < pieces.length; depth += 1) {
+    const nextFrontier: SearchNode[] = [];
+    const seenNext = new Set<string>();
+    for (const node of frontier) {
+      if (nodesExpanded >= maxNodes) {
+        budgetExhausted = true;
+        break;
+      }
+      nodesExpanded += 1;
+      const piece = pieces[depth];
+      const opportunities = enumeratePlacementOpportunities(
+        node.board,
+        piece,
+        depth === 0 ? options.initialPieceState : undefined,
+      );
+      if (opportunities.status !== "available") continue;
+      if (opportunities.candidates.length > maxCandidatesPerNode) candidateSamplingLimited = true;
+      const candidates = samplePlacementCandidates(opportunities.candidates, maxCandidatesPerNode);
+      for (const candidate of candidates) {
+        candidatesExamined += 1;
+        const lockedBoard = lockPiece(node.board, candidate.landing);
+        const cleared = clearFullLinesWithGarbage(lockedBoard, node.garbageMask);
+        let nextBoard = cleared.board;
+        let nextGarbageMask = cleared.garbageMask;
+        let garbageRowsFed = 0;
+        if (options.refill && cleared.garbageRowsCleared > 0) {
+          const remainingToGenerate = options.refill.rowsTarget - options.refill.rowsGenerated;
+          garbageRowsFed = Math.min(cleared.garbageRowsCleared, remainingToGenerate);
+          for (let index = 0; index < garbageRowsFed; index += 1) {
+            const hole = options.refill.holes[options.refill.rowsGenerated + index];
+            const fed = pushCheeseGarbageRow(nextBoard, nextGarbageMask, hole);
+            nextBoard = fed.board;
+            nextGarbageMask = fed.garbageMask;
+          }
+        }
+        const topOut = hasHiddenRowOccupancy(nextBoard);
+        const step: DownstackRouteStep = {
+          piece,
+          landing: { ...candidate.landing },
+          landingCells: candidate.landingCells.map((cell) => ({ ...cell })),
+          inputPath: [...candidate.inputPath],
+          board: Array.from(nextBoard),
+          garbageMask: Array.from(nextGarbageMask),
+          linesCleared: cleared.linesCleared,
+          garbageRowsCleared: cleared.garbageRowsCleared,
+          garbageRowsFed,
+          remainingGarbageRows: countRemainingOriginalGarbageRows(nextGarbageMask),
+          topOut,
+        };
+        const route = [...node.route, step];
+        if (cleared.garbageRowsCleared > 0) {
+          return {
+            status: "found",
+            pieces: [...pieces],
+            route,
+            nodesExpanded,
+            candidatesExamined,
+            searchComplete: false,
+            nodeBudget: maxNodes,
+            candidatesPerNode: maxCandidatesPerNode,
+            candidateSamplingLimited,
+            limitations: MULTI_PIECE_ROUTE_LIMITATIONS,
+          };
+        }
+        if (topOut || depth === pieces.length - 1) continue;
+        const key = downstackSearchStateKey(nextBoard, nextGarbageMask);
+        if (seenNext.has(key)) continue;
+        seenNext.add(key);
+        nextFrontier.push({ board: nextBoard, garbageMask: nextGarbageMask, route });
+      }
+    }
+    if (budgetExhausted) break;
+    frontier = nextFrontier;
+    if (frontier.length === 0) break;
+  }
+
+  const searchComplete = !budgetExhausted && !candidateSamplingLimited;
+  return {
+    status: "not-found-within-search",
+    pieces: [...pieces],
+    route: null,
+    nodesExpanded,
+    candidatesExamined,
+    searchComplete,
+    nodeBudget: maxNodes,
+    candidatesPerNode: maxCandidatesPerNode,
+    candidateSamplingLimited,
+    limitations: MULTI_PIECE_ROUTE_LIMITATIONS,
+  };
+}
+
 export function inspectGarbageOpenings(board: Board, garbageMask: Uint8Array): GarbageOpening[] {
   const openings: GarbageOpening[] = [];
   for (let row = 0; row < BOARD_HEIGHT; row += 1) {
