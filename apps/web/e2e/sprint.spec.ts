@@ -1710,6 +1710,20 @@ test("captures and verifies a terminal 100L Cheese replay with the queued challe
   // The source replay remains available for review/export while the derived
   // practice attempt runs; practice does not replace or rewrite that replay.
   await expect(page.locator("#export-replay-button")).toBeVisible();
+
+  page.once("dialog", (dialog) => dialog.accept());
+  await page.locator("#complete-line-return").click();
+  await expect(page.locator("#run-status")).toHaveText("RUNNING");
+  await page.locator("#profile-menu > summary").click();
+  const practiceHistory = page.locator("#practice-history-rows");
+  await expect(practiceHistory).toContainText("DOWNSTACK POSITIONS");
+  await expect(practiceHistory).toContainText("1 EXACT POSITIONS");
+  await expect(practiceHistory).toContainText("1 ABANDONED");
+
+  await page.reload();
+  await page.locator("#profile-menu > summary").click();
+  await expect(page.locator("#practice-history-rows")).toContainText("1 EXACT POSITIONS");
+  await expect(page.locator("#practice-history-rows")).toContainText("1 ABANDONED");
 });
 
 
