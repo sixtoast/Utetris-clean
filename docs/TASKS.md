@@ -1,3 +1,11 @@
+## 2026-12-24 — collect and compare bounded downstack route alternatives
+
+- Extended `inspectMultiPieceDownstackRoute` to retain up to eight distinct terminal board/provenance witnesses by default (hard cap 32), rather than returning immediately on the first original-garbage clear. Each witness stops at its first garbage clear and routes are discovered by piece depth.
+- Added factual per-route comparisons: placements to clear, total lines, original-garbage rows, rows without original-garbage provenance, remaining garbage openings, occupied cells above surviving openings, and initial/final/peak stack-height and hole metrics.
+- Equivalent terminal boards at the same piece depth are deduplicated. Route-limit truncation is explicit and makes the search incomplete.
+- These are descriptive measurements, not route grades. Non-garbage rows cleared are not automatically labelled as residue, and occupied cells above a remaining opening are not asserted to require an extra placement.
+- Added regression fixtures for multiple distinct routes from the same position and route-cap truncation. Tests are authored but **not executed**. Replay UI integration, exact residue lineage, and real-run evaluation remain outstanding.
+
 ## 2026-12-24 — implement first bounded multi-piece downstack search
 
 - Added `inspectMultiPieceDownstackRoute` to the simulation package. It searches one to five exact known pieces, deduplicates board/provenance states, and enforces configurable caps on total discovered states (including queued frontier states) and per-state candidate sampling, preventing the frontier from growing beyond the node budget.
