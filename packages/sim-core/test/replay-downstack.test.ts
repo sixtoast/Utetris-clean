@@ -486,6 +486,7 @@ test("returns distinct downstack routes with factual side-by-side comparisons", 
     assert.equal(comparison.finalRemainingGarbageRows, 0);
     assert.equal(comparison.totalLinesCleared, 1);
     assert.equal(comparison.initialAggregateHeight, 4);
+    assert.ok(comparison.peakAggregateHeight >= comparison.initialAggregateHeight);
     assert.ok(comparison.peakMaxHeight >= comparison.initialMaxHeight);
     assert.ok(comparison.finalMaxHeight >= 0);
     assert.ok(comparison.finalHoles >= 0);
