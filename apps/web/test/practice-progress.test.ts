@@ -307,6 +307,7 @@ describe("downstack evidence across varied replay positions", () => {
     rulesetVersion: "0.1.0",
     randomiserVersion: "xoshiro128ss-fy-v1",
     garbageGeneratorVersion: "utetris.cheese-garbage-v1",
+    garbageRowsTarget: 10,
   };
   const scenarioKey = (
     seed: string,
@@ -315,6 +316,7 @@ describe("downstack evidence across varied replay positions", () => {
     garbageGeneratorVersion = context.garbageGeneratorVersion,
     rulesetVersion = context.rulesetVersion,
     randomiserVersion = context.randomiserVersion,
+    garbageRowsTarget = context.garbageRowsTarget,
   ) => {
     const board = Array.from({ length: 400 }, () => 0);
     board[0] = boardMarker;
@@ -331,12 +333,12 @@ describe("downstack evidence across varied replay positions", () => {
       activePiece: { type: "T", orientation: 0, x: 3, y: 0 },
       queue: { pending: ["I", "O", "S", "Z", "J"], randomState: ["12345678", "9abcdef0", "0badc0de", "c001d00d"] },
       heldPiece: null,
-      garbageRowsTarget: 10,
+      garbageRowsTarget,
       garbageRowsCleared: 0,
       garbageCellsCleared: 0,
       garbageGeneratorVersion,
       garbageHoles: null,
-      garbageRowsGenerated: 10,
+      garbageRowsGenerated: garbageRowsTarget,
       maxPlacements,
     });
   };
@@ -395,6 +397,8 @@ describe("downstack evidence across varied replay positions", () => {
     add(scenarioKey("52345678", 6, 1, "utetris.cheese-garbage-queue-v1"), "passed", 150);
     add(scenarioKey("62345678", 7, 1, context.garbageGeneratorVersion, "0.2.0"), "passed", 160);
     add(scenarioKey("72345678", 8, 1, context.garbageGeneratorVersion, context.rulesetVersion, "xoshiro128ss-fy-v2"), "passed", 170);
+    add(scenarioKey("82345678", 9, 1, context.garbageGeneratorVersion, context.rulesetVersion, context.randomiserVersion, 18), "passed", 180);
+    add(scenarioKey("92345678", 10, 1, "utetris.cheese-garbage-queue-v1", context.rulesetVersion, context.randomiserVersion, 100), "passed", 190);
 
     assert.deepEqual(summariseDownstackPracticeWindow(progress, 1, context), {
       witnessWindow: 1,
@@ -423,7 +427,16 @@ describe("downstack evidence across varied replay positions", () => {
     assert.equal(
       summariseDownstackPracticeWindow(progress, 1, {
         ...context,
+        garbageRowsTarget: 18,
+      }).passes,
+      1,
+      "18L is kept separate from 10L despite sharing the standard generator",
+    );
+    assert.equal(
+      summariseDownstackPracticeWindow(progress, 1, {
+        ...context,
         garbageGeneratorVersion: "utetris.cheese-garbage-queue-v1",
+        garbageRowsTarget: 100,
       }).distinctSeeds,
       1,
       "100L queued garbage is kept separate from standard Cheese",
