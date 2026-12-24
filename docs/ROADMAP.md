@@ -60,6 +60,10 @@ The ambition is a complete, polished learning and solo-competition platform. Del
 
 **Exit:** a player can improve against personal bests, inspect evidence-backed replay feedback and optionally publish a validated result to a fair, compatible solo leaderboard. Ranked boards launch only after integrity, privacy and abuse-handling gates pass; they must not block the first playable solo mode.
 
+## Replay review and coaching foundation
+
+The replay review experience is being built as a visual analysis workspace rather than static advice tiles. The first increment includes a deterministic replay board, selectable piece-lock history, evidence-based coach explanations and selected-position comparisons against bounded geometric alternatives. See [Replay Game Review](REPLAY_GAME_REVIEW.md) for the current implementation, evidence limits and progression plan. Guided retries, key-moment navigation and run-level progress graphs remain future work and must be grounded in validated replay evidence.
+
 ## Stage 4 — Solo bots and advanced coaching
 - Optional bot harness and benchmark suite.
 - Difficulty profiles from simple heuristic to advanced search/learning.
