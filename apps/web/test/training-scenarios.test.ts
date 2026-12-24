@@ -269,6 +269,33 @@ test("replay downstack retry cannot use HOLD twice in the same piece turn", () =
   assert.deepEqual(attempted.queue.randomState, randomState);
 });
 
+test("replay downstack practice preserves the live Cheese Race refill sequence", () => {
+  const source = createCheeseRaceSimulation([
+    "12345678", "9abcdef0", "0badf00d", "c001d00d",
+  ] as unknown as SeedWordsHex, 10);
+  const scenario = createReplayDownstackScenario(source, 99, 3);
+
+  assert.equal(scenario.initialState.garbageRowsTarget, 100);
+  assert.equal(
+    scenario.initialState.garbageGeneratorVersion,
+    source.garbageGeneratorVersion,
+  );
+  assert.deepEqual(scenario.initialState.garbageHoles, source.garbageHoles);
+  assert.equal(scenario.initialState.garbageRowsGenerated, source.garbageRowsGenerated);
+
+  const changedRefillSequence = {
+    ...source,
+    garbageHoles: [...source.garbageHoles!],
+  };
+  changedRefillSequence.garbageHoles[0] =
+    (changedRefillSequence.garbageHoles[0]! + 1) % 10;
+  assert.notEqual(
+    getReplayDownstackScenarioKey(source, 3),
+    getReplayDownstackScenarioKey(changedRefillSequence, 3),
+    "different future refill holes must not share a practice-position identity",
+  );
+});
+
 test("replay downstack identity compares the exact board, queue and witness window, not replay tick", () => {
   const source = createCheeseSimulation([
     "12345678", "9abcdef0", "0badf00d", "c001d00d",

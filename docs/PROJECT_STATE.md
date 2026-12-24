@@ -1,3 +1,10 @@
+## 2026-12-24 — cover Cheese Race refill fidelity in downstack practice
+
+- Added a regression test for replay-derived downstack challenges created from the 100-line Cheese Race ruleset.
+- The test asserts preservation of the 100-row target, garbage generator version, complete future hole sequence and generated-row cursor. It also asserts that changing a future refill hole changes the canonical practice-position identity.
+- This closes a coverage gap: replay-placement retries already had a 100L refill-sequence test, but downstack challenges did not.
+- This is authored test coverage only; the current exact PR head has not been executed because available CI runners are quota-blocked and no confirmed free cloud runner is configured.
+
 ## 2026-12-24 — verify replay downstack HOLD behaviour
 
 - Added a player-behaviour regression test: pressing HOLD in a replay-derived challenge whose source turn already used HOLD must leave the active piece, held piece and queue unchanged.
