@@ -7,7 +7,7 @@
 
 # Downstack Analysis and Coaching Plan
 
-**Status:** specification complete; bounded multi-piece search prototype implemented in the simulation package, not yet integrated into replay UI or validated by execution.  
+**Status:** specification and bounded search prototype implemented; multi-route comparisons and original-hole residue tracing are in the simulation package; sampled four-/five-piece witnesses are connected to replay review. Exact 100L replay integration, genuine four-/five-placement fixtures, varied-run evaluation and execution validation remain outstanding.  
 **Owner priority:** finish downstack coaching before moving to finesse, lookahead, T-spins or openers.  
 **Scope:** replay analysis and guided practice for Cheese 10L, 18L and 100L. No live multiplayer, paid service or mandatory external dependency.
 
@@ -121,7 +121,7 @@ The prototype now retains multiple distinct terminal board/provenance witnesses 
 - Each route has factual comparison data: placements to first clear, total lines, original-garbage rows, rows cleared without original-garbage provenance, remaining garbage rows/openings, occupied cells above remaining openings, initial/final/peak aggregate height and explicit peak/final height deltas, initial/peak/final maximum height and initial/final holes.
 - These measurements are descriptive, not a weighted score. Rows without original-garbage provenance are **not automatically classified as residue above a particular hole**. Occupied cells above surviving openings are a geometric observation, not a proven extra-piece penalty.
 - Candidate/node/route limits and untimed movement remain explicit. The search still does not model HOLD, gravity, DAS/ARR or lock-delay timing.
-- This remains a simulation-core prototype. No replay-review UI integration, exact replay-position adapter or real-run corpus evaluation is implemented; the residue trace is a simulation-core helper only.
+- The residue trace remains a simulation-core helper; it is not yet surfaced as a per-hole cost explanation in replay coaching. Exact counterfactual placement cost and real-run corpus evaluation remain outstanding.
 - Regression fixtures were added for two distinct routes from one starting position and route-cap truncation. Tests are authored but have not been executed.
 
 ## Third bounded search increment — original-hole residue trace
@@ -142,13 +142,13 @@ Added `inspectDownstackRouteResidue` to trace player-built cells above each init
 - 100L searches receive the replay state's exact hole sequence, generated-row cursor, cleared-row count and target. 10L/18L runs omit refill state.
 - A four-/five-piece witness is added to replay key-moment evidence and its post-lock board snapshots are shown as a horizontally scrollable sequence. The UI labels the result as a bounded untimed witness, not a best route.
 - The search is limited to eight sampled replay positions, 96 discovered/expanded nodes, 12 landing candidates per node and eight route witnesses. It runs only as part of replay analysis, not the live input loop.
-- Regression tests were added for the four-piece key-moment label and replay evidence exposure. Tests are authored but not executed. Exact 100L replay-position integration still needs a dedicated fixture and runtime verification.
+- Regression tests were added for the four-piece key-moment label and replay evidence exposure. The existing simulation fixture supplies five known pieces but finds a **two-placement** route; it does not prove a genuine four-/five-placement witness. A dedicated exact 100L replay-position integration fixture and runtime verification are also still required.
 
 ## Validation and acceptance criteria
 
 The feature is not complete merely because a search function or panel exists. Completion requires:
 
-1. Deterministic unit fixtures for direct, two-, three- and five-piece routes; residue naturally removed; a temporarily covered hole that is still efficient; a deliberately inefficient cover; a useful temporary upstack; non-linear/dirty setup; line-clear row compaction; and no-route-within-budget wording.
+1. Deterministic unit fixtures for direct, two-, three-, four- and five-placement routes; residue naturally removed; a temporarily covered hole that is still efficient; a deliberately inefficient cover; a useful temporary upstack; non-linear/dirty setup; line-clear row compaction; and no-route-within-budget wording.
 2. Replay fidelity checks proving that each route starts from the exact 10L, 18L or 100L position, including HOLD and 100L refill state.
 3. A representative corpus of real seeded Cheese replays across all three targets, varied garbage patterns, piece sequences and player outcomes. Report sample sizes and keep each target/ruleset/generator/mechanics stratum separate.
 4. Compare a subset of reproducible 100L positions with Blockfish outputs where input rules and queue assumptions can be aligned. Document differences; do not treat Blockfish as unquestionable ground truth or compare mismatched rulesets.
@@ -162,7 +162,7 @@ The feature is not complete merely because a search function or panel exists. Co
 - **B. Route search design:** complete for the current bounded prototype. The search is breadth-first by known-piece depth, deduplicates states by board/provenance plus observable line-clear and peak-height history, samples a deterministic maximum number of landings per state, and enforces explicit node/candidate/route caps. The prototype lives in `packages/sim-core/src/replay-downstack.ts` as `inspectMultiPieceDownstackRoute`.
 - **C. Five-piece route witnesses:** partially implemented. The helper accepts one to five exact known pieces and returns reproducible landing/input-path and post-resolution board/provenance snapshots up to the first original-garbage clear. For 100L, callers must supply the exact hole sequence and generated-row cursor; the helper feeds only those recorded holes. HOLD is not searched, and the caller must provide the actual post-HOLD piece sequence. Unit fixtures have been authored but not executed.
 - **D. Route-cost comparison:** partially implemented in the simulation core. Multiple route witnesses now expose comparable piece counts, line/garbage clears, remaining openings, residue-above-opening geometry and peak/final stack metrics. The first original-hole residue trace is implemented, but counterfactual proof of additional placement cost and replay coach integration remain outstanding; no single grade is produced.
-- **E. Replay coach integration:** show board-centred alternatives, exact tick navigation and canonical-engine retry.
+- **E. Replay coach integration:** partially implemented for sampled Cheese replays, with four-/five-piece witness key moments and board-stage snapshots. Per-hole residue-cost explanations and route retry are not yet integrated.
 - **F. Varied-run evaluation:** validate across 10L/18L/100L corpora and compare selected 100L positions with Blockfish where fair.
 - **G. Downstack completion review:** publish evidence and remaining limitations before considering the next training priority.
 
