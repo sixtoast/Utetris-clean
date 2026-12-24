@@ -1355,7 +1355,7 @@ function renderCheeseDownstackCoaching(
     const distinctFirstPlacementComparisons = multiRoute
       ? multiRoute.comparisons.filter((comparison, index) => {
           const first = multiRoute.routes[index]?.[0]?.landing;
-          if (!first) return false;
+          if (!first || !entry.comparison) return false;
           const key = first.type + ":" + first.orientation + ":" + first.x + ":" + first.y;
           if (seenFirstPlacements.has(key)) return false;
           seenFirstPlacements.add(key);
@@ -1504,7 +1504,7 @@ function renderCheeseDownstackCoaching(
         .slice(0, 3);
       if (firstPlacementAlternatives.length > 1) {
         const alternativesHeading = document.createElement("p");
-        alternativesHeading.className = "replay-analytics-note";
+        alternativesHeading.className = "replay-analytics-note downstack-route-alternatives-heading";
         alternativesHeading.textContent = "OTHER RETAINED FIRST-PLACEMENT WITNESSES · SAME STARTING BOARD AND PREVIEW";
         routeVisual.append(alternativesHeading);
         for (const [index, alternative] of firstPlacementAlternatives.entries()) {
