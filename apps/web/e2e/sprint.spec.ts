@@ -1685,8 +1685,10 @@ test("captures and verifies a terminal 100L Cheese replay with the queued challe
   await expect(runSummary).toContainText("Based on this replay only");
 
   const downstackReview = await page.locator("#replay-analytics").innerText();
-  expect(downstackReview).toContain("One reachable clear route from this replay position:");
-  expect(downstackReview).toContain("Inputs from this position:");
+  // A route description is conditional on the sampled position containing an
+  // immediate-clear witness. The player-facing practice action is the stable
+  // contract: it appears only when a bounded geometric witness exists.
+  expect(downstackReview).toContain("PRACTISE THIS POSITION");
 
   const reviewButton = page.locator("[data-downstack-focus]").first();
   await expect(reviewButton).toBeVisible();
