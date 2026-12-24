@@ -2275,7 +2275,7 @@ let liveDownstackFailedState: {
 let liveDownstackFallbackStaticCache: {
   board: SimulationState["board"];
   garbageMask: NonNullable<SimulationState["garbageMask"]>;
-  piece: Piece;
+  piece: SimulationState["activePiece"]["type"];
   queueKey: string;
   analysis: Pick<LiveDownstackAnalysis, "twoPieceSetup" | "threePieceRecovery" | "openings">;
 } | null = null;
