@@ -212,11 +212,19 @@ test("analyses deterministic multi-lock Cheese replays across 10L, 18L and 100L"
       for (const observation of observations) {
         assert.ok(observation.lockedPiece, `${target.label} seed ${seedIndex + 1}`);
         assert.ok(observation.garbageRowsRemaining >= 0, `${target.label} seed ${seedIndex + 1}`);
-        assert.equal(
-          observation.openings.length,
-          observation.garbageRowsRemaining,
-          `${target.label} seed ${seedIndex + 1}`,
-        );
+        if (target.label === "100L") {
+          // Only generated rows exist on the board; future target rows are not yet present.
+          assert.ok(
+            observation.openings.length <= observation.garbageRowsRemaining,
+            `${target.label} seed ${seedIndex + 1}`,
+          );
+        } else {
+          assert.equal(
+            observation.openings.length,
+            observation.garbageRowsRemaining,
+            `${target.label} seed ${seedIndex + 1}`,
+          );
+        }
         assert.ok(observation.placementImpact, `${target.label} seed ${seedIndex + 1}`);
       }
       if (target.label === "100L") {
