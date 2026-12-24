@@ -254,7 +254,8 @@ function parseReplayDownstackIdentity(scenarioKey: string): ReplayDownstackIdent
       !Number.isSafeInteger((activePiece as Record<string, unknown>).y) ||
       typeof queue !== "object" || queue === null || Array.isArray(queue) ||
       !Array.isArray((queue as Record<string, unknown>).pending) ||
-      ((queue as Record<string, unknown>).pending as unknown[]).length !== 5 ||
+      ((queue as Record<string, unknown>).pending as unknown[]).length < 5 ||
+      ((queue as Record<string, unknown>).pending as unknown[]).length > 64 ||
       !((queue as Record<string, unknown>).pending as unknown[]).every((piece) => typeof piece === "string" && PIECE_IDS.has(piece)) ||
       !Array.isArray((queue as Record<string, unknown>).randomState) ||
       ((queue as Record<string, unknown>).randomState as unknown[]).length !== 4 ||
