@@ -759,6 +759,93 @@ function renderCheeseDownstackCoaching(
     return;
   }
 
+  const noImmediateClear = observations.filter((observation) =>
+    observation.nextPiece !== null && observation.nextPiece.placementsClearingGarbage === 0,
+  );
+  const changedOpenings = observations.filter((observation) => observation.openingChanges.length > 0);
+  const alternativesWithMoreOptions = observations.filter((observation) =>
+    (observation.placementImpact?.alternativeLandingsWithMoreOptions ?? 0) > 0,
+  );
+  const blockedAndNoClear = noImmediateClear.find((observation) =>
+    observation.openingChanges.some((change) => change.blockedColumns.length > 0),
+  );
+  const setupFocus = noImmediateClear.find((observation) =>
+    (observation.twoPieceSetup?.setupRoutes ?? 0) > 0,
+  );
+  const recoveryFocus = noImmediateClear.find((observation) =>
+    observation.threePieceRecovery?.example !== null && observation.threePieceRecovery?.example !== undefined,
+  );
+  const alternativeFocus = alternativesWithMoreOptions[0];
+  const noClearFocus = noImmediateClear[0];
+  const openingFocus = changedOpenings[0];
+  const focusObservation = alternativeFocus ?? blockedAndNoClear ?? setupFocus ??
+    recoveryFocus ?? noClearFocus ?? openingFocus ?? observations[0];
+
+  let focusTitle = "Review the post-clear field";
+  let focusDetail = "Check what the next preview can do on the board after this lock. This replay did not surface a stronger cue in the sampled positions.";
+  if (alternativeFocus?.placementImpact) {
+    const impact = alternativeFocus.placementImpact;
+    focusTitle = "Compare your landing with the sampled alternatives";
+    focusDetail = "At tick " + alternativeFocus.tick + ", your " + impact.lockedPiece +
+      " landing left " + impact.actualNextPieceClearOptions + " direct garbage-clearing option(s) for the next " +
+      impact.nextPiece + ". " + impact.alternativeLandingsWithMoreOptions +
+      " sampled alternative landing(s) left more immediate options. This is a local comparison, not proof that an alternative was better overall.";
+  } else if (blockedAndNoClear?.nextPiece) {
+    focusTitle = "Check access to the next garbage opening";
+    focusDetail = "At tick " + blockedAndNoClear.tick + ", your lock filled previously empty cells in a surviving original-garbage row, and the next " +
+      blockedAndNoClear.nextPiece.piece + " had no immediate garbage-clearing landing. Review the remaining opening and queue; this is a cue to inspect, not a mistake verdict.";
+  } else if (setupFocus?.nextPiece && setupFocus.twoPieceSetup) {
+    focusTitle = "Use the preview to build a two-piece route";
+    focusDetail = "At tick " + setupFocus.tick + ", the next " + setupFocus.nextPiece.piece +
+      " had no direct clear, but the actual next-two-piece queue has " +
+      setupFocus.twoPieceSetup.setupRoutes + " geometric setup route(s). Review what the first placement leaves for the second piece.";
+  } else if (recoveryFocus?.nextPiece && recoveryFocus.threePieceRecovery?.example) {
+    focusTitle = "Recover when the immediate route is unavailable";
+    focusDetail = "At tick " + recoveryFocus.tick + ", the next " + recoveryFocus.nextPiece.piece +
+      " had no direct clear, but a bounded three-piece search found a recovery witness. Inspect its board stages before deciding whether it fits the position.";
+  } else if (noClearFocus?.nextPiece) {
+    focusTitle = "Plan beyond the immediate clear";
+    focusDetail = "At tick " + noClearFocus.tick + ", no immediate garbage clear was found for the next " +
+      noClearFocus.nextPiece.piece + ". The search is bounded and untimed, so this does not prove no route exists. Use the preview to inspect a setup and the field it leaves behind.";
+  } else if (openingFocus) {
+    focusTitle = "Notice how your placement changed the opening";
+    focusDetail = "At tick " + openingFocus.tick +
+      ", your lock filled previously empty cells in a surviving original-garbage row. Review the remaining columns and the next preview; covering an opening is not automatically a mistake.";
+  }
+
+  const summary = document.createElement("div");
+  summary.className = "downstack-run-summary";
+  summary.dataset.downstackRunSummary = "true";
+  const summaryLabel = document.createElement("span");
+  summaryLabel.textContent = "NEXT PRACTICE FOCUS";
+  const summaryMetrics = document.createElement("p");
+  summaryMetrics.textContent = "This replay · " + observations.length + " sampled lock(s) · " +
+    noImmediateClear.length + " next-piece positions without an immediate clear · " +
+    changedOpenings.length + " locks changed a surviving opening · " +
+    alternativesWithMoreOptions.length + " actual landings had sampled alternatives with more immediate clear options.";
+  const summaryTitle = document.createElement("strong");
+  summaryTitle.textContent = focusTitle;
+  const summaryDetail = document.createElement("p");
+  summaryDetail.textContent = focusDetail;
+  const summaryCaveat = document.createElement("p");
+  summaryCaveat.textContent = "Based on this replay only. It does not label a move as a mistake or infer a persistent weakness across attempts.";
+  const focusButton = document.createElement("button");
+  focusButton.type = "button";
+  focusButton.className = "replay-review-jump";
+  focusButton.dataset.downstackReviewTick = String(focusObservation.tick);
+  focusButton.dataset.downstackFocus = "true";
+  focusButton.textContent = "REVIEW FOCUS · STEP " + (focusObservation.tick + 1);
+  focusButton.addEventListener("click", () => {
+    if (!replayPlayback) return;
+    replayPlaybackRunning = false;
+    replayPlaybackAccumulator = 0;
+    replayPlaybackPreviousFrameTime = null;
+    renderReplayPlayback(replayPlayback.seek(focusObservation.tick + 1));
+    replayResultBoardWrap.scrollIntoView({ behavior: "smooth", block: "center" });
+  });
+  summary.append(summaryLabel, summaryMetrics, summaryTitle, summaryDetail, summaryCaveat, focusButton);
+  replayAnalyticsElement.append(summary);
+
   for (const observation of observations) {
     const item = document.createElement("div");
     item.className = "replay-analytics-item";
@@ -783,12 +870,25 @@ function renderCheeseDownstackCoaching(
     const openingText = openingColumns
       ? "Remaining openings, top to bottom (columns 1–10): " + openingColumns + ". "
       : "No original garbage openings remain. ";
+    const landingCoordinates = (cells: Array<{ x: number; y: number }>) => {
+      const columns = [...new Set(cells.map((cell) => cell.x + 1))].sort((a, b) => a - b);
+      const rows = [...new Set(cells.map((cell) => cell.y + 1))].sort((a, b) => a - b);
+      return "columns " + columns.join(", ") + ", rows " + rows.join(", ");
+    };
+    const nextExample = observation.nextPiece?.example;
+    const nextRouteText = nextExample
+      ? " One reachable clear route from this replay position: " +
+        observation.nextPiece!.piece + " occupies " + landingCoordinates(nextExample.landingCells) +
+        " and clears " + nextExample.garbageRowsCleared + " original-garbage row(s). " +
+        "Inputs from this position: " + formatDownstackInputPath(nextExample.inputPath) +
+        ". This is a geometric witness, not a fastest or best move."
+      : "";
     const nextText = observation.nextPiece
       ? observation.nextPiece.placementsClearingGarbage > 0
         ? "The next " + observation.nextPiece.piece + " has " +
           observation.nextPiece.placementsClearingGarbage +
           " untimed landing options that remove original garbage; the largest single clear removes " +
-          observation.nextPiece.maximumGarbageRowsFromOnePlacement + " row(s). "
+          observation.nextPiece.maximumGarbageRowsFromOnePlacement + " row(s)." + nextRouteText + " "
         : "No immediate single-placement garbage clear was found for the next " +
           observation.nextPiece.piece + ". "
       : "There is no next piece because the run ended on this placement. ";
@@ -825,7 +925,11 @@ function renderCheeseDownstackCoaching(
           [...new Set(recovery.example.secondLandingCells.map((cell) => cell.x + 1))].sort((a, b) => a - b).join(", ") +
           ", then " + recovery.thirdPiece + " at columns " +
           [...new Set(recovery.example.thirdLandingCells.map((cell) => cell.x + 1))].sort((a, b) => a - b).join(", ") +
-          " to clear " + recovery.example.garbageRowsClearedByThird + " original-garbage row(s). This is one untimed geometric witness, not a recommended route. "
+          " to clear " + recovery.example.garbageRowsClearedByThird + " original-garbage row(s). " +
+          "Inputs from this replay position: " + formatDownstackInputPath(recovery.example.firstInputPath) +
+          "; later-piece inputs from spawn: " + formatDownstackInputPath(recovery.example.secondInputPath) +
+          " → " + formatDownstackInputPath(recovery.example.thirdInputPath) +
+          ". This is one untimed geometric witness, not a recommended route. "
         : "No three-piece recovery witness was found in this bounded search of up to " +
           recovery.sampledFirstLandings + " first-piece landings and up to " +
           recovery.maximumSecondLandingsPerFirst + " second-piece landings per first placement. That does not prove no recovery route exists. "
@@ -835,17 +939,14 @@ function renderCheeseDownstackCoaching(
       ? setup.setupRoutes > 0
         ? (() => {
             const example = setup.example;
-            const coordinates = (cells: Array<{ x: number; y: number }>) => {
-              const columns = [...new Set(cells.map((cell) => cell.x + 1))].sort((a, b) => a - b);
-              const rows = [...new Set(cells.map((cell) => cell.y + 1))].sort((a, b) => a - b);
-              return "columns " + columns.join(", ") + ", rows " + rows.join(", ");
-            };
             const witness = example
               ? " Example route: " + setup.firstPiece + " (rotation " + example.firstLanding.orientation +
-                ") occupies " + coordinates(example.firstLandingCells) + ", then " + setup.secondPiece +
+                ") occupies " + landingCoordinates(example.firstLandingCells) + ", then " + setup.secondPiece +
                 " (rotation " + example.secondLanding.orientation + ") occupies " +
-                coordinates(example.secondLandingCells) + " and clears " +
-                example.garbageRowsClearedBySecond + " original-garbage row(s)."
+                landingCoordinates(example.secondLandingCells) + " and clears " +
+                example.garbageRowsClearedBySecond + " original-garbage row(s). " +
+                "Inputs from this replay position: " + formatDownstackInputPath(example.firstInputPath) +
+                "; second-piece inputs from spawn: " + formatDownstackInputPath(example.secondInputPath) + "."
               + (example.openingChanges.length > 0
                 ? " Opening change after the first placement: " + example.openingChanges.map((change) =>
                     "row " + (change.row + 1) +
