@@ -542,7 +542,9 @@ function renderPracticeHistory(): void {
     const passes = downstackAttempts.filter((attempt) => attempt.outcome === "passed").length;
     const failures = downstackAttempts.filter((attempt) => attempt.outcome === "failed").length;
     const abandoned = downstackAttempts.filter((attempt) => attempt.outcome === "abandoned").length;
-    detail.textContent = `${downstackAttempts.length} ATTEMPT(S) · ${positions} EXACT POSITION(S) · ${passes} PASSED · ${failures} FAILED · ${abandoned} ABANDONED`;
+        const attemptLabel = downstackAttempts.length === 1 ? "ATTEMPT" : "ATTEMPTS";
+    const positionLabel = positions === 1 ? "POSITION" : "POSITIONS";
+    detail.textContent = `${downstackAttempts.length} ${attemptLabel} · `NaN EXACT ${positionLabel} · `NaN PASSED · `NaN FAILED · `NaN ABANDONED`;
     row.append(name, detail);
     practiceHistoryRowsElement.append(row);
   }
@@ -1870,6 +1872,10 @@ function finishRun(): void {
   const result = getSimulationResult(simulation);
   if (!result) return;
   if (completeLineTrainingMode) {
+    if (
+      completeLineScenario?.id === "replay-downstack" &&
+      evaluateTrainingScenarioObjective(completeLineScenario, completeLineInitialLines, simulation).status === "passed"
+    ) return;
     completeLineTrainingActive = false;
     paused = true;
     pauseButton.disabled = true;
