@@ -11,46 +11,6 @@ import type { SeedWordsHex } from "../src/randomiser.ts";
 const seed = ["12345678", "9abcdef0", "0badf00d", "c001d00d"] as unknown as SeedWordsHex;
 const options = { simulationBuildId: "downstack-opportunity-test", maxDurationTicks: 20 };
 
-type DirectedPlacementInput = "left" | "right" | "down" | "rotate_cw" | "rotate_ccw" | "hard_drop";
-
-/** Execute one untimed geometric witness through the canonical tick engine.
- * Each one-cell input is pressed and released within a single deterministic tick.
- */
-function executeDirectedPlacementPath(
-  initial: SimulationState,
-  path: readonly DirectedPlacementInput[],
-): SimulationState {
-  let state = initial;
-  const startingLocks = state.piecesLocked;
-  for (const action of path) {
-    const tick = state.nextTick;
-    let events: SimulationEvent[];
-    if (action === "left" || action === "right") {
-      events = [
-        { tick, seq: 0, type: "key_down", control: action },
-        { tick, seq: 1, type: "key_up", control: action },
-      ];
-    } else if (action === "down") {
-      events = [
-        { tick, seq: 0, type: "key_down", control: "soft_drop" },
-        { tick, seq: 1, type: "key_up", control: "soft_drop" },
-      ];
-    } else if (action === "rotate_cw" || action === "rotate_ccw") {
-      events = [{
-        tick,
-        seq: 0,
-        type: "press",
-        action: action === "rotate_cw" ? "rotate_clockwise" : "rotate_counter_clockwise",
-      }];
-    } else {
-      events = [{ tick, seq: 0, type: "press", action: "hard_drop" }];
-    }
-    state = advanceSimulationTickWithTransitions(state, events).state;
-    if (state.status !== "active" || state.piecesLocked > startingLocks) break;
-  }
-  return state;
-}
-
 function cheeseReplay(events: ReplayRecord["events"], durationTicks = 1): ReplayRecord {
   return {
     replay_schema_version: REPLAY_SCHEMA_VERSION,
@@ -299,7 +259,6 @@ test("replays solver-guided garbage-directed placements through canonical Cheese
   ];
   let replayCount = 0;
   let directedPlacements = 0;
-  let fallbackPlacements = 0;
   let lockObservations = 0;
 
   for (const caseSeed of seeds) {
@@ -324,7 +283,6 @@ test("replays solver-guided garbage-directed placements through canonical Cheese
           direct?.example?.inputPath ??
           ["hard_drop" as const];
         if (route?.route?.[0] || direct?.example) directedPlacements += 1;
-        else fallbackPlacements += 1;
 
         const beforeLocks = state.piecesLocked;
         for (const action of path) {
@@ -355,7 +313,6 @@ test("replays solver-guided garbage-directed placements through canonical Cheese
           const drop = { tick, seq, type: "press" as const, action: "hard_drop" as const };
           events.push(drop);
           state = advanceSimulationTickWithTransitions(state, [drop]).state;
-          fallbackPlacements += 1;
         }
         assert.ok(state.piecesLocked >= beforeLocks, target.label + " lock " + lock);
       }
@@ -383,7 +340,6 @@ test("replays solver-guided garbage-directed placements through canonical Cheese
   assert.equal(replayCount, 9);
   assert.ok(directedPlacements > 0, "at least one placement should follow a discovered route or direct-clear witness");
   assert.ok(lockObservations >= directedPlacements);
-  assert.ok(fallbackPlacements >= 0);
 });
 
 test("rejects a garbage mask that marks an empty cell", () => {
