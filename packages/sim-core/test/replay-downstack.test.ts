@@ -908,6 +908,9 @@ test("returns distinct downstack routes with factual side-by-side comparisons", 
     assert.ok(comparison.initialHoles >= 0);
     assert.ok(comparison.finalMaxHeight >= 0);
     assert.ok(comparison.finalHoles >= 0);
+    assert.equal(comparison.residueTraces.length, 6);
+    assert.ok(comparison.residueTraces.every((trace) => trace.garbageRowClearedAtPlacement === 1));
+    assert.ok(comparison.residueTraces.every((trace) => trace.observations.length === 0));
   }
   assert.notDeepEqual(result.routes[0][0].board, result.routes[1][0].board);
 });
