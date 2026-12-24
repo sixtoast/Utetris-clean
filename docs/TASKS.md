@@ -59,3 +59,6 @@ Old-repository PRs #213–#217 and #268 were selectively consolidated into clean
 ## Long-run replay key-moment alignment — PR #10
 
 The 200-placement move-list sampler now reserves the exact ticks used by the Cheese downstack key-moment analysis, then samples the remaining slots across the replay. This keeps every bounded downstack key moment selectable on long runs without increasing the list cap; original move numbers remain intact. A 401-placement unit test was added. Validation has not run locally or in CI; keep PR #10 open until exact-head checks pass.
+
+
+The long-run key-moment alignment fix is now present on PR #10 head `f6f37e84055d4287210e13a841ab6807218bf846`: Cheese downstack evidence ticks are reserved in the 200-entry review list, and the new 401-placement unit regression test protects that behaviour. The test has not been executed. GitHub currently reports only the Vercel deployment rate-limit failure for this head; this is not test evidence. Keep the PR open pending exact-head test/build/E2E validation.
