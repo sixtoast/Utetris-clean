@@ -119,6 +119,15 @@ test("records actual Cheese board openings and the real next piece after a lock"
     observations[0].nextPiece!.placementsClearingGarbage
       <= observations[0].nextPiece!.candidatePlacements,
   );
+  assert.equal(
+    observations[0].practiceState === null,
+    observations[0].practicePlacements === null,
+  );
+  if (observations[0].practiceState) {
+    assert.equal(observations[0].practiceState.status, "active");
+    assert.ok([1, 2, 3].includes(observations[0].practicePlacements!));
+    assert.ok(observations[0].practiceState.garbageMask);
+  }
   if (observations[0].nextPiece!.placementsClearingGarbage > 0) {
     assert.ok(observations[0].nextPiece!.example);
     assert.equal(observations[0].nextPiece!.example!.landingCells.length, 4);
