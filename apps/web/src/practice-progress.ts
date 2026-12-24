@@ -199,6 +199,140 @@ export function summariseComparablePracticeAttempts(
 }
 
 
+export type DownstackPracticeWindowContext = {
+  rulesetId: string;
+  rulesetVersion: string;
+  randomiserVersion: string;
+  garbageGeneratorVersion: string;
+};
+
+type ReplayDownstackIdentity = {
+  seedKey: string;
+  witnessWindow: 1 | 2 | 3;
+  rulesetId: string;
+  rulesetVersion: string;
+  randomiserVersion: string;
+  garbageGeneratorVersion: string;
+};
+
+const PIECE_IDS = new Set(["I", "O", "T", "S", "Z", "J", "L"]);
+
+/** Parse only complete, versioned replay identities; localStorage is untrusted. */
+function parseReplayDownstackIdentity(scenarioKey: string): ReplayDownstackIdentity | null {
+  try {
+    const value: unknown = JSON.parse(scenarioKey);
+    if (typeof value !== "object" || value === null || Array.isArray(value)) return null;
+    const identity = value as Record<string, unknown>;
+    const seed = identity.seed;
+    const board = identity.board;
+    const garbageMask = identity.garbageMask;
+    const activePiece = identity.activePiece;
+    const queue = identity.queue;
+    const witnessWindow = identity.maxPlacements;
+    const rulesetId = identity.rulesetId;
+    const rulesetVersion = identity.rulesetVersion;
+    const randomiserVersion = identity.randomiserVersion;
+    const garbageGeneratorVersion = identity.garbageGeneratorVersion;
+    if (
+      identity.version !== 2 ||
+      typeof rulesetId !== "string" || rulesetId.length === 0 || rulesetId.length > 128 ||
+      typeof rulesetVersion !== "string" || rulesetVersion.length === 0 || rulesetVersion.length > 128 ||
+      typeof randomiserVersion !== "string" || randomiserVersion.length === 0 || randomiserVersion.length > 128 ||
+      typeof garbageGeneratorVersion !== "string" || garbageGeneratorVersion.length === 0 || garbageGeneratorVersion.length > 128 ||
+      !Array.isArray(seed) || seed.length !== 4 ||
+      !seed.every((word) => typeof word === "string" && /^[0-9a-f]{8}$/i.test(word)) ||
+      !Array.isArray(board) || board.length !== 400 ||
+      !board.every((cell) => typeof cell === "number" && Number.isSafeInteger(cell) && cell >= 0 && cell <= 255) ||
+      !Array.isArray(garbageMask) || garbageMask.length !== 400 ||
+      !garbageMask.every((cell) => cell === 0 || cell === 1) ||
+      typeof activePiece !== "object" || activePiece === null || Array.isArray(activePiece) ||
+      !PIECE_IDS.has(String((activePiece as Record<string, unknown>).type)) ||
+      !Number.isSafeInteger((activePiece as Record<string, unknown>).orientation) ||
+      Number((activePiece as Record<string, unknown>).orientation) < 0 ||
+      Number((activePiece as Record<string, unknown>).orientation) > 3 ||
+      !Number.isSafeInteger((activePiece as Record<string, unknown>).x) ||
+      !Number.isSafeInteger((activePiece as Record<string, unknown>).y) ||
+      typeof queue !== "object" || queue === null || Array.isArray(queue) ||
+      !Array.isArray((queue as Record<string, unknown>).pending) ||
+      ((queue as Record<string, unknown>).pending as unknown[]).length !== 5 ||
+      !((queue as Record<string, unknown>).pending as unknown[]).every((piece) => typeof piece === "string" && PIECE_IDS.has(piece)) ||
+      !Array.isArray((queue as Record<string, unknown>).randomState) ||
+      ((queue as Record<string, unknown>).randomState as unknown[]).length !== 4 ||
+      !((queue as Record<string, unknown>).randomState as unknown[]).every((word) => typeof word === "string" && /^[0-9a-f]{8}$/i.test(word)) ||
+      (identity.heldPiece !== null && !PIECE_IDS.has(String(identity.heldPiece))) ||
+      (witnessWindow !== 1 && witnessWindow !== 2 && witnessWindow !== 3)
+    ) return null;
+    return {
+      seedKey: seed.join(""),
+      witnessWindow,
+      rulesetId,
+      rulesetVersion,
+      randomiserVersion,
+      garbageGeneratorVersion,
+    };
+  } catch {
+    return null;
+  }
+}
+
+export type DownstackWindowSummary = {
+  witnessWindow: 1 | 2 | 3;
+  attempts: number;
+  completedAttempts: number;
+  passes: number;
+  failures: number;
+  abandoned: number;
+  unverified: number;
+  distinctSeeds: number;
+  distinctPositions: number;
+  passRatePercent: number | null;
+};
+
+/**
+ * Summarise attempts across replay positions only when their task window,
+ * ruleset, randomiser and Cheese garbage generator all match. This is sample
+ * evidence, not a skill rating; repeat attempts remain visible in the totals.
+ */
+export function summariseDownstackPracticeWindow(
+  progress: PracticeProgress,
+  witnessWindow: 1 | 2 | 3,
+  context: DownstackPracticeWindowContext,
+): DownstackWindowSummary {
+  const attempts = progress.attempts.flatMap((attempt) => {
+    if (
+      attempt.exercise !== "downstack" ||
+      attempt.scenarioId !== "replay-downstack" ||
+      attempt.scenarioVersion !== 1 ||
+      !attempt.scenarioKey
+    ) return [];
+    const identity = parseReplayDownstackIdentity(attempt.scenarioKey);
+    if (
+      !identity ||
+      identity.witnessWindow !== witnessWindow ||
+      identity.rulesetId !== context.rulesetId ||
+      identity.rulesetVersion !== context.rulesetVersion ||
+      identity.randomiserVersion !== context.randomiserVersion ||
+      identity.garbageGeneratorVersion !== context.garbageGeneratorVersion
+    ) return [];
+    return [{ attempt, identity }];
+  });
+  const completed = attempts.filter(({ attempt }) => attempt.outcome === "passed" || attempt.outcome === "failed");
+  const passes = completed.filter(({ attempt }) => attempt.outcome === "passed").length;
+  const failures = completed.length - passes;
+  return {
+    witnessWindow,
+    attempts: attempts.length,
+    completedAttempts: completed.length,
+    passes,
+    failures,
+    abandoned: attempts.filter(({ attempt }) => attempt.outcome === "abandoned").length,
+    unverified: attempts.filter(({ attempt }) => attempt.outcome === "unverified").length,
+    distinctSeeds: new Set(completed.map(({ identity }) => identity.seedKey)).size,
+    distinctPositions: new Set(completed.map(({ attempt }) => attempt.scenarioKey)).size,
+    passRatePercent: completed.length > 0 ? (passes / completed.length) * 100 : null,
+  };
+}
+
 export type PracticeRepeatRecommendation = {
   status: "insufficient-evidence" | "repeat-exercise" | "no-repeat-suggested";
   completedAttempts: number;
