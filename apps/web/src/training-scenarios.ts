@@ -249,6 +249,7 @@ export function getReplayDownstackScenarioKey(
       randomState: [...source.queue.randomState],
     },
     heldPiece: source.heldPiece ?? null,
+    holdUsedThisPiece: source.holdUsedThisPiece,
     garbageRowsTarget: source.garbageRowsTarget ?? null,
     garbageRowsCleared: source.garbageRowsCleared ?? null,
     garbageCellsCleared: source.garbageCellsCleared ?? null,
@@ -287,6 +288,7 @@ export function createReplayDownstackScenario(
   });
   const initialState: SimulationState = {
     ...prepared,
+    holdUsedThisPiece: source.holdUsedThisPiece,
     garbageMask: source.garbageMask.slice(),
     garbageRowsTarget: source.garbageRowsTarget,
     garbageRowsCleared: source.garbageRowsCleared,

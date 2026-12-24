@@ -147,6 +147,8 @@ test("replay placement retry preserves the exact Cheese position and original la
   assert.deepEqual(scenario.initialState.garbageMask, source.garbageMask);
   assert.deepEqual(scenario.initialState.queue.pending, source.queue.pending);
   assert.deepEqual(scenario.initialState.queue.randomState, source.queue.randomState);
+  assert.equal(scenario.initialState.heldPiece, "T");
+  assert.equal(scenario.initialState.holdUsedThisPiece, true);
   assert.equal(scenario.initialState.garbageRowsTarget, source.garbageRowsTarget);
   assert.equal(scenario.initialState.garbageRowsCleared, source.garbageRowsCleared);
   assert.equal(scenario.initialState.heldPiece, "T");
@@ -224,6 +226,8 @@ test("replay-derived downstack practice preserves the exact Cheese board, garbag
   const source = createCheeseSimulation([
     "12345678", "9abcdef0", "0badf00d", "c001d00d",
   ] as unknown as SeedWordsHex, 10);
+  source.heldPiece = "T";
+  source.holdUsedThisPiece = true;
   const scenario = createReplayDownstackScenario(source, 42, 2);
   assert.equal(scenario.id, "replay-downstack");
   assert.equal(scenario.sourceTick, 42);
@@ -254,6 +258,8 @@ test("replay downstack identity compares the exact board, queue and witness wind
   const changedBoard = { ...source, board: source.board.slice() };
   changedBoard.board[0] = 1;
   const differentBoard = getReplayDownstackScenarioKey(changedBoard, 2);
+  const changedHoldState = { ...source, holdUsedThisPiece: false };
+  const differentHoldState = getReplayDownstackScenarioKey(changedHoldState, 2);
 
   assert.equal(first, samePositionAtAnotherTick);
   assert.equal(identity.version, 2);
@@ -262,6 +268,7 @@ test("replay downstack identity compares the exact board, queue and witness wind
   assert.equal(identity.randomiserVersion, source.randomiserVersion);
   assert.notEqual(first, differentWindow);
   assert.notEqual(first, differentBoard);
+  assert.notEqual(first, differentHoldState);
 });
 
 test("replay-derived downstack objective uses original-garbage clears and its full placement window", () => {
