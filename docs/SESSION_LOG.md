@@ -1,3 +1,11 @@
+## 2026-12-24 — integrate longer downstack routes into replay review
+
+- Extended sampled Cheese replay analysis to attempt the bounded multi-piece search only when immediate, two-piece and three-piece searches find no witness and at least four exact upcoming pieces remain.
+- Uses the replay's actual active-piece pose (including any HOLD already performed) and up to four exact queued pieces. It does not search future HOLD. 100L positions pass the exact replay hole sequence, generated-row cursor, cleared-row count and target into the search.
+- Replay key-moment analysis can now label four-/five-piece recovery witnesses. The Cheese review panel renders the post-lock board after each placement in a horizontally scrollable route strip; copy explains search limits and avoids best-route claims.
+- Search remains bounded to at most eight sampled replay positions, 96 nodes, 12 landing candidates per node and eight route witnesses. It is outside the live input loop.
+- Added regression coverage for four-piece key-moment labelling and replay observation exposure. Tests have not been executed. A dedicated exact 100L replay integration fixture and varied-run evaluation remain outstanding.
+
 ## 2026-12-24 — correct covered-hole and rebuilt-residue analysis
 
 - Static review found two coaching risks in the residue helper: it enumerated only currently empty cells (omitting already-covered original holes), and its status could remain "residue-cleared" after a later placement rebuilt blocks above that hole.
