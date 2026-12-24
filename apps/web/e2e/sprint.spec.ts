@@ -1681,6 +1681,7 @@ test("captures and verifies a terminal 100L Cheese replay with the queued challe
 
   const downstackReview = await page.locator("#replay-analytics").innerText();
   expect(downstackReview).toContain("DOWNSTACK REVIEW");
+  expect(downstackReview).toContain("One reachable clear route from this replay position:");
   if (downstackReview.includes("One reachable clear route from this replay position:")) {
     expect(downstackReview).toContain("Inputs from this position:");
   }
