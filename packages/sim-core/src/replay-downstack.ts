@@ -515,6 +515,7 @@ export type DownstackRouteStep = {
   garbageRowsCleared: number;
   garbageRowsFed: number;
   remainingGarbageRows: number;
+  objectiveComplete: boolean;
   topOut: boolean;
 };
 
@@ -621,6 +622,8 @@ export function inspectMultiPieceDownstackRoute(
         refill.rowsTarget < 1 || refill.rowsTarget > refill.holes.length ||
         !Number.isSafeInteger(refill.rowsGenerated) || refill.rowsGenerated < 0 ||
         refill.rowsGenerated > refill.rowsTarget ||
+        !Number.isSafeInteger(refill.rowsCleared) || refill.rowsCleared < 0 ||
+        refill.rowsCleared > refill.rowsTarget ||
         refill.holes.some((hole) => !Number.isInteger(hole) || hole < 0 || hole >= BOARD_WIDTH)) {
       throw new RangeError("100L refill state must contain a valid hole sequence and generated-row cursor");
     }
@@ -662,7 +665,11 @@ export function inspectMultiPieceDownstackRoute(
         let nextBoard = cleared.board;
         let nextGarbageMask = cleared.garbageMask;
         let garbageRowsFed = 0;
-        if (options.refill && cleared.garbageRowsCleared > 0) {
+        const objectiveComplete = Boolean(options.refill &&
+          options.refill.rowsCleared + cleared.garbageRowsCleared >= options.refill.rowsTarget);
+        // The canonical engine completes the target before checking top-out or feeding refill rows.
+        let topOut = !objectiveComplete && hasHiddenRowOccupancy(nextBoard);
+        if (options.refill && !objectiveComplete && !topOut && cleared.garbageRowsCleared > 0) {
           const remainingToGenerate = options.refill.rowsTarget - options.refill.rowsGenerated;
           garbageRowsFed = Math.min(cleared.garbageRowsCleared, remainingToGenerate);
           for (let index = 0; index < garbageRowsFed; index += 1) {
@@ -671,9 +678,12 @@ export function inspectMultiPieceDownstackRoute(
             const fed = pushCheeseGarbageRow(nextBoard, nextGarbageMask, hole);
             nextBoard = fed.board;
             nextGarbageMask = fed.garbageMask;
+            if (hasHiddenRowOccupancy(nextBoard)) {
+              topOut = true;
+              break;
+            }
           }
         }
-        const topOut = hasHiddenRowOccupancy(nextBoard);
         const step: DownstackRouteStep = {
           piece,
           landing: { ...candidate.landing },
@@ -685,6 +695,7 @@ export function inspectMultiPieceDownstackRoute(
           garbageRowsCleared: cleared.garbageRowsCleared,
           garbageRowsFed,
           remainingGarbageRows: countRemainingOriginalGarbageRows(nextGarbageMask),
+          objectiveComplete,
           topOut,
         };
         const route = [...node.route, step];
