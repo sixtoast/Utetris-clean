@@ -1769,7 +1769,7 @@ test("captures and verifies a terminal 100L Cheese replay with the queued challe
     `[data-downstack-window-history="${witnessWindow}"][data-downstack-generator-version="${garbageGeneratorVersion}"][data-downstack-target-rows="100"]`,
   );
   await expect(crossRunRow).toContainText("2/3 PASSED · 67%");
-  await expect(crossRunRow).toContainText("FIRST COMPLETED PER POSITION 1/2");
+  await expect(crossRunRow).toContainText("EARLIEST RETAINED COMPLETED PER POSITION 1/2");
 });
 
 
