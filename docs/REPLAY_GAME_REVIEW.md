@@ -65,6 +65,6 @@ Do not move on to finesse training while the downstack coaching priority and its
 
 ## Validation
 
-The helper has unit coverage for hole increases, hole reductions, stack-height changes, line-clear geometry exclusions and bounded sampling. Browser E2E asserts that seeded live Sprint and live Cheese runs expose the review list and that selecting a placement updates the tick position and selected state. The next GitLab Beta pipeline must run on the exact updated PR branch head before this implementation is described as CI-validated.
+The helper has unit coverage for hole increases, hole reductions, stack-height changes, line-clear geometry exclusions and bounded sampling. Browser E2E asserts that seeded live Sprint and live Cheese runs expose the review list and that selecting a placement updates the tick position and selected state. The first review snapshot passed GitLab Beta pipeline [3244414388](https://gitlab.com/six-group5701852/utetris/-/pipelines/3244414388): 519 simulation tests, 70 web tests, production build and 54/54 Chromium E2E tests. That snapshot included the live Sprint review but predates the live-Cheese integration and its E2E assertion. A final exact-head pipeline is therefore still required before the full current implementation is described as CI-validated.
 
-The earlier position-balanced downstack evidence commit passed GitLab pipeline [3244391568](https://gitlab.com/six-group5701852/utetris/-/pipelines/3244391568). That result predates the interactive review changes and does not validate them.
+The earlier position-balanced downstack evidence commit passed GitLab pipeline [3244391568](https://gitlab.com/six-group5701852/utetris/-/pipelines/3244391568).
