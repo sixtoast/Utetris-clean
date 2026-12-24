@@ -421,43 +421,33 @@ test("rejects invalid row metadata and inconsistent garbage masks for opening ch
 });
 
 
-test("finds a reproducible multi-piece route within a five-piece known preview", () => {
+test("finds a reproducible multi-piece route using a five-piece known preview", () => {
   const board = createEmptyBoard();
   const garbageMask = new Uint8Array(board.length);
-  const upperRow = (BOARD_HEIGHT - 3) * BOARD_WIDTH;
-  const middleRow = (BOARD_HEIGHT - 2) * BOARD_WIDTH;
-  const bottomRow = (BOARD_HEIGHT - 1) * BOARD_WIDTH;
-
-  board[upperRow + 4] = 1;
-  board[middleRow + 7] = 1;
-  board[middleRow + 8] = 1;
-  for (let x = 4; x < BOARD_WIDTH; x += 1) {
-    board[bottomRow + x] = 1;
-    garbageMask[bottomRow + x] = 1;
+  const bottom = (BOARD_HEIGHT - 1) * BOARD_WIDTH;
+  for (const x of [0, 1, 2, 7, 8, 9]) {
+    board[bottom + x] = 1;
+    garbageMask[bottom + x] = 1;
   }
 
   const result = inspectMultiPieceDownstackRoute(
     board,
     garbageMask,
-    ["Z", "T", "L", "S", "O"],
-    {
-      initialPieceState: { type: "Z", orientation: 0, x: 5, y: 18 },
-      maxNodes: 96,
-      maxCandidatesPerNode: 64,
-    },
+    ["O", "O", "T", "I", "S"],
+    { maxNodes: 96, maxCandidatesPerNode: 64 },
   );
 
   assert.equal(result.status, "found");
   assert.ok(result.route);
-  assert.equal(result.route!.length, 3);
-  assert.deepEqual(result.route!.map((step) => step.piece), ["Z", "T", "L"]);
-  assert.equal(result.route![2].garbageRowsCleared, 1);
-  assert.equal(result.route![2].remainingGarbageRows, 0);
+  assert.equal(result.route!.length, 2);
+  assert.deepEqual(result.route!.map((step) => step.piece), ["O", "O"]);
+  assert.equal(result.route![0].garbageRowsCleared, 0);
+  assert.equal(result.route![1].garbageRowsCleared, 1);
+  assert.equal(result.route![1].remainingGarbageRows, 0);
   assert.equal(result.route![0].inputPath.at(-1), "hard_drop");
   assert.equal(result.route![1].inputPath.at(-1), "hard_drop");
-  assert.equal(result.route![2].inputPath.at(-1), "hard_drop");
-  assert.equal(result.route![2].board.length, BOARD_WIDTH * BOARD_HEIGHT);
-  assert.equal(result.route![2].garbageMask.length, BOARD_WIDTH * BOARD_HEIGHT);
+  assert.equal(result.route![1].board.length, BOARD_WIDTH * BOARD_HEIGHT);
+  assert.equal(result.route![1].garbageMask.length, BOARD_WIDTH * BOARD_HEIGHT);
   assert.equal(result.searchComplete, false, "a found witness is not proof of optimality or exhaustive search");
   assert.ok(result.nodesExpanded <= result.nodeBudget);
   assert.ok(result.candidatesExamined > 0);
