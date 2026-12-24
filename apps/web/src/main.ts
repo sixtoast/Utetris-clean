@@ -2035,10 +2035,14 @@ function finishCheeseRun(result: NonNullable<ReturnType<typeof getSimulationResu
     });
     replayPlayback = createReplayPlayback(replay, { simulationBuildId: SIMULATION_BUILD_ID, maxDurationTicks: MAX_REPLAY_DURATION_TICKS });
     const downstackObservations = inspectReplayDownstackOpportunities(replay, replayPlayback, 8);
+    const moveReview = inspectReplayStacking(replay, replayPlayback);
     replayPlaybackRunning = false;
     replayPlaybackAccumulator = 0;
     replayPlaybackPreviousFrameTime = null;
-    renderReplayPlayback(replayPlayback.reset());
+    const replayStart = replayPlayback.reset();
+    replayPlaybackSnapshot = replayStart;
+    renderReplayMoveReview(moveReview.observations);
+    renderReplayPlayback(replayStart);
     replayPlaybackControls.hidden = false;
     replayScrubLabel.hidden = false;
     replayScrub.hidden = false;
