@@ -2292,6 +2292,7 @@ function enqueue(event: PendingInput): void {
 }
 
 function startRun(mode: GameMode = currentMode, seedOverride: SeedWordsHex | null = null): void {
+  const overlayWasVisible = !overlay.classList.contains("is-hidden");
   abandonActivePractice();
   completeLineTrainingMode = false;
   completeLineTrainingActive = false;
@@ -2352,6 +2353,13 @@ function startRun(mode: GameMode = currentMode, seedOverride: SeedWordsHex | nul
   statusElement.textContent = "RUNNING";
   statusElement.className = "status-running";
   render();
+  // Hiding the overlay makes its Start button unfocusable. Move keyboard focus
+  // to the visible pause control instead of leaving focus on a hidden element.
+  if (overlayWasVisible) {
+    requestAnimationFrame(() => {
+      if (simulation?.status === "active" && !paused) pauseButton.focus({ preventScroll: true });
+    });
+  }
 }
 
 if (__UTETRIS_E2E__) {
