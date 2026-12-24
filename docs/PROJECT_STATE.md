@@ -14,13 +14,13 @@ No legacy branch history was recreated. The focused worker changes from old PR #
 
 PR #1 was squash-merged into `main` at `9177af15045eb129db71729165e2845b7f88e852` after the source-matched GitLab Beta mirror passed the complete Node 22, Vite and Chromium validation pipeline.
 
-PR #2 added replay-level downstack focus, bounded practice challenges from the player's exact Cheese replay positions, and concrete geometric route guidance. It was squash-merged at `e79ca5b1c5b86d5705ab0261be0955fe87f465ae`.
+PR #2 added replay-level downstack focus, bounded practice challenges from the player's exact Cheese replay positions, and concrete geometric route guidance. It was squash-merged at `e79ca5b1c5b86d5705ab0261be0955fe87f465ae`. PR #10 adds position-balanced downstack evidence and the first interactive replay review slice (move list, post-lock board navigation and measured coach feedback); the latest review changes are awaiting exact-head GitLab Beta validation. See [REPLAY_GAME_REVIEW.md](REPLAY_GAME_REVIEW.md).
 
 ## Player-facing implementation present in the port
 
 - Browser Sprint 40 with keyboard and touch input, pause/resume, local profile and progress.
 - Deterministic simulation core with versioned rules, SRS, queue/randomiser, gravity, lock delay, line clears and garbage handling.
-- Replay capture, export/import, deterministic playback and replay-derived analysis.
+- Replay capture, export/import, deterministic playback and replay-derived analysis, including an interactive move-by-move review on the active PR branch.
 - Focused practice drills, prepared scenarios, Cheese Race 10L/18L/100L, and replay-derived downstack practice from real Cheese positions.
 - Stacking and downstack observations, including original-garbage provenance and replay review.
 
