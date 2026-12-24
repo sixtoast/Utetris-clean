@@ -12,7 +12,7 @@ export type PracticeScenario = {
 };
 
 /** Fixed-seed foundation scenarios; increment version when start state or objective changes. */
-const SCENARIOS: Record<PracticeExerciseId, PracticeScenario> = {
+const SCENARIOS: Record<StaticPracticeExerciseId, PracticeScenario> = {
   "hold-swap": {
     id: "hold-swap-foundation",
     version: 1,
