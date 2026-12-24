@@ -3,12 +3,15 @@ import {
   createCheeseSimulation,
   createCheeseRaceSimulation,
   getSimulationResult,
+  RULESET_ID,
+  RULESET_VERSION,
+  RANDOMISER_VERSION,
   TICK_RATE,
   type SimulationEvent,
   type SimulationState,
 } from "../../../packages/sim-core/src/simulation.ts";
 import { hardDrop, movePiece } from "../../../packages/sim-core/src/board.ts";
-import { CHEESE_RACE_GARBAGE_GENERATOR_VERSION } from "../../../packages/sim-core/src/cheese-garbage.ts";
+import { CHEESE_GARBAGE_GENERATOR_VERSION, CHEESE_RACE_GARBAGE_GENERATOR_VERSION } from "../../../packages/sim-core/src/cheese-garbage.ts";
 import { NORMAL_GRAVITY_INTERVAL_TICKS, SOFT_DROP_INTERVAL_TICKS } from "../../../packages/sim-core/src/drop-timing.ts";
 import { PIECE_MASKS, pieceCells } from "../../../packages/sim-core/src/pieces.ts";
 import { getPreviewPieces } from "../../../packages/sim-core/src/queue.ts";
@@ -26,7 +29,7 @@ import { measureStackingBoard } from "../../../packages/sim-core/src/replay-stac
 import { inspectGarbageOpenings, inspectNextPieceGarbageOpportunities, inspectTwoPieceSetupRoutes, inspectThreePieceRecoveryRoute, inspectReplayDownstackOpportunities } from "../../../packages/sim-core/src/replay-downstack.ts";
 import { isReplayStepDisabled } from "./replay-controls.ts";
 import { DEFAULT_SPRINT_FOUNDATIONS_PROGRESS, parseSprintFoundationsProgress, serializeSprintFoundationsProgress } from "./sprint-foundations.ts";
-import { parsePracticeProgress, recordPracticeAttempt, serializePracticeProgress, summariseComparablePracticeAttempts, recommendPracticeRepeat, PRACTICE_RECOMMENDATION_SAMPLE_SIZE, PRACTICE_RECOMMENDATION_FAILURE_THRESHOLD, type PracticeExerciseId, type PracticeAttemptOutcome } from "./practice-progress.ts";
+import { parsePracticeProgress, recordPracticeAttempt, serializePracticeProgress, summariseComparablePracticeAttempts, summariseDownstackPracticeWindow, recommendPracticeRepeat, PRACTICE_RECOMMENDATION_SAMPLE_SIZE, PRACTICE_RECOMMENDATION_FAILURE_THRESHOLD, type PracticeExerciseId, type PracticeAttemptOutcome } from "./practice-progress.ts";
 import { getPracticeScenario } from "./practice-scenarios.ts";
 import { createCompleteTheLineScenario, createFourLineWellScenario, createReplayDownstackScenario, evaluateTrainingScenarioObjective, type PreparedTrainingScenario } from "./training-scenarios.ts";
 import { verifySprintFoundationsReplay } from "./sprint-foundations-verification.ts";
@@ -548,10 +551,58 @@ function renderPracticeHistory(): void {
     detail.textContent = `${downstackAttempts.length} ${attemptLabel} · ${positions} EXACT ${positionLabel} · ${passes} PASSED · ${failures} FAILED · ${abandoned} ABANDONED · ${unverified} UNVERIFIED`;
     row.append(name, detail);
     practiceHistoryRowsElement.append(row);
+
+    const windowLabels = [
+      { window: 1 as const, label: "DIRECT CLEAR" },
+      { window: 2 as const, label: "TWO-PIECE SETUP" },
+      { window: 3 as const, label: "THREE-PIECE RECOVERY" },
+    ];
+    const generatorLabels = [
+      { version: CHEESE_GARBAGE_GENERATOR_VERSION, label: "CHEESE 10L/18L" },
+      { version: CHEESE_RACE_GARBAGE_GENERATOR_VERSION, label: "CHEESE RACE 100L" },
+    ];
+    for (const generator of generatorLabels) {
+      for (const item of windowLabels) {
+        const summary = summariseDownstackPracticeWindow(practiceProgress, item.window, {
+          rulesetId: RULESET_ID,
+          rulesetVersion: RULESET_VERSION,
+          randomiserVersion: RANDOMISER_VERSION,
+          garbageGeneratorVersion: generator.version,
+        });
+        if (summary.attempts === 0) continue;
+        const evidenceRow = document.createElement("div");
+        evidenceRow.className = "practice-history-row";
+        evidenceRow.dataset.downstackWindowHistory = String(item.window);
+        evidenceRow.dataset.downstackGeneratorVersion = generator.version;
+        const evidenceName = document.createElement("strong");
+        evidenceName.textContent = generator.label + " · " + item.label;
+        const evidenceDetail = document.createElement("span");
+        if (summary.completedAttempts === 0) {
+          const excluded = [
+            summary.abandoned > 0 ? summary.abandoned + " ABANDONED" : "",
+            summary.unverified > 0 ? summary.unverified + " UNVERIFIED" : "",
+          ].filter(Boolean).join(" · ");
+          evidenceDetail.textContent = excluded ? "NO COMPLETED ATTEMPTS · " + excluded : "NO VERIFIED ATTEMPTS";
+        } else {
+          const rate = Math.round(summary.passRatePercent ?? 0);
+          evidenceDetail.textContent =
+            summary.passes + "/" + summary.completedAttempts + " PASSED · " + rate + "% · " +
+            summary.distinctSeeds + " SEEDS · " + summary.distinctPositions + " POSITIONS" +
+            (summary.abandoned > 0 ? " · " + summary.abandoned + " ABANDONED" : "") +
+            (summary.unverified > 0 ? " · " + summary.unverified + " UNVERIFIED" : "");
+        }
+        evidenceRow.append(evidenceName, evidenceDetail);
+        practiceHistoryRowsElement.append(evidenceRow);
+      }
+    }
   }
   practiceCoachingRecommendationElement.textContent = repeatPrompts.length > 0
     ? `NEXT PRACTICE · ${repeatPrompts.join(" ")} This prompt is limited to these exact exercise objectives; it is not a wider skill assessment.`
     : `NO REPEAT PROMPT YET · ${evidenceGaps.join(" · ") || "Recent comparable attempts do not meet the repeat rule."} A prompt requires at least ${PRACTICE_RECOMMENDATION_FAILURE_THRESHOLD} unsuccessful results in the ${PRACTICE_RECOMMENDATION_SAMPLE_SIZE} most recent comparable completed attempts. Abandoned attempts are excluded; this is not a skill rating.`;
+  if (practiceProgress.attempts.some((attempt) => attempt.exercise === "downstack")) {
+    practiceCoachingRecommendationElement.textContent +=
+      " Downstack samples are grouped by witness window and Cheese garbage generator across distinct seeds. They are descriptive attempt evidence, not a general skill rating.";
+  }
 }
 
 function renderDownstackPositionHistory(element: HTMLElement, scenarioKey: string): void {
@@ -1102,6 +1153,7 @@ function renderCheeseDownstackCoaching(
       practiceButton.className = "replay-review-jump";
       practiceButton.dataset.downstackPracticeTick = String(observation.tick);
       practiceButton.dataset.downstackScenarioKey = practiceScenario.scenarioKey;
+      practiceButton.dataset.downstackWitnessWindow = String(practiceScenario.maxPlacements);
       practiceButton.textContent = "PRACTISE THIS POSITION · " + observation.practicePlacements + " PIECE(S)";
       practiceButton.addEventListener("click", () => {
         startTrainingScenario(practiceScenario);
