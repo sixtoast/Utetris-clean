@@ -2272,38 +2272,68 @@ let liveDownstackFailedState: {
   queueKey: string;
 } | null = null;
 
+let liveDownstackFallbackStaticCache: {
+  board: SimulationState["board"];
+  garbageMask: NonNullable<SimulationState["garbageMask"]>;
+  piece: Piece;
+  queueKey: string;
+  analysis: Pick<LiveDownstackAnalysis, "twoPieceSetup" | "threePieceRecovery" | "openings">;
+} | null = null;
+
 function analyseLiveDownstack(request: LiveDownstackRequest): LiveDownstackAnalysis {
+  const queueKey = request.upcomingPieces.join(":");
+  let staticAnalysis = liveDownstackFallbackStaticCache;
+  if (
+    !staticAnalysis ||
+    staticAnalysis.board !== request.board ||
+    staticAnalysis.garbageMask !== request.garbageMask ||
+    staticAnalysis.piece !== request.piece.type ||
+    staticAnalysis.queueKey !== queueKey
+  ) {
+    // Setup witnesses are board-level geometry from the normal spawn state.
+    // Current-piece reachability to the witness is refreshed independently.
+    const twoPieceSetup = request.upcomingPieces[0]
+      ? inspectTwoPieceSetupRoutes(
+          request.board,
+          request.garbageMask,
+          request.piece.type,
+          request.upcomingPieces[0],
+        )
+      : null;
+    const threePieceRecovery = twoPieceSetup?.setupRoutes === 0 &&
+      request.upcomingPieces[0] && request.upcomingPieces[1]
+      ? inspectThreePieceRecoveryRoute(
+          request.board,
+          request.garbageMask,
+          request.piece.type,
+          request.upcomingPieces[0],
+          request.upcomingPieces[1],
+        )
+      : null;
+    staticAnalysis = {
+      board: request.board,
+      garbageMask: request.garbageMask,
+      piece: request.piece.type,
+      queueKey,
+      analysis: {
+        twoPieceSetup,
+        threePieceRecovery,
+        openings: inspectGarbageOpenings(request.board, request.garbageMask),
+      },
+    };
+    liveDownstackFallbackStaticCache = staticAnalysis;
+  }
+
+  const targetLanding = staticAnalysis.analysis.twoPieceSetup?.example?.firstLanding ??
+    staticAnalysis.analysis.threePieceRecovery?.example?.firstLanding;
   const opportunities = inspectNextPieceGarbageOpportunities(
     request.board,
     request.garbageMask,
     request.piece.type,
     request.piece,
+    targetLanding,
   );
-  const twoPieceSetup = opportunities.placementsClearingGarbage === 0 && request.upcomingPieces[0]
-    ? inspectTwoPieceSetupRoutes(
-        request.board,
-        request.garbageMask,
-        request.piece.type,
-        request.upcomingPieces[0],
-        request.piece,
-      )
-    : null;
-  const threePieceRecovery = twoPieceSetup?.setupRoutes === 0 && request.upcomingPieces[0] && request.upcomingPieces[1]
-    ? inspectThreePieceRecoveryRoute(
-        request.board,
-        request.garbageMask,
-        request.piece.type,
-        request.upcomingPieces[0],
-        request.upcomingPieces[1],
-        request.piece,
-      )
-    : null;
-  return {
-    opportunities,
-    twoPieceSetup,
-    threePieceRecovery,
-    openings: inspectGarbageOpenings(request.board, request.garbageMask),
-  };
+  return { opportunities, ...staticAnalysis.analysis };
 }
 
 function acceptLiveDownstackAnalysis(
