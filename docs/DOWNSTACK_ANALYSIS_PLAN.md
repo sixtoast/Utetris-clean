@@ -1,3 +1,10 @@
+## 2026-12-24 — genuine four-placement route fixture added
+
+- Added a deterministic simulation regression fixture with an original-garbage row containing eight consecutive empty cells and a known queue of four O pieces. Each O placement can fill two cells in that row, so a first-clear witness requires four placements; the test asserts the route length and per-placement garbage-clear sequence.
+- This closes the earlier gap where a five-piece preview fixture only demonstrated a two-placement route. It does not yet prove a genuine five-placement route.
+- The new test is authored but **not executed**. The fixture uses a deliberately constructed multi-opening row to isolate route depth; it is not a representative natural Cheese garbage row or evidence of general solver performance.
+- Exact 100L replay-adapter integration and varied real-run evaluation remain outstanding. No test/build/E2E, merge or deployment is claimed.
+
 ## Fourth residue-trace correction — covered holes and final-state semantics
 
 - Residue tracing now enumerates original hole columns from the garbage-provenance mask, not only currently empty cells. A hole remains traceable when a player-built cell covers it before the route begins.
@@ -7,7 +14,7 @@
 
 # Downstack Analysis and Coaching Plan
 
-**Status:** specification and bounded search prototype implemented; multi-route comparisons and original-hole residue tracing are in the simulation package; sampled four-/five-piece witnesses are connected to replay review. Exact 100L replay integration, genuine four-/five-placement fixtures, varied-run evaluation and execution validation remain outstanding.  
+**Status:** specification and bounded search prototype implemented; multi-route comparisons and original-hole residue tracing are in the simulation package; sampled four-/five-piece witnesses are connected to replay review. A genuine four-placement helper fixture is now authored but unexecuted; a genuine five-placement fixture, exact 100L replay integration, varied-run evaluation and execution validation remain outstanding.  
 **Owner priority:** finish downstack coaching before moving to finesse, lookahead, T-spins or openers.  
 **Scope:** replay analysis and guided practice for Cheese 10L, 18L and 100L. No live multiplayer, paid service or mandatory external dependency.
 
