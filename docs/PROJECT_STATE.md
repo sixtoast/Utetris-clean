@@ -1,8 +1,8 @@
 ## 2026-12-24 — replay review key-moment alignment
 
-- PR #10 remains open on `feat/downstack-position-first-attempt-evidence`; latest head `f6f37e84055d4287210e13a841ab6807218bf846`. The interactive replay review now includes chronological lock selection, board synchronisation, factual coaching, bounded alternative comparisons, one-placement retry, and evidence-based stacking/Cheese downstack key moments.
+- PR #10 remains open on `feat/downstack-position-first-attempt-evidence`; latest documentation head `e97be61d7601a9835181bc1137db8d26bf8e275c` (implementation commit `f6f37e84055d4287210e13a841ab6807218bf846`). The interactive replay review now includes chronological lock selection, board synchronisation, factual coaching, bounded alternative comparisons, one-placement retry, and evidence-based stacking/Cheese downstack key moments.
 - Long-run Cheese review now reserves the exact ticks selected by the bounded downstack analysis inside the 200-placement move list, preserving original move numbers and chronological order. A 401-placement unit regression test was added.
-- Exact-head tests have not run. The latest GitHub commit status contains only a failed Vercel deployment check caused by the free daily deployment limit; no test run or test failure is reported. Do not merge or claim validation.
+- Exact-head tests have not run. The latest GitHub commit status contains only a failed Vercel deployment check caused by the free daily deployment limit; GitHub reports no CircleCI or test check on this head, so no test run or test failure is reported. Do not merge or claim validation.
 - Continue validating the replay review and downstack coaching across varied Cheese runs. Do not start finesse until the downstack completion standard is met.
 
 # UTetris Project State
