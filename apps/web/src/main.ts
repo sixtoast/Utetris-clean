@@ -591,7 +591,7 @@ function renderPracticeHistory(): void {
           evidenceDetail.textContent =
             summary.passes + "/" + summary.completedAttempts + " PASSED · " + rate + "% · " +
             summary.distinctSeeds + " SEEDS · " + summary.distinctPositions + " POSITIONS · " +
-            "FIRST COMPLETED PER POSITION " + summary.positionFirstPasses + "/" + summary.positionFirstCompletedAttempts +
+            "EARLIEST RETAINED COMPLETED PER POSITION " + summary.positionFirstPasses + "/" + summary.positionFirstCompletedAttempts +
             (summary.abandoned > 0 ? " · " + summary.abandoned + " ABANDONED" : "") +
             (summary.unverified > 0 ? " · " + summary.unverified + " UNVERIFIED" : "");
         }
