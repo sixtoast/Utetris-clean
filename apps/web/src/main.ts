@@ -32,7 +32,7 @@ import { isReplayStepDisabled } from "./replay-controls.ts";
 import { DEFAULT_SPRINT_FOUNDATIONS_PROGRESS, parseSprintFoundationsProgress, serializeSprintFoundationsProgress } from "./sprint-foundations.ts";
 import { parsePracticeProgress, recordPracticeAttempt, serializePracticeProgress, summariseComparablePracticeAttempts, summariseDownstackPracticeWindow, recommendPracticeRepeat, PRACTICE_RECOMMENDATION_SAMPLE_SIZE, PRACTICE_RECOMMENDATION_FAILURE_THRESHOLD, type PracticeExerciseId, type PracticeAttemptOutcome } from "./practice-progress.ts";
 import { getPracticeScenario } from "./practice-scenarios.ts";
-import { createCompleteTheLineScenario, createFourLineWellScenario, createReplayDownstackScenario, evaluateTrainingScenarioObjective, type PreparedTrainingScenario } from "./training-scenarios.ts";
+import { createCompleteTheLineScenario, createFourLineWellScenario, createReplayDownstackScenario, createReplayPlacementScenario, evaluateTrainingScenarioObjective, type PreparedTrainingScenario, type ReplayPlacementScenario } from "./training-scenarios.ts";
 import { verifySprintFoundationsReplay } from "./sprint-foundations-verification.ts";
 
 declare const __UTETRIS_SIMULATION_BUILD_ID__: string;
@@ -289,6 +289,7 @@ ROOT.innerHTML = `
               <strong id="replay-move-review-headline">Choose a move to inspect its board state.</strong>
               <p id="replay-move-review-explanation">Select any placement below to jump the replay board to that moment and see what changed.</p>
               <div class="replay-move-review-metrics"><span>HOLES <b id="replay-move-review-holes">—</b></span><span>MAX HEIGHT <b id="replay-move-review-height">—</b></span></div>
+              <button id="replay-move-review-retry" class="secondary-button replay-move-review-retry" type="button" disabled>RETRY THIS PLACEMENT</button>
             </div>
             <div id="replay-move-review-list" class="replay-move-review-list" role="group" aria-label="Piece placement review"></div>
             <section id="replay-move-review-alternatives" class="replay-move-review-alternatives" aria-label="Selected placement alternatives" hidden>
@@ -816,6 +817,7 @@ const replayMoveReviewHeadline = getElement<HTMLElement>("replay-move-review-hea
 const replayMoveReviewExplanation = getElement<HTMLElement>("replay-move-review-explanation");
 const replayMoveReviewHoles = getElement<HTMLElement>("replay-move-review-holes");
 const replayMoveReviewHeight = getElement<HTMLElement>("replay-move-review-height");
+const replayMoveReviewRetryButton = getElement<HTMLButtonElement>("replay-move-review-retry");
 let replayMoveReviewEntries: ReplayMoveReview[] = [];
 let replayMoveReviewSelectedTick: number | null = null;
 let replayPlacementContinuationResults: ReturnType<typeof inspectReplayPlacementOpportunities> = [];
@@ -997,6 +999,7 @@ function syncReplayMoveReview(snapshot: ReplayPlaybackSnapshot | null): void {
     replayMoveReviewExplanation.textContent = "Advance the replay or select a placement to inspect the board after a piece locks.";
     replayMoveReviewHoles.textContent = "—";
     replayMoveReviewHeight.textContent = "—";
+    replayMoveReviewRetryButton.disabled = true;
     return;
   }
   replayMoveReviewLabel.textContent = "PLACEMENT " + selected.moveNumber + " · TICK " + selected.tick;
@@ -1004,6 +1007,8 @@ function syncReplayMoveReview(snapshot: ReplayPlaybackSnapshot | null): void {
   replayMoveReviewExplanation.textContent = selected.insight.explanation;
   replayMoveReviewHoles.textContent = selected.insight.holesText;
   replayMoveReviewHeight.textContent = selected.insight.heightText;
+  replayMoveReviewRetryButton.disabled = false;
+  replayMoveReviewRetryButton.dataset.reviewTick = String(selected.tick);
   renderReplayMoveReviewAlternatives(selected);
 }
 
@@ -1728,6 +1733,7 @@ replayFileInput.addEventListener("change", async () => {
   replayResultSummary.replaceChildren();
   replayResultBoard.replaceChildren();
   replayMoveReviewElement.hidden = true;
+  replayMoveReviewRetryButton.disabled = true;
   replayMoveReviewList.replaceChildren();
   replayMoveReviewEntries = [];
   replayMoveReviewSelectedTick = null;
@@ -1861,6 +1867,31 @@ replayScrub.addEventListener("change", () => {
   replayPlaybackAccumulator = 0;
   replayPlaybackPreviousFrameTime = null;
   renderReplayPlayback(replayPlayback.seek(Number(replayScrub.value)));
+});
+
+replayMoveReviewRetryButton.addEventListener("click", () => {
+  if (!replayPlayback || replayMoveReviewSelectedTick === null) return;
+  const selected = replayMoveReviewEntries.find(entry => entry.tick === replayMoveReviewSelectedTick);
+  if (!selected) return;
+  replayPlaybackRunning = false;
+  replayPlaybackAccumulator = 0;
+  replayPlaybackPreviousFrameTime = null;
+  const before = replayPlayback.seek(selected.tick);
+  const after = replayPlayback.seek(selected.tick + 1);
+  try {
+    const scenario = createReplayPlacementScenario(
+      before.state,
+      selected.tick,
+      selected.lockedPiece,
+      after.state.board,
+      after.state.linesCleared - before.state.linesCleared,
+    );
+    startTrainingScenario(scenario);
+  } catch (error) {
+    replayMoveReviewExplanation.textContent =
+      "This replay position cannot be retried safely: " +
+      (error instanceof Error ? error.message : "the prepared state was invalid") + ".";
+  }
 });
 
 
@@ -2347,6 +2378,8 @@ function replayInitialStateForTraining(scenario: PreparedTrainingScenario): NonN
 
 function startTrainingScenario(scenario: PreparedTrainingScenario): void {
   const replayDownstack = scenario.id === "replay-downstack";
+  const replayPlacement = scenario.id === "replay-placement";
+  const replayCheesePosition = replayDownstack || (replayPlacement && scenario.initialState.garbageMask !== undefined);
   if (simulation?.status === "active" && !holdPracticeMode && !rotationPracticeMode && !completeLineTrainingMode) {
     completeLineStatusElement.textContent = "FINISH YOUR SPRINT FIRST";
     completeLineFeedbackElement.textContent = "A lesson cannot interrupt an active run.";
@@ -2355,7 +2388,11 @@ function startTrainingScenario(scenario: PreparedTrainingScenario): void {
   if ((holdPracticeActive || rotationPracticeActive || completeLineTrainingActive) &&
       !window.confirm("Leave the current practice attempt? It will be recorded as abandoned where supported.")) return;
   abandonActivePractice();
-  currentMode = replayDownstack ? "cheese" : "sprint";
+  currentMode = replayCheesePosition ? "cheese" : "sprint";
+  if (replayPlacement && replayCheesePosition) {
+    cheeseGarbageHeight = scenario.initialState.garbageRowsTarget === 100 ? 100
+      : scenario.initialState.garbageRowsTarget === 18 ? 18 : 10;
+  }
   renderModeSelection();
   completeLineScenario = scenario;
   currentSeed = scenario.seed;
@@ -2404,10 +2441,10 @@ function startTrainingScenario(scenario: PreparedTrainingScenario): void {
   pauseButton.textContent = "PAUSE RUN";
   pauseButton.setAttribute("aria-label", "Pause training lesson");
   pauseButton.setAttribute("aria-pressed", "false");
-  const target = scenario.id === "replay-downstack" ? scenario.targetGarbageRows : scenario.targetLines;
-  const unit = scenario.id === "replay-downstack" ? "ORIGINAL GARBAGE ROWS" : "LINES";
+  const target = replayDownstack ? scenario.targetGarbageRows : replayPlacement ? scenario.targetPlacements : scenario.targetLines;
+  const unit = replayDownstack ? "ORIGINAL GARBAGE ROWS" : replayPlacement ? "PLACEMENTS" : "LINES";
   completeLineStatusElement.textContent = `IN PROGRESS · 0 / ${target} ${unit} CLEARED`;
-  completeLineFeedbackElement.textContent = scenario.id === "replay-downstack"
+  completeLineFeedbackElement.textContent = replayDownstack
     ? scenario.hintSteps[0] + " " + describeDownstackPracticeHistory(scenario.scenarioKey)
     : scenario.hintSteps[0];
   completeLineHintButton.disabled = false;
@@ -2415,7 +2452,8 @@ function startTrainingScenario(scenario: PreparedTrainingScenario): void {
   overlay.classList.add("is-hidden");
   statusElement.textContent = replayDownstack
     ? "REPLAY DOWNSTACK PRACTICE"
-    : scenario.id === "four-line-well" ? "FOUR-LINE WELL LESSON" : "LINE-CLEAR LESSON";
+    : replayPlacement ? "REPLAY PLACEMENT RETRY"
+      : scenario.id === "four-line-well" ? "FOUR-LINE WELL LESSON" : "LINE-CLEAR LESSON";
   statusElement.className = "status-running";
   render();
 }
@@ -2423,9 +2461,91 @@ function startTrainingScenario(scenario: PreparedTrainingScenario): void {
 function startCompleteLineTraining(): void { startTrainingScenario(createCompleteTheLineScenario()); }
 function startFourLineWellTraining(): void { startTrainingScenario(createFourLineWellScenario()); }
 
+function finishReplayPlacementTraining(scenario: ReplayPlacementScenario): void {
+  if (!simulation || !currentSeed || !completeLineTrainingActive) return;
+  completeLineTrainingActive = false;
+  paused = true;
+  pendingEvents.clear();
+  physicallyHeld.clear();
+  pauseButton.disabled = true;
+  completeLineHintButton.disabled = true;
+  completeLineHintButton.textContent = "PLACEMENT REVIEWED";
+  try {
+    const partialReplay = {
+      ...buildPartialReplayRecord({
+        seed: currentSeed,
+        simulationBuildId: SIMULATION_BUILD_ID,
+        events: recordedEvents,
+        durationTicks: simulation.elapsedTicks,
+      }),
+      initial_state: replayInitialStateForTraining(scenario),
+      metadata: {
+        kind: "replay-placement-retry",
+        source_tick: scenario.sourceTick,
+        scenario_version: scenario.version,
+      },
+    } satisfies ReplayRecord;
+    const playback = createReplayPlayback(partialReplay, {
+      simulationBuildId: SIMULATION_BUILD_ID,
+      maxDurationTicks: MAX_REPLAY_DURATION_TICKS,
+    });
+    const observation = inspectReplayStacking(partialReplay, playback).observations[0];
+    if (!observation) throw new Error("The retry replay did not contain a confirmed piece lock");
+    const actual = observation.lockedPiece;
+    const expected = scenario.expectedPlacement;
+    const matchedPose = actual.type === expected.type &&
+      actual.orientation === expected.orientation &&
+      actual.x === expected.x &&
+      actual.y === expected.y;
+    const matchedLines = observation.linesCleared === scenario.expectedLinesCleared;
+    let differingCells = 0;
+    for (let index = 0; index < scenario.expectedBoard.length; index += 1) {
+      if (simulation.board[index] !== scenario.expectedBoard[index]) differingCells += 1;
+    }
+    const expectedMetrics = measureStackingBoard(scenario.expectedBoard);
+    const actualMetrics = measureStackingBoard(simulation.board);
+    const matchedBoard = differingCells === 0;
+    const matched = matchedPose && matchedLines && matchedBoard;
+    const pose = (piece: typeof actual) =>
+      piece.type + " · column " + (piece.x + 1) +
+      " · row " + (piece.y + 1) + " · orientation " + piece.orientation;
+    completeLineStatusElement.textContent = matched
+      ? "MATCHED ORIGINAL LANDING"
+      : "ALTERNATIVE LANDING · REVIEW THE RESULT";
+    completeLineFeedbackElement.textContent =
+      (matched
+        ? "You reproduced the original replay landing exactly. "
+        : "Your retry produced a different result from the original replay. ") +
+      "Original: " + pose(expected) + ". Your retry: " + pose(actual) + ". " +
+      (matchedLines ? "The line-clear result also matched. " : "The line-clear result differed. ") +
+      (matchedBoard
+        ? "The post-lock board is identical. "
+        : differingCells + " board cells differ; holes " + actualMetrics.holes +
+          " vs " + expectedMetrics.holes + ", maximum height " + actualMetrics.maxHeight +
+          " vs " + expectedMetrics.maxHeight + ". ") +
+      "This is a comparison with your own recorded placement, not a move grade or proof of optimal play.";
+    statusElement.textContent = "REPLAY RETRY REVIEWED";
+    statusElement.className = "status-ready";
+  } catch (error) {
+    completeLineStatusElement.textContent = "RETRY COULD NOT BE VERIFIED";
+    completeLineFeedbackElement.textContent =
+      "The placement could not be compared with the original replay (" +
+      (error instanceof Error ? error.message : "unknown replay verification error") +
+      "). No move grade was assigned. You can retry this position.";
+    statusElement.textContent = "RETRY NOT VERIFIED";
+    statusElement.className = "status-ready";
+  }
+  startButton.innerHTML = 'RETRY THIS PLACEMENT <span>→</span>';
+  render();
+}
+
 function finishCompleteLineTraining(): void {
   if (!simulation || !currentSeed || !completeLineScenario || !completeLineTrainingActive) return;
   const scenario = completeLineScenario;
+  if (scenario.id === "replay-placement") {
+    finishReplayPlacementTraining(scenario);
+    return;
+  }
   const result = evaluateTrainingScenarioObjective(scenario, completeLineInitialLines, simulation);
   if (result.status !== "passed") return;
   if (scenario.id === "replay-downstack") recordDownstackPracticeOutcome("passed");
