@@ -37,30 +37,19 @@ UTetris aims to bring the depth and progression of a chess-learning platform to 
 | [Media asset register](docs/MEDIA_ASSET_REGISTER.md) | Asset inventory, attribution, licence and preservation controls |
 | [Project state](docs/PROJECT_STATE.md) | Current status, active work, open questions and recovery instructions |
 | [Task backlog](docs/TASKS.md) | Tracked tasks, priorities, dependencies and acceptance criteria |
-| [Session log](docs/SESSION_LOG.md) | Dated milestones and conversation handovers |
 | [Continuity protocol](docs/CONTINUITY_PROTOCOL.md) | Rules for preserving work across context resets |
 
-## Current status — 2026-12-23
+## Current status — 2026-12-24
 
-**Stage:** The browser Sprint and replay-backed practice experience is implemented and actively being extended. The 10L, 18L and deterministic 100L Cheese Race formats are merged.
+**Repository migration:** The clean repository contains a verified port of 152 files from legacy `sixtoast/UTetris` commit `ec10b90b13c5505a7a1b2b0cd3423c4bc692c4b2`. The seven original incoming images were preserved byte-for-byte. The historical session log was intentionally not copied. The old repository remains untouched as a fallback; its branch history and open PRs have not been copied.
 
-**Merged player-facing capabilities include:**
-- Sprint 40 gameplay with keyboard and touch controls, pause/resume and local profile/progress.
-- Replay capture, export/import and deterministic playback.
-- Replay-verified live-run analytics and eight replay-backed drill categories.
-- Focused HOLD and rotation exercises with bounded comparable practice history.
-- Replay-derived stacking and downstack observations, including live multi-piece Cheese routes.
-- Clean-stacking review that jumps to the replay moment before a selected hole-increasing placement.
-- Validated prepared simulation starts and versioned prepared-position replay support.
-- Cheese Race 10L, 18L and deterministic 100L; 10L remains the default. The 100L design and research limitations are documented in [Cheese Race research and design](docs/CHEESE_RACE_RESEARCH_AND_DESIGN.md).
+**Current implementation:** The port includes the deterministic simulation core, Sprint browser client, keyboard/touch input, profile and progress, replay capture/import/playback, practice drills, Cheese Race formats, replay analysis, fixtures and tests. These are transferred source files, not a claim that the new repository has been validated.
 
-**Latest main commit:** PR #257 merged as `4455beb4bea3840b34a6e9685b58d80f18137ce9`. Both CircleCI unit tests and browser E2E passed on this exact merge commit. Vercel is blocked by its free daily deployment rate limit.
+**Validation:** The CircleCI configuration is present, but no checks are currently reported for the new repository. Tests, build and browser E2E have not yet been run against the clean repository. Manual desktop and physical iPhone/mobile Safari validation remain outstanding.
 
-**Deployment:** Cloudflare Pages deployed this commit to production at https://80182934.utetris.pages.dev. This happened automatically on merge, contrary to the project's deployment-approval constraint. Cloudflare production auto-deploy is now disabled; previews remain enabled. No rollback was performed. A later documentation-branch preview deployment succeeded, confirming preview builds remain available without re-enabling production auto-deploy.
+**Next product priority:** finish and validate downstack coaching using sustained Cheese runs and replay evidence. It is not complete and must not be described as an optimal-route solver or validated skill grade. Do not move the training roadmap on to finesse until downstack has a defensible completion standard.
 
-**Acceptance still outstanding:** manual desktop journey validation and physical iPhone/mobile Safari testing. A successful deployment and automated browser checks are not production-readiness confirmation.
-
-The replay coaching remains descriptive, not a strategic grade, timed-execution proof or claim of optimal play.
+**Deployment:** No deployment has been made from the clean repository. Do not deploy or enable production auto-deployment without explicit approval.
 
 ## Working principles
 
