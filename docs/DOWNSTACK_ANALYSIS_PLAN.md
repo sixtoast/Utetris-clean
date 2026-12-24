@@ -1,3 +1,9 @@
+## 2026-12-24 — synthetic corpus reports route depth and run outcomes
+
+- Extended the nine-case solver-guided fixture's diagnostic with the depth of each discovered route witness and per-run outcome: target (10L/18L/100L), confirmed locks, original garbage rows cleared and terminal simulation status.
+- This helps distinguish a search that finds a route from a run that actually clears garbage or survives the sampled segment. It remains a tiny synthetic, solver-guided corpus; it is not a human benchmark or evidence of route quality.
+- The diagnostic is authored but unexecuted. Do not infer any rates or outcomes until the focused test runs.
+
 ## 2026-12-24 — evaluation fixture reports route-policy coverage
 
 - The nine-case solver-guided replay test now counts placements selected from a multi-piece route witness, direct-clear witness, or hard-drop fallback, and emits the distribution as a test diagnostic. It checks that the three categories account for every replay-derived lock observation and that at least one placement is witness-guided.
