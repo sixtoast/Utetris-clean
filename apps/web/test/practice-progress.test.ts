@@ -427,6 +427,9 @@ describe("cross-run downstack evidence", () => {
     assert.equal(summariseDownstackPracticeWindow(progress, {
       ...direct10, rulesetVersion: "v2",
     }).attempts, 1);
+    assert.equal(summariseDownstackPracticeWindow(progress, {
+      ...direct10, randomiserVersion: "xoshiro128**-v2",
+    }).attempts, 1);
     assert.deepEqual(parsePracticeProgress(serializePracticeProgress(progress)), progress);
   });
 
