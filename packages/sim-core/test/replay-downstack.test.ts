@@ -316,6 +316,30 @@ test("finds a real two-piece setup route without claiming it is a timed or optim
   assert.ok(result.example!.openingChanges.some((change) =>
     change.beforeColumns.length > change.afterColumns.length,
   ));
+
+  // Compare real route witnesses from the same starting board and exact O,O queue.
+  // The first O temporarily occupies two original opening columns; the second
+  // O completes the clear. This is a factual access trace, not an efficiency grade.
+  const routeSearch = inspectMultiPieceDownstackRoute(board, garbageMask, ["O", "O"], {
+    maxNodes: 96,
+    maxCandidatesPerNode: 128,
+    maxRoutes: 32,
+  });
+  assert.equal(routeSearch.status, "found");
+  assert.ok(routeSearch.comparisons.length > 0);
+  assert.ok(routeSearch.comparisons.some((comparison) =>
+    comparison.firstPlacementOpeningAccess.some((opening) =>
+      opening.status === "covered-by-first-placement",
+    ),
+  ));
+  assert.ok(routeSearch.comparisons.some((comparison) =>
+    comparison.firstPlacementOpeningAccess.some((opening) =>
+      opening.status === "still-open",
+    ),
+  ));
+  assert.ok(routeSearch.comparisons.every((comparison) =>
+    comparison.placementsToFirstGarbageClear === 2,
+  ));
 });
 
 test("three-piece recovery search does not invent a route when no original garbage exists", () => {
@@ -911,6 +935,10 @@ test("returns distinct downstack routes with factual side-by-side comparisons", 
     assert.equal(comparison.residueTraces.length, 6);
     assert.ok(comparison.residueTraces.every((trace) => trace.garbageRowClearedAtPlacement === 1));
     assert.ok(comparison.residueTraces.every((trace) => trace.observations.length === 0));
+    assert.equal(comparison.firstPlacementOpeningAccess.length, 6);
+    assert.ok(comparison.firstPlacementOpeningAccess.every((opening) =>
+      opening.status === "garbage-row-cleared",
+    ));
   }
   assert.notDeepEqual(result.routes[0][0].board, result.routes[1][0].board);
 });
