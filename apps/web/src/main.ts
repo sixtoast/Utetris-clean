@@ -1643,6 +1643,10 @@ replayFileInput.addEventListener("change", async () => {
   holdDrillFeedbackElement.textContent = "";
   replayResultSummary.replaceChildren();
   replayResultBoard.replaceChildren();
+  replayMoveReviewElement.hidden = true;
+  replayMoveReviewList.replaceChildren();
+  replayMoveReviewEntries = [];
+  replayMoveReviewSelectedTick = null;
   replayPlayback = null;
   replayPlaybackSnapshot = null;
   replayPlaybackRunning = false;
@@ -1664,10 +1668,10 @@ replayFileInput.addEventListener("change", async () => {
       const verifiedCheese = session.seek(session.snapshot().durationTicks);
       const downstackObservations = inspectReplayDownstackOpportunities(replay, session, 8);
       const moveReview = inspectReplayStacking(replay, session);
-      renderReplayMoveReview(moveReview.observations);
       const initialCheese = session.reset();
       replayPlayback = session;
       replayPlaybackSnapshot = initialCheese;
+      renderReplayMoveReview(moveReview.observations);
       for (const element of [
         holdDrillElement, rotationDrillElement, lineClearDrillElement,
         multiLineClearDrillElement, hardDropDrillElement, dasArrDrillElement,
@@ -2171,6 +2175,7 @@ function finishRun(): void {
     const liveHorizontalRepeatInspection = inspectReplayHorizontalRepeats(replay, liveDrillPlayback);
     const liveCleanStackInspection = inspectReplayCleanStackPlacements(replay, liveDrillPlayback);
     const livePlacementContinuation = inspectReplayPlacementOpportunities(replay, liveDrillPlayback);
+    const liveMoveReview = inspectReplayStacking(replay, liveDrillPlayback);
     const liveSoftDropInspection = inspectReplaySoftDrops(replay, liveDrillPlayback);
     const verifiedLiveFinal = liveLineClearInspection.finalSnapshot;
     renderHoldSwapDrill(verifiedLiveFinal, liveHoldInspection.successfulSwaps);
@@ -2199,6 +2204,8 @@ function finishRun(): void {
     replayPlaybackAccumulator = 0;
     replayPlaybackPreviousFrameTime = null;
     const replayStart = replayPlayback.reset();
+    replayPlaybackSnapshot = replayStart;
+    renderReplayMoveReview(liveMoveReview.observations);
     renderReplayPlayback(replayStart);
     replayPlaybackControls.hidden = false;
     replayScrubLabel.hidden = false;
