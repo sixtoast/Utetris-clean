@@ -1751,6 +1751,25 @@ test("captures and verifies a terminal 100L Cheese replay with the queued challe
   );
   await expect(windowHistory).toContainText("NO COMPLETED ATTEMPTS");
   await expect(windowHistory).toContainText("1 ABANDONED");
+
+  // A repeated retry must not change the earliest completed result per position.
+  const otherIdentity = { ...scenarioIdentity, seed: ["abcdef01", ...scenarioIdentity.seed.slice(1)] };
+  await page.evaluate(({ firstKey, secondKey }) => {
+    const attempts = [
+      { exercise: "downstack", outcome: "passed", scenarioId: "replay-downstack", scenarioVersion: 1, scenarioKey: secondKey, elapsedTicks: 20, finishedAt: 300, placementsUsed: 1, garbageRowsCleared: 1 },
+      { exercise: "downstack", outcome: "passed", scenarioId: "replay-downstack", scenarioVersion: 1, scenarioKey: firstKey, elapsedTicks: 20, finishedAt: 200, placementsUsed: 1, garbageRowsCleared: 1 },
+      { exercise: "downstack", outcome: "failed", scenarioId: "replay-downstack", scenarioVersion: 1, scenarioKey: firstKey, elapsedTicks: 20, finishedAt: 100, placementsUsed: 2, garbageRowsCleared: 0 },
+      { exercise: "downstack", outcome: "abandoned", scenarioId: "replay-downstack", scenarioVersion: 1, scenarioKey: firstKey, elapsedTicks: 0, finishedAt: 50, placementsUsed: 0, garbageRowsCleared: 0 },
+    ];
+    localStorage.setItem("utetris.practice-progress.v1", JSON.stringify({ attempts }));
+  }, { firstKey: scenarioKey, secondKey: JSON.stringify(otherIdentity) });
+  await page.reload();
+  await page.locator("#profile-menu > summary").click();
+  const crossRunRow = page.locator(
+    `[data-downstack-window-history="${witnessWindow}"][data-downstack-generator-version="${garbageGeneratorVersion}"][data-downstack-target-rows="100"]`,
+  );
+  await expect(crossRunRow).toContainText("2/3 PASSED · 67%");
+  await expect(crossRunRow).toContainText("FIRST COMPLETED PER POSITION 1/2");
 });
 
 
