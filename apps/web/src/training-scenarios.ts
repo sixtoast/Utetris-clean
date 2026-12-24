@@ -202,7 +202,7 @@ export function createReplayPlacementScenario(
       "The review compares your landing with the replay; it does not claim either move is strategically optimal.",
     ],
     seed: [...source.seed] as unknown as SeedWordsHex,
-    initialState,
+    initialState: { ...initialState, holdUsedThisPiece: source.holdUsedThisPiece },
     solutionEvents: [],
     maxPlacements: 1,
     targetPlacements: 1,
