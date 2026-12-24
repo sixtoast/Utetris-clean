@@ -1,3 +1,18 @@
+## 2026-12-24 — Replay review adds evidence-based key-moment navigation
+
+- Continued the existing PR #10 branch; no new branch or PR created.
+- Added a pure replay-review helper that identifies key moments only from sampled, canonical replay observations: confirmed line clears; hole-count changes where row compaction did not occur; and maximum-column-height changes when the hole count is unchanged.
+- Added Previous / Next controls that jump to the nearest key moment and update the current moment / next moment label. Navigation destinations are guaranteed to be present in the sampled move list (maximum 200), so the selected move and board remain connected.
+- Key moments are factual events, not quality grades. No arbitrary severity thresholds, best-move claims or blunder labels were introduced. Line clears are kept separate from hole/height deltas because row compaction makes those geometry changes non-attributable.
+- Added unit tests for event classification, geometry exclusions, original move numbering and cursor boundaries. Extended the seeded live Sprint E2E journey to check forward/back navigation and the selected replay tick.
+- Added responsive controls and updated REPLAY_GAME_REVIEW.md, TASKS.md, PROJECT_STATE.md and ROADMAP.md.
+- PR #10 remains open on feat/downstack-position-first-attempt-evidence. Latest GitHub head SHA will be recorded after the documentation commit.
+- GitLab quota remains exhausted: the latest pipeline [3244514877](https://gitlab.com/six-group5701852/utetris/-/pipelines/3244514877) failed immediately with ci_quota_exceeded before runner startup. No tests ran. Local tests were not run. The new unit/E2E coverage is authored but unexecuted.
+- No merge or deployment. The new navigation has not been manually tested on desktop or iPhone/mobile Safari.
+- Next: validate the exact latest PR head when no-cost CI quota returns; then make key moments include replay-derived downstack opportunities and verified route witnesses. Continue to withhold finesse until the downstack completion standard is met.
+
+---
+
 ## 2026-12-24 — Replay review retry correctness and recovery
 
 - Continued PR #10 on `feat/downstack-position-first-attempt-evidence`.
