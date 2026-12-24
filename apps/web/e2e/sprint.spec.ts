@@ -1687,6 +1687,13 @@ test("captures and verifies a terminal 100L Cheese replay with the queued challe
   await expect(page.locator("#replay-import-status")).toContainText("Live Cheese replay verified");
   await expect(page.locator("#replay-result-summary")).toContainText("VERIFIED CHEESE RUN");
   await expect(page.locator("#export-replay-button")).toBeVisible();
+  await expect(page.locator("#replay-move-review")).toBeVisible();
+  const cheeseReviewEntries = page.locator("#replay-move-review-list .replay-move-review-entry");
+  await expect(cheeseReviewEntries.first()).toBeVisible();
+  const cheeseReviewTick = Number(await cheeseReviewEntries.first().getAttribute("data-review-tick"));
+  await cheeseReviewEntries.first().click();
+  await expect(cheeseReviewEntries.first()).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("#replay-tick-position")).toContainText("TICK " + (cheeseReviewTick + 1));
 
   const runSummary = page.locator("[data-downstack-run-summary]");
   await expect(runSummary).toBeVisible();
