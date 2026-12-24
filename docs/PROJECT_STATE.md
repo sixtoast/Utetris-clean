@@ -1,3 +1,9 @@
+## 2026-12-24 — verify replay downstack HOLD behaviour
+
+- Added a player-behaviour regression test: pressing HOLD in a replay-derived challenge whose source turn already used HOLD must leave the active piece, held piece and queue unchanged.
+- This supplements the earlier state-copy and position-identity assertions; it proves the canonical simulation engine enforces the preserved restriction during the retry.
+- Exact-head test execution remains blocked; this is authored coverage, not a passing test result.
+
 ## 2026-12-24 — preserve HOLD availability in replay-derived downstack practice
 
 - Static review found that replay-derived downstack drills rebuilt the board, garbage field and queue but inherited the fresh-scenario default for `holdUsedThisPiece`. A position reached after using HOLD could therefore offer an extra HOLD during practice, and the position identity did not distinguish the two HOLD states.

@@ -247,6 +247,28 @@ test("replay-derived downstack practice preserves the exact Cheese board, garbag
   assert.ok(scenario.scenarioKey.length > 0);
 });
 
+test("replay downstack retry cannot use HOLD twice in the same piece turn", () => {
+  const source = createCheeseSimulation([
+    "12345678", "9abcdef0", "0badf00d", "c001d00d",
+  ] as unknown as SeedWordsHex, 10);
+  source.heldPiece = "T";
+  source.holdUsedThisPiece = true;
+  const scenario = createReplayDownstackScenario(source, 12, 1);
+  const activePiece = { ...scenario.initialState.activePiece };
+  const pending = [...scenario.initialState.queue.pending];
+  const randomState = [...scenario.initialState.queue.randomState];
+
+  const attempted = advanceSimulationTick(scenario.initialState, [
+    { tick: 0, seq: 0, type: "press", action: "hold" },
+  ]);
+
+  assert.deepEqual(attempted.activePiece, activePiece);
+  assert.equal(attempted.heldPiece, "T");
+  assert.equal(attempted.holdUsedThisPiece, true);
+  assert.deepEqual(attempted.queue.pending, pending);
+  assert.deepEqual(attempted.queue.randomState, randomState);
+});
+
 test("replay downstack identity compares the exact board, queue and witness window, not replay tick", () => {
   const source = createCheeseSimulation([
     "12345678", "9abcdef0", "0badf00d", "c001d00d",
