@@ -139,6 +139,23 @@ test("replay-derived downstack practice preserves the exact Cheese board, garbag
   assert.equal(scenario.initialState.nextTick, 0);
   assert.equal(scenario.initialState.elapsedTicks, 0);
   assert.equal(scenario.initialState.piecesLocked, 0);
+  assert.match(scenario.practiceScenarioId, /^replay-downstack-position:[0-9a-f]{16}$/);
+  assert.equal(
+    createReplayDownstackScenario(source, 99, 1).practiceScenarioId,
+    scenario.practiceScenarioId,
+    "tick and placement window do not change the identity of an exact board/queue",
+  );
+  const changedPosition = {
+    ...source,
+    board: source.board.slice(),
+    garbageMask: source.garbageMask!.slice(),
+  };
+  changedPosition.board[0] = 1;
+  changedPosition.garbageMask[0] = 1;
+  assert.notEqual(
+    createReplayDownstackScenario(changedPosition, 42, 2).practiceScenarioId,
+    scenario.practiceScenarioId,
+  );
 });
 
 test("replay-derived downstack objective uses original-garbage clears and its full placement window", () => {
