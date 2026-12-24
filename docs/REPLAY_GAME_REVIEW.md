@@ -39,7 +39,7 @@ Downstack coaching is informed by established player guides and community-built 
 
 Applied in this increment: when a replay records a lock filling previously empty cells in a surviving original-garbage row and the next piece has no direct clear, the run-level coaching focus prioritises that access warning over a generic sampled-alternative comparison. It names the affected columns and explains the possible extra upstack cost. This is deliberately phrased as a cue, not a mistake verdict: an opening change alone does not prove that the placement was wrong, and a setup may still be valid.
 
-The current bounded geometric search remains a witness finder, not a complete solver. A missing witness is not proof that no route exists. Future stronger recommendations must compare complete, ruleset-correct continuations and be checked against varied real Cheese replays and community solver outputs before they are labelled better or best.
+The current bounded geometric search remains a witness finder, not a complete solver. A missing witness is not proof that no route exists. A covered opening is a warning to inspect, not a move verdict: residue may be cleared naturally, and a temporary upstack or dirty setup may create a better continuation. The next analysis stage is specified in [DOWNSTACK_ANALYSIS_PLAN.md](DOWNSTACK_ANALYSIS_PLAN.md): compare up to five known preview pieces, track the real cost of residue above holes, evaluate temporary-upstack trade-offs and validate across separate 10L, 18L and 100L replay corpora. Blockfish is a comparison reference only; fair comparisons require aligned ruleset and queue assumptions.
 
 ## Interaction model
 
