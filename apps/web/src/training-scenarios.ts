@@ -150,8 +150,8 @@ export function createReplayDownstackScenario(
     !source.garbageMask ||
     !Number.isSafeInteger(sourceTick) || sourceTick < 0 ||
     !Number.isSafeInteger(maxPlacements) || maxPlacements < 1 || maxPlacements > 3 ||
-    !Number.isSafeInteger(source.garbageRowsCleared) ||
-    !Number.isSafeInteger(source.garbageRowsTarget)
+    typeof source.garbageRowsCleared !== "number" || !Number.isSafeInteger(source.garbageRowsCleared) ||
+    typeof source.garbageRowsTarget !== "number" || !Number.isSafeInteger(source.garbageRowsTarget)
   ) {
     throw new TypeError("A valid active Cheese replay position is required");
   }
