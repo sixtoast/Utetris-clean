@@ -31,6 +31,21 @@ test("matches a normal hard-drop placement and records next-piece continuation c
   assert.ok(results[0].continuation.observedPlacementCount !== null);
   assert.ok(results[0].continuation.observedPlacementCount > 0);
   assert.ok(results[0].continuation.minimumCount <= results[0].continuation.maximumCount);
+  assert.deepEqual(
+    results[0].continuation.observedPlacement && {
+      x: results[0].continuation.observedPlacement.x,
+      y: results[0].continuation.observedPlacement.y,
+      orientation: results[0].continuation.observedPlacement.orientation,
+    },
+    { x: results[0].lockedPiece.x, y: results[0].lockedPiece.y, orientation: results[0].lockedPiece.orientation },
+  );
+  assert.equal(results[0].continuation.observedPlacement?.landingCount, results[0].continuation.observedPlacementCount);
+  assert.equal(results[0].continuation.minimumAlternative.landingCount, results[0].continuation.minimumCount);
+  assert.equal(results[0].continuation.maximumAlternative.landingCount, results[0].continuation.maximumCount);
+  assert.equal(results[0].continuation.observedPlacement?.resultingBoard.length, 400);
+  assert.equal(results[0].continuation.minimumAlternative.resultingBoard.length, 400);
+  assert.equal(results[0].continuation.maximumAlternative.resultingBoard.length, 400);
+  assert.ok(results[0].continuation.observedPlacement?.resultingBoard.every((cell) => cell === 0 || cell === 1));
 });
 
 test("does not compare a held replacement piece against the previous active piece's start pose", () => {

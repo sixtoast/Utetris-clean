@@ -22,11 +22,13 @@ import { parseReplayText, MAX_REPLAY_FILE_BYTES } from "./replay-import.ts";
 import { deriveReplayAnalytics } from "../../../packages/sim-core/src/replay-analytics.ts";
 import { inspectReplayHoldSwaps, inspectReplayRotationPlacements, inspectReplayLineClears, inspectReplayMultiLineClears, inspectReplayHardDrops, inspectReplaySoftDrops, inspectReplayHorizontalRepeats, inspectReplayCleanStackPlacements } from "../../../packages/sim-core/src/replay-drills.ts";
 import { inspectReplayPlacementOpportunities } from "../../../packages/sim-core/src/replay-placement-opportunity.ts";
+import { measureStackingBoard } from "../../../packages/sim-core/src/replay-stacking.ts";
 import { inspectGarbageOpenings, inspectNextPieceGarbageOpportunities, inspectTwoPieceSetupRoutes, inspectThreePieceRecoveryRoute, inspectReplayDownstackOpportunities } from "../../../packages/sim-core/src/replay-downstack.ts";
 import { isReplayStepDisabled } from "./replay-controls.ts";
 import { DEFAULT_SPRINT_FOUNDATIONS_PROGRESS, parseSprintFoundationsProgress, serializeSprintFoundationsProgress } from "./sprint-foundations.ts";
 import { parsePracticeProgress, recordPracticeAttempt, serializePracticeProgress, summariseComparablePracticeAttempts, recommendPracticeRepeat, PRACTICE_RECOMMENDATION_SAMPLE_SIZE, PRACTICE_RECOMMENDATION_FAILURE_THRESHOLD, type PracticeExerciseId, type PracticeAttemptOutcome } from "./practice-progress.ts";
 import { getPracticeScenario } from "./practice-scenarios.ts";
+import { createCompleteTheLineScenario, createFourLineWellScenario, evaluateTrainingScenarioObjective, type PreparedTrainingScenario } from "./training-scenarios.ts";
 import { verifySprintFoundationsReplay } from "./sprint-foundations-verification.ts";
 
 declare const __UTETRIS_SIMULATION_BUILD_ID__: string;
@@ -242,6 +244,17 @@ ROOT.innerHTML = `
           <p class="practice-history-note">Shows repeatability only for the current fixed scenario version. Pass rate excludes abandoned and unverified attempts; completion times include verified passes only. This is practice evidence, not a skill rating.</p>
           <p id="practice-coaching-recommendation" class="practice-history-note" role="status" aria-live="polite"></p>
         </div>
+        <div class="foundations-steps" aria-labelledby="complete-line-title">
+          <div><strong id="complete-line-title">LESSON · COMPLETE THE LINE</strong><span>Start from a prepared board, identify the four-cell gap, then clear the row with the active I piece.</span><strong>WHAT THIS TRAINS</strong><span>Reading a simple board state and matching a piece to a specific line-clear opportunity.</span><strong>OBJECTIVE</strong><span>Clear the bottom row with the I piece.</span></div>
+        </div>
+        <div class="foundations-actions">
+          <button id="start-complete-line" class="primary-button" type="button">START LINE-CLEAR LESSON</button>
+          <button id="start-four-line-well" class="secondary-button" type="button">START FOUR-LINE WELL LESSON</button>
+          <button id="complete-line-hint" class="secondary-button" type="button" disabled>REVEAL NEXT HINT</button>
+          <button id="complete-line-return" class="secondary-button" type="button">RETURN TO SPRINT</button>
+        </div>
+        <p id="complete-line-status" class="foundations-status" role="status" aria-live="polite">NOT STARTED</p>
+        <p id="complete-line-feedback" class="foundations-feedback">The board will show six filled cells and a four-cell gap. The I piece is already aligned above it.</p>
         <p id="sprint-foundations-feedback" class="foundations-feedback">Your first verified clear becomes the fixed baseline. Failed or partial runs never replace it.</p>
       </section>
 
@@ -286,6 +299,7 @@ ROOT.innerHTML = `
             <p class="hold-drill-objective">See how many untimed geometric landing outcomes the next preview piece had after a placement, compared with alternative current-piece placements. This is immediate flexibility evidence, not a move-quality score.</p>
             <div id="placement-continuation-status" class="hold-drill-status" role="status" aria-live="polite"></div>
             <p id="placement-continuation-feedback" class="hold-drill-feedback"></p>
+            <div id="placement-board-comparison" class="placement-board-comparison" aria-label="Resulting board comparison"></div>
           </section>
           <section id="soft-drop-drill" class="hold-drill" aria-labelledby="soft-drop-drill-title" hidden>
             <div class="eyebrow">DRILL 06 · REPLAY-BACKED</div>
@@ -386,6 +400,13 @@ const startRotationPracticeButton = getElement<HTMLButtonElement>("start-rotatio
 const returnToSprintRotationButton = getElement<HTMLButtonElement>("return-to-sprint-rotation");
 const rotationPracticeStatusElement = getElement<HTMLElement>("rotation-practice-status");
 const rotationPracticeFeedbackElement = getElement<HTMLElement>("rotation-practice-feedback");
+const startCompleteLineButton = getElement<HTMLButtonElement>("start-complete-line");
+const startFourLineWellButton = getElement<HTMLButtonElement>("start-four-line-well");
+const completeLineHintButton = getElement<HTMLButtonElement>("complete-line-hint");
+const completeLineReturnButton = getElement<HTMLButtonElement>("complete-line-return");
+const completeLineStatusElement = getElement<HTMLElement>("complete-line-status");
+const completeLineFeedbackElement = getElement<HTMLElement>("complete-line-feedback");
+const placementBoardComparisonElement = getElement<HTMLElement>("placement-board-comparison");
 const practiceHistoryRowsElement = getElement<HTMLDivElement>("practice-history-rows");
 const practiceCoachingRecommendationElement = getElement<HTMLElement>("practice-coaching-recommendation");
 profileNameElement.textContent = localProfile.name;
@@ -987,25 +1008,82 @@ function renderPlacementContinuation(
   results: ReturnType<typeof inspectReplayPlacementOpportunities>,
 ): void {
   placementContinuationElement.hidden = false;
-  const assessed = results.filter(
-    (result) => result.continuation !== null && result.continuation.observedPlacementCount !== null,
+  const assessed = results.filter(result =>
+    result.continuation !== null && result.continuation.observedPlacementCount !== null,
   );
   if (assessed.length === 0) {
+    placementBoardComparisonElement.replaceChildren();
     placementContinuationStatusElement.textContent = "NOT ASSESSED · 0 MATCHED CONTINUATIONS";
-    placementContinuationFeedbackElement.textContent =
-      results.length === 0
-        ? "No confirmed piece locks were available for this replay."
-        : "No sampled placement had an unambiguous match and next-piece preview. HOLD replacements and placements outside the untimed candidate set remain unassessed.";
+    placementContinuationFeedbackElement.textContent = results.length === 0
+      ? "No confirmed piece locks were available for this replay."
+      : "No sampled placement had an unambiguous match and next-piece preview. HOLD replacements and placements outside the untimed candidate set remain unassessed.";
     return;
   }
   placementContinuationStatusElement.textContent =
     `GEOMETRIC CONTINUATION · ${assessed.length} / ${results.length} SAMPLED LOCKS`;
-  const examples = assessed.slice(0, 3).map((result) => {
+  const visualExample = assessed.find(result => result.continuation?.observedPlacement);
+  if (visualExample?.continuation?.observedPlacement) {
+    const continuation = visualExample.continuation;
+    const observed = continuation.observedPlacement;
+    const alternatives = [
+      { candidate: continuation.minimumAlternative, label: "FEWEST NEXT OPTIONS" },
+      { candidate: continuation.maximumAlternative, label: "MOST NEXT OPTIONS" },
+    ].filter(({ candidate }, index, all) =>
+      (candidate.x !== observed.x || candidate.y !== observed.y || candidate.orientation !== observed.orientation)
+      && all.findIndex(({ candidate: other }) => other.x === candidate.x && other.y === candidate.y
+        && other.orientation === candidate.orientation) === index,
+    );
+    const boards = [
+      { label: "YOUR PLACEMENT", detail: `${observed.landingCount} next-piece outcomes`, board: observed.resultingBoard },
+      ...alternatives.map(({ candidate, label }) => ({
+        label,
+        detail: `column ${candidate.x + 1} · orientation ${candidate.orientation} · ${candidate.landingCount} outcomes`,
+        board: candidate.resultingBoard,
+      })),
+    ];
+    placementBoardComparisonElement.replaceChildren();
+    for (const item of boards) {
+      const panel = document.createElement("div");
+      panel.className = "placement-board-panel";
+      const heading = document.createElement("strong");
+      heading.textContent = item.label;
+      const detail = document.createElement("span");
+      const metrics = measureStackingBoard(Uint8Array.from(item.board));
+      detail.textContent = `${item.detail} · ${metrics.holes} holes · max height ${metrics.maxHeight}`;
+      const grid = document.createElement("div");
+      grid.className = "placement-board-grid";
+      for (let y = 20; y < 40; y += 1) {
+        for (let x = 0; x < 10; x += 1) {
+          const cell = document.createElement("i");
+          cell.className = "placement-board-cell";
+          if (item.board[y * 10 + x] === 1) cell.classList.add("is-filled");
+          grid.append(cell);
+        }
+      }
+      panel.append(heading, detail, grid);
+      placementBoardComparisonElement.append(panel);
+    }
+  } else {
+    placementBoardComparisonElement.replaceChildren();
+  }
+  const examples = assessed.slice(0, 3).map(result => {
     const continuation = result.continuation!;
-    return `step ${result.tick + 1}: ${result.lockedPiece.type} → next ${continuation.nextPiece}, ${continuation.observedPlacementCount} landing outcomes (alternative placements ranged ${continuation.minimumCount}–${continuation.maximumCount})`;
+    const observed = continuation.observedPlacement;
+    if (!observed) return `step ${result.tick + 1}: placement could not be compared`;
+    const alternatives = [continuation.minimumAlternative, continuation.maximumAlternative]
+      .filter((candidate, index, all) =>
+        (candidate.x !== observed.x || candidate.y !== observed.y || candidate.orientation !== observed.orientation)
+        && all.findIndex(other => other.x === candidate.x && other.y === candidate.y && other.orientation === candidate.orientation) === index,
+      );
+    const alternativesText = alternatives.length > 0
+      ? alternatives.map(candidate =>
+          `column ${candidate.x + 1}, orientation ${candidate.orientation}: ${candidate.landingCount} outcomes`,
+        ).join("; ")
+      : "no distinct comparison placement was found";
+    return `step ${result.tick + 1}: you locked ${result.lockedPiece.type} at column ${observed.x + 1}, orientation ${observed.orientation}; the next ${continuation.nextPiece} had ${observed.landingCount} untimed landing outcomes. Other reachable placements included ${alternativesText}`;
   });
   placementContinuationFeedbackElement.textContent =
-    `${examples.join("; ")}. A sample of up to 12 locks is spread across the replay to keep analysis responsive. The search omits DAS/ARR, gravity timing and lock-delay expiry; counts describe one preview piece only and do not establish strategic quality or survivability.`;
+    `${examples.join("; ")}. A sample of up to 12 locks is spread across the replay to keep analysis responsive. These are geometric alternatives, not ranked moves: more next-piece outcomes do not automatically mean a better placement. The search omits DAS/ARR, gravity timing and lock-delay expiry, so it does not prove timed reachability or survivability.`;
 }
 
 function renderCleanStackDrill(
@@ -1327,6 +1405,11 @@ let holdPracticeCompleted = false;
 let rotationPracticeActive = false;
 let rotationPracticeMode = false;
 let rotationPracticeCompleted = false;
+let completeLineTrainingMode = false;
+let completeLineTrainingActive = false;
+let completeLineHintIndex = 0;
+let completeLineInitialLines = 0;
+let completeLineScenario: PreparedTrainingScenario | null = null;
 let lastReplay: ReplayRecord | null = null;
 const pendingEvents = new Map<number, PendingInput[]>();
 const physicallyHeld = new Set<string>();
@@ -1438,6 +1521,9 @@ function enqueue(event: PendingInput): void {
 }
 
 function startRun(mode: GameMode = currentMode, seedOverride: SeedWordsHex | null = null): void {
+  completeLineTrainingMode = false;
+  completeLineTrainingActive = false;
+  completeLineScenario = null;
   currentMode = mode;
   renderModeSelection();
   abandonActivePractice();
@@ -1589,6 +1675,21 @@ function finishRun(): void {
   if (!simulation) return;
   const result = getSimulationResult(simulation);
   if (!result) return;
+  if (completeLineTrainingMode) {
+    completeLineTrainingActive = false;
+    paused = true;
+    pauseButton.disabled = true;
+    completeLineHintButton.disabled = true;
+    completeLineStatusElement.textContent = "NOT COMPLETED";
+    completeLineFeedbackElement.textContent = "The stack topped out before the lesson objective was completed. Retry the lesson; this attempt is not recorded as a Sprint run.";
+    statusElement.textContent = "LESSON NOT COMPLETED";
+    statusElement.className = "status-ready";
+    overlayTitle.textContent = "Lesson ended.";
+    overlayCopy.textContent = "The prepared lesson ended before its objective was completed. Retry to restore the same starting board.";
+    startButton.innerHTML = 'RETRY LESSON <span>→</span>';
+    overlay.classList.remove("is-hidden");
+    return;
+  }
   if (holdPracticeMode || rotationPracticeMode) {
     recordPracticeOutcome(rotationPracticeMode ? "rotation-placement" : "hold-swap", "failed");
     holdPracticeActive = false;
@@ -1735,6 +1836,122 @@ function finishRun(): void {
     exportReplayButton.hidden = true;
     console.error("UTetris replay capture verification failed", error);
     overlayCopy.textContent += " Replay export could not be verified for this run.";
+  }
+}
+
+function replayInitialStateForTraining(scenario: PreparedTrainingScenario): NonNullable<ReplayRecord["initial_state"]> {
+  const state = scenario.initialState;
+  return {
+    version: 1,
+    board: Array.from({ length: 40 }, (_, row) => Array.from({ length: 10 }, (_, column) => state.board[row * 10 + column])),
+    active_piece: { type: state.activePiece.type, orientation: state.activePiece.orientation, x: state.activePiece.x, y: state.activePiece.y },
+    queue: { pending: [...state.queue.pending], random_state: [...state.queue.randomState] as unknown as SeedWordsHex },
+    held_piece: state.heldPiece,
+  };
+}
+
+function startTrainingScenario(scenario: PreparedTrainingScenario): void {
+  if (simulation?.status === "active" && !holdPracticeMode && !rotationPracticeMode && !completeLineTrainingMode) {
+    completeLineStatusElement.textContent = "FINISH YOUR SPRINT FIRST";
+    completeLineFeedbackElement.textContent = "A lesson cannot interrupt an active Sprint.";
+    return;
+  }
+  if ((holdPracticeActive || rotationPracticeActive || completeLineTrainingActive) &&
+      !window.confirm("Leave the current practice attempt? It will be recorded as abandoned where supported.")) return;
+  abandonActivePractice();
+  currentMode = "sprint";
+  renderModeSelection();
+  completeLineScenario = scenario;
+  currentSeed = scenario.seed;
+  recordedEvents = [];
+  lastReplay = null;
+  simulation = scenario.initialState;
+  previewState = simulation;
+  holdPracticeActive = false;
+  holdPracticeMode = false;
+  holdPracticeCompleted = false;
+  rotationPracticeActive = false;
+  rotationPracticeMode = false;
+  rotationPracticeCompleted = false;
+  completeLineTrainingMode = true;
+  completeLineTrainingActive = true;
+  completeLineHintIndex = 0;
+  completeLineInitialLines = simulation.linesCleared;
+  paused = false;
+  eventSequence = 0;
+  accumulator = 0;
+  previousFrameTime = null;
+  pendingEvents.clear();
+  physicallyHeld.clear();
+  for (const event of e2ePreloadedEvents) enqueueAt(event.input, event.tick);
+  e2ePreloadedEvents = [];
+  replayPlaybackRunning = false;
+  replayPlayback = null;
+  replayPlaybackSnapshot = null;
+  replayImportResult.hidden = true;
+  replayPlaybackControls.hidden = true;
+  replayScrubLabel.hidden = true;
+  replayScrub.hidden = true;
+  replayResultBoardWrap.hidden = true;
+  exportReplayButton.hidden = true;
+  viewAnalysisButton.hidden = true;
+  replayAnalyticsElement.replaceChildren();
+  restartButton.disabled = false;
+  pauseButton.disabled = false;
+  pauseButton.textContent = "PAUSE RUN";
+  pauseButton.setAttribute("aria-label", "Pause training lesson");
+  pauseButton.setAttribute("aria-pressed", "false");
+  completeLineStatusElement.textContent = `IN PROGRESS · 0 / ${scenario.targetLines} LINES CLEARED`;
+  completeLineFeedbackElement.textContent = scenario.hintSteps[0];
+  completeLineHintButton.disabled = false;
+  completeLineHintButton.textContent = "REVEAL NEXT HINT";
+  overlay.classList.add("is-hidden");
+  statusElement.textContent = scenario.id === "four-line-well" ? "FOUR-LINE WELL LESSON" : "LINE-CLEAR LESSON";
+  statusElement.className = "status-running";
+  render();
+}
+
+function startCompleteLineTraining(): void { startTrainingScenario(createCompleteTheLineScenario()); }
+function startFourLineWellTraining(): void { startTrainingScenario(createFourLineWellScenario()); }
+
+function finishCompleteLineTraining(): void {
+  if (!simulation || !currentSeed || !completeLineScenario || !completeLineTrainingActive) return;
+  const scenario = completeLineScenario;
+  const result = evaluateTrainingScenarioObjective(scenario, completeLineInitialLines, simulation);
+  if (result.status !== "passed") return;
+  completeLineTrainingActive = false;
+  paused = true;
+  pendingEvents.clear();
+  physicallyHeld.clear();
+  pauseButton.disabled = true;
+  completeLineHintButton.disabled = true;
+  completeLineHintButton.textContent = "LESSON COMPLETE";
+  completeLineStatusElement.textContent = `PASSED · ${scenario.targetLines} / ${scenario.targetLines} LINES CLEARED`;
+  completeLineFeedbackElement.textContent = scenario.id === "four-line-well"
+    ? "Why it worked: you moved the vertical I into the one-cell well before dropping. It filled the missing cell in each of the four rows, so all four lines cleared together. Watch the solution replay to review the movement."
+    : "Why it worked: the I piece filled all four empty cells in the bottom row. The row then contained ten locked cells, so the simulation cleared it. Watch the solution below to see the exact placement.";
+  statusElement.textContent = "LESSON COMPLETE";
+  statusElement.className = "status-complete";
+  try {
+    const solutionReplay = {
+      ...buildPartialReplayRecord({ seed: currentSeed, simulationBuildId: SIMULATION_BUILD_ID, events: scenario.solutionEvents, durationTicks: 1 }),
+      initial_state: replayInitialStateForTraining(scenario),
+      metadata: { kind: "training-solution", scenario_id: scenario.id, scenario_version: scenario.version },
+    } satisfies ReplayRecord;
+    replayPlayback = createReplayPlayback(solutionReplay, { simulationBuildId: SIMULATION_BUILD_ID, maxDurationTicks: MAX_REPLAY_DURATION_TICKS });
+    replayPlaybackRunning = false;
+    replayPlaybackAccumulator = 0;
+    replayPlaybackPreviousFrameTime = null;
+    renderReplayPlayback(replayPlayback.reset());
+    replayPlaybackControls.hidden = false;
+    replayScrubLabel.hidden = false;
+    replayScrub.hidden = false;
+    replayResultBoardWrap.hidden = false;
+    replayImportResult.hidden = false;
+    replayResultSummary.textContent = `LESSON SOLUTION · PREPARED START → ${scenario.targetLines} LINE CLEAR(S)`;
+    replayImportStatus.textContent = "Solution replay uses the exact prepared lesson board and normal simulation rules. Press PLAY or STEP +1 to inspect the placement.";
+  } catch (error) {
+    completeLineFeedbackElement.textContent += ` The solution replay could not be prepared: ${error instanceof Error ? error.message : "unknown replay error"}.`;
   }
 }
 
@@ -1931,6 +2148,19 @@ cheese18Button.addEventListener("click", () => selectCheeseLength(18));
 cheese100Button.addEventListener("click", () => selectCheeseLength(100));
 startHoldPracticeButton.addEventListener("click", startHoldPractice);
 startRotationPracticeButton.addEventListener("click", startRotationPractice);
+startCompleteLineButton.addEventListener("click", startCompleteLineTraining);
+startFourLineWellButton.addEventListener("click", startFourLineWellTraining);
+completeLineHintButton.addEventListener("click", () => {
+  if (!completeLineScenario || !completeLineTrainingActive) return;
+  completeLineHintIndex = Math.min(completeLineHintIndex + 1, completeLineScenario.hintSteps.length - 1);
+  completeLineFeedbackElement.textContent = completeLineScenario.hintSteps[completeLineHintIndex];
+  completeLineHintButton.disabled = completeLineHintIndex >= completeLineScenario.hintSteps.length - 1;
+  if (completeLineHintButton.disabled) completeLineHintButton.textContent = "ALL HINTS REVEALED";
+});
+completeLineReturnButton.addEventListener("click", () => {
+  if (completeLineTrainingActive && !window.confirm("Leave this lesson? The attempt will not be counted as a Sprint run.")) return;
+  startRun("sprint");
+});
 returnToSprintButton.addEventListener("click", () => {
   if (simulation?.status === "active" && (holdPracticeActive || rotationPracticeActive) && !window.confirm("Leave this practice attempt? It will be recorded as abandoned in your local practice history.")) return;
   startRun("sprint");
@@ -1941,6 +2171,7 @@ returnToSprintRotationButton.addEventListener("click", () => {
 });
 
 function togglePause(): void {
+  if (completeLineTrainingMode && !completeLineTrainingActive && paused) return;
   if (!simulation || simulation.status !== "active") return;
   paused = !paused;
   pauseButton.textContent = paused ? "RESUME RUN" : "PAUSE RUN";
@@ -2081,13 +2312,16 @@ viewAnalysisButton.addEventListener("click", () => {
 
 restartButton.addEventListener("click", () => {
   if (!simulation) return;
+  if (completeLineTrainingMode && completeLineScenario) { startTrainingScenario(completeLineScenario); return; }
   if (simulation.status === "active" && !window.confirm("Restart this " + (currentMode === "cheese" ? "Cheese" : "Sprint") + " run?")) return;
   startRun(currentMode, currentMode === "cheese" ? currentSeed : null);
 });
 pauseButton.addEventListener("click", togglePause);
 
 startButton.addEventListener("click", () => {
-  if (paused) togglePause();
+  if (completeLineTrainingMode && completeLineScenario &&
+      (!simulation || simulation.status !== "active" || (paused && !completeLineTrainingActive))) startTrainingScenario(completeLineScenario);
+  else if (paused) togglePause();
   else if (!simulation || simulation.status !== "active") startRun(currentMode, currentMode === "cheese" && simulation ? currentSeed : null);
 });
 newChallengeButton.addEventListener("click", () => {
@@ -2644,12 +2878,20 @@ function render(): void {
   const terminal = simulation ? getSimulationResult(simulation) : null;
   const ticks = simulation?.elapsedTicks ?? 0;
   const lines = simulation?.linesCleared ?? 0;
-  const objectiveProgress = currentMode === "cheese" ? (simulation?.garbageRowsCleared ?? previewState.garbageRowsCleared ?? 0) : lines;
-  const objectiveTarget = currentMode === "cheese" ? (simulation?.garbageRowsTarget ?? previewState.garbageRowsTarget ?? cheeseGarbageHeight) : 40;
+  const objectiveProgress = completeLineTrainingMode ? lines : currentMode === "cheese" ? (simulation?.garbageRowsCleared ?? previewState.garbageRowsCleared ?? 0) : lines;
+  const objectiveTarget = completeLineTrainingMode ? (completeLineScenario?.targetLines ?? 1) : currentMode === "cheese" ? (simulation?.garbageRowsTarget ?? previewState.garbageRowsTarget ?? cheeseGarbageHeight) : 40;
   timerElement.innerHTML = `${formatTime(ticks).slice(0, 5)}<span>${formatTime(ticks).slice(5)}</span>`;
   getElement<HTMLElement>("pieces-locked").textContent = String(simulation?.piecesLocked ?? 0);
   bestElement.textContent = currentMode === "cheese" ? "--:--.--" : lastSavedBest ? formatTime(lastSavedBest) : "--:--.--";
   linesElement.textContent = String(objectiveProgress);
+  if (completeLineTrainingMode && completeLineScenario) {
+    modePillTitle.textContent = "TRAINING";
+    modePillSubtitle.textContent = `${completeLineScenario.targetLines}-LINE LESSON`;
+    topbarModeLabel.textContent = completeLineScenario.id === "four-line-well" ? "FOUR-LINE WELL LESSON" : "COMPLETE THE LINE";
+    boardRulesetElement.textContent = `${completeLineScenario.id.toUpperCase()} · V1`;
+    objectiveTotalElement.textContent = String(completeLineScenario.targetLines);
+    objectiveUnitElement.textContent = "LINES CLEARED";
+  }
   getElement<HTMLElement>("lines-left").textContent = String(Math.max(0, objectiveTarget - objectiveProgress));
   const percent = Math.min(100, (objectiveProgress / objectiveTarget) * 100);
   progressFill.style.width = `${percent}%`;
@@ -2705,6 +2947,31 @@ function frame(now: number): void {
       const advanced = advanceTickWithTerminalCutoff(simulation, events);
       recordedEvents.push(...advanced.processedEvents);
       simulation = advanced.state;
+      if (completeLineTrainingActive && completeLineScenario) {
+        const objective = evaluateTrainingScenarioObjective(completeLineScenario, completeLineInitialLines, simulation);
+        if (objective.status === "passed") finishCompleteLineTraining();
+        else if (simulation.piecesLocked > beforeTick.piecesLocked) {
+          completeLineTrainingActive = false;
+          paused = true;
+          pauseButton.disabled = true;
+          completeLineHintButton.disabled = true;
+          completeLineStatusElement.textContent = "NOT COMPLETED · PLACEMENT DID NOT CLEAR";
+          completeLineFeedbackElement.textContent = completeLineScenario.id === "four-line-well"
+            ? "The I piece locked above the stack. Move it one column right so its four cells line up with the open well before dropping. Press RESTART to try again."
+            : "The piece locked, but the target row stayed uncleared. Check that all four cells of the horizontal I piece cover the gap before dropping. Press RESTART to try again.";
+          statusElement.textContent = "LESSON NOT COMPLETED";
+          statusElement.className = "status-ready";
+        } else if (objective.status === "failed") {
+          completeLineTrainingActive = false;
+          paused = true;
+          pauseButton.disabled = true;
+          completeLineHintButton.disabled = true;
+          completeLineStatusElement.textContent = "NOT COMPLETED";
+          completeLineFeedbackElement.textContent = objective.message;
+          statusElement.textContent = "LESSON NOT COMPLETED";
+          statusElement.className = "status-ready";
+        }
+      }
       if (
         holdPracticeActive &&
         beforeTick.status === "active" &&

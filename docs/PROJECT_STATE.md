@@ -10,7 +10,7 @@
 
 The clean repository now contains 152 files from the source commit. File paths and Git blob SHAs were compared against the source tree; all transferred files match exactly. This includes the application, deterministic simulation core, tests, fixtures, documentation, CircleCI configuration and all seven original incoming images. The historical `docs/SESSION_LOG.md` was deliberately excluded. The original repository has not been modified and remains the fallback.
 
-No legacy branches or open PRs have been recreated. The focused worker changes from old PR #268 are ported into clean PR #1 on `feat/cheese-downstack-worker`; that PR remains open and has not been runtime-validated. The replay-position jump from old PR #262 and original-garbage opening-change feedback from old PR #267 are already present in the clean baseline, so they do not need duplicate ports. Old PRs #213–#217 remain deferred because they add prepared training lessons and placement-comparison UI rather than resolving the current downstack priority. Do not recreate their stacked branch history or port them wholesale. The clean repository has one migration commit on `main`.
+No legacy branches or open PRs have been recreated. The focused worker changes from old PR #268 and the consolidated prepared-training stack from old PRs #213–#217 are ported into clean PR #1 on `feat/cheese-downstack-worker`. The prepared-training port adds two deterministic lessons, progressive hints, replayable solutions and concrete replay-placement board comparisons. PR #1 remains open pending runtime validation. The replay-position jump from old PR #262 and original-garbage opening-change feedback from old PR #267 were already present in the clean baseline. The legacy stacked branch history was not copied.
 
 ## Player-facing implementation present in the port
 
@@ -28,7 +28,7 @@ These capabilities are present in the transferred source. They have **not yet be
 - **Local tests:** not run in this environment.
 - **Build:** not run in this environment.
 - **Browser E2E:** not run in this environment.
-- **CircleCI:** configuration copied, but no check results are reported for the clean repository. The owner has exhausted the CircleCI usage budget; do not trigger more runs or substitute paid CI.
+- **CircleCI:** configuration copied, but the owner has exhausted its usage budget; do not trigger more CircleCI runs. The connected GitLab Beta project is currently a blank starter repository, so no GitLab validation has run yet.
 - **Physical iPhone/mobile Safari:** not tested.
 - **Deployment:** none from the clean repository. No deployment is authorised without explicit approval.
 
@@ -36,7 +36,7 @@ Do not describe the clean repository as CI-validated, production-ready or physic
 
 ## Current product priorities
 
-1. Continue the selective port of useful legacy changes on the existing feature branch; PR #1 contains the focused worker port but is not yet runtime-validated.
+1. Complete runtime validation and merge clean PR #1, which now contains the focused worker improvement, prepared-board lessons and replay-placement comparisons.
 2. Continue the downstack coaching work using sustained Cheese runs, real piece sequences, garbage patterns and replay evidence.
 3. Define and validate a defensible downstack completion standard. Current observations are bounded and untimed; they are not a validated skill grade, optimal-route solver or complete adaptive lesson.
 4. Only after downstack coaching is complete, move to finesse, then lookahead, then T-spins/openers and other advanced modules.

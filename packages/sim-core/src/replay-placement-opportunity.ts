@@ -1,4 +1,4 @@
-import type { PieceState } from "./pieces.ts";
+import type { Orientation, PieceState } from "./pieces.ts";
 import type { Piece } from "./randomiser.ts";
 import type { ReplayPlaybackSession, ReplayRecord } from "./replay.ts";
 import { enumeratePlacementOpportunities, PLACEMENT_OPPORTUNITY_METHOD } from "./placement-opportunity.ts";
@@ -12,6 +12,9 @@ export type ReplayPlacementContinuationEvidence = {
   /** Range across all current-piece placement candidates. Descriptive, not a ranking. */
   minimumCount: number;
   maximumCount: number;
+  observedPlacement: { x: number; y: number; orientation: Orientation; landingCount: number; resultingBoard: number[] } | null;
+  minimumAlternative: { x: number; y: number; orientation: Orientation; landingCount: number; resultingBoard: number[] };
+  maximumAlternative: { x: number; y: number; orientation: Orientation; landingCount: number; resultingBoard: number[] };
 };
 
 export type ReplayPlacementOpportunityResult = {
@@ -102,11 +105,23 @@ export function inspectReplayPlacementOpportunities(
         const nextOpportunities = enumeratePlacementOpportunities(candidate.resultingBoard, nextPiece);
         return nextOpportunities.status === "available" ? nextOpportunities.candidates.length : 0;
       });
+      const minimumIndex = continuationCounts.indexOf(Math.min(...continuationCounts));
+      const maximumIndex = continuationCounts.indexOf(Math.max(...continuationCounts));
+      const evidenceFor = (index: number) => ({
+        x: opportunities.candidates[index].landing.x,
+        y: opportunities.candidates[index].landing.y,
+        orientation: opportunities.candidates[index].landing.orientation,
+        landingCount: continuationCounts[index],
+        resultingBoard: Array.from(opportunities.candidates[index].resultingBoard),
+      });
       continuation = {
         nextPiece,
         observedPlacementCount: observedIndex >= 0 ? continuationCounts[observedIndex] : null,
-        minimumCount: Math.min(...continuationCounts),
-        maximumCount: Math.max(...continuationCounts),
+        minimumCount: continuationCounts[minimumIndex],
+        maximumCount: continuationCounts[maximumIndex],
+        observedPlacement: observedIndex >= 0 ? evidenceFor(observedIndex) : null,
+        minimumAlternative: evidenceFor(minimumIndex),
+        maximumAlternative: evidenceFor(maximumIndex),
       };
     }
 
