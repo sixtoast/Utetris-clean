@@ -1,3 +1,8 @@
+## 2026-12-24 — synthetic corpus route depth and outcomes
+
+- Extended the nine-case test diagnostic to report each discovered route witness depth and each run's target, confirmed locks, original-garbage rows cleared and terminal status. Existing policy counters still distinguish multi-piece route, direct-clear and fallback placements.
+- This is measurement instrumentation for a synthetic solver-guided fixture only. No test execution, build, E2E, merge or deployment is claimed.
+
 ## 2026-12-24 — synthetic route-policy coverage made measurable
 
 - Added counters for multi-piece-route placements, direct-clear-witness placements and hard-drop fallbacks, with a test diagnostic showing the distribution. The test verifies the categories account for every observed lock and at least one witness-guided placement is exercised.
