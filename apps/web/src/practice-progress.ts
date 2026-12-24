@@ -159,7 +159,6 @@ function parseAttempt(value: unknown): PracticeAttempt | null {
       typeof item.scenarioKey !== "string" ||
       item.scenarioKey.length < 1 ||
       item.scenarioKey.length > 4096 ||
-      (item.scenarioKey.trimStart().startsWith("{") && !parseReplayDownstackIdentity(item.scenarioKey)) ||
       typeof item.placementsUsed !== "number" ||
       !Number.isSafeInteger(item.placementsUsed) ||
       item.placementsUsed < 0 ||
