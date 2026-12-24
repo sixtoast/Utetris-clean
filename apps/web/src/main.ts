@@ -783,12 +783,25 @@ function renderCheeseDownstackCoaching(
     const openingText = openingColumns
       ? "Remaining openings, top to bottom (columns 1–10): " + openingColumns + ". "
       : "No original garbage openings remain. ";
+    const landingCoordinates = (cells: Array<{ x: number; y: number }>) => {
+      const columns = [...new Set(cells.map((cell) => cell.x + 1))].sort((a, b) => a - b);
+      const rows = [...new Set(cells.map((cell) => cell.y + 1))].sort((a, b) => a - b);
+      return "columns " + columns.join(", ") + ", rows " + rows.join(", ");
+    };
+    const nextExample = observation.nextPiece?.example;
+    const nextRouteText = nextExample
+      ? " One reachable clear route from this replay position: " +
+        observation.nextPiece!.piece + " occupies " + landingCoordinates(nextExample.landingCells) +
+        " and clears " + nextExample.garbageRowsCleared + " original-garbage row(s). " +
+        "Inputs from this position: " + formatDownstackInputPath(nextExample.inputPath) +
+        ". This is a geometric witness, not a fastest or best move."
+      : "";
     const nextText = observation.nextPiece
       ? observation.nextPiece.placementsClearingGarbage > 0
         ? "The next " + observation.nextPiece.piece + " has " +
           observation.nextPiece.placementsClearingGarbage +
           " untimed landing options that remove original garbage; the largest single clear removes " +
-          observation.nextPiece.maximumGarbageRowsFromOnePlacement + " row(s). "
+          observation.nextPiece.maximumGarbageRowsFromOnePlacement + " row(s)." + nextRouteText + " "
         : "No immediate single-placement garbage clear was found for the next " +
           observation.nextPiece.piece + ". "
       : "There is no next piece because the run ended on this placement. ";
@@ -825,7 +838,11 @@ function renderCheeseDownstackCoaching(
           [...new Set(recovery.example.secondLandingCells.map((cell) => cell.x + 1))].sort((a, b) => a - b).join(", ") +
           ", then " + recovery.thirdPiece + " at columns " +
           [...new Set(recovery.example.thirdLandingCells.map((cell) => cell.x + 1))].sort((a, b) => a - b).join(", ") +
-          " to clear " + recovery.example.garbageRowsClearedByThird + " original-garbage row(s). This is one untimed geometric witness, not a recommended route. "
+          " to clear " + recovery.example.garbageRowsClearedByThird + " original-garbage row(s). " +
+          "Inputs from this replay position: " + formatDownstackInputPath(recovery.example.firstInputPath) +
+          "; later-piece inputs from spawn: " + formatDownstackInputPath(recovery.example.secondInputPath) +
+          " → " + formatDownstackInputPath(recovery.example.thirdInputPath) +
+          ". This is one untimed geometric witness, not a recommended route. "
         : "No three-piece recovery witness was found in this bounded search of up to " +
           recovery.sampledFirstLandings + " first-piece landings and up to " +
           recovery.maximumSecondLandingsPerFirst + " second-piece landings per first placement. That does not prove no recovery route exists. "
@@ -835,17 +852,14 @@ function renderCheeseDownstackCoaching(
       ? setup.setupRoutes > 0
         ? (() => {
             const example = setup.example;
-            const coordinates = (cells: Array<{ x: number; y: number }>) => {
-              const columns = [...new Set(cells.map((cell) => cell.x + 1))].sort((a, b) => a - b);
-              const rows = [...new Set(cells.map((cell) => cell.y + 1))].sort((a, b) => a - b);
-              return "columns " + columns.join(", ") + ", rows " + rows.join(", ");
-            };
             const witness = example
               ? " Example route: " + setup.firstPiece + " (rotation " + example.firstLanding.orientation +
-                ") occupies " + coordinates(example.firstLandingCells) + ", then " + setup.secondPiece +
+                ") occupies " + landingCoordinates(example.firstLandingCells) + ", then " + setup.secondPiece +
                 " (rotation " + example.secondLanding.orientation + ") occupies " +
-                coordinates(example.secondLandingCells) + " and clears " +
-                example.garbageRowsClearedBySecond + " original-garbage row(s)."
+                landingCoordinates(example.secondLandingCells) + " and clears " +
+                example.garbageRowsClearedBySecond + " original-garbage row(s). " +
+                "Inputs from this replay position: " + formatDownstackInputPath(example.firstInputPath) +
+                "; second-piece inputs from spawn: " + formatDownstackInputPath(example.secondInputPath) + "."
               + (example.openingChanges.length > 0
                 ? " Opening change after the first placement: " + example.openingChanges.map((change) =>
                     "row " + (change.row + 1) +
