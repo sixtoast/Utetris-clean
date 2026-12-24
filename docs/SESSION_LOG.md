@@ -1,3 +1,13 @@
+## 2026-12-24 — covered-hole correction and longer-route replay integration checkpoint
+
+- Corrected residue tracing to enumerate hole columns from original-garbage provenance, including holes already covered by player cells before the route starts. Added `initialHoleOpen`; historical residue removal is kept separately from current/final residue status so later placements can correctly report a rebuild.
+- Connected the bounded four-/five-piece search to sampled Cheese replay analysis. It runs only when shorter one-/two-/three-piece searches have no witness and at least four exact known pieces remain. It starts from the replay's active pose and passes complete 100L hole/cursor/target state only when all fields are present.
+- Replay key moments now identify longer recovery witnesses. The review panel displays post-lock board snapshots in a keyboard-focusable, horizontally scrollable route strip. Search limits are stated in the coaching copy.
+- Added tests for covered original holes, residue rebuilt after natural removal, replay route evidence exposure and four-piece key-moment labelling. Tests remain authored but **not executed**.
+- Latest source branch head: `95d3d3746a575c5a272085f75948aaaec2732de2`. PR #10 remains open/unmerged. GitHub currently reports `mergeable: true` but `mergeable_state: unstable`; the only reported status is Vercel build-rate-limit failure. GitHub Actions has zero runs; GitLab's mirror is still stale and its previous pipeline failed before runner startup with `ci_quota_exceeded`; TestMu has zero jobs and no job-submission action. No exact-head unit tests, build or browser E2E have run.
+- The branch is 276 commits ahead of main, zero behind, with 19 changed files. Repository still has 12 branches. Do not merge until exact-head tests/build/E2E and required checks are resolved. No deployment.
+- Next: obtain a free exact-head validation path, then add a dedicated 100L replay integration fixture and evaluate route/residue coaching across varied real Cheese runs before declaring downstack complete.
+
 ## 2026-12-24 — integrate longer downstack routes into replay review
 
 - Extended sampled Cheese replay analysis to attempt the bounded multi-piece search only when immediate, two-piece and three-piece searches find no witness and at least four exact upcoming pieces remain.
