@@ -1700,6 +1700,8 @@ test("captures and verifies a terminal 100L Cheese replay with the queued challe
 
   const practiceButton = page.locator("[data-downstack-practice-tick]").first();
   await expect(practiceButton).toBeVisible();
+  const scenarioKey = await practiceButton.getAttribute("data-downstack-scenario-key");
+  expect(scenarioKey).toBeTruthy();
   await practiceButton.click();
   await expect(page.locator("#topbar-mode-label")).toHaveText("REPLAY DOWNSTACK PRACTICE");
   await expect(page.locator("#objective-total")).toHaveText("1");
@@ -1710,6 +1712,23 @@ test("captures and verifies a terminal 100L Cheese replay with the queued challe
   // The source replay remains available for review/export while the derived
   // practice attempt runs; practice does not replace or rewrite that replay.
   await expect(page.locator("#export-replay-button")).toBeVisible();
+
+  page.once("dialog", (dialog) => dialog.accept());
+  await page.locator("#restart-button").click();
+  await expect(page.locator("#complete-line-status")).toContainText("IN PROGRESS");
+  await expect(page.locator("[data-downstack-position-history]")).toContainText("1 ABANDONED");
+  const history = await page.evaluate(() => JSON.parse(
+    localStorage.getItem("utetris.practice-progress.v1") ?? "{\"attempts\":[]}",
+  ));
+  expect(history.attempts[0]).toMatchObject({
+    exercise: "downstack",
+    outcome: "abandoned",
+    scenarioId: "replay-downstack",
+    scenarioVersion: 1,
+    placementsUsed: 0,
+    garbageRowsCleared: 0,
+  });
+  expect(history.attempts[0].scenarioKey).toBe(scenarioKey);
 });
 
 
