@@ -2254,7 +2254,7 @@ function handleKeyDown(event: KeyboardEvent): void {
   }
   if (shouldPreventDefaultKeyboardCode(key)) event.preventDefault();
   if (key === "Escape" && !event.repeat) { togglePause(); return; }
-  if ((key === "Enter" || key === "Space") && (!simulation || simulation.status !== "active") && !event.repeat) { startRun(currentMode, currentMode === "cheese" && simulation ? currentSeed : null); return; }
+  if ((key === "Enter" || key === "Space") && (!simulation || simulation.status !== "active") && !event.repeat) { if (completeLineTrainingMode && completeLineScenario) startTrainingScenario(completeLineScenario); else startRun(currentMode, currentMode === "cheese" && simulation ? currentSeed : null); return; }
   if (key === "Enter" && paused && !event.repeat) { togglePause(); return; }
   if (event.repeat || physicallyHeld.has(key)) return;
   physicallyHeld.add(key);
