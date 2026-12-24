@@ -29,7 +29,6 @@ type ReplayDownstackIdentity = {
   seedKey: string;
   witnessWindow: 1 | 2 | 3;
   garbageRowsTarget: 10 | 18 | 100;
-  simulationBuildId: string | null;
   rulesetId: string | null;
   rulesetVersion: string | null;
   randomiserVersion: string | null;
@@ -108,7 +107,6 @@ function parseReplayDownstackIdentity(scenarioKey: string): ReplayDownstackIdent
         seedKey: (seed as string[]).join(""),
         witnessWindow: witnessWindow as 1 | 2 | 3,
         garbageRowsTarget: target as 10 | 18 | 100,
-        simulationBuildId: null,
         rulesetId: null,
         rulesetVersion: null,
         randomiserVersion: null,
@@ -117,7 +115,6 @@ function parseReplayDownstackIdentity(scenarioKey: string): ReplayDownstackIdent
     }
     if (
       identity.version !== 2 ||
-      !boundedString(identity.simulationBuildId) ||
       !boundedString(identity.rulesetId) ||
       !boundedString(identity.rulesetVersion) ||
       !boundedString(identity.randomiserVersion)
@@ -127,7 +124,6 @@ function parseReplayDownstackIdentity(scenarioKey: string): ReplayDownstackIdent
       seedKey: (seed as string[]).join(""),
       witnessWindow: witnessWindow as 1 | 2 | 3,
       garbageRowsTarget: target as 10 | 18 | 100,
-      simulationBuildId: identity.simulationBuildId,
       rulesetId: identity.rulesetId,
       rulesetVersion: identity.rulesetVersion,
       randomiserVersion: identity.randomiserVersion,
@@ -317,7 +313,6 @@ export function summariseComparablePracticeAttempts(
 export type DownstackWindowCompatibility = {
   witnessWindow: 1 | 2 | 3;
   garbageRowsTarget: 10 | 18 | 100;
-  simulationBuildId: string;
   rulesetId: string;
   rulesetVersion: string;
   randomiserVersion: string;
@@ -356,7 +351,6 @@ export function summariseDownstackPracticeWindow(
       identity.identityVersion !== 2 ||
       identity.witnessWindow !== compatibility.witnessWindow ||
       identity.garbageRowsTarget !== compatibility.garbageRowsTarget ||
-      identity.simulationBuildId !== compatibility.simulationBuildId ||
       identity.rulesetId !== compatibility.rulesetId ||
       identity.rulesetVersion !== compatibility.rulesetVersion ||
       identity.randomiserVersion !== compatibility.randomiserVersion ||
