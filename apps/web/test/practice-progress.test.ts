@@ -432,6 +432,10 @@ describe("downstack evidence across varied replay positions", () => {
       distinctSeeds: 2,
       distinctPositions: 2,
       passRatePercent: 50,
+      positionFirstCompletedAttempts: 2,
+      positionFirstPasses: 1,
+      positionFirstFailures: 1,
+      positionFirstPassRatePercent: 50,
     });
     assert.deepEqual(summariseDownstackPracticeWindow(progress, 2, context), {
       witnessWindow: 2,
@@ -444,6 +448,10 @@ describe("downstack evidence across varied replay positions", () => {
       distinctSeeds: 1,
       distinctPositions: 1,
       passRatePercent: 100,
+      positionFirstCompletedAttempts: 1,
+      positionFirstPasses: 1,
+      positionFirstFailures: 0,
+      positionFirstPassRatePercent: 100,
     });
     assert.equal(
       summariseDownstackPracticeWindow(progress, 1, {
