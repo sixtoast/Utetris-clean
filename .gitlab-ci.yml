@@ -1,0 +1,32 @@
+image: node:22-bookworm
+
+stages:
+  - verify
+
+cache:
+  key:
+    files:
+      - package-lock.json
+  paths:
+    - .npm/
+
+verify-game-and-browser:
+  stage: verify
+  timeout: 60 minutes
+  variables:
+    npm_config_cache: "$CI_PROJECT_DIR/.npm"
+    CI: "true"
+  script:
+    - node --version
+    - npm --version
+    - npm ci
+    - npm test
+    - npm run build
+    - npx playwright install --with-deps chromium
+    - npm run test:e2e
+  artifacts:
+    when: always
+    expire_in: 7 days
+    paths:
+      - playwright-report/
+      - test-results/
