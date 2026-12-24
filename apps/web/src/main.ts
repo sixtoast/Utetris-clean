@@ -549,8 +549,6 @@ function renderPracticeHistory(): void {
     : `${downstackSummary.passes} PASSED · ${downstackCompleted} COMPLETED · ${downstackPositions} EXACT POSITIONS · ${downstackAbandoned} ABANDONED · ${downstackUnverified} UNVERIFIED · LAST ${(downstackSummary.lastOutcome ?? "none").toUpperCase()}`;
   downstackRow.append(downstackName, downstackDetail);
   practiceHistoryRowsElement.append(downstackRow);
-  const downstackAttemptsUnused = downstackAttempts;
-  const downstackPositions = new Set(downstackAttempts.map((attempt) => attempt.scenarioId)).size;
   const downstackNote = downstackAttempts.length > 0
     ? `DOWNSTACK · ${downstackPositions} EXACT REPLAY POSITION(S) TRACKED SEPARATELY. Repeat prompts compare only the same board and queue; different positions are not pooled into a skill score.`
     : "DOWNSTACK · REPLAY-DERIVED POSITIONS WILL BE TRACKED SEPARATELY; NO SKILL SCORE IS CALCULATED.";
