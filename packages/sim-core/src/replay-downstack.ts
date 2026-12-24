@@ -537,6 +537,7 @@ export type DownstackRouteComparison = {
   /** Occupied cells vertically above each still-open garbage-row hole, summed across openings. */
   occupiedCellsAboveFinalOpenings: number;
   initialAggregateHeight: number;
+  peakAggregateHeight: number;
   finalAggregateHeight: number;
   initialMaxHeight: number;
   peakMaxHeight: number;
@@ -794,8 +795,11 @@ export function inspectMultiPieceDownstackRoute(
       return total + occupied;
     }, 0);
     let peakMaxHeight = initialMetrics.maxHeight;
+    let peakAggregateHeight = initialMetrics.aggregateHeight;
     for (const step of route) {
-      peakMaxHeight = Math.max(peakMaxHeight, measureStackingBoard(Uint8Array.from(step.board)).maxHeight);
+      const stepMetrics = measureStackingBoard(Uint8Array.from(step.board));
+      peakMaxHeight = Math.max(peakMaxHeight, stepMetrics.maxHeight);
+      peakAggregateHeight = Math.max(peakAggregateHeight, stepMetrics.aggregateHeight);
     }
     return {
       placementsToFirstGarbageClear: route.length,
@@ -806,6 +810,7 @@ export function inspectMultiPieceDownstackRoute(
       finalOpenings,
       occupiedCellsAboveFinalOpenings,
       initialAggregateHeight: initialMetrics.aggregateHeight,
+      peakAggregateHeight,
       finalAggregateHeight: finalMetrics.aggregateHeight,
       initialMaxHeight: initialMetrics.maxHeight,
       peakMaxHeight,
