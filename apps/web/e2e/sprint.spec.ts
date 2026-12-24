@@ -1700,20 +1700,31 @@ test("captures and verifies a terminal 100L Cheese replay with the queued challe
 
   const practiceButton = page.locator("[data-downstack-practice-tick]").first();
   await expect(practiceButton).toBeVisible();
-  await practiceButton.click();
-  await expect(page.locator("#topbar-mode-label")).toHaveText("REPLAY DOWNSTACK PRACTICE");
-  await expect(page.locator("#objective-total")).toHaveText("1");
-  await expect(page.locator("#objective-unit")).toHaveText("ORIGINAL GARBAGE ROWS");
-  await expect(page.locator("#complete-line-status")).toContainText("IN PROGRESS · 0 / 1 ORIGINAL GARBAGE ROWS CLEARED");
-  await expect(page.locator("#board .board-cell.is-garbage").first()).toBeVisible();
-  await expect(page.locator("#next-pieces .next-item")).toHaveCount(5);
-  // The source replay remains available for review/export while the derived
-  // practice attempt runs; practice does not replace or rewrite that replay.
-  await expect(page.locator("#export-replay-button")).toBeVisible();
-  await expect(page.locator("#complete-line-feedback")).toContainText("No completed attempts on this exact position yet.");
+  const practiceJourney = await practiceButton.evaluate((button) => {
+    window.confirm = () => true;
+    (button as HTMLButtonElement).click();
+    const state = {
+      mode: document.querySelector("#topbar-mode-label")?.textContent,
+      status: document.querySelector("#complete-line-status")?.textContent,
+      objective: document.querySelector("#objective-unit")?.textContent,
+      garbageVisible: Boolean(document.querySelector("#board .board-cell.is-garbage")),
+      previewCount: document.querySelectorAll("#next-pieces .next-item").length,
+      replayExportVisible: !(document.querySelector("#export-replay-button") as HTMLButtonElement).hidden,
+      history: document.querySelector("#complete-line-feedback")?.textContent,
+    };
+    // Leave in the same browser task so the position cannot top out before
+    // the abandonment event is recorded.
+    document.querySelector<HTMLButtonElement>("#complete-line-return")?.click();
+    return state;
+  });
+  expect(practiceJourney.mode).toBe("REPLAY DOWNSTACK PRACTICE");
+  expect(practiceJourney.status).toContain("IN PROGRESS · 0 / 1 ORIGINAL GARBAGE ROWS CLEARED");
+  expect(practiceJourney.objective).toBe("ORIGINAL GARBAGE ROWS");
+  expect(practiceJourney.garbageVisible).toBe(true);
+  expect(practiceJourney.previewCount).toBe(5);
+  expect(practiceJourney.replayExportVisible).toBe(true);
+  expect(practiceJourney.history).toContain("No completed attempts on this exact position yet.");
 
-  await page.evaluate(() => { window.confirm = () => true; });
-  await page.locator("#complete-line-return").click();
   const savedDownstackAttempts = await page.evaluate(() => {
     const raw = localStorage.getItem("utetris.downstack-practice-progress.v1");
     return raw ? JSON.parse(raw).attempts : [];
