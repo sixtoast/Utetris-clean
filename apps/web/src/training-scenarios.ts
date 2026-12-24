@@ -164,7 +164,7 @@ export function getReplayDownstackScenarioKey(
       pending: [...source.queue.pending],
       randomState: [...source.queue.randomState],
     },
-    heldPiece: source.heldPiece,
+    heldPiece: source.heldPiece ?? null,
     garbageRowsTarget: source.garbageRowsTarget ?? null,
     garbageRowsCleared: source.garbageRowsCleared ?? null,
     garbageCellsCleared: source.garbageCellsCleared ?? null,

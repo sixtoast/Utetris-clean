@@ -1705,6 +1705,7 @@ test("captures and verifies a terminal 100L Cheese replay with the queued challe
   const scenarioIdentity = JSON.parse(scenarioKey!);
   const witnessWindow = Number(await practiceButton.getAttribute("data-downstack-witness-window"));
   expect(witnessWindow).toBe(scenarioIdentity.maxPlacements);
+  expect(scenarioIdentity.queue.pending.length).toBeGreaterThanOrEqual(witnessWindow - 1);
   const garbageGeneratorVersion = scenarioIdentity.garbageGeneratorVersion as string;
   await practiceButton.click();
   await expect(page.locator("#topbar-mode-label")).toHaveText("REPLAY DOWNSTACK PRACTICE");

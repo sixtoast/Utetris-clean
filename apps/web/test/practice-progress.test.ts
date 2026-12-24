@@ -343,6 +343,27 @@ describe("downstack evidence across varied replay positions", () => {
     });
   };
 
+  it("accepts only the queue needed for a witness window and treats an absent hold as empty", () => {
+    const identity = JSON.parse(scenarioKey("12345678", 1, 3)) as Record<string, unknown>;
+    const queue = identity.queue as { pending: string[] };
+    queue.pending = ["I", "O"];
+    delete identity.heldPiece;
+    const progress = recordPracticeAttempt(parsePracticeProgress(null), {
+      exercise: "downstack",
+      outcome: "abandoned",
+      scenarioId: "replay-downstack",
+      scenarioVersion: 1,
+      scenarioKey: JSON.stringify(identity),
+      elapsedTicks: 10,
+      finishedAt: 10,
+      placementsUsed: 0,
+      garbageRowsCleared: 0,
+    });
+    const summary = summariseDownstackPracticeWindow(progress, 3, context);
+    assert.equal(summary.attempts, 1);
+    assert.equal(summary.abandoned, 1);
+  });
+
   it("retains legacy exact-position attempts without pooling them into versioned cross-run evidence", () => {
     const legacyKey = JSON.stringify({
       version: 1,
