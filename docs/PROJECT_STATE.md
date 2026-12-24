@@ -2,7 +2,7 @@
 
 **Last updated:** 2026-12-24  
 **Canonical repository:** https://github.com/sixtoast/Utetris-clean  
-**Working branch:** `feat/replay-derived-downstack-practice` (based on merged `main`)  
+**Working branch:** `main`  
 **Port source:** `sixtoast/UTetris` commit `ec10b90b13c5505a7a1b2b0cd3423c4bc692c4b2`  
 **Port commit:** `d3ebad668eafaa9c67e3ae088927b01617df2eba`
 
@@ -12,7 +12,7 @@ The clean repository contains the verified 152-file source snapshot from legacy 
 
 No legacy branch history was recreated. The focused worker changes from old PR #268 and prepared-training work from old PRs #213–#217 are consolidated in clean PR #1 on `feat/cheese-downstack-worker`. PR #1 adds off-thread Cheese downstack analysis, two deterministic lessons, progressive hints, replayable solutions and concrete replay-placement comparisons. The replay-position jump (#262) and original-garbage opening-change feedback (#267) were already present in the baseline and were not duplicated.
 
-PR #1 was squash-merged into `main` at `9177af15045eb129db71729165e2845b7f88e852` after the source-matched GitLab Beta mirror passed the complete Node 22, Vite and Chromium validation pipeline. The current feature branch adds replay-derived downstack practice: a player can launch a bounded challenge from a real Cheese replay position, preserving its board, original-garbage mask and upcoming queue.
+PR #1 was squash-merged into `main` at `9177af15045eb129db71729165e2845b7f88e852` after the source-matched GitLab Beta mirror passed the complete Node 22, Vite and Chromium validation pipeline.
 
 ## Player-facing implementation present in the port
 
@@ -21,7 +21,6 @@ PR #1 was squash-merged into `main` at `9177af15045eb129db71729165e2845b7f88e852
 - Replay capture, export/import, deterministic playback and replay-derived analysis.
 - Focused practice drills, prepared scenarios and Cheese Race 10L/18L/100L modes.
 - Stacking and downstack observations, including original-garbage provenance and replay review.
-- Replay-derived downstack practice from real Cheese positions, available only when a bounded one-, two- or three-piece geometric witness exists.
 
 These capabilities are present in the clean port. The merged source passed GitLab CI, including deterministic simulation/web-input tests, the production build and all 54 browser E2E tests. This does not establish physical-device or production readiness.
 
@@ -36,14 +35,13 @@ These capabilities are present in the clean port. The merged source passed GitLa
 - **Local tests:** not run; validation evidence is from the GitLab CI runner.
 - **Physical iPhone/mobile Safari:** not tested.
 - **Deployment:** none from the clean repository. No deployment is authorised without explicit approval.
-- **Replay-derived practice:** GitLab Beta pipeline [3243722078](https://gitlab.com/six-group5701852/utetris/-/pipelines/3243722078) passed on mirror commit `3dc984b50e9de66e973b7a5902bee8db847e996b`: 519 simulation tests, 58 web tests, production build and 54/54 Chromium E2E tests. All six changed source/test files match the feature branch by Git blob SHA.
 - **CI constraints:** CircleCI usage budget remains exhausted; do not trigger CircleCI. GitLab Beta is the approved no-cost validation route.
 
 The clean port is merged and CI-validated, but it is not deployed, physically device-tested or production-ready.
 
 ## Current product priorities
 
-1. Continue downstack coaching using sustained Cheese runs, real piece sequences, garbage patterns and replay evidence. Replay-derived practice is now available as a first step, but it does not yet establish a validated skill grade or completion standard.
+1. Continue downstack coaching using sustained Cheese runs, real piece sequences, garbage patterns and replay evidence. The next increment combines replay-level next-practice focus, replay-derived one-to-three-piece practice from the exact board/queue, and concrete input-path examples; it is awaiting full CI validation and merge.
 2. Define and validate a defensible downstack completion standard. Current observations are bounded and untimed; they are not a validated skill grade, optimal-route solver or complete adaptive lesson.
 3. Only after downstack coaching is complete, move to finesse, then lookahead, then T-spins/openers and other advanced modules.
 4. Keep improving the complete player journey: start, play, controls, feedback, finish, results and restart.
