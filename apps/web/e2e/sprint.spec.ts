@@ -1703,23 +1703,6 @@ test("captures and verifies a terminal 100L Cheese replay with the queued challe
   const scenarioKey = await practiceButton.getAttribute("data-downstack-scenario-key");
   expect(scenarioKey).toBeTruthy();
   const scenarioIdentity = JSON.parse(scenarioKey!);
-  console.log("DOWNSTACK_IDENTITY_DIAGNOSTIC", JSON.stringify({
-    version: scenarioIdentity.version,
-    rulesetId: scenarioIdentity.rulesetId,
-    rulesetVersion: scenarioIdentity.rulesetVersion,
-    randomiserVersion: scenarioIdentity.randomiserVersion,
-    seed: scenarioIdentity.seed,
-    garbageRowsTarget: scenarioIdentity.garbageRowsTarget,
-    garbageGeneratorVersion: scenarioIdentity.garbageGeneratorVersion,
-    boardLength: Array.isArray(scenarioIdentity.board) ? scenarioIdentity.board.length : null,
-    boardValues: Array.isArray(scenarioIdentity.board) ? [...new Set(scenarioIdentity.board)] : null,
-    garbageMaskLength: Array.isArray(scenarioIdentity.garbageMask) ? scenarioIdentity.garbageMask.length : null,
-    garbageMaskValues: Array.isArray(scenarioIdentity.garbageMask) ? [...new Set(scenarioIdentity.garbageMask)] : null,
-    activePiece: scenarioIdentity.activePiece,
-    queue: scenarioIdentity.queue,
-    heldPiece: scenarioIdentity.heldPiece,
-    maxPlacements: scenarioIdentity.maxPlacements,
-  }));
   const witnessWindow = Number(await practiceButton.getAttribute("data-downstack-witness-window"));
   expect(witnessWindow).toBe(scenarioIdentity.maxPlacements);
   expect(scenarioIdentity.board).toHaveLength(400);
