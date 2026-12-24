@@ -231,7 +231,7 @@ function parseReplayDownstackIdentity(scenarioKey: string): ReplayDownstackIdent
     const activePiece = identity.activePiece;
     const queue = identity.queue;
     const witnessWindow = identity.maxPlacements;
-    const minimumPendingPieces = witnessWindow === 1 || witnessWindow === 2 || witnessWindow === 3 ? Math.max(5, witnessWindow - 1) : 5;
+    const minimumPendingPieces = witnessWindow === 1 || witnessWindow === 2 || witnessWindow === 3 ? witnessWindow - 1 : 0;
     const rulesetId = identity.rulesetId;
     const rulesetVersion = identity.rulesetVersion;
     const randomiserVersion = identity.randomiserVersion;
@@ -260,7 +260,7 @@ function parseReplayDownstackIdentity(scenarioKey: string): ReplayDownstackIdent
       typeof queue !== "object" || queue === null || Array.isArray(queue) ||
       !Array.isArray((queue as Record<string, unknown>).pending) ||
       ((queue as Record<string, unknown>).pending as unknown[]).length < minimumPendingPieces ||
-      ((queue as Record<string, unknown>).pending as unknown[]).length > 11 ||
+      ((queue as Record<string, unknown>).pending as unknown[]).length > 64 ||
       !((queue as Record<string, unknown>).pending as unknown[]).every((piece) => typeof piece === "string" && PIECE_IDS.has(piece)) ||
       !Array.isArray((queue as Record<string, unknown>).randomState) ||
       ((queue as Record<string, unknown>).randomState as unknown[]).length !== 4 ||
