@@ -1,3 +1,12 @@
+## 2026-12-24 — collect and compare bounded downstack route alternatives
+
+- Continued on PR #10's existing branch after re-reading `AGENTS.md`, project state, tasks, the downstack plan and current simulation implementation. No new branch or PR.
+- Extended `inspectMultiPieceDownstackRoute` so it no longer returns at the first garbage clear. It now retains up to eight distinct terminal board/provenance witnesses by default (maximum 32), ordered by piece depth and deterministic candidate order. Each route still ends at its first original-garbage clear.
+- Added side-by-side factual metrics for placement count, total lines, original-garbage rows, non-garbage rows cleared, remaining garbage openings, occupied cells above surviving openings, and initial/final/peak aggregate and maximum stack heights plus final holes.
+- Deduplicates identical terminal board/provenance states at the same piece depth; distinct piece-depth outcomes remain separate. A route cap hit is reported and prevents `searchComplete` from being true.
+- Added tests for multiple distinct routes from the same starting position and explicit route-cap truncation. Tests have not been executed; no runtime, build, E2E or CI validation is claimed.
+- Important limitation: these are descriptive comparisons, not an opaque score. Non-garbage rows cleared are not necessarily residue above a specific hole; occupied cells above a surviving opening do not prove an additional placement is required. Exact residue lineage, replay UI integration and varied-run evaluation remain outstanding.
+
 ## 2026-12-24 — bound total discovered downstack search states
 
 - Static review found that the initial node budget limited expanded states but not the queued frontier. A high branching factor could therefore retain many unexpanded states despite the nominal node cap.
