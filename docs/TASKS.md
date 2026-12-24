@@ -19,7 +19,7 @@ The source transfer itself is complete and verified: 152 files, including all se
 
 ## Current product priority — downstack coaching
 
-Continue UT-012 using sustained Cheese runs, varied piece sequences and garbage patterns, and replay evidence. Build coaching around what the player actually did, not predetermined permutations or generic stack advice. The current downstack increment adds a replay-level next-practice focus, one-to-three-piece practice from the player's exact replay board and queue, and concrete input-path examples for geometric witnesses. It is awaiting full CI validation and merge. Define a defensible completion standard and validate it before moving on to finesse. Current analysis is bounded and untimed; it is not an optimal-route solver or calibrated skill grade.
+Continue UT-012 using sustained Cheese runs, varied piece sequences and garbage patterns, and replay evidence. Build coaching around what the player actually did, not predetermined permutations or generic stack advice. The current downstack increment adds a replay-level next-practice focus, one-to-three-piece practice from the player's exact replay board and queue, and concrete input-path examples for geometric witnesses. It was squash-merged in PR #2 at `e79ca5b1c5b86d5705ab0261be0955fe87f465ae` after GitLab pipelines 3243765449 and 3243779934 passed. Define a defensible completion standard and validate it before moving on to finesse. Current analysis is bounded and untimed; it is not an optimal-route solver or calibrated skill grade.
 
 ## Next training priorities
 
@@ -30,7 +30,7 @@ After downstack coaching is complete:
 
 ## Legacy PR review
 
-Old-repository PRs #213–#217 and #268 were selectively consolidated into clean PR #1 and squash-merged at `9177af15045eb129db71729165e2845b7f88e852`. The prepared lessons and replay-placement visual comparisons are now part of `main`. Do not recreate old branches or import unrelated stacked-branch changes.
+Old-repository PRs #213–#217 and #268 were selectively consolidated into clean PR #1 and squash-merged at `9177af15045eb129db71729165e2845b7f88e852`. PR #2 then added replay-level downstack focus, concrete geometric route guidance and replay-derived practice, and was squash-merged at `e79ca5b1c5b86d5705ab0261be0955fe87f465ae`. Both increments are now part of `main`. Do not recreate old branches or import unrelated stacked-branch changes.
 
 ## Ongoing constraints
 
