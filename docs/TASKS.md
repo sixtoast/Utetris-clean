@@ -1,3 +1,11 @@
+## 2026-12-24 — preserve HOLD availability in replay-derived downstack practice
+
+- Static review found that replay-derived downstack drills rebuilt the board, garbage field and queue but inherited the fresh-scenario default for `holdUsedThisPiece`. A position reached after using HOLD could therefore offer an extra HOLD during practice, and the position identity did not distinguish the two HOLD states.
+- The drill now carries the selected position's HOLD-used flag into its initial state and includes that flag in its canonical scenario key. Regression coverage asserts both exact state preservation and distinct identity for different HOLD availability.
+- Updated `docs/REPLAY_GAME_REVIEW.md` to record the preserved state.
+- Commit: `1f7e5585e08dc1926e0528e597f29ee4e3075b14`. Exact-head unit tests, browser E2E and build have **not** run. PR #10 remains unmerged; do not treat this static fix as validated.
+- Depot was checked as a possible validation route: no UTetris repository or CI runs are registered in the connected Depot organisation, and the usage endpoint did not expose an included allowance or plan status. No Depot job was started to avoid risking charges under the R0 constraint.
+
 # UTetris Active Tasks
 
 **Last updated:** 2026-12-24  
