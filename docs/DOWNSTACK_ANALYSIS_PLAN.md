@@ -1,0 +1,116 @@
+# Downstack Analysis and Coaching Plan
+
+**Status:** planned specification; not yet implemented or validated as a complete analysis engine.  
+**Owner priority:** finish downstack coaching before moving to finesse, lookahead, T-spins or openers.  
+**Scope:** replay analysis and guided practice for Cheese 10L, 18L and 100L. No live multiplayer, paid service or mandatory external dependency.
+
+## Purpose
+
+Move beyond isolated board metrics and one-to-three-piece geometric witnesses. Help a player understand the cost and consequences of a dig decision across the actual upcoming queue, then let them inspect and retry the relevant position.
+
+The coach must answer practical questions:
+
+- Which original-garbage row or opening can this queue reach, and how many placements does a demonstrated route take?
+- Did a lock cover cells above a later garbage hole, and does that residue actually add placements in the continuation?
+- Did a placement preserve or create access to later holes?
+- Does a temporary upstack or dirty placement create a cleaner, lower-cost continuation than an apparently neat immediate clear?
+- How do those observations vary across real 10L, 18L and 100L runs and their distinct garbage patterns?
+
+## Community research informing the design
+
+1. [Tetris Concept — Downstacking](https://www.tetrisconcept.com/2015/02/downstacking.html) explains minimising pieces per garbage row, the extra work caused by residue above a hole, and why residue can sometimes clear naturally without additional placements. It also discusses delaying an immediate clear when that preserves a better route.
+2. [TETRIS-FAQ — Cheese Guide](https://winternebs.github.io/TETRIS-FAQ/cheese/) recommends protecting upcoming holes and planning around the next five previews; it warns against sacrificing an efficient dig solely to extend a combo.
+3. [How to Tetris — Downstacking](https://howtotetris.com/downstacking/) and [Advanced Downstacking](https://howtotetris.com/advanced-downstacking/) add an important qualification: do not turn "never cover a hole" into a universal rule. A temporary upstack, dirty placement, skim or non-linear piece order can lead to a cleaner or cheaper continuation. The whole route matters.
+4. [Blockfish](https://github.com/blockfish/blockfish) is a community Cheese Race solver/practice bot. Its README describes evaluating placements and minimising pieces in 100L Cheese; the repository declares LGPL-2.1. It is a potential offline benchmark/reference, not an integrated dependency. Any future integration or copied code requires a separate licence, architecture, maintenance and security review.
+5. [Four-tris training references](https://howtotetris.com/14-mastering-downstacking-bookd/) describe randomized Cheese downstack training. [Fumen](https://harddrop.com/wiki/Fumen) is a useful notation/reference for sharing exact board positions and candidate continuations.
+
+These sources are player guidance and community tooling, not proof that a particular move is optimal under UTetris's rules. The engine must independently reproduce all tested positions and mechanics.
+
+## Analysis model
+
+### 1. Exact position and ruleset fidelity
+
+Every analysis sample must retain the exact replay tick, board, original-garbage mask/provenance, active piece pose, held piece, HOLD-used flag, visible/known queue, ruleset and version, randomiser version, and (for 100L) deterministic refill sequence and cursor. Do not pool evidence across incompatible rulesets, mechanics versions, garbage generators or queue windows.
+
+Only use pieces actually visible in the replay/preview. Never invent future pieces or assume a hidden queue.
+
+### 2. Multi-piece route evidence
+
+Extend the existing direct, two-piece and three-piece witnesses to a bounded preview horizon of up to five upcoming pieces. The five-piece horizon is motivated by Cheese player guidance, not a promise of exhaustive search.
+
+For every reported route, show:
+- exact piece sequence and each landing;
+- number of placements until the first and subsequent original-garbage clears;
+- original-garbage rows cleared at each step;
+- board snapshots after each placement;
+- changes to remaining openings and their columns;
+- holes, maximum/aggregate height and surface/residue measurements before and after;
+- whether the route is a complete witness or only a partial continuation at the end of known preview.
+
+Use deterministic, explicit search budgets (candidate sample/beam width/node cap) and expose when the search was bounded. A missing route means "not found within this search", never "impossible". Do not claim exhaustive search, a best route or optimality unless the algorithm and search space actually prove it.
+
+### 3. Hole access and residue cost
+
+Track original garbage rows through line-clear compaction and identify which occupied cells lie above each remaining hole. Do not infer cost from a covered-column count alone.
+
+When comparing continuations, calculate whether residue above a hole:
+- must be cleared by additional pieces before the garbage row can be reached;
+- is removed naturally by later clears at no additional piece cost;
+- is moved/compacted by intervening line clears;
+- blocks one route but enables another.
+
+Explain the actual demonstrated continuation, not a generic penalty.
+
+### 4. Useful temporary upstack and route quality
+
+Compare candidate continuations over the same known queue horizon. Include:
+- pieces consumed to clear original garbage;
+- garbage rows cleared and lines cleared;
+- residual occupied cells and residue above future holes;
+- holes, surface height and aggregate height;
+- top-out/hidden-row outcomes;
+- whether the route preserves further useful placements.
+
+A temporary upstack is not automatically bad; a clean-looking board is not automatically efficient. Present meaningful trade-offs when routes differ. Avoid a single opaque weighted score until player testing and solver comparisons justify its weights.
+
+### 5. Replay coach and practice loop
+
+The board remains central. Selecting a coach cue must seek the exact replay position. The player should be able to inspect each candidate route side by side, step through its board states, and retry from the exact original state using the canonical simulation engine.
+
+Coaching language must distinguish:
+- **Observed:** facts from the actual replay.
+- **Found route:** a reproducible continuation found within the stated search budget.
+- **Comparison:** measured differences between named continuations.
+- **Not established:** anything the search did not prove.
+
+Never label a move a blunder, mistake, best move or optimal route based only on a heuristic or bounded sample.
+
+## Validation and acceptance criteria
+
+The feature is not complete merely because a search function or panel exists. Completion requires:
+
+1. Deterministic unit fixtures for direct, two-, three- and five-piece routes; residue naturally removed; a temporarily covered hole that is still efficient; a deliberately inefficient cover; a useful temporary upstack; non-linear/dirty setup; line-clear row compaction; and no-route-within-budget wording.
+2. Replay fidelity checks proving that each route starts from the exact 10L, 18L or 100L position, including HOLD and 100L refill state.
+3. A representative corpus of real seeded Cheese replays across all three targets, varied garbage patterns, piece sequences and player outcomes. Report sample sizes and keep each target/ruleset/generator/mechanics stratum separate.
+4. Compare a subset of reproducible 100L positions with Blockfish outputs where input rules and queue assumptions can be aligned. Document differences; do not treat Blockfish as unquestionable ground truth or compare mismatched rulesets.
+5. Human review of coaching explanations: the stated route must reproduce, the piece count must be correct, and the explanation must not overstate what was searched.
+6. Exact-head unit tests, production build and browser E2E for board navigation, route stepping, retry and narrow/mobile layouts. Physical iPhone testing remains a separate acceptance item.
+7. Update the evidence and documentation with what was tested, what remains bounded, and known failure cases.
+
+## Delivery stages
+
+- **A. Research-backed specification:** this document and the links above. Complete.
+- **B. Route search design:** choose deterministic bounded search and data structures; prove budget/runtime bounds before wiring into replay analysis.
+- **C. Five-piece route witnesses:** implement and test route stepping, original-garbage tracking and queue-horizon caveats.
+- **D. Route-cost comparison:** measure residue, hole access and temporary-upstack trade-offs over identical queue windows; do not produce a single grade.
+- **E. Replay coach integration:** show board-centred alternatives, exact tick navigation and canonical-engine retry.
+- **F. Varied-run evaluation:** validate across 10L/18L/100L corpora and compare selected 100L positions with Blockfish where fair.
+- **G. Downstack completion review:** publish evidence and remaining limitations before considering the next training priority.
+
+## Explicit non-goals
+
+- No live multiplayer, matchmaking or lobbies.
+- No paid solver/API or paid CI.
+- No external code/dependency adoption in this specification stage.
+- No changes to simulation rules or replay format merely to support analysis.
+- No public exposure of private replay or location data.
