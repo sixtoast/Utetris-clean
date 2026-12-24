@@ -27,6 +27,14 @@
 - Commit: `1f7e5585e08dc1926e0528e597f29ee4e3075b14`. Exact-head unit tests, browser E2E and build have **not** run. PR #10 remains unmerged; do not treat this static fix as validated.
 - Depot was checked as a possible validation route: no UTetris repository or CI runs are registered in the connected Depot organisation, and the usage endpoint did not expose an included allowance or plan status. No Depot job was started to avoid risking charges under the R0 constraint.
 
+## 2026-12-24 — community-informed garbage-opening coaching
+
+- Reviewed player downstack guidance from Tetris Concept, the TETRIS-FAQ Cheese guide and How to Tetris, plus community tools Blockfish, four-tris and Fumen.
+- Changed replay review focus priority so a recorded lock that covers previously empty cells in a surviving original-garbage row, with no immediate clear for the next piece, takes precedence over a generic sampled-alternative comparison.
+- The coach now names the affected columns and explains the potential extra upstack required before reaching the garbage. It remains a cue, not a mistake verdict.
+- Blockfish is retained as a future benchmark/reference only: it is a separate Rust Cheese solver under LGPL-2.1, not a drop-in dependency. No external code or dependency was added.
+- Added a regression assertion for exact affected-column coaching. Exact-head tests/build/E2E have not run; no runtime validation is claimed.
+
 # UTetris Active Tasks
 
 **Last updated:** 2026-12-24  
