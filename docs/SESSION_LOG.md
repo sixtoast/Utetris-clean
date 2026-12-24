@@ -2700,3 +2700,19 @@ This entry is a durable checkpoint. Update its commit reference after the contin
 - Added a 401-placement unit test that asserts all required evidence ticks remain selectable.
 - No simulation rules, replay format, scoring, profiles, paid services or deployment changed.
 - No local or CI tests were run. Exact-head validation remains blocked by CI quota exhaustion; no merge is claimed.
+
+
+---
+
+## 2026-12-24 — Progressive evidence-based replay retry hints
+
+**Repository:** `sixtoast/Utetris-clean`  
+**Branch:** `feat/downstack-position-first-attempt-evidence`  
+**Base:** `4e78a3b1f21b697486230b66bab99687316e7e7e`  
+**PR:** #10 (existing; no new branch/PR)
+
+- Replaced generic replay-retry hint copy with three progressively specific hints generated from the selected replay lock's actual piece type, orientation, x/y landing and line-clear count, plus the retry's starting orientation.
+- Kept the final hint explicit that the original replay landing is a comparison reference, not a strategic optimality claim.
+- Added a focused unit regression test using a T-piece target at orientation 2, column 5, row 32 and a two-line clear.
+- No simulation rules, replay format, scoring, persistence, paid service or deployment changes.
+- Validation is pending: GitLab pipeline 3244560216 failed before runner startup with `ci_quota_exceeded`; no test or build job ran. Keep PR #10 open pending exact-head validation.

@@ -62,3 +62,8 @@ The 200-placement move-list sampler now reserves the exact ticks used by the Che
 
 
 The latest documentation checkpoint is `e97be61d7601a9835181bc1137db8d26bf8e275c`; the long-run move-list fix itself is in implementation commit `f6f37e84055d4287210e13a841ab6807218bf846`. Exact-head tests/build/E2E remain pending. The Vercel check is a deployment-rate-limit failure, not a test result.
+
+
+## Progressive replay retry hints — PR #10
+
+The retry's fixed generic hint text has been replaced with a three-step sequence grounded in the selected replay lock: piece/stack observation, recorded orientation and column relative to the retry's starting orientation, then exact pose and line-clear outcome. The final hint explicitly avoids claiming optimality. A focused unit regression test verifies the evidence is reflected accurately. Exact-head CI remains blocked by GitLab's exhausted quota; do not merge until validation succeeds.

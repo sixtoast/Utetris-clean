@@ -1,3 +1,11 @@
+## 2026-12-24 — progressive replay retry hints
+
+- Continued on the existing PR #10 branch; no new branch or PR created.
+- Replay retry now reveals three evidence-derived hints from the selected recorded lock: piece/stack observation, recorded orientation/column versus the retry's starting orientation, then exact pose and line-clear result. It does not label the original move as optimal.
+- Added a focused unit regression test for a T-piece recorded pose with a two-line clear.
+- GitLab validation mirror pipeline 3244560216 failed before runner startup with `ci_quota_exceeded`; no tests ran. The branch is not ready to merge until exact-head validation is available.
+- Branch policy: keep one active feature branch and one related PR; consolidate and remove obsolete branches only after confirming their work is integrated.
+
 ## 2026-12-24 — replay review key-moment alignment
 
 - PR #10 remains open on `feat/downstack-position-first-attempt-evidence`; latest documentation head `e97be61d7601a9835181bc1137db8d26bf8e275c` (implementation commit `f6f37e84055d4287210e13a841ab6807218bf846`). The interactive replay review now includes chronological lock selection, board synchronisation, factual coaching, bounded alternative comparisons, one-placement retry, and evidence-based stacking/Cheese downstack key moments.

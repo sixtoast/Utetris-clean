@@ -117,3 +117,8 @@ Unit tests cover event classification and previous/next cursor boundaries. The s
 When a Cheese replay exceeds the 200-placement review limit, the move-list sampler reserves entries for the exact ticks used by the downstack key-moment analysis, then distributes its remaining entries across the run. This keeps the coach's evidence, move-list selection and replay-board position aligned without increasing the DOM limit. Original move numbers are preserved. A unit test covers required ticks in a 401-placement replay.
 
 **Validation status:** this focused change has not been run locally or in CI. Exact-head validation remains required before merge.
+
+
+### Progressive replay-retry hints
+
+The one-placement replay retry now reveals three progressively specific hints derived from the selected replay lock: first the locked piece and a board-reading prompt, then the recorded orientation/column alongside the retry's starting orientation, and finally the exact recorded pose and line-clear result. The final hint explicitly frames the original landing as a comparison reference, not a strategic best-move claim. These hints are generated from the selected replay evidence rather than a fixed generic sequence. A unit regression test checks the revealed details against a deliberately different recorded pose and line-clear count.

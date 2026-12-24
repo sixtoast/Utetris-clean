@@ -197,9 +197,17 @@ export function createReplayPlacementScenario(
     title: "Replay placement retry",
     objective: "Try the same piece placement from the exact position in your replay.",
     hintSteps: [
-      "This is the exact board, active piece and queue from immediately before your selected replay placement.",
-      "Try to reproduce the landing you made in the original run. You can also explore a different landing and compare the result.",
-      "The review compares your landing with the replay; it does not claim either move is strategically optimal.",
+      "The original replay locked a " + expectedPlacement.type +
+        " piece. Study how its shape can fit the current stack before committing.",
+      "The recorded landing used orientation " + expectedPlacement.orientation +
+        " at column " + (expectedPlacement.x + 1) +
+        ". Your retry starts at orientation " + source.activePiece.orientation +
+        "; rotate and position the piece to match the recorded shape.",
+      "Recorded landing: " + expectedPlacement.type + ", orientation " +
+        expectedPlacement.orientation + ", column " + (expectedPlacement.x + 1) +
+        ", row " + (expectedPlacement.y + 1) + ". It cleared " +
+        expectedLinesCleared + (expectedLinesCleared === 1 ? " line." : " lines.") +
+        " This is a comparison with your replay, not a claim that the landing was optimal.",
     ],
     seed: [...source.seed] as unknown as SeedWordsHex,
     initialState: { ...initialState, holdUsedThisPiece: source.holdUsedThisPiece },

@@ -156,6 +156,27 @@ test("replay placement retry preserves the exact Cheese position and original la
   assert.equal(scenario.initialState.piecesLocked, 0);
 });
 
+test("replay placement retry reveals progressive hints from the recorded landing", () => {
+  const source = createCheeseSimulation([
+    "12345678", "9abcdef0", "0badf00d", "c001d00d",
+  ] as unknown as SeedWordsHex, 10);
+  const scenario = createReplayPlacementScenario(
+    source,
+    42,
+    { type: "T", orientation: 2, x: 4, y: 31 },
+    source.board.slice(),
+    2,
+  );
+
+  assert.equal(scenario.hintSteps.length, 3);
+  assert.match(scenario.hintSteps[0], /original replay locked a T piece/i);
+  assert.match(scenario.hintSteps[1], /orientation 2 at column 5/i);
+  assert.match(scenario.hintSteps[1], new RegExp("retry starts at orientation " + source.activePiece.orientation));
+  assert.match(scenario.hintSteps[2], /T, orientation 2, column 5, row 32/i);
+  assert.match(scenario.hintSteps[2], /cleared 2 lines/i);
+  assert.match(scenario.hintSteps[2], /not a claim that the landing was optimal/i);
+});
+
 test("replay placement retry preserves the live 100L Cheese refill sequence", () => {
   const source = createCheeseRaceSimulation([
     "12345678", "9abcdef0", "0badf00d", "c001d00d",
