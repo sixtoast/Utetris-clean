@@ -151,6 +151,27 @@ test("identifies two-piece and three-piece recovery witnesses without inventing 
   assert.match(moments[1]?.detail ?? "", /S → Z → I/);
 });
 
+test("surfaces a bounded four-piece recovery witness as a replay key moment", () => {
+  const route = {
+    status: "found" as const,
+    pieces: ["T", "I", "S", "Z"] as const,
+    route: [{ piece: "T" }, { piece: "I" }, { piece: "S" }, { piece: "Z" }],
+    nodesExpanded: 80,
+    candidatesExamined: 240,
+    searchComplete: false,
+  };
+  const moments = identifyReplayKeyMoments(
+    [{ ...observation({ tick: 12 }), moveNumber: 24 }],
+    [downstackEvidence({ multiPieceRoute: route })],
+  );
+  assert.equal(moments.length, 1);
+  assert.equal(moments[0]?.kind, "multi-piece-recovery");
+  assert.equal(moments[0]?.moveNumber, 24);
+  assert.equal(moments[0]?.label, "4-PIECE RECOVERY ROUTE");
+  assert.match(moments[0]?.detail ?? "", /T → I → S → Z/);
+  assert.match(moments[0]?.detail ?? "", /search was limited or sampled/);
+});
+
 test("marks fully blocked versus narrowed original-garbage openings and ignores unsampled ticks", () => {
   const moments = identifyReplayKeyMoments(
     [observation({ tick: 12 }), observation({ tick: 30 })],
