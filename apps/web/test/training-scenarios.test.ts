@@ -7,6 +7,7 @@ import {
   createCompleteTheLineScenario,
   createFourLineWellScenario,
   createReplayDownstackScenario,
+  getReplayDownstackScenarioKey,
   evaluateCompleteTheLineObjective,
   evaluateTrainingScenarioObjective,
 } from "../src/training-scenarios.ts";
@@ -139,6 +140,24 @@ test("replay-derived downstack practice preserves the exact Cheese board, garbag
   assert.equal(scenario.initialState.nextTick, 0);
   assert.equal(scenario.initialState.elapsedTicks, 0);
   assert.equal(scenario.initialState.piecesLocked, 0);
+  assert.equal(typeof scenario.scenarioKey, "string");
+  assert.ok(scenario.scenarioKey.length > 0);
+});
+
+test("replay downstack identity compares the exact board, queue and witness window, not replay tick", () => {
+  const source = createCheeseSimulation([
+    "12345678", "9abcdef0", "0badf00d", "c001d00d",
+  ] as unknown as SeedWordsHex, 10);
+  const first = getReplayDownstackScenarioKey(source, 2);
+  const samePositionAtAnotherTick = createReplayDownstackScenario(source, 999, 2).scenarioKey;
+  const differentWindow = getReplayDownstackScenarioKey(source, 3);
+  const changedBoard = { ...source, board: source.board.slice() };
+  changedBoard.board[0] = 1;
+  const differentBoard = getReplayDownstackScenarioKey(changedBoard, 2);
+
+  assert.equal(first, samePositionAtAnotherTick);
+  assert.notEqual(first, differentWindow);
+  assert.notEqual(first, differentBoard);
 });
 
 test("replay-derived downstack objective uses original-garbage clears and its full placement window", () => {
