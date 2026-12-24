@@ -3505,15 +3505,19 @@ function render(): void {
   const lines = simulation?.linesCleared ?? 0;
   const objectiveProgress = completeLineTrainingMode && completeLineScenario?.id === "replay-downstack"
     ? Math.max(0, (simulation?.garbageRowsCleared ?? completeLineInitialGarbageRows) - completeLineInitialGarbageRows)
-    : completeLineTrainingMode
-      ? lines
+    : completeLineTrainingMode && completeLineScenario?.id === "replay-placement"
+      ? Math.max(0, simulation?.piecesLocked ?? 0)
+      : completeLineTrainingMode
+        ? lines
       : currentMode === "cheese"
         ? (simulation?.garbageRowsCleared ?? previewState.garbageRowsCleared ?? 0)
         : lines;
   const objectiveTarget = completeLineTrainingMode && completeLineScenario
     ? completeLineScenario.id === "replay-downstack"
       ? completeLineScenario.targetGarbageRows
-      : completeLineScenario.targetLines
+      : completeLineScenario.id === "replay-placement"
+        ? completeLineScenario.targetPlacements
+        : completeLineScenario.targetLines
     : currentMode === "cheese"
       ? (simulation?.garbageRowsTarget ?? previewState.garbageRowsTarget ?? cheeseGarbageHeight)
       : 40;
@@ -3529,6 +3533,10 @@ function render(): void {
       modePillSubtitle.textContent = `DOWNSTACK · ${completeLineScenario.maxPlacements} PIECES`;
       topbarModeLabel.textContent = "REPLAY DOWNSTACK PRACTICE";
       objectiveUnitElement.textContent = "ORIGINAL GARBAGE ROWS";
+    } else if (completeLineScenario.id === "replay-placement") {
+      modePillSubtitle.textContent = "REPLAY · 1 PLACEMENT";
+      topbarModeLabel.textContent = "REPLAY PLACEMENT RETRY";
+      objectiveUnitElement.textContent = "PIECES LOCKED";
     } else {
       modePillSubtitle.textContent = `${completeLineScenario.targetLines}-LINE LESSON`;
       topbarModeLabel.textContent = completeLineScenario.id === "four-line-well" ? "FOUR-LINE WELL LESSON" : "COMPLETE THE LINE";
