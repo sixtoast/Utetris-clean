@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import type { SeedWordsHex } from "../../../packages/sim-core/src/randomiser.ts";
 
 import { advanceSimulationTick, createCheeseSimulation } from "../../../packages/sim-core/src/simulation.ts";
 import {
