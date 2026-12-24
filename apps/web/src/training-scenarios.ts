@@ -384,7 +384,9 @@ export function evaluateTrainingScenarioObjective(
       target,
       unit: "original garbage rows",
       message: status === "passed"
-        ? `Success: ${target} original garbage row(s) cleared.`
+        ? state.status === "failed"
+          ? `Objective achieved: ${target} original garbage row(s) cleared, but the same lock also topped out. This is a clear-objective pass, not a surviving run.`
+          : `Success: ${target} original garbage row(s) cleared.`
         : status === "failed"
           ? "The attempt ended before an original garbage row was cleared."
           : `Not complete yet. ${target - garbageRowsCleared} original garbage row(s) remain.`,
