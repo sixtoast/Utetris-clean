@@ -602,7 +602,7 @@ function renderPracticeHistory(): void {
     : `NO REPEAT PROMPT YET · ${evidenceGaps.join(" · ") || "Recent comparable attempts do not meet the repeat rule."} A prompt requires at least ${PRACTICE_RECOMMENDATION_FAILURE_THRESHOLD} unsuccessful results in the ${PRACTICE_RECOMMENDATION_SAMPLE_SIZE} most recent comparable completed attempts. Abandoned attempts are excluded; this is not a skill rating.`;
   if (downstackAttempts.length > 0) {
     practiceCoachingRecommendationElement.textContent +=
-      " Cross-run downstack samples are separated by Cheese length, witness window and compatible simulation/ruleset/generator versions; they are descriptive evidence, not a skill rating.";
+      " Cross-run downstack samples are separated by Cheese length, witness window and compatible ruleset/randomiser/generator versions; they are descriptive evidence, not a skill rating.";
   }
 }
 
