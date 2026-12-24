@@ -476,13 +476,14 @@ test("applies the exact supplied 100L refill hole after a route clears original 
   const result = inspectMultiPieceDownstackRoute(board, garbageMask, ["I"], {
     maxNodes: 1,
     maxCandidatesPerNode: 128,
-    refill: { holes: [2], rowsGenerated: 0, rowsTarget: 1 },
+    refill: { holes: [5, 2], rowsGenerated: 1, rowsCleared: 0, rowsTarget: 2 },
   });
 
   assert.equal(result.status, "found");
   assert.equal(result.route!.length, 1);
   assert.equal(result.route![0].garbageRowsCleared, 1);
   assert.equal(result.route![0].garbageRowsFed, 1);
+  assert.equal(result.route![0].objectiveComplete, false);
   assert.equal(result.route![0].remainingGarbageRows, 1);
   const refilledBottom = (BOARD_HEIGHT - 1) * BOARD_WIDTH;
   assert.equal(result.route![0].board[refilledBottom + 2], 0);
@@ -511,4 +512,28 @@ test("reports a bounded no-route result without claiming that no route exists", 
     () => inspectMultiPieceDownstackRoute(board, garbageMask, ["I", "O", "T", "S", "Z", "J"]),
     /one to five known pieces/,
   );
+});
+
+
+test("honours the 100L clear-objective completion before refill and top-out checks", () => {
+  const board = createEmptyBoard();
+  const garbageMask = new Uint8Array(board.length);
+  const bottom = (BOARD_HEIGHT - 1) * BOARD_WIDTH;
+  for (let x = 0; x < BOARD_WIDTH; x += 1) {
+    if (x >= 3 && x <= 6) continue;
+    board[bottom + x] = 1;
+    garbageMask[bottom + x] = 1;
+  }
+
+  const result = inspectMultiPieceDownstackRoute(board, garbageMask, ["I"], {
+    maxNodes: 1,
+    maxCandidatesPerNode: 128,
+    refill: { holes: [2], rowsGenerated: 1, rowsCleared: 0, rowsTarget: 1 },
+  });
+
+  assert.equal(result.status, "found");
+  assert.equal(result.route![0].objectiveComplete, true);
+  assert.equal(result.route![0].garbageRowsFed, 0);
+  assert.equal(result.route![0].topOut, false);
+  assert.equal(result.route![0].remainingGarbageRows, 0);
 });
