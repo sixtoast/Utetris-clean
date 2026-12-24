@@ -528,7 +528,7 @@ test("reports rebuilt residue as the final state while retaining the earlier cle
   clearedBoard[playerRow + 1] = 1;
 
   const rebuiltBoard = clearedBoard.slice();
-  rebuiltBoard[(garbageRow - 2) * BOARD_WIDTH + 4] = 1;
+  for (let x = 3; x <= 6; x += 1) rebuiltBoard[(garbageRow - 2) * BOARD_WIDTH + x] = 1;
 
   const trace = inspectDownstackRouteResidue(initialBoard, initialMask, [
     {
@@ -548,8 +548,8 @@ test("reports rebuilt residue as the final state while retaining the earlier cle
     },
     {
       piece: "I",
-      landing: { type: "I", orientation: 0, x: 3, y: garbageRow - 3 },
-      landingCells: [{ x: 4, y: garbageRow - 3 }, { x: 4, y: garbageRow - 2 }, { x: 4, y: garbageRow - 1 }, { x: 4, y: garbageRow }],
+      landing: { type: "I", orientation: 0, x: 3, y: garbageRow - 2 },
+      landingCells: [{ x: 3, y: garbageRow - 2 }, { x: 4, y: garbageRow - 2 }, { x: 5, y: garbageRow - 2 }, { x: 6, y: garbageRow - 2 }],
       inputPath: ["hard_drop"],
       board: Array.from(rebuiltBoard),
       garbageMask: Array.from(clearedMask),
