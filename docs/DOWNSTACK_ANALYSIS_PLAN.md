@@ -109,7 +109,7 @@ Tests authored cover a multi-piece witness with a five-piece preview, exact 100L
 The prototype now retains multiple distinct terminal board/provenance witnesses rather than returning immediately on the first garbage clear.
 
 - Each route stops at its first demonstrated original-garbage clear. Routes are discovered breadth-first by piece depth, then by deterministic candidate order.
-- Terminal states are deduplicated only when board/provenance, piece depth, total lines cleared and peak aggregate/maximum heights all match. This preserves distinct histories when they have different measured upstack or line-clear costs.
+- Terminal states are deduplicated only when board/provenance, piece depth, total lines cleared and peak aggregate/maximum heights all match. This preserves distinct histories when they have different measured upstack or line-clear costs. Histories with the same signature may still be merged even if their exact input sequences differ.
 - The default result cap is eight distinct routes (hard maximum 32). Reaching the cap sets `routeLimitReached` and makes `searchComplete` false.
 - Each route has factual comparison data: placements to first clear, total lines, original-garbage rows, rows cleared without original-garbage provenance, remaining garbage rows/openings, occupied cells above remaining openings, initial/final/peak aggregate height and explicit peak/final height deltas, initial/peak/final maximum height and initial/final holes.
 - These measurements are descriptive, not a weighted score. Rows without original-garbage provenance are **not automatically classified as residue above a particular hole**. Occupied cells above surviving openings are a geometric observation, not a proven extra-piece penalty.
