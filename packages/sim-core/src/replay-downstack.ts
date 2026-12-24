@@ -118,6 +118,8 @@ export type ReplayDownstackOpportunity = {
   twoPieceSetup: TwoPieceSetupOpportunity | null;
   placementImpact: ReplayPlacementImpact | null;
   threePieceRecovery: ThreePieceRecoveryOpportunity | null;
+  /** Four-/five-piece fallback witness, searched only when shorter routes were not found. */
+  multiPieceRoute: MultiPieceDownstackRouteResult | null;
   /** Exact post-lock state from this replay, offered only when a bounded geometric clear witness exists. */
   practiceState: SimulationState | null;
   /** Maximum piece placements needed by the observed one-, two- or three-piece witness. */
@@ -1216,6 +1218,36 @@ export function inspectReplayDownstackOpportunities(
               : threePieceRecovery?.example
                 ? 3
                 : null;
+        const knownPieces = after.state.status === "active"
+          ? [after.state.activePiece.type, ...after.state.queue.pending.slice(0, MAX_DOWNSTACK_ROUTE_HORIZON - 1)]
+          : [];
+        const multiPieceRoute = after.state.status === "active" &&
+          knownPieces.length >= 4 &&
+          (nextPiece?.placementsClearingGarbage ?? 0) === 0 &&
+          (twoPieceSetup?.setupRoutes ?? 0) === 0 &&
+          !threePieceRecovery?.example
+          ? inspectMultiPieceDownstackRoute(
+              after.state.board,
+              after.state.garbageMask!,
+              knownPieces,
+              {
+                initialPieceState: after.state.activePiece,
+                maxNodes: DEFAULT_DOWNSTACK_ROUTE_NODE_BUDGET,
+                maxCandidatesPerNode: DEFAULT_DOWNSTACK_ROUTE_CANDIDATES_PER_NODE,
+                maxRoutes: DEFAULT_DOWNSTACK_ROUTE_LIMIT,
+                ...(after.state.garbageHoles
+                  ? {
+                      refill: {
+                        holes: after.state.garbageHoles,
+                        rowsGenerated: after.state.garbageRowsGenerated ?? 0,
+                        rowsCleared: after.state.garbageRowsCleared ?? 0,
+                        rowsTarget: after.state.garbageRowsTarget ?? after.state.garbageHoles.length,
+                      },
+                    }
+                  : {}),
+              },
+            )
+          : null;
         observations.push({
           tick,
           lockedPiece: { ...after.lockTransition!.piece },
@@ -1229,6 +1261,7 @@ export function inspectReplayDownstackOpportunities(
           twoPieceSetup,
           placementImpact,
           threePieceRecovery,
+          multiPieceRoute,
           practiceState: practicePlacements === null ? null : after.state,
           practicePlacements,
           status: nextPiece ? "available" : "run-ended",
