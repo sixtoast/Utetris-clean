@@ -77,4 +77,10 @@ Both use the canonical simulation and ordinary keyboard/touch inputs. Progressiv
 
 The objective is checked against actual simulation line-clear and piece-lock counts. Each lesson permits one placement; a lock without the required clear fails immediately. These are introductory scenarios, not a complete learning path or adaptive skill assessment.
 
-**Clean-repository status:** implemented on `feat/cheese-downstack-worker`; runtime validation and merge are still pending. Static inspection is not being represented as a passing test or browser run.
+### Replay-based downstack run focus
+
+The Cheese replay review now derives one next-practice focus from the actual sampled placements in that replay. It can point the player to a local comparison where sampled alternatives left more immediate next-piece clear options, a changed surviving garbage opening, a two-piece setup witness, a bounded three-piece recovery witness, or a position where the next piece had no immediate clear. The focus links directly to its replay tick.
+
+The summary also reports how many sampled positions showed each narrow observation. It is explicitly limited to the current replay: it does not label a placement a mistake, infer a persistent weakness across attempts, or create a skill grade. The search remains bounded and untimed. This implements the first run-level coaching step; cross-attempt pattern tracking and a validated downstack completion standard remain outstanding.
+
+**Clean-repository status:** prepared lessons and replay-placement comparisons were merged in PR #1 at `9177af15045eb129db71729165e2845b7f88e852` and passed GitLab CI. The replay-based run-focus increment is being implemented on `feat/downstack-run-review`; it has not yet been CI-validated or merged. Physical iPhone/mobile Safari testing remains outstanding.
