@@ -27,6 +27,20 @@ Official references:
 - [Chess.com Game Review on the app](https://support.chess.com/en/articles/10328363-how-do-i-use-game-review-on-the-app)
 - [Chess.com Game Analysis](https://support.chess.com/en/articles/8583757-how-do-i-use-game-analysis)
 
+## Community research and design decisions
+
+Downstack coaching is informed by established player guides and community-built tools, not just generic board metrics:
+
+- [Tetris Concept — Downstacking](https://www.tetrisconcept.com/2015/02/downstacking.html): minimise unnecessary upstack, avoid covering future garbage holes, keep residue away from upcoming holes, and judge piece efficiency across the route rather than a single clear.
+- [TETRIS-FAQ — Cheese Guide](https://winternebs.github.io/TETRIS-FAQ/cheese/): prioritise keeping future holes accessible, use the preview to plan several pieces ahead, and do not sacrifice a clean dig merely to extend a combo.
+- [How to Tetris — Downstacking and Combos](https://howtotetris.com/downstacking-and-combos/): connect the stack where useful, shape the field around upcoming holes, and recognise when a temporary upstack can make a later dig smoother.
+- [Blockfish](https://github.com/blockfish/blockfish): a community-developed Cheese Race solver/practice bot intended to compare placements and help players recognise efficient piece use. It is a useful future benchmark/reference, not a drop-in library: it is a separate Rust engine under LGPL-2.1, so no code is copied or integrated in this increment.
+- [four-tris](https://github.com/fiorescarlatto/four-tris) and [Fumen](https://harddrop.com/wiki/Fumen): community tools for exploring custom fields, testing options and communicating exact board situations. They are useful manual-analysis references; no dependency or asset is imported.
+
+Applied in this increment: when a replay records a lock filling previously empty cells in a surviving original-garbage row and the next piece has no direct clear, the run-level coaching focus prioritises that access warning over a generic sampled-alternative comparison. It names the affected columns and explains the possible extra upstack cost. This is deliberately phrased as a cue, not a mistake verdict: an opening change alone does not prove that the placement was wrong, and a setup may still be valid.
+
+The current bounded geometric search remains a witness finder, not a complete solver. A missing witness is not proof that no route exists. Future stronger recommendations must compare complete, ruleset-correct continuations and be checked against varied real Cheese replays and community solver outputs before they are labelled better or best.
+
 ## Interaction model
 
 The intended review experience has four connected areas:
