@@ -759,6 +759,93 @@ function renderCheeseDownstackCoaching(
     return;
   }
 
+  const noImmediateClear = observations.filter((observation) =>
+    observation.nextPiece !== null && observation.nextPiece.placementsClearingGarbage === 0,
+  );
+  const changedOpenings = observations.filter((observation) => observation.openingChanges.length > 0);
+  const alternativesWithMoreOptions = observations.filter((observation) =>
+    (observation.placementImpact?.alternativeLandingsWithMoreOptions ?? 0) > 0,
+  );
+  const blockedAndNoClear = noImmediateClear.find((observation) =>
+    observation.openingChanges.some((change) => change.blockedColumns.length > 0),
+  );
+  const setupFocus = noImmediateClear.find((observation) =>
+    (observation.twoPieceSetup?.setupRoutes ?? 0) > 0,
+  );
+  const recoveryFocus = noImmediateClear.find((observation) =>
+    observation.threePieceRecovery?.example !== null && observation.threePieceRecovery?.example !== undefined,
+  );
+  const alternativeFocus = alternativesWithMoreOptions[0];
+  const noClearFocus = noImmediateClear[0];
+  const openingFocus = changedOpenings[0];
+  const focusObservation = alternativeFocus ?? blockedAndNoClear ?? setupFocus ??
+    recoveryFocus ?? noClearFocus ?? openingFocus ?? observations[0];
+
+  let focusTitle = "Review the post-clear field";
+  let focusDetail = "Check what the next preview can do on the board after this lock. This replay did not surface a stronger cue in the sampled positions.";
+  if (alternativeFocus?.placementImpact) {
+    const impact = alternativeFocus.placementImpact;
+    focusTitle = "Compare your landing with the sampled alternatives";
+    focusDetail = "At tick " + alternativeFocus.tick + ", your " + impact.lockedPiece +
+      " landing left " + impact.actualNextPieceClearOptions + " direct garbage-clearing option(s) for the next " +
+      impact.nextPiece + ". " + impact.alternativeLandingsWithMoreOptions +
+      " sampled alternative landing(s) left more immediate options. This is a local comparison, not proof that an alternative was better overall.";
+  } else if (blockedAndNoClear?.nextPiece) {
+    focusTitle = "Check access to the next garbage opening";
+    focusDetail = "At tick " + blockedAndNoClear.tick + ", your lock filled previously empty cells in a surviving original-garbage row, and the next " +
+      blockedAndNoClear.nextPiece.piece + " had no immediate garbage-clearing landing. Review the remaining opening and queue; this is a cue to inspect, not a mistake verdict.";
+  } else if (setupFocus?.nextPiece && setupFocus.twoPieceSetup) {
+    focusTitle = "Use the preview to build a two-piece route";
+    focusDetail = "At tick " + setupFocus.tick + ", the next " + setupFocus.nextPiece.piece +
+      " had no direct clear, but the actual next-two-piece queue has " +
+      setupFocus.twoPieceSetup.setupRoutes + " geometric setup route(s). Review what the first placement leaves for the second piece.";
+  } else if (recoveryFocus?.nextPiece && recoveryFocus.threePieceRecovery?.example) {
+    focusTitle = "Recover when the immediate route is unavailable";
+    focusDetail = "At tick " + recoveryFocus.tick + ", the next " + recoveryFocus.nextPiece.piece +
+      " had no direct clear, but a bounded three-piece search found a recovery witness. Inspect its board stages before deciding whether it fits the position.";
+  } else if (noClearFocus?.nextPiece) {
+    focusTitle = "Plan beyond the immediate clear";
+    focusDetail = "At tick " + noClearFocus.tick + ", no immediate garbage clear was found for the next " +
+      noClearFocus.nextPiece.piece + ". The search is bounded and untimed, so this does not prove no route exists. Use the preview to inspect a setup and the field it leaves behind.";
+  } else if (openingFocus) {
+    focusTitle = "Notice how your placement changed the opening";
+    focusDetail = "At tick " + openingFocus.tick +
+      ", your lock filled previously empty cells in a surviving original-garbage row. Review the remaining columns and the next preview; covering an opening is not automatically a mistake.";
+  }
+
+  const summary = document.createElement("div");
+  summary.className = "downstack-run-summary";
+  summary.dataset.downstackRunSummary = "true";
+  const summaryLabel = document.createElement("span");
+  summaryLabel.textContent = "NEXT PRACTICE FOCUS";
+  const summaryMetrics = document.createElement("p");
+  summaryMetrics.textContent = "This replay · " + observations.length + " sampled lock(s) · " +
+    noImmediateClear.length + " next-piece positions without an immediate clear · " +
+    changedOpenings.length + " locks changed a surviving opening · " +
+    alternativesWithMoreOptions.length + " actual landings had sampled alternatives with more immediate clear options.";
+  const summaryTitle = document.createElement("strong");
+  summaryTitle.textContent = focusTitle;
+  const summaryDetail = document.createElement("p");
+  summaryDetail.textContent = focusDetail;
+  const summaryCaveat = document.createElement("p");
+  summaryCaveat.textContent = "Based on this replay only. It does not label a move as a mistake or infer a persistent weakness across attempts.";
+  const focusButton = document.createElement("button");
+  focusButton.type = "button";
+  focusButton.className = "replay-review-jump";
+  focusButton.dataset.downstackReviewTick = String(focusObservation.tick);
+  focusButton.dataset.downstackFocus = "true";
+  focusButton.textContent = "REVIEW FOCUS · STEP " + (focusObservation.tick + 1);
+  focusButton.addEventListener("click", () => {
+    if (!replayPlayback) return;
+    replayPlaybackRunning = false;
+    replayPlaybackAccumulator = 0;
+    replayPlaybackPreviousFrameTime = null;
+    renderReplayPlayback(replayPlayback.seek(focusObservation.tick + 1));
+    replayResultBoardWrap.scrollIntoView({ behavior: "smooth", block: "center" });
+  });
+  summary.append(summaryLabel, summaryMetrics, summaryTitle, summaryDetail, summaryCaveat, focusButton);
+  replayAnalyticsElement.append(summary);
+
   for (const observation of observations) {
     const item = document.createElement("div");
     item.className = "replay-analytics-item";
