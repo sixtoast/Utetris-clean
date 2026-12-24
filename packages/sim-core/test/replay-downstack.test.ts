@@ -455,6 +455,66 @@ test("finds a reproducible multi-piece route using a five-piece known preview", 
   assert.ok(result.candidatesExamined > 0);
 });
 
+test("returns distinct downstack routes with factual side-by-side comparisons", () => {
+  const board = createEmptyBoard();
+  const garbageMask = new Uint8Array(board.length);
+  const bottom = (BOARD_HEIGHT - 1) * BOARD_WIDTH;
+
+  // Two separate three-cell openings can be completed by the same T piece.
+  // The four cells between them are original garbage and make either clear
+  // count as progress against the same starting position.
+  for (const x of [3, 4, 5, 6]) {
+    board[bottom + x] = 1;
+    garbageMask[bottom + x] = 1;
+  }
+
+  const result = inspectMultiPieceDownstackRoute(board, garbageMask, ["T"], {
+    maxNodes: 96,
+    maxCandidatesPerNode: 128,
+    maxRoutes: 8,
+  });
+
+  assert.equal(result.status, "found");
+  assert.ok(result.routes.length >= 2);
+  assert.equal(result.route, result.routes[0]);
+  assert.equal(result.comparisons.length, result.routes.length);
+  assert.equal(result.routeLimit, 8);
+  assert.equal(result.routeLimitReached, false);
+  for (const comparison of result.comparisons) {
+    assert.equal(comparison.placementsToFirstGarbageClear, 1);
+    assert.equal(comparison.originalGarbageRowsCleared, 1);
+    assert.equal(comparison.finalRemainingGarbageRows, 0);
+    assert.equal(comparison.totalLinesCleared, 1);
+    assert.equal(comparison.initialAggregateHeight, 4);
+    assert.ok(comparison.peakMaxHeight >= comparison.initialMaxHeight);
+    assert.ok(comparison.finalMaxHeight >= 0);
+    assert.ok(comparison.finalHoles >= 0);
+  }
+  assert.notDeepEqual(result.routes[0][0].board, result.routes[1][0].board);
+});
+
+test("reports when the requested number of route witnesses truncates comparisons", () => {
+  const board = createEmptyBoard();
+  const garbageMask = new Uint8Array(board.length);
+  const bottom = (BOARD_HEIGHT - 1) * BOARD_WIDTH;
+  for (const x of [3, 4, 5, 6]) {
+    board[bottom + x] = 1;
+    garbageMask[bottom + x] = 1;
+  }
+
+  const result = inspectMultiPieceDownstackRoute(board, garbageMask, ["T"], {
+    maxNodes: 96,
+    maxCandidatesPerNode: 128,
+    maxRoutes: 1,
+  });
+
+  assert.equal(result.status, "found");
+  assert.equal(result.routes.length, 1);
+  assert.equal(result.routeLimit, 1);
+  assert.equal(result.routeLimitReached, true);
+  assert.equal(result.searchComplete, false);
+});
+
 test("applies the exact supplied 100L refill hole after a route clears original garbage", () => {
   const board = createEmptyBoard();
   const garbageMask = new Uint8Array(board.length);
