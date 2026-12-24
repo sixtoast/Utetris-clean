@@ -1,3 +1,13 @@
+## 2026-12-24 — Downstack cross-run evidence separates retries from position coverage
+
+- Added a position-balanced companion measure to the existing attempt-weighted cross-run pass rate: for each exact replay-derived position, retain the earliest completed outcome still present in the bounded local history.
+- Abandoned and unverified attempts remain excluded from completed outcomes. Repeated retries still count in the attempt-weighted view but cannot change the per-position first-completed result.
+- The measure is explicitly limited to the latest 20 locally retained attempts and is not a lifetime first-attempt record, skill grade or mastery threshold.
+- Added unit coverage for repeated retries and an E2E assertion for the profile evidence row.
+- Validation is pending; do not claim test or CI success until run on the exact branch head.
+
+---
+
 ## 2026-12-21 — Bounded local practice history started
 
 - Added a small, version-tolerant local history model for HOLD swap and rotation-placement practice.
