@@ -745,7 +745,7 @@ export function inspectMultiPieceDownstackRoute(
         };
         const route = [...node.route, step];
         if (cleared.garbageRowsCleared > 0) {
-          const routeEndKey = downstackSearchStateKey(nextBoard, nextGarbageMask);
+          const routeEndKey = `${route.length}:${downstackSearchStateKey(nextBoard, nextGarbageMask)}`;
           if (!seenRouteEnds.has(routeEndKey)) {
             if (routes.length >= maxRoutes) {
               routeLimitReached = true;
@@ -784,10 +784,12 @@ export function inspectMultiPieceDownstackRoute(
     const finalOpenings = inspectGarbageOpenings(finalBoard, finalMask);
     const occupiedCellsAboveFinalOpenings = finalOpenings.reduce((total, opening) => {
       let occupied = 0;
-      for (let row = 0; row < opening.row; row += 1) {
-        if (finalBoard[row * BOARD_WIDTH + opening.columns[0]] === 1) occupied += 1;
+      for (const column of opening.columns) {
+        for (let row = 0; row < opening.row; row += 1) {
+          if (finalBoard[row * BOARD_WIDTH + column] === 1) occupied += 1;
+        }
       }
-      return total + occupied * opening.columns.length;
+      return total + occupied;
     }, 0);
     let peakMaxHeight = initialMetrics.maxHeight;
     for (const step of route) {
