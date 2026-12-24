@@ -1491,6 +1491,10 @@ function renderCheeseDownstackCoaching(
       routeVisual.setAttribute("aria-label", "Bounded multi-piece downstack route, one post-lock board per placement. Scroll horizontally to inspect each step.");
 
       const seenLandingKeys = new Set<string>();
+      const primaryLanding = multiRoute.route[0]?.landing;
+      if (primaryLanding) {
+        seenLandingKeys.add(primaryLanding.type + ":" + primaryLanding.orientation + ":" + primaryLanding.x + ":" + primaryLanding.y);
+      }
       const firstPlacementAlternatives = multiRoute.routes
         .map((route, index) => ({ route, comparison: multiRoute.comparisons[index] }))
         .filter((entry): entry is { route: typeof multiRoute.routes[number]; comparison: typeof multiRoute.comparisons[number] } => {
@@ -1502,7 +1506,7 @@ function renderCheeseDownstackCoaching(
           return true;
         })
         .slice(0, 3);
-      if (firstPlacementAlternatives.length > 1) {
+      if (firstPlacementAlternatives.length > 0) {
         const alternativesHeading = document.createElement("p");
         alternativesHeading.className = "replay-analytics-note downstack-route-alternatives-heading";
         alternativesHeading.textContent = "OTHER RETAINED FIRST-PLACEMENT WITNESSES · SAME STARTING BOARD AND PREVIEW";
