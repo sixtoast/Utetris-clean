@@ -1109,6 +1109,35 @@ export function inspectGarbageOpeningChanges(
   });
 }
 
+/**
+ * Return the exact refill cursor required by 100L route search.
+ * Non-100L Cheese runs intentionally return null rather than synthesising a queue.
+ */
+export type DownstackRouteRefill = {
+  holes: number[];
+  rowsGenerated: number;
+  rowsCleared: number;
+  rowsTarget: number;
+};
+
+export function getDownstackRouteRefill(
+  state: Pick<SimulationState, "garbageHoles" | "garbageRowsGenerated" | "garbageRowsCleared" | "garbageRowsTarget">,
+): DownstackRouteRefill | null {
+  if (
+    state.garbageHoles === undefined ||
+    state.garbageRowsGenerated === undefined ||
+    state.garbageRowsCleared === undefined ||
+    state.garbageRowsTarget === undefined
+  ) return null;
+
+  return {
+    holes: [...state.garbageHoles],
+    rowsGenerated: state.garbageRowsGenerated,
+    rowsCleared: state.garbageRowsCleared,
+    rowsTarget: state.garbageRowsTarget,
+  };
+}
+
 function hasCheeseLock(before: SimulationState, after: SimulationState): boolean {
   return after.piecesLocked === before.piecesLocked + 1 && Boolean(before.garbageMask && after.garbageMask);
 }
@@ -1221,18 +1250,8 @@ export function inspectReplayDownstackOpportunities(
         const knownPieces = after.state.status === "active"
           ? [after.state.activePiece.type, ...after.state.queue.pending.slice(0, MAX_DOWNSTACK_ROUTE_HORIZON - 1)]
           : [];
-        const routeRefill = after.state.garbageHoles &&
-          after.state.garbageRowsGenerated !== undefined &&
-          after.state.garbageRowsCleared !== undefined &&
-          after.state.garbageRowsTarget !== undefined
-          ? {
-              holes: after.state.garbageHoles,
-              rowsGenerated: after.state.garbageRowsGenerated,
-              rowsCleared: after.state.garbageRowsCleared,
-              rowsTarget: after.state.garbageRowsTarget,
-            }
-          : undefined;
-        const refillStateAvailable = after.state.garbageHoles === undefined || routeRefill !== undefined;
+        const routeRefill = getDownstackRouteRefill(after.state);
+        const refillStateAvailable = after.state.garbageHoles === undefined || routeRefill !== null;
         const multiPieceRoute = after.state.status === "active" &&
           knownPieces.length >= 4 &&
           refillStateAvailable &&
