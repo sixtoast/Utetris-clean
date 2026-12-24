@@ -626,6 +626,7 @@ export function inspectMultiPieceDownstackRoute(
         refill.rowsGenerated > refill.rowsTarget ||
         !Number.isSafeInteger(refill.rowsCleared) || refill.rowsCleared < 0 ||
         refill.rowsCleared > refill.rowsTarget ||
+        refill.rowsGenerated < refill.rowsCleared ||
         refill.holes.some((hole) => !Number.isInteger(hole) || hole < 0 || hole >= BOARD_WIDTH)) {
       throw new RangeError("100L refill state must contain a valid hole sequence and generated-row cursor");
     }
@@ -673,13 +674,14 @@ export function inspectMultiPieceDownstackRoute(
         let topOut = !objectiveComplete && hasHiddenRowOccupancy(nextBoard);
         if (options.refill && !objectiveComplete && !topOut && cleared.garbageRowsCleared > 0) {
           const remainingToGenerate = options.refill.rowsTarget - options.refill.rowsGenerated;
-          garbageRowsFed = Math.min(cleared.garbageRowsCleared, remainingToGenerate);
-          for (let index = 0; index < garbageRowsFed; index += 1) {
+          const rowsToFeed = Math.min(cleared.garbageRowsCleared, remainingToGenerate);
+          for (let index = 0; index < rowsToFeed; index += 1) {
             const hole = options.refill.holes[options.refill.rowsGenerated + index];
             if (hole === undefined) throw new Error("100L refill sequence is incomplete");
             const fed = pushCheeseGarbageRow(nextBoard, nextGarbageMask, hole);
             nextBoard = fed.board;
             nextGarbageMask = fed.garbageMask;
+            garbageRowsFed += 1;
             if (hasHiddenRowOccupancy(nextBoard)) {
               topOut = true;
               break;
