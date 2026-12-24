@@ -1,3 +1,9 @@
+## Workstream balance — owner direction, 2026-12-24
+
+Downstack remains an important training priority, but it must not monopolise development. Continue closing the existing downstack acceptance gaps (real varied-run evidence, replay fidelity, route-coaching review and exact-head validation) without endlessly expanding synthetic solver fixtures or search depth. In parallel, keep improving the complete 40-line Sprint experience and general gameplay reliability. Do not advance to finesse until the documented downstack completion standard is met, but do not block unrelated Sprint, replay, profile, accessibility or solo-play improvements while that evidence is being gathered.
+
+**Next implementation emphasis:** complete a focused Sprint experience audit (start/restart/pause/resume, timer and result correctness, keyboard/touch controls, focus/accessibility, replay capture/review, responsive layouts and personal-best integrity), fix evidenced gaps, then evaluate the next solo-play milestone. Bot opponents remain approved as offline single-user play; live human multiplayer remains out of scope. No paid services or deployment.
+
 # UTetris Roadmap
 
 The ambition is a complete, polished learning and solo-competition platform. Delivery is staged so each release is useful and production-minded, while its foundations support the long-term vision. This is not a plan to build a disposable MVP.
