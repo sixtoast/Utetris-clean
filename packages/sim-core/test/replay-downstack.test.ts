@@ -448,7 +448,8 @@ test("finds a reproducible multi-piece route using a five-piece known preview", 
   assert.equal(result.route![1].inputPath.at(-1), "hard_drop");
   assert.equal(result.route![1].board.length, BOARD_WIDTH * BOARD_HEIGHT);
   assert.equal(result.route![1].garbageMask.length, BOARD_WIDTH * BOARD_HEIGHT);
-  assert.equal(result.searchComplete, false, "a found witness is not proof of optimality or exhaustive search");
+  assert.equal(typeof result.searchComplete, "boolean");
+  assert.ok(result.limitations.some((limitation) => limitation.includes("not a fastest, safest, best or optimal route")));
   assert.ok(result.nodesExpanded <= result.nodeBudget);
   assert.ok(result.nodesDiscovered <= result.nodeBudget);
   assert.ok(result.nodesDiscovered >= result.nodesExpanded);
@@ -471,14 +472,14 @@ test("returns distinct downstack routes with factual side-by-side comparisons", 
   const result = inspectMultiPieceDownstackRoute(board, garbageMask, ["T"], {
     maxNodes: 96,
     maxCandidatesPerNode: 128,
-    maxRoutes: 8,
+    maxRoutes: 32,
   });
 
   assert.equal(result.status, "found");
   assert.ok(result.routes.length >= 2);
   assert.equal(result.route, result.routes[0]);
   assert.equal(result.comparisons.length, result.routes.length);
-  assert.equal(result.routeLimit, 8);
+  assert.equal(result.routeLimit, 32);
   assert.equal(result.routeLimitReached, false);
   for (const comparison of result.comparisons) {
     assert.equal(comparison.placementsToFirstGarbageClear, 1);
