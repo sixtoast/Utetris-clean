@@ -294,7 +294,7 @@ test("starts, pauses and resumes the Sprint from visible controls and the keyboa
   await expect(status).toHaveText("PAUSED");
   await expect(pause).toHaveText("RESUME RUN");
   await expect(pause).toHaveAttribute("aria-pressed", "true");
-  // The pause overlay exposes a keyboard-operable resume action.
+  await expect(pause).toBeFocused();
   const pausedTimer = await page.locator("#timer").innerText();
   await page.waitForTimeout(250);
   await expect(page.locator("#timer")).toHaveText(pausedTimer);
@@ -308,6 +308,7 @@ test("starts, pauses and resumes the Sprint from visible controls and the keyboa
   await page.keyboard.press("Escape");
   await expect(status).toHaveText("PAUSED");
   await expect(pause).toHaveText("RESUME RUN");
+  await expect(pause).toBeFocused();
   await start.click();
   await expect(status).toHaveText("RUNNING");
   await expect(pause).toHaveText("PAUSE RUN");
