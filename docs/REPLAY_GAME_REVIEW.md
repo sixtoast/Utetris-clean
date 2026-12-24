@@ -1,3 +1,10 @@
+## 2026-12-24 — exact replay-position route adapter extracted
+
+- Extracted `inspectReplayPositionMultiPieceDownstackRoute` as the shared seam used by sampled replay analysis. It reads the active piece and up to four exact queued pieces from one post-lock `SimulationState`, passes the active pose to canonical placement enumeration, and passes the exact 100L hole sequence plus generated/cleared cursor when present. Incomplete 100L state returns no route rather than receiving synthetic refill data.
+- The sampled replay adapter now calls this helper after the existing one-/two-/three-piece checks; its production search limits remain 96 discovered nodes, 12 candidates per node and eight route witnesses.
+- Added a deterministic adapter-level test that starts from a replay-reconstructed Cheese Race state, supplies a controlled five-piece board/queue fixture, and checks the fifth placement clears the marked row and feeds the exact next generated hole (`garbageHoles[10]`) into the bottom row. The fixture deliberately isolates the replay-state-to-search-to-refill seam; it is **not** a natural Cheese board and does not validate general downstack quality.
+- The test is authored but **not executed**. Type-checking, test execution, realistic 10L/18L/100L corpus evaluation, residue-cost comparisons and human review remain outstanding. Blockfish remains an external benchmark candidate only; no Blockfish binary, package or runtime integration was added.
+
 ## 2026-12-24 — genuine five-placement route fixture added
 
 - Added a second synthetic route-depth fixture with one original-garbage cell and nine open cells in the target row. The known queue is four O pieces followed by an I: the four O placements fill eight open cells, then a vertical I fills the final cell and clears the original-garbage row.
