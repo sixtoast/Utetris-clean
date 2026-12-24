@@ -25,7 +25,8 @@ import { parseReplayText, MAX_REPLAY_FILE_BYTES } from "./replay-import.ts";
 import { deriveReplayAnalytics } from "../../../packages/sim-core/src/replay-analytics.ts";
 import { inspectReplayHoldSwaps, inspectReplayRotationPlacements, inspectReplayLineClears, inspectReplayMultiLineClears, inspectReplayHardDrops, inspectReplaySoftDrops, inspectReplayHorizontalRepeats, inspectReplayCleanStackPlacements } from "../../../packages/sim-core/src/replay-drills.ts";
 import { inspectReplayPlacementOpportunities } from "../../../packages/sim-core/src/replay-placement-opportunity.ts";
-import { measureStackingBoard } from "../../../packages/sim-core/src/replay-stacking.ts";
+import { inspectReplayStacking, measureStackingBoard, type ReplayStackingObservation } from "../../../packages/sim-core/src/replay-stacking.ts";
+import { sampleReplayMoveReview, type ReplayMoveReview } from "./replay-review.ts";
 import { inspectGarbageOpenings, inspectNextPieceGarbageOpportunities, inspectTwoPieceSetupRoutes, inspectThreePieceRecoveryRoute, inspectReplayDownstackOpportunities } from "../../../packages/sim-core/src/replay-downstack.ts";
 import { isReplayStepDisabled } from "./replay-controls.ts";
 import { DEFAULT_SPRINT_FOUNDATIONS_PROGRESS, parseSprintFoundationsProgress, serializeSprintFoundationsProgress } from "./sprint-foundations.ts";
@@ -281,6 +282,17 @@ ROOT.innerHTML = `
           <label id="replay-scrub-label" class="replay-scrub-label" for="replay-scrub">SCRUB REPLAY</label>
           <input id="replay-scrub" class="replay-scrub" type="range" min="0" max="1" value="0" step="1" disabled />
           <div id="replay-result-board-wrap" class="replay-result-board-wrap"><span class="control-group-label">REPLAY PLAYFIELD · VISIBLE 20 ROWS</span><div id="replay-result-board" class="replay-result-board" role="img" aria-label="Replay final board"></div></div>
+          <section id="replay-move-review" class="replay-move-review" aria-labelledby="replay-move-review-title" hidden>
+            <div class="replay-move-review-heading"><div><span class="eyebrow">INTERACTIVE COACHING</span><h3 id="replay-move-review-title">Move-by-move review</h3></div><span id="replay-move-review-count" class="controls-note"></span></div>
+            <div class="replay-move-review-coach" aria-live="polite">
+              <span id="replay-move-review-label">SELECT A PLACEMENT</span>
+              <strong id="replay-move-review-headline">Choose a move to inspect its board state.</strong>
+              <p id="replay-move-review-explanation">Select any placement below to jump the replay board to that moment and see what changed.</p>
+              <div class="replay-move-review-metrics"><span>HOLES <b id="replay-move-review-holes">—</b></span><span>MAX HEIGHT <b id="replay-move-review-height">—</b></span></div>
+            </div>
+            <div id="replay-move-review-list" class="replay-move-review-list" role="group" aria-label="Piece placement review"></div>
+            <p class="replay-move-review-footnote">These are replay-measured observations, not move grades. A line clear changes row geometry, so hole and height differences are not attributed to that lock. Use the board and queue to judge the wider position.</p>
+          </section>
           <div id="replay-analytics" class="replay-analytics" aria-label="Replay analytics"></div>
           <section id="das-arr-drill" class="hold-drill" aria-labelledby="das-arr-drill-title" hidden>
             <div class="eyebrow">DRILL 07 · REPLAY-BACKED</div>
@@ -791,6 +803,16 @@ const replayScrubLabel = getElement<HTMLLabelElement>("replay-scrub-label");
 const replayResultBoardWrap = getElement<HTMLDivElement>("replay-result-board-wrap");
 const replayResultBoard = getElement<HTMLDivElement>("replay-result-board");
 const replayAnalyticsElement = getElement<HTMLDivElement>("replay-analytics");
+const replayMoveReviewElement = getElement<HTMLElement>("replay-move-review");
+const replayMoveReviewCount = getElement<HTMLElement>("replay-move-review-count");
+const replayMoveReviewList = getElement<HTMLDivElement>("replay-move-review-list");
+const replayMoveReviewLabel = getElement<HTMLElement>("replay-move-review-label");
+const replayMoveReviewHeadline = getElement<HTMLElement>("replay-move-review-headline");
+const replayMoveReviewExplanation = getElement<HTMLElement>("replay-move-review-explanation");
+const replayMoveReviewHoles = getElement<HTMLElement>("replay-move-review-holes");
+const replayMoveReviewHeight = getElement<HTMLElement>("replay-move-review-height");
+let replayMoveReviewEntries: ReplayMoveReview[] = [];
+let replayMoveReviewSelectedTick: number | null = null;
 const holdDrillElement = getElement<HTMLElement>("hold-swap-drill");
 const holdDrillStatusElement = getElement<HTMLElement>("hold-swap-drill-status");
 const holdDrillFeedbackElement = getElement<HTMLElement>("hold-swap-drill-feedback");
@@ -897,6 +919,79 @@ function renderReplayPlayback(snapshot: ReplayPlaybackSnapshot): void {
     "aria-label",
     `Replay playfield at tick ${snapshot.processedTicks} of ${snapshot.durationTicks}`,
   );
+  syncReplayMoveReview(snapshot);
+}
+
+function renderReplayMoveReview(observations: readonly ReplayStackingObservation[]): void {
+  replayMoveReviewEntries = sampleReplayMoveReview(observations);
+  replayMoveReviewSelectedTick = null;
+  replayMoveReviewList.replaceChildren();
+  replayMoveReviewElement.hidden = replayMoveReviewEntries.length === 0;
+  replayMoveReviewCount.textContent = replayMoveReviewEntries.length === observations.length
+    ? observations.length + " PLACEMENTS"
+    : replayMoveReviewEntries.length + " / " + observations.length + " SAMPLED";
+  replayMoveReviewLabel.textContent = "SELECT A PLACEMENT";
+  replayMoveReviewHeadline.textContent = "Choose a move to inspect its board state.";
+  replayMoveReviewExplanation.textContent = "Select any placement below to jump the replay board to that moment and see what changed.";
+  replayMoveReviewHoles.textContent = "—";
+  replayMoveReviewHeight.textContent = "—";
+
+  for (const entry of replayMoveReviewEntries) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "replay-move-review-entry";
+    button.dataset.reviewTick = String(entry.tick);
+    button.setAttribute("aria-pressed", "false");
+    const number = document.createElement("span");
+    number.className = "replay-move-review-number";
+    number.textContent = String(entry.moveNumber).padStart(2, "0");
+    const piece = document.createElement("strong");
+    piece.className = "replay-move-review-piece piece-" + entry.lockedPiece.type;
+    piece.textContent = entry.lockedPiece.type;
+    const label = document.createElement("span");
+    label.className = "replay-move-review-tag";
+    label.textContent = entry.insight.label;
+    button.append(number, piece, label);
+    button.addEventListener("click", () => {
+      if (!replayPlayback) return;
+      replayPlaybackRunning = false;
+      replayPlaybackAccumulator = 0;
+      replayPlaybackPreviousFrameTime = null;
+      replayPlayButton.textContent = "PLAY";
+      renderReplayPlayback(replayPlayback.seek(entry.tick + 1));
+      replayResultBoardWrap.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    });
+    replayMoveReviewList.append(button);
+  }
+  syncReplayMoveReview(replayPlaybackSnapshot);
+}
+
+function syncReplayMoveReview(snapshot: ReplayPlaybackSnapshot | null): void {
+  if (!snapshot || replayMoveReviewEntries.length === 0) return;
+  let selected: ReplayMoveReview | null = null;
+  for (const entry of replayMoveReviewEntries) {
+    if (entry.tick < snapshot.processedTicks) selected = entry;
+    else break;
+  }
+  replayMoveReviewSelectedTick = selected?.tick ?? null;
+  for (const button of replayMoveReviewList.querySelectorAll<HTMLButtonElement>("[data-review-tick]")) {
+    const active = Number(button.dataset.reviewTick) === replayMoveReviewSelectedTick;
+    button.classList.toggle("is-selected", active);
+    button.setAttribute("aria-pressed", String(active));
+  }
+  if (!selected) {
+    replayMoveReviewLabel.textContent = "BEFORE FIRST LOCK";
+    replayMoveReviewHeadline.textContent = "The opening position";
+    replayMoveReviewExplanation.textContent = "Advance the replay or select a placement to inspect the board after a piece locks.";
+    replayMoveReviewHoles.textContent = "—";
+    replayMoveReviewHeight.textContent = "—";
+    return;
+  }
+  replayMoveReviewLabel.textContent = "PLACEMENT " + selected.moveNumber + " · TICK " + selected.tick;
+  replayMoveReviewHeadline.textContent = selected.insight.headline;
+  replayMoveReviewExplanation.textContent = selected.insight.explanation;
+  replayMoveReviewHoles.textContent = selected.insight.holesText;
+  replayMoveReviewHeight.textContent = selected.insight.heightText;
 }
 
 function renderCheeseDownstackCoaching(
@@ -1568,6 +1663,8 @@ replayFileInput.addEventListener("change", async () => {
     if (session.snapshot().state.garbageMask !== undefined) {
       const verifiedCheese = session.seek(session.snapshot().durationTicks);
       const downstackObservations = inspectReplayDownstackOpportunities(replay, session, 8);
+      const moveReview = inspectReplayStacking(replay, session);
+      renderReplayMoveReview(moveReview.observations);
       const initialCheese = session.reset();
       replayPlayback = session;
       replayPlaybackSnapshot = initialCheese;
@@ -1606,6 +1703,7 @@ replayFileInput.addEventListener("change", async () => {
     const horizontalRepeatInspection = inspectReplayHorizontalRepeats(replay, session);
     const cleanStackInspection = inspectReplayCleanStackPlacements(replay, session);
     const placementContinuation = inspectReplayPlacementOpportunities(replay, session);
+    const moveReview = inspectReplayStacking(replay, session);
     const softDropInspection = inspectReplaySoftDrops(replay, session);
     const verifiedFinal = lineClearInspection.finalSnapshot;
     const initial = session.reset();
@@ -1614,6 +1712,7 @@ replayFileInput.addEventListener("change", async () => {
 
     const result = verifiedFinal.result;
     renderReplayAnalytics(deriveReplayAnalytics(replay, verifiedFinal));
+    renderReplayMoveReview(moveReview.observations);
     renderHoldSwapDrill(verifiedFinal, inspection.successfulSwaps);
     renderRotationDrill(verifiedFinal, rotationInspection.successfulPlacements);
     renderLineClearDrill(verifiedFinal, lineClearInspection.successfulClears);
