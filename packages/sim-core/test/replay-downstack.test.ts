@@ -141,6 +141,98 @@ test("records actual Cheese board openings and the real next piece after a lock"
   }
 });
 
+test("analyses deterministic multi-lock Cheese replays across 10L, 18L and 100L", () => {
+  const seeds = [
+    seed,
+    ["87654321", "0fedcba9", "c3d2e1f0", "8796a5b4"] as unknown as SeedWordsHex,
+    ["a1b2c3d4", "10293847", "55667788", "90abcdef"] as unknown as SeedWordsHex,
+  ] as const;
+  const targets = [
+    {
+      label: "10L",
+      challenge: {
+        mode: "cheese" as const,
+        garbage_height: 10,
+        garbage_generator_version: "utetris.cheese-garbage-v1" as const,
+      },
+    },
+    {
+      label: "18L",
+      challenge: {
+        mode: "cheese" as const,
+        garbage_height: 18,
+        garbage_generator_version: "utetris.cheese-garbage-v1" as const,
+      },
+    },
+    {
+      label: "100L",
+      challenge: {
+        mode: "cheese" as const,
+        garbage_height: 10,
+        garbage_rows_target: 100 as const,
+        garbage_generator_version: CHEESE_RACE_GARBAGE_GENERATOR_VERSION,
+      },
+    },
+  ];
+
+  let replayCount = 0;
+  let observedLockCount = 0;
+  for (let seedIndex = 0; seedIndex < seeds.length; seedIndex += 1) {
+    for (const target of targets) {
+      const events: ReplayRecord["events"][number][] = [];
+      for (let tick = 0; tick < 3; tick += 1) {
+        const control = (seedIndex + tick) % 2 === 0 ? "left" as const : "right" as const;
+        const seq = tick * 3;
+        events.push(
+          { tick, seq, type: "key_down", control },
+          { tick, seq: seq + 1, type: "press", action: "hard_drop" },
+          { tick, seq: seq + 2, type: "key_up", control },
+        );
+      }
+
+      const record: ReplayRecord = {
+        ...cheeseReplay(events, 3),
+        seed: seeds[seedIndex],
+        challenge: target.challenge,
+      };
+      const playback = createReplayPlayback(record, options);
+      const final = playback.seek(3);
+      assert.equal(final.state.piecesLocked, 3, `${target.label} seed ${seedIndex + 1}`);
+      assert.ok(final.state.garbageMask, `${target.label} seed ${seedIndex + 1}`);
+
+      const observations = inspectReplayDownstackOpportunities(record, playback, 32);
+      const repeated = inspectReplayDownstackOpportunities(
+        record,
+        createReplayPlayback(record, options),
+        32,
+      );
+      assert.equal(observations.length, 3, `${target.label} seed ${seedIndex + 1}`);
+      assert.deepEqual(observations, repeated, `${target.label} seed ${seedIndex + 1} deterministic analysis`);
+      assert.deepEqual(observations.map((item) => item.tick), [0, 1, 2]);
+      for (const observation of observations) {
+        assert.ok(observation.lockedPiece, `${target.label} seed ${seedIndex + 1}`);
+        assert.ok(observation.garbageRowsRemaining >= 0, `${target.label} seed ${seedIndex + 1}`);
+        assert.equal(
+          observation.openings.length,
+          observation.garbageRowsRemaining,
+          `${target.label} seed ${seedIndex + 1}`,
+        );
+        assert.ok(observation.placementImpact, `${target.label} seed ${seedIndex + 1}`);
+      }
+      if (target.label === "100L") {
+        assert.equal(final.state.garbageRowsTarget, 100);
+        assert.equal(final.state.garbageHoles?.length, 100);
+        assert.equal(final.state.garbageRowsGenerated, 10);
+      }
+      replayCount += 1;
+      observedLockCount += observations.length;
+    }
+  }
+
+  assert.equal(replayCount, 9);
+  assert.equal(observedLockCount, 27);
+});
+
 test("rejects a garbage mask that marks an empty cell", () => {
   const board = createEmptyBoard();
   const garbageMask = new Uint8Array(board.length);
