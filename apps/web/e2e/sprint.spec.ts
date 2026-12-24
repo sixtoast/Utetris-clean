@@ -1729,6 +1729,12 @@ test("captures and verifies a terminal 100L Cheese replay with the queued challe
     garbageRowsCleared: 0,
   });
   expect(history.attempts[0].scenarioKey).toBe(scenarioKey);
+
+  await page.reload();
+  await page.locator("#profile-menu > summary").click();
+  await expect(page.locator("#practice-history-rows")).toContainText("REPLAY DOWNSTACK");
+  await expect(page.locator("#practice-history-rows")).toContainText("1 EXACT POSITION");
+  await expect(page.locator("#practice-history-rows")).toContainText("1 ABANDONED");
 });
 
 
