@@ -1,6 +1,6 @@
 import { createEmptyBoard } from "../../../packages/sim-core/src/board.ts";
 import { createSimulation, createPreparedSimulation, type SimulationEvent, type SimulationState } from "../../../packages/sim-core/src/simulation.ts";
-import type { SeedWordsHex } from "../../../packages/sim-core/src/randomiser.ts";
+import { PIECES, type Piece, type SeedWordsHex } from "../../../packages/sim-core/src/randomiser.ts";
 
 export type TrainingObjectiveStatus = "in-progress" | "passed" | "failed";
 
@@ -40,7 +40,7 @@ export type ReplayPlacementScenario = PreparedTrainingScenarioBase & {
   id: "replay-placement";
   targetPlacements: 1;
   sourceTick: number;
-  expectedPlacement: { type: import("../../../packages/sim-core/src/randomiser.ts").Piece; orientation: number; x: number; y: number };
+  expectedPlacement: { type: Piece; orientation: number; x: number; y: number };
   expectedBoard: Uint8Array;
   expectedLinesCleared: number;
 };
@@ -163,6 +163,7 @@ export function createReplayPlacementScenario(
     source.status !== "active" ||
     !Number.isSafeInteger(sourceTick) || sourceTick < 0 ||
     !expectedPlacement || typeof expectedPlacement !== "object" ||
+    !(PIECES as readonly string[]).includes(expectedPlacement.type) ||
     !Number.isSafeInteger(expectedPlacement.orientation) || expectedPlacement.orientation < 0 || expectedPlacement.orientation > 3 ||
     !Number.isSafeInteger(expectedPlacement.x) || !Number.isSafeInteger(expectedPlacement.y) ||
     !(expectedBoard instanceof Uint8Array) || expectedBoard.length !== 400 ||
