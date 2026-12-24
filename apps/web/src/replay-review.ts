@@ -1,4 +1,5 @@
 import type { ReplayStackingObservation } from "../../../packages/sim-core/src/replay-stacking.ts";
+import type { Piece } from "../../../packages/sim-core/src/randomiser.ts";
 
 export type ReplayMoveReviewSource = Pick<
   ReplayStackingObservation,
@@ -108,7 +109,40 @@ export function sampleReplayMoveReview(
 }
 
 
-export type ReplayKeyMomentKind = "line-clear" | "hole-change" | "height-change";
+export type ReplayKeyMomentKind =
+  | "line-clear"
+  | "hole-change"
+  | "height-change"
+  | "direct-garbage-clear"
+  | "two-piece-setup"
+  | "three-piece-recovery"
+  | "garbage-opening-blocked"
+  | "garbage-opening-narrowed";
+
+export type ReplayDownstackKeyMomentEvidence = {
+  tick: number;
+  nextPiece: {
+    piece: Piece;
+    placementsClearingGarbage: number;
+    example: { garbageRowsCleared: number } | null;
+  } | null;
+  twoPieceSetup: {
+    firstPiece: Piece;
+    secondPiece: Piece;
+    setupRoutes: number;
+    example: { garbageRowsClearedBySecond: number } | null;
+  } | null;
+  threePieceRecovery: {
+    firstPiece: Piece;
+    secondPiece: Piece;
+    thirdPiece: Piece;
+    example: { garbageRowsClearedByThird: number } | null;
+  } | null;
+  openingChanges: readonly {
+    blockedColumns: readonly number[];
+    remainingColumns: readonly number[];
+  }[];
+};
 
 export type ReplayKeyMoment = {
   tick: number;
@@ -124,11 +158,12 @@ export type ReplayKeyMoment = {
  */
 export function identifyReplayKeyMoments(
   observations: readonly (ReplayMoveReviewSource & { moveNumber?: number })[],
+  downstackEvidence: readonly ReplayDownstackKeyMomentEvidence[] = [],
 ): ReplayKeyMoment[] {
-  const moments: ReplayKeyMoment[] = [];
+  const momentsByTick = new Map<number, ReplayKeyMoment>();
   observations.forEach((observation, index) => {
     if (observation.linesCleared > 0) {
-      moments.push({
+      momentsByTick.set(observation.tick, {
         tick: observation.tick,
         moveNumber: observation.moveNumber ?? index + 1,
         kind: "line-clear",
@@ -167,7 +202,70 @@ export function identifyReplayKeyMoments(
       });
     }
   });
-  return moments;
+
+  const moveNumbers = new Map(observations.map((observation, index) => [
+    observation.tick,
+    observation.moveNumber ?? index + 1,
+  ]));
+  for (const evidence of downstackEvidence) {
+    const moveNumber = moveNumbers.get(evidence.tick);
+    if (moveNumber === undefined) continue;
+    let moment: ReplayKeyMoment | null = null;
+
+    if (evidence.nextPiece?.example && evidence.nextPiece.placementsClearingGarbage > 0) {
+      moment = {
+        tick: evidence.tick,
+        moveNumber,
+        kind: "direct-garbage-clear",
+        label: "DIRECT GARBAGE CLEAR",
+        detail: "The next " + evidence.nextPiece.piece + " has " +
+          evidence.nextPiece.placementsClearingGarbage + " untimed landing option(s) that clear original garbage. " +
+          "One reproducible example clears " + evidence.nextPiece.example.garbageRowsCleared + " row(s).",
+      };
+    } else if (evidence.twoPieceSetup?.example && evidence.twoPieceSetup.setupRoutes > 0) {
+      moment = {
+        tick: evidence.tick,
+        moveNumber,
+        kind: "two-piece-setup",
+        label: "TWO-PIECE SETUP",
+        detail: "A bounded search found " + evidence.twoPieceSetup.setupRoutes +
+          " " + evidence.twoPieceSetup.firstPiece + " → " + evidence.twoPieceSetup.secondPiece +
+          " setup route(s). The recorded example clears " +
+          evidence.twoPieceSetup.example.garbageRowsClearedBySecond +
+          " original-garbage row(s) with the second piece.",
+      };
+    } else if (evidence.threePieceRecovery?.example) {
+      moment = {
+        tick: evidence.tick,
+        moveNumber,
+        kind: "three-piece-recovery",
+        label: "THREE-PIECE RECOVERY",
+        detail: "A bounded search found a " + evidence.threePieceRecovery.firstPiece + " → " +
+          evidence.threePieceRecovery.secondPiece + " → " + evidence.threePieceRecovery.thirdPiece +
+          " recovery witness. The example clears " +
+          evidence.threePieceRecovery.example.garbageRowsClearedByThird +
+          " original-garbage row(s) with the third piece.",
+      };
+    } else {
+      const changedOpenings = evidence.openingChanges.filter(change => change.blockedColumns.length > 0);
+      if (changedOpenings.length > 0) {
+        const fullyBlocked = changedOpenings.filter(change => change.remainingColumns.length === 0).length;
+        moment = {
+          tick: evidence.tick,
+          moveNumber,
+          kind: fullyBlocked > 0 ? "garbage-opening-blocked" : "garbage-opening-narrowed",
+          label: fullyBlocked > 0 ? "GARBAGE OPENING BLOCKED" : "GARBAGE OPENING NARROWED",
+          detail: "This lock filled previously empty cells in " + changedOpenings.length +
+            " surviving original-garbage opening(s); " + fullyBlocked +
+            " now have no empty cells. The bounded search found no immediate or setup witness here.",
+        };
+      }
+    }
+
+    if (moment) momentsByTick.set(evidence.tick, moment);
+  }
+
+  return [...momentsByTick.values()].sort((left, right) => left.tick - right.tick);
 }
 
 /** Return the closest key moment strictly before or at/after the current replay cursor. */
