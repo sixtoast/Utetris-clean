@@ -347,11 +347,13 @@ test("replay-derived downstack objective uses original-garbage clears and its fu
     evaluateTrainingScenarioObjective(scenario, 0, passed).status,
     "passed",
   );
-  const terminalAfterClear = { ...passed, status: "topout" as const };
-  assert.equal(
-    evaluateTrainingScenarioObjective(scenario, 0, terminalAfterClear).status,
-    "passed",
-    "a verified original-garbage clear remains a pass even if the same tick also tops out",
+  const terminalAfterClear = { ...passed, status: "failed" as const };
+  const terminalResult = evaluateTrainingScenarioObjective(scenario, 0, terminalAfterClear);
+  assert.equal(terminalResult.status, "passed");
+  assert.match(
+    terminalResult.message,
+    /same lock also topped out.*not a surviving run/i,
+    "the clear objective remains passed, but feedback must disclose the top-out",
   );
 
   const failed = { ...scenario.initialState, piecesLocked: 2 };
