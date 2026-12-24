@@ -1,3 +1,9 @@
+## 2026-12-24 — longer-route replay coaching integration
+
+- Sampled Cheese replay analysis now searches for four-/five-piece recovery witnesses when shorter route searches find none and at least four known pieces remain.
+- Uses the actual active piece pose and exact 100L refill state when present. No future HOLD is searched.
+- Replay review can surface a longer-route key moment and show post-lock board snapshots for each route placement. Tests are authored but not executed; exact 100L integration and varied-run review remain open.
+
 ## 2026-12-24 — residue trace correctness refinement
 
 - Residue tracing now includes original hole columns even when already covered by player-built cells, and records whether each hole was initially open.
