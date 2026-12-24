@@ -5,11 +5,51 @@ import { BOARD_HEIGHT, BOARD_WIDTH, createEmptyBoard } from "../src/board.ts";
 import { getDownstackRouteRefill, inspectReplayPositionMultiPieceDownstackRoute, inspectDownstackPlacementImpact, inspectDownstackRouteResidue, inspectGarbageOpeningChanges, inspectMultiPieceDownstackRoute, inspectNextPieceGarbageOpportunities, inspectReplayDownstackOpportunities, inspectThreePieceRecoveryRoute, inspectTwoPieceSetupRoutes } from "../src/replay-downstack.ts";
 import { createReplayPlayback, REPLAY_SCHEMA_VERSION, type ReplayRecord } from "../src/replay.ts";
 import { CHEESE_RACE_GARBAGE_GENERATOR_VERSION } from "../src/cheese-garbage.ts";
-import { createCheeseRaceSimulation, createCheeseSimulation, RANDOMISER_VERSION, RULESET_ID, RULESET_VERSION } from "../src/simulation.ts";
+import { advanceSimulationTickWithTransitions, createCheeseRaceSimulation, createCheeseSimulation, RANDOMISER_VERSION, RULESET_ID, RULESET_VERSION, type SimulationEvent, type SimulationState } from "../src/simulation.ts";
 import type { SeedWordsHex } from "../src/randomiser.ts";
 
 const seed = ["12345678", "9abcdef0", "0badf00d", "c001d00d"] as unknown as SeedWordsHex;
 const options = { simulationBuildId: "downstack-opportunity-test", maxDurationTicks: 20 };
+
+type DirectedPlacementInput = "left" | "right" | "down" | "rotate_cw" | "rotate_ccw" | "hard_drop";
+
+/** Execute one untimed geometric witness through the canonical tick engine.
+ * Each one-cell input is pressed and released within a single deterministic tick.
+ */
+function executeDirectedPlacementPath(
+  initial: SimulationState,
+  path: readonly DirectedPlacementInput[],
+): SimulationState {
+  let state = initial;
+  const startingLocks = state.piecesLocked;
+  for (const action of path) {
+    const tick = state.nextTick;
+    let events: SimulationEvent[];
+    if (action === "left" || action === "right") {
+      events = [
+        { tick, seq: 0, type: "key_down", control: action },
+        { tick, seq: 1, type: "key_up", control: action },
+      ];
+    } else if (action === "down") {
+      events = [
+        { tick, seq: 0, type: "key_down", control: "soft_drop" },
+        { tick, seq: 1, type: "key_up", control: "soft_drop" },
+      ];
+    } else if (action === "rotate_cw" || action === "rotate_ccw") {
+      events = [{
+        tick,
+        seq: 0,
+        type: "press",
+        action: action === "rotate_cw" ? "rotate_clockwise" : "rotate_counter_clockwise",
+      }];
+    } else {
+      events = [{ tick, seq: 0, type: "press", action: "hard_drop" }];
+    }
+    state = advanceSimulationTickWithTransitions(state, events).state;
+    if (state.status !== "active" || state.piecesLocked > startingLocks) break;
+  }
+  return state;
+}
 
 function cheeseReplay(events: ReplayRecord["events"], durationTicks = 1): ReplayRecord {
   return {
@@ -242,6 +282,108 @@ test("analyses deterministic multi-lock Cheese replays across 10L, 18L and 100L"
 
   assert.equal(replayCount, 9);
   assert.equal(observedLockCount, 27);
+});
+
+// A bounded route-search policy produces reproducible garbage-directed traces.
+// This is solver-guided synthetic play, not human behaviour or a skill benchmark.
+test("replays solver-guided garbage-directed placements through canonical Cheese ticks", () => {
+  const seeds = [
+    seed,
+    ["87654321", "0fedcba9", "c3d2e1f0", "8796a5b4"] as unknown as SeedWordsHex,
+    ["a1b2c3d4", "10293847", "55667788", "90abcdef"] as unknown as SeedWordsHex,
+  ] as const;
+  const targets = [
+    { label: "10L", create: (caseSeed: SeedWordsHex) => createCheeseSimulation(caseSeed, 10), challenge: { mode: "cheese" as const, garbage_height: 10, garbage_generator_version: "utetris.cheese-garbage-v1" as const } },
+    { label: "18L", create: (caseSeed: SeedWordsHex) => createCheeseSimulation(caseSeed, 18), challenge: { mode: "cheese" as const, garbage_height: 18, garbage_generator_version: "utetris.cheese-garbage-v1" as const } },
+    { label: "100L", create: (caseSeed: SeedWordsHex) => createCheeseRaceSimulation(caseSeed, 10), challenge: { mode: "cheese" as const, garbage_height: 10, garbage_rows_target: 100 as const, garbage_generator_version: CHEESE_RACE_GARBAGE_GENERATOR_VERSION } },
+  ];
+  let replayCount = 0;
+  let directedPlacements = 0;
+  let fallbackPlacements = 0;
+  let lockObservations = 0;
+
+  for (const caseSeed of seeds) {
+    for (const target of targets) {
+      let state = target.create(caseSeed);
+      const events: ReplayRecord["events"][number][] = [];
+      for (let lock = 0; lock < 3 && state.status === "active"; lock += 1) {
+        const route = inspectReplayPositionMultiPieceDownstackRoute(state, {
+          maxNodes: 48,
+          maxCandidatesPerNode: 8,
+          maxRoutes: 2,
+        });
+        const direct = state.garbageMask
+          ? inspectNextPieceGarbageOpportunities(
+              state.board,
+              state.garbageMask,
+              state.activePiece.type,
+              state.activePiece,
+            )
+          : null;
+        const path = route?.route?.[0]?.inputPath ??
+          direct?.example?.inputPath ??
+          ["hard_drop" as const];
+        if (route?.route?.[0] || direct?.example) directedPlacements += 1;
+        else fallbackPlacements += 1;
+
+        const beforeLocks = state.piecesLocked;
+        for (const action of path) {
+          const tick = state.nextTick;
+          const seq = events.filter((event) => event.tick === tick).length;
+          if (action === "left" || action === "right") {
+            events.push(
+              { tick, seq, type: "key_down", control: action },
+              { tick, seq: seq + 1, type: "key_up", control: action },
+            );
+          } else if (action === "down") {
+            events.push(
+              { tick, seq, type: "key_down", control: "soft_drop" },
+              { tick, seq: seq + 1, type: "key_up", control: "soft_drop" },
+            );
+          } else if (action === "rotate_cw" || action === "rotate_ccw") {
+            events.push({ tick, seq, type: "press", action: action === "rotate_cw" ? "rotate_clockwise" : "rotate_counter_clockwise" });
+          } else {
+            events.push({ tick, seq, type: "press", action: "hard_drop" });
+          }
+          state = advanceSimulationTickWithTransitions(state, events.filter((event) => event.tick === tick)).state;
+          // The replay event list is assembled independently from the same deterministic state.
+          if (state.status !== "active" || state.piecesLocked > beforeLocks) break;
+        }
+        if (state.piecesLocked === beforeLocks) {
+          const tick = state.nextTick;
+          const seq = events.filter((event) => event.tick === tick).length;
+          const drop = { tick, seq, type: "press" as const, action: "hard_drop" as const };
+          events.push(drop);
+          state = advanceSimulationTickWithTransitions(state, [drop]).state;
+          fallbackPlacements += 1;
+        }
+        assert.ok(state.piecesLocked >= beforeLocks, target.label + " lock " + lock);
+      }
+
+      const record: ReplayRecord = {
+        ...cheeseReplay(events, state.elapsedTicks),
+        seed: caseSeed,
+        challenge: target.challenge,
+      };
+      const playback = createReplayPlayback(record, options);
+      const final = playback.seek(state.elapsedTicks);
+      assert.equal(final.state.piecesLocked, state.piecesLocked, target.label);
+      const observations = inspectReplayDownstackOpportunities(record, playback, 32);
+      assert.equal(observations.length, state.piecesLocked, target.label);
+      assert.deepEqual(
+        observations,
+        inspectReplayDownstackOpportunities(record, createReplayPlayback(record, options), 32),
+        target.label + " deterministic replay-derived analysis",
+      );
+      lockObservations += observations.length;
+      replayCount += 1;
+    }
+  }
+
+  assert.equal(replayCount, 9);
+  assert.ok(directedPlacements > 0, "at least one placement should follow a discovered route or direct-clear witness");
+  assert.ok(lockObservations >= directedPlacements);
+  assert.ok(fallbackPlacements >= 0);
 });
 
 test("rejects a garbage mask that marks an empty cell", () => {
