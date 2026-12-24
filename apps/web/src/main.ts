@@ -973,7 +973,9 @@ function syncReplayMoveReview(snapshot: ReplayPlaybackSnapshot | null): void {
     if (entry.tick < snapshot.processedTicks) selected = entry;
     else break;
   }
-  replayMoveReviewSelectedTick = selected?.tick ?? null;
+  const nextSelectedTick = selected?.tick ?? null;
+  if (nextSelectedTick === replayMoveReviewSelectedTick) return;
+  replayMoveReviewSelectedTick = nextSelectedTick;
   for (const button of replayMoveReviewList.querySelectorAll<HTMLButtonElement>("[data-review-tick]")) {
     const active = Number(button.dataset.reviewTick) === replayMoveReviewSelectedTick;
     button.classList.toggle("is-selected", active);
