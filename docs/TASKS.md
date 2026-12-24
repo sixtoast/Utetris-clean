@@ -13,13 +13,13 @@
 - [x] Verify the source-matched GitLab validation mirror, merge PR #1 at its exact head SHA, and confirm the resulting `main` commit `9177af15045eb129db71729165e2845b7f88e852`.
 - [ ] Validate the complete player journey on a physical iPhone/mobile Safari. This remains a separate acceptance step.
 
-Successful CI evidence: [pipeline 3243672060](https://gitlab.com/six-group5701852/utetris/-/pipelines/3243672060) validated the code changes and [pipeline 3243688950](https://gitlab.com/six-group5701852/utetris/-/pipelines/3243688950) revalidated the final documentation update. No local tests were run. CircleCI usage is exhausted; do not trigger CircleCI or use paid CI.
+Successful CI evidence: [pipeline 3243672060](https://gitlab.com/six-group5701852/utetris/-/pipelines/3243672060) and [pipeline 3243688950](https://gitlab.com/six-group5701852/utetris/-/pipelines/3243688950) validated the clean port and prepared-training PR. [Pipeline 3243790304](https://gitlab.com/six-group5701852/utetris/-/pipelines/3243790304) validated the replay-derived downstack branch, including the final focus correction. No local tests were run. CircleCI usage is exhausted; do not trigger CircleCI or use paid CI.
 
 The source transfer itself is complete and verified: 152 files, including all seven original incoming images, match the legacy main tree by Git blob SHA.
 
 ## Current product priority — downstack coaching
 
-Continue UT-012 using sustained Cheese runs, varied piece sequences and garbage patterns, and replay evidence. Build coaching around what the player actually did, not predetermined permutations or generic stack advice. The current downstack increment adds a replay-level next-practice focus, one-to-three-piece practice from the player's exact replay board and queue, and concrete input-path examples for geometric witnesses. It is awaiting full CI validation and merge. Define a defensible completion standard and validate it before moving on to finesse. Current analysis is bounded and untimed; it is not an optimal-route solver or calibrated skill grade.
+Continue UT-012 using sustained Cheese runs, varied piece sequences and garbage patterns, and replay evidence. Build coaching around what the player actually did, not predetermined permutations or generic stack advice. The current downstack increment adds a replay-level next-practice focus, one-to-three-piece practice from the player's exact replay board and queue, and concrete input-path examples for geometric witnesses. It passed GitLab pipeline [3243790304](https://gitlab.com/six-group5701852/utetris/-/pipelines/3243790304) and is ready for PR review; it is not yet merged. Define a defensible completion standard and validate it before moving on to finesse. Current analysis is bounded and untimed; it is not an optimal-route solver or calibrated skill grade.
 
 ## Next training priorities
 
