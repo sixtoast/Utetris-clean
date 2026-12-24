@@ -1754,6 +1754,7 @@ replayFileInput.addEventListener("change", async () => {
     if (session.snapshot().state.garbageMask !== undefined) {
       const verifiedCheese = session.seek(session.snapshot().durationTicks);
       const downstackObservations = inspectReplayDownstackOpportunities(replay, session, 8);
+      const placementContinuation = inspectReplayPlacementOpportunities(replay, session);
       const moveReview = inspectReplayStacking(replay, session);
       const initialCheese = session.reset();
       replayPlayback = session;
@@ -1762,9 +1763,10 @@ replayFileInput.addEventListener("change", async () => {
       for (const element of [
         holdDrillElement, rotationDrillElement, lineClearDrillElement,
         multiLineClearDrillElement, hardDropDrillElement, dasArrDrillElement,
-        cleanStackDrillElement, placementContinuationElement, softDropDrillElement,
+        cleanStackDrillElement, softDropDrillElement,
       ]) element.hidden = true;
       renderCheeseDownstackCoaching(downstackObservations);
+      renderPlacementContinuation(placementContinuation);
       const summary = document.createElement("p");
       summary.className = verifiedCheese.result?.status === "complete" ? "replay-valid" : "replay-partial";
       summary.textContent = "CHEESE REPLAY · " +
@@ -2120,6 +2122,7 @@ function finishCheeseRun(result: NonNullable<ReturnType<typeof getSimulationResu
     });
     replayPlayback = createReplayPlayback(replay, { simulationBuildId: SIMULATION_BUILD_ID, maxDurationTicks: MAX_REPLAY_DURATION_TICKS });
     const downstackObservations = inspectReplayDownstackOpportunities(replay, replayPlayback, 8);
+    const placementContinuation = inspectReplayPlacementOpportunities(replay, replayPlayback);
     const moveReview = inspectReplayStacking(replay, replayPlayback);
     replayPlaybackRunning = false;
     replayPlaybackAccumulator = 0;
@@ -2139,6 +2142,7 @@ function finishCheeseRun(result: NonNullable<ReturnType<typeof getSimulationResu
     summary.textContent = "VERIFIED CHEESE RUN · " + rowsCleared + "/" + rowsTarget + " original garbage rows · " + cellsCleared + " original garbage cells · " + result.piecesLocked + " pieces · " + formatTime(result.elapsedTicks);
     replayResultSummary.replaceChildren(summary);
     renderCheeseDownstackCoaching(downstackObservations);
+    renderPlacementContinuation(placementContinuation);
     lastReplay = replay;
     exportReplayButton.hidden = false;
     viewAnalysisButton.hidden = false;
