@@ -5,16 +5,15 @@ The ambition is a complete, polished learning and solo-competition platform. Del
 **Product scope:** UTetris has no live human-versus-human multiplayer, matchmaking, lobbies, networked real-time sessions or multiplayer tournaments. The owner has approved researching future multiplayer-style rulesets played against computer-controlled bots; these remain offline/single-user experiences and require no live multiplayer infrastructure. Asynchronous solo leaderboards remain in scope under [ADR-0003](DECISIONS/ADR-0003-asynchronous-solo-leaderboards.md). See [Bot-Opponent Modes Plan](BOT_OPPONENT_MODES_PLAN.md).
 
 
-## Current delivery checkpoint — 2026-12-23
+## Current delivery checkpoint — 2026-12-24
 
-- **Merged and implemented:** browser Sprint 40, keyboard/touch controls, pause/resume, local profile/progress, replay capture/export/import/playback, replay-verified live-run analytics, eight replay-backed drill categories, focused HOLD/rotation practice, bounded comparable practice history, replay-derived stacking/downstack observations, live multi-piece Cheese routes, clean-stacking replay review, prepared simulation starts and versioned prepared-position replays.
-- **Cheese Race formats:** 10L, 18L and deterministic 100L are merged. The 100L format uses a bounded 10×40 board, queued garbage refill, original-garbage provenance and versioned replay support. 10L remains the default. See [Cheese Race research and design](CHEESE_RACE_RESEARCH_AND_DESIGN.md) for source-backed rationale and explicit UTetris rules; exact Jstris refill parity is not claimed.
-- **Latest main commit:** PR #257 merged as `4455beb4bea3840b34a6e9685b58d80f18137ce9`. CircleCI `test` and `browser-e2e` both passed on this exact merge commit. Vercel is blocked by its free daily deployment rate limit.
-- **Deployment control:** Cloudflare Pages unexpectedly auto-deployed this merge to production at https://80182934.utetris.pages.dev. Production auto-deploy has since been disabled; preview deployments remain enabled. No rollback was performed. Do not deploy or re-enable production auto-deploy without explicit owner approval.
-- **Training guardrails:** use actual piece sequences, garbage patterns and replay evidence. A board puzzle can support recognition but cannot replace continuous race practice. Do not label geometric routes as timed-executable or optimal without a validated timing-aware model.
-- **Practice evidence:** local history is bounded and comparable summaries isolate exact exercise/scenario/version. These are repeatability observations, not calibrated skill ratings.
-- **Acceptance still outstanding:** manual desktop journey validation and physical iPhone/mobile Safari/touch ergonomics. Automated browser checks and a successful static deployment do not establish real-device usability.
-- **Scope:** no live human multiplayer. Offline bots remain an approved future direction, not the immediate priority. Preserve the R0 constraint and do not add paid services or deploy without explicit approval.
+- **Repository:** the clean `sixtoast/Utetris-clean` repository contains a verified 152-file port from legacy `sixtoast/UTetris` main commit `ec10b90b13c5505a7a1b2b0cd3423c4bc692c4b2`. All transferred file blob SHAs match; seven original images were preserved. The old repository remains untouched as a fallback.
+- **Implementation present:** deterministic simulation, Sprint browser client, keyboard/touch controls, profile/progress, replay capture/import/playback/analysis, practice drills, prepared scenarios, Cheese Race 10L/18L/100L, fixtures and tests.
+- **Validation:** source transfer is verified. Tests, build and browser E2E have not yet been run against the clean repository. CircleCI configuration is present, but no check results are reported yet. Physical iPhone/mobile Safari validation remains outstanding.
+- **Current training priority:** complete downstack coaching through sustained Cheese practice and replay evidence. Current analysis is bounded and untimed, not a validated grade or optimal-route solver. Do not advance to finesse until downstack has a defensible, validated completion standard.
+- **Legacy work:** old PRs #213–#217 and #268 have not been ported. Review them selectively against the clean mainline; do not copy stacked branch history or merge unreviewed code.
+- **Release control:** no deployment has been made from the clean repository. Do not deploy or enable production auto-deployment without explicit owner approval.
+- **Working method:** keep one active feature branch wherever possible; finish and integrate coherent player-facing changes before starting another.
 
 ## Stage 0 — Product and technical validation
 - Consolidate the product brief, personas, journeys and requirements.
