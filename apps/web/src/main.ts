@@ -1428,7 +1428,8 @@ function renderCheeseDownstackCoaching(
     if (multiRoute?.route && multiRoute.route.length >= 4) {
       const routeVisual = document.createElement("div");
       routeVisual.className = "downstack-route-visual downstack-route-visual-multi";
-      routeVisual.setAttribute("aria-label", "Bounded multi-piece downstack route, one post-lock board per placement");
+      routeVisual.tabIndex = 0;
+      routeVisual.setAttribute("aria-label", "Bounded multi-piece downstack route, one post-lock board per placement. Scroll horizontally to inspect each step.");
       for (const [index, step] of multiRoute.route.entries()) {
         const panel = document.createElement("div");
         panel.className = "downstack-route-stage";
