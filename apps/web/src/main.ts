@@ -542,9 +542,9 @@ function renderPracticeHistory(): void {
     const passes = downstackAttempts.filter((attempt) => attempt.outcome === "passed").length;
     const failures = downstackAttempts.filter((attempt) => attempt.outcome === "failed").length;
     const abandoned = downstackAttempts.filter((attempt) => attempt.outcome === "abandoned").length;
-        const attemptLabel = downstackAttempts.length === 1 ? "ATTEMPT" : "ATTEMPTS";
+    const attemptLabel = downstackAttempts.length === 1 ? "ATTEMPT" : "ATTEMPTS";
     const positionLabel = positions === 1 ? "POSITION" : "POSITIONS";
-    detail.textContent = `${downstackAttempts.length} ${attemptLabel} · `NaN EXACT ${positionLabel} · `NaN PASSED · `NaN FAILED · `NaN ABANDONED`;
+    detail.textContent = `${downstackAttempts.length} ${attemptLabel} · ${positions} EXACT ${positionLabel} · ${passes} PASSED · ${failures} FAILED · ${abandoned} ABANDONED`;
     row.append(name, detail);
     practiceHistoryRowsElement.append(row);
   }
