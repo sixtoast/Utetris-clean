@@ -63,6 +63,16 @@ The clean port and merged replay-derived downstack coaching increments are CI-va
 - Preserve original media, attribution and provenance. Do not expose private account information or precise locations in public rankings.
 - Use UK English and consider South African conditions and costs.
 
+## CI and development tooling decision — 2026-12-24
+
+- **GitLab Beta remains the primary project CI** while its no-cost runner quota is available. The clean repository's existing pipeline runs the deterministic simulation/web tests, production build and Chromium E2E suite. Repeated latest pipeline attempts for PR #10 were rejected before runner startup because of quota/runner availability; no test failure was reported.
+- **TestMu AI HyperExecute is a viable supplemental test-execution service, not a replacement for source control or the whole CI workflow.** Its official pricing page currently lists a free HyperExecute allowance of 300 execution minutes/month with up to two concurrent sessions; standard browser automation has a separate 100-minute lifetime free allowance. HyperExecute can be triggered from GitLab CI and runs frameworks including Playwright. Account concurrency was checked read-only; remaining minutes/credits were not exposed, and no job was submitted. Do not use paid sessions or exceed the free allowance without approval. Reference: https://www.testmuai.com/pricing/ and https://www.testmuai.com/agents/.
+- **Trylle** combines Git hosting/PR management with its own CI command surface, but its CLI is not available in the current execution environment. Do not migrate the repository or CI without a separate evaluation.
+- **Sprites** provides isolated remote development environments, not a CI service by itself. The connected organisation currently has no Sprites; none was created because resource costs/allowances were not confirmed.
+- **Termalin** is for remote server operations and monitoring, not a CI orchestrator.
+- **KernelCI** targets Linux kernel build, boot and hardware validation; it is not applicable to this browser Tetris project.
+- **AEOTester** audits SEO and AI-search visibility; it is not gameplay or code CI and remains low priority.
+
 ## Migration approach
 
 The new repository is the sole development destination once its build and core player journeys are verified. The old repository remains an untouched fallback during this transition. Port only useful, reviewed changes from its open PRs; do not reproduce its branch history. Do not delete or archive the old repository until the new one has been validated.
