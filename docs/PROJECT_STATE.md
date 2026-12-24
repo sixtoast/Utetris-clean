@@ -10,7 +10,7 @@
 
 The clean repository now contains 152 files from the source commit. File paths and Git blob SHAs were compared against the source tree; all transferred files match exactly. This includes the application, deterministic simulation core, tests, fixtures, documentation, CircleCI configuration and all seven original incoming images. The historical `docs/SESSION_LOG.md` was deliberately excluded. The original repository has not been modified and remains the fallback.
 
-No legacy branches or open PRs have been recreated. The old repository's PRs #213–#217 and #268 remain unported and require selective review; they must not be merged or copied wholesale. The clean repository has one migration commit on `main`.
+No legacy branches or open PRs have been recreated. The focused worker changes from old PR #268 are now ported into clean PR #1 on `feat/cheese-downstack-worker`; that PR remains open and has not been runtime-validated. Old PRs #213–#217 remain deferred because downstack coaching is the current product priority. Do not recreate their stacked branch history or port them wholesale. The clean repository has one migration commit on `main`.
 
 ## Player-facing implementation present in the port
 
@@ -28,7 +28,7 @@ These capabilities are present in the transferred source. They have **not yet be
 - **Local tests:** not run in this environment.
 - **Build:** not run in this environment.
 - **Browser E2E:** not run in this environment.
-- **CircleCI:** configuration copied; no check results are currently reported for the clean repository, so project activation and execution are unconfirmed.
+- **CircleCI:** configuration copied, but no check results are reported for the clean repository. The owner has exhausted the CircleCI usage budget; do not trigger more runs or substitute paid CI.
 - **Physical iPhone/mobile Safari:** not tested.
 - **Deployment:** none from the clean repository. No deployment is authorised without explicit approval.
 
@@ -36,7 +36,7 @@ Do not describe the clean repository as CI-validated, production-ready or physic
 
 ## Current product priorities
 
-1. Re-establish a reliable build and proportionate test validation in the clean repository.
+1. Continue the selective port of useful legacy changes on the existing feature branch; PR #1 contains the focused worker port but is not yet runtime-validated.
 2. Continue the downstack coaching work using sustained Cheese runs, real piece sequences, garbage patterns and replay evidence.
 3. Define and validate a defensible downstack completion standard. Current observations are bounded and untimed; they are not a validated skill grade, optimal-route solver or complete adaptive lesson.
 4. Only after downstack coaching is complete, move to finesse, then lookahead, then T-spins/openers and other advanced modules.
