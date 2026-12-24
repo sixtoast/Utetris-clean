@@ -293,6 +293,11 @@ export type DownstackWindowSummary = {
   distinctSeeds: number;
   distinctPositions: number;
   passRatePercent: number | null;
+  /** Earliest retained completed outcome for each exact position, excluding retries. */
+  positionFirstCompletedAttempts: number;
+  positionFirstPasses: number;
+  positionFirstFailures: number;
+  positionFirstPassRatePercent: number | null;
 };
 
 /**
@@ -327,6 +332,26 @@ export function summariseDownstackPracticeWindow(
   const completed = attempts.filter(({ attempt }) => attempt.outcome === "passed" || attempt.outcome === "failed");
   const passes = completed.filter(({ attempt }) => attempt.outcome === "passed").length;
   const failures = completed.length - passes;
+
+  // History is stored newest-first and capped. Select the earliest retained
+  // completed attempt per exact position so retries cannot dominate this view.
+  const earliestCompletedByPosition = new Map<string, { attempt: PracticeAttempt; index: number }>();
+  for (let index = 0; index < attempts.length; index += 1) {
+    const { attempt } = attempts[index];
+    if (attempt.outcome !== "passed" && attempt.outcome !== "failed") continue;
+    const key = attempt.scenarioKey!;
+    const existing = earliestCompletedByPosition.get(key);
+    if (
+      !existing ||
+      attempt.finishedAt < existing.attempt.finishedAt ||
+      (attempt.finishedAt === existing.attempt.finishedAt && index > existing.index)
+    ) {
+      earliestCompletedByPosition.set(key, { attempt, index });
+    }
+  }
+  const positionFirstCompleted = [...earliestCompletedByPosition.values()];
+  const positionFirstPasses = positionFirstCompleted.filter(({ attempt }) => attempt.outcome === "passed").length;
+  const positionFirstFailures = positionFirstCompleted.length - positionFirstPasses;
   return {
     witnessWindow,
     attempts: attempts.length,
@@ -338,6 +363,12 @@ export function summariseDownstackPracticeWindow(
     distinctSeeds: new Set(completed.map(({ identity }) => identity.seedKey)).size,
     distinctPositions: new Set(completed.map(({ attempt }) => attempt.scenarioKey)).size,
     passRatePercent: completed.length > 0 ? (passes / completed.length) * 100 : null,
+    positionFirstCompletedAttempts: positionFirstCompleted.length,
+    positionFirstPasses,
+    positionFirstFailures,
+    positionFirstPassRatePercent: positionFirstCompleted.length > 0
+      ? (positionFirstPasses / positionFirstCompleted.length) * 100
+      : null,
   };
 }
 
