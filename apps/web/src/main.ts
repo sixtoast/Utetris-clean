@@ -1909,7 +1909,11 @@ function startTrainingScenario(scenario: PreparedTrainingScenario): void {
   physicallyHeld.clear();
   for (const event of e2ePreloadedEvents) enqueueAt(event.input, event.tick);
   e2ePreloadedEvents = [];
-  if (!replayDownstack) {
+  if (replayDownstack) {
+    replayPlaybackRunning = false;
+    replayPlaybackAccumulator = 0;
+    replayPlaybackPreviousFrameTime = null;
+  } else {
     replayPlaybackRunning = false;
     replayPlayback = null;
     replayPlaybackSnapshot = null;
