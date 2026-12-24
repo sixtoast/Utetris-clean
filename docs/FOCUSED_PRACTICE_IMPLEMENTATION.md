@@ -91,6 +91,14 @@ The objective is to clear at least one original-garbage row within the witness w
 
 This is replay-derived practice, not a fixed permutation curriculum. It adapts the board and piece sequence from the player's own run, but the current version does not yet learn across attempts or infer a persistent weakness. A route witness is geometric and untimed; it does not prove a fastest, safest or timing-executable route.
 
+### Exact-position practice history
+
+Replay-derived downstack attempts are recorded locally with their outcome, elapsed ticks, placements used and original-garbage rows cleared. A challenge key is built from the exact board, garbage mask, active piece state, queue/randomiser state, held piece, Cheese generator metadata and one-to-three-piece witness window. The replay tick itself is excluded, so the same challenge state reached at a different point in a replay can still be compared.
+
+The replay review shows the history for that exact position. The profile summary shows the total number of downstack attempts and distinct exact positions. Repeat guidance is deliberately narrow: after three comparable completed attempts at the same exact position, it suggests repeating only if at least two failed to clear original garbage. Abandoned and unverified attempts remain visible but do not count as completed evidence. The local history is bounded to the latest 20 practice attempts.
+
+This is repeatability evidence for one exact challenge, not cross-run skill grading. Different boards, queues or witness windows are never pooled into one pass rate. It does not yet establish whether the player has improved across varied Cheese runs or provide a defensible downstack completion standard.
+
 ### Concrete replay route guidance
 
 For sampled replay positions with a direct clear witness, review now displays the landing cells and an input path from that exact spawned piece position. Two-piece and three-piece examples also show the input paths for later pieces from their spawn states. The paths are descriptive witnesses, not rankings or strategic recommendations.
