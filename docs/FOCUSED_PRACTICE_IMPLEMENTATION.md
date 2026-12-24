@@ -101,9 +101,9 @@ This is repeatability evidence for one exact challenge, not cross-run skill grad
 
 ### Cross-run downstack evidence
 
-The profile practice history adds descriptive samples across distinct replay positions. Samples are separated by one-piece direct clear, two-piece setup and three-piece recovery, and also by the Cheese garbage generator (standard 10L/18L versus queued 100L Race). Only attempts with the current ruleset ID/version and randomiser version are included. Abandoned and unverified attempts remain visible but do not enter completed pass rates. Each sample reports its completed pass/fail count, attempt-weighted pass rate, distinct source seeds and distinct exact positions.
+The profile practice history adds descriptive samples across distinct replay positions. Samples are separated by one-piece direct clear, two-piece setup and three-piece recovery, and by Cheese format: standard 10L, standard 18L and queued 100L Race are kept separate even when they share a garbage generator. Only attempts with the current ruleset ID/version and randomiser version are included. Abandoned and unverified attempts remain visible but do not enter completed pass rates. Each sample reports its completed pass/fail count, attempt-weighted pass rate, distinct source seeds and distinct exact positions.
 
-This is a view of collected practice attempts, not a calibrated skill rating. Repeating one position can affect the attempt-weighted rate, so distinct position and seed counts are shown alongside it. Different witness windows, garbage generators or mechanics versions are never pooled. The sample does not yet prove improvement over time or establish a downstack completion standard.
+This is a view of collected practice attempts, not a calibrated skill rating. Repeating one position can affect the attempt-weighted rate, so distinct position and seed counts are shown alongside it. Different witness windows, garbage targets, garbage generators or mechanics versions are never pooled. The sample does not yet prove improvement over time or establish a downstack completion standard.
 
 **Implementation status:** this increment is being developed on `feat/downstack-cross-run-evidence-v2`; it has not yet passed CI or been merged.
 
