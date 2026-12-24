@@ -1,3 +1,10 @@
+## 2026-12-24 — 100L replay refill-state seam covered
+
+- Extracted `getDownstackRouteRefill` as the single adapter helper that copies the exact 100L hole sequence and carries the generated-row cursor, already-cleared-row count and 100L target into bounded route search. It returns `null` when any required field is absent; it does not invent a refill queue.
+- The replay test now reconstructs a Cheese Race replay through `createReplayPlayback`, checks the real initial state contains the complete 100-hole sequence, and asserts the adapter helper returns the exact holes plus generated=10, cleared=0 and target=100. It also checks non-100L state returns `null`.
+- This covers replay reconstruction and the refill-state adapter seam, but it does **not yet** exercise the helper after an actual replay lock or prove that a multi-piece witness consumes the next generated hole. A post-lock 100L replay fixture remains outstanding.
+- The four-placement synthetic witness and this new 100L state test are authored but **not executed**. No runtime result is claimed.
+
 ## 2026-12-24 — genuine four-placement route fixture added
 
 - Added a deterministic simulation regression fixture with an original-garbage row containing eight consecutive empty cells and a known queue of four O pieces. Each O placement can fill two cells in that row, so a first-clear witness requires four placements; the test asserts the route length and per-placement garbage-clear sequence.
