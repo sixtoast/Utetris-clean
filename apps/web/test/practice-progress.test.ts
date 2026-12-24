@@ -490,10 +490,12 @@ describe("downstack evidence across varied replay positions", () => {
       });
     };
 
-    add(firstPosition, "failed", 100);
+    // Simulate a device-clock adjustment: insertion order, not timestamps,
+    // still identifies the earliest retained completed outcome.
+    add(firstPosition, "failed", 300);
     add(firstPosition, "passed", 200);
-    add(secondPosition, "passed", 300);
-    add(secondPosition, "abandoned", 400);
+    add(secondPosition, "passed", 400);
+    add(secondPosition, "abandoned", 500);
 
     const summary = summariseDownstackPracticeWindow(progress, 1, context);
     assert.equal(summary.completedAttempts, 3);
