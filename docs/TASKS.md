@@ -1,3 +1,11 @@
+## 2026-12-24 — measurable solver-guided trace coverage
+
+- [x] Count route-guided, direct-clear-guided and fallback placements in the synthetic corpus.
+- [x] Emit the coverage distribution as a test diagnostic and ensure every replay lock is accounted for.
+- [x] Set each replay's validation duration ceiling from its actual deterministic duration.
+- [ ] Execute focused tests and inspect the reported distribution; still blocked by unavailable free runner/local checkout.
+- [ ] Add real player replays and human review before completion.
+
 ## 2026-12-24 — solver-guided Cheese trace coverage
 
 - [x] Add deterministic solver-guided synthetic replay traces across 10L, 18L and 100L Cheese.
