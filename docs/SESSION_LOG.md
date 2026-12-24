@@ -5,7 +5,7 @@
 - Alternative comparisons use the existing replay-derived untimed placement enumerator and are bounded to 12 sampled positions. Moves outside that sample are explicitly identified; the interface does not claim exhaustive search or strategic optimality.
 - Added a browser assertion for selecting a seeded Sprint move and inspecting the resulting board comparison. The E2E assertion allows duplicate alternative candidates when the geometric extrema coincide.
 - Updated the review specification, focused-practice implementation, task list and project-state checkpoint.
-- Latest exact-source GitLab Beta validation is pending for this increment. No merge or production deployment was performed; physical iPhone/mobile Safari validation remains outstanding.
+- Final exact-source mirror commit `1be50e3e034f03366ec10b6688a9c23b7b27b81e` matched all 13 changed GitHub file blobs. GitLab Beta pipeline [3244443066](https://gitlab.com/six-group5701852/utetris/-/pipelines/3244443066) passed 519 simulation tests, 70 web tests, production build and 54/54 Chromium E2E tests, including the live-Cheese alternative comparison. Vercel generated a ready PR preview, but it has not been manually tested. No merge or production deployment was performed; physical iPhone/mobile Safari validation remains outstanding.
 
 ---
 
