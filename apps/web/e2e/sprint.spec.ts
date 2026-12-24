@@ -963,10 +963,12 @@ test("completes a live seeded 40-line Sprint through replay capture and baseline
   const afterRetry = await page.evaluate(() => ({
     progress: JSON.parse(localStorage.getItem("utetris.sprint-foundations.v1") ?? "null"),
     localProgress: JSON.parse(localStorage.getItem("utetris.local-progress.v1") ?? "null"),
+    personalBest: localStorage.getItem("utetris.sprint40.personal-best.v1"),
   }));
   expect(afterRetry.progress.completedAttempts).toBe(2);
   expect(afterRetry.localProgress.runsStarted).toBe(2);
   expect(afterRetry.localProgress.runsCompleted).toBe(2);
+  expect(afterRetry.personalBest).toBe(String(fixture.expected_result.elapsed_ticks / 240));
   await page.locator("#complete-line-return").click();
   await expect(page.locator("#topbar-mode-label")).toHaveText("SPRINT 40L");
   await expect(page.locator("#replay-move-review")).toBeVisible();
