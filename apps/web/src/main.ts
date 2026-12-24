@@ -978,7 +978,11 @@ function renderReplayMoveReview(
     button.type = "button";
     button.className = "replay-move-review-entry";
     button.dataset.reviewTick = String(entry.tick);
-    if (replayKeyMoments.some(moment => moment.tick === entry.tick)) button.dataset.keyMoment = "true";
+    const keyMoment = replayKeyMoments.find(moment => moment.tick === entry.tick);
+    if (keyMoment) {
+      button.dataset.keyMoment = "true";
+      button.dataset.keyMomentKind = keyMoment.kind;
+    }
     button.setAttribute("aria-pressed", "false");
     const number = document.createElement("span");
     number.className = "replay-move-review-number";
