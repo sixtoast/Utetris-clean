@@ -125,7 +125,7 @@ test("replay-derived downstack practice preserves the exact Cheese board, garbag
   const source = createCheeseSimulation([
     "12345678", "9abcdef0", "0badf00d", "c001d00d",
   ] as unknown as SeedWordsHex, 10);
-  const scenario = createReplayDownstackScenario(source, 42, 2);
+  const scenario = createReplayDownstackScenario(source, 42, 2, "sim-build-a");
   assert.equal(scenario.id, "replay-downstack");
   assert.equal(scenario.sourceTick, 42);
   assert.equal(scenario.maxPlacements, 2);
