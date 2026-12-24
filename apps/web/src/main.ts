@@ -28,6 +28,13 @@ import { isReplayStepDisabled } from "./replay-controls.ts";
 import { DEFAULT_SPRINT_FOUNDATIONS_PROGRESS, parseSprintFoundationsProgress, serializeSprintFoundationsProgress } from "./sprint-foundations.ts";
 import { parsePracticeProgress, recordPracticeAttempt, serializePracticeProgress, summariseComparablePracticeAttempts, recommendPracticeRepeat, PRACTICE_RECOMMENDATION_SAMPLE_SIZE, PRACTICE_RECOMMENDATION_FAILURE_THRESHOLD, type PracticeExerciseId, type PracticeAttemptOutcome } from "./practice-progress.ts";
 import { getPracticeScenario } from "./practice-scenarios.ts";
+import {
+  parseDownstackPracticeProgress,
+  recordDownstackPracticeAttempt,
+  serializeDownstackPracticeProgress,
+  summariseDownstackPracticeAttempts,
+  type DownstackPracticeOutcome,
+} from "./downstack-practice-progress.ts";
 import { createCompleteTheLineScenario, createFourLineWellScenario, createReplayDownstackScenario, evaluateTrainingScenarioObjective, type PreparedTrainingScenario } from "./training-scenarios.ts";
 import { verifySprintFoundationsReplay } from "./sprint-foundations-verification.ts";
 
@@ -53,6 +60,7 @@ const PROFILE_KEY = "utetris.local-profile.v1";
 const PROGRESS_KEY = "utetris.local-progress.v1";
 const SPRINT_FOUNDATIONS_KEY = "utetris.sprint-foundations.v1";
 const PRACTICE_PROGRESS_KEY = "utetris.practice-progress.v1";
+const DOWNSTACK_PRACTICE_PROGRESS_KEY = "utetris.downstack-practice-progress.v1";
 const AVATAR_IMAGES = [avatarA, avatarB, avatarC, avatarD] as const;
 
 function readLocalProfile() {
@@ -73,6 +81,10 @@ let sprintFoundationsProgress = readSprintFoundationsProgress();
 let practiceProgress = (() => {
   try { return parsePracticeProgress(localStorage.getItem(PRACTICE_PROGRESS_KEY)); }
   catch { return parsePracticeProgress(null); }
+})();
+let downstackPracticeProgress = (() => {
+  try { return parseDownstackPracticeProgress(localStorage.getItem(DOWNSTACK_PRACTICE_PROGRESS_KEY)); }
+  catch { return parseDownstackPracticeProgress(null); }
 })();
 let sprintFoundationsFeedback = "";
 const TICK_MS = 1000 / TICK_RATE;
@@ -553,6 +565,55 @@ function recordPracticeOutcome(exercise: PracticeExerciseId, outcome: PracticeAt
   });
   savePracticeProgress();
   renderPracticeHistory();
+}
+
+function saveDownstackPracticeProgress(): void {
+  try {
+    localStorage.setItem(
+      DOWNSTACK_PRACTICE_PROGRESS_KEY,
+      serializeDownstackPracticeProgress(downstackPracticeProgress),
+    );
+  } catch { /* Practice remains usable when local storage is unavailable. */ }
+}
+
+function describeDownstackPracticeHistory(scenarioKey: string): string {
+  const summary = summariseDownstackPracticeAttempts(downstackPracticeProgress, scenarioKey);
+  const abandoned = summary.abandoned > 0 ? ` ${summary.abandoned} earlier attempt(s) were abandoned and are excluded.` : "";
+  if (summary.completedAttempts === 0) {
+    return "No completed attempts on this exact position yet." + abandoned;
+  }
+  if (summary.recommendation === "insufficient-evidence") {
+    return `${summary.completedAttempts} completed attempt(s) on this exact position; ${summary.passes} cleared a garbage row and ${summary.failures} did not. Three comparable completed attempts are needed before a repeat prompt.` + abandoned;
+  }
+  if (summary.recommendation === "repeat-position") {
+    return `In the last ${summary.recentCompleted} completed attempts on this exact position, ${summary.recentFailures} ended before clearing an original-garbage row. Repeating this same position may help.` + abandoned;
+  }
+  return `In the last ${summary.recentCompleted} completed attempts on this exact position, ${summary.recentPasses} cleared an original-garbage row. No repeat prompt is suggested for this position.` + abandoned;
+}
+
+function recordDownstackPracticeOutcome(outcome: DownstackPracticeOutcome): void {
+  const scenario = completeLineScenario;
+  if (
+    !scenario ||
+    scenario.id !== "replay-downstack" ||
+    downstackPracticeAttemptRecorded ||
+    !simulation
+  ) return;
+  const rowsCleared = Math.max(
+    0,
+    (simulation.garbageRowsCleared ?? scenario.initialGarbageRowsCleared) -
+      scenario.initialGarbageRowsCleared,
+  );
+  downstackPracticeProgress = recordDownstackPracticeAttempt(downstackPracticeProgress, {
+    scenarioKey: scenario.scenarioKey,
+    outcome,
+    elapsedTicks: simulation.elapsedTicks,
+    piecesLocked: Math.max(0, simulation.piecesLocked - scenario.initialState.piecesLocked),
+    garbageRowsCleared: rowsCleared,
+    finishedAt: Date.now(),
+  });
+  downstackPracticeAttemptRecorded = true;
+  saveDownstackPracticeProgress();
 }
 
 function abandonActivePractice(): void {
@@ -1529,6 +1590,7 @@ let completeLineHintIndex = 0;
 let completeLineInitialLines = 0;
 let completeLineInitialGarbageRows = 0;
 let completeLineScenario: PreparedTrainingScenario | null = null;
+let downstackPracticeAttemptRecorded = false;
 let lastReplay: ReplayRecord | null = null;
 const pendingEvents = new Map<number, PendingInput[]>();
 const physicallyHeld = new Set<string>();
