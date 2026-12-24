@@ -456,6 +456,28 @@ test("finds a reproducible multi-piece route using a five-piece known preview", 
   assert.ok(result.candidatesExamined > 0);
 });
 
+test("tracks an original garbage hole even when a player placement currently covers it", () => {
+  const board = createEmptyBoard();
+  const garbageMask = new Uint8Array(board.length);
+  const row = BOARD_HEIGHT - 1;
+  const start = row * BOARD_WIDTH;
+  for (let x = 0; x < BOARD_WIDTH; x += 1) {
+    if (x === 4) continue;
+    board[start + x] = 1;
+    garbageMask[start + x] = 1;
+  }
+  board[start + 4] = 1; // Player-built cover; the provenance mask still identifies the original hole.
+
+  const trace = inspectDownstackRouteResidue(board, garbageMask, []);
+  assert.equal(trace.length, 1);
+  assert.equal(trace[0].initialGarbageRow, row);
+  assert.equal(trace[0].holeColumn, 4);
+  assert.equal(trace[0].initialHoleOpen, false);
+  assert.equal(trace[0].initialPlayerCellsAboveHole, 0);
+  assert.equal(trace[0].finalHoleStillOpen, false);
+  assert.equal(trace[0].status, "no-player-residue-observed");
+});
+
 test("traces player residue naturally removed by a line clear above a garbage hole", () => {
   const initialBoard = createEmptyBoard();
   const initialMask = new Uint8Array(initialBoard.length);
