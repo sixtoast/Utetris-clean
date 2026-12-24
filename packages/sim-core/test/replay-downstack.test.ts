@@ -466,7 +466,8 @@ test("traces player residue naturally removed by a line clear above a garbage ho
     initialBoard[garbageStart + x] = 1;
     initialMask[garbageStart + x] = 1;
   }
-  initialBoard[(garbageRow - 1) * BOARD_WIDTH + 4] = 1;
+  const playerRow = (garbageRow - 1) * BOARD_WIDTH;
+  for (let x = 3; x < BOARD_WIDTH; x += 1) initialBoard[playerRow + x] = 1;
 
   const afterBoard = createEmptyBoard();
   const afterMask = new Uint8Array(afterBoard.length);
@@ -475,11 +476,12 @@ test("traces player residue naturally removed by a line clear above a garbage ho
     afterBoard[garbageStart + x] = 1;
     afterMask[garbageStart + x] = 1;
   }
+  afterBoard[playerRow + 1] = 1; // The T's top cell compacts down after its row clears.
 
   const trace = inspectDownstackRouteResidue(initialBoard, initialMask, [{
     piece: "T",
-    landing: { type: "T", orientation: 0, x: 3, y: 18 },
-    landingCells: [],
+    landing: { type: "T", orientation: 0, x: 0, y: garbageRow - 2 },
+    landingCells: [{ x: 1, y: garbageRow - 2 }, { x: 0, y: garbageRow - 1 }, { x: 1, y: garbageRow - 1 }, { x: 2, y: garbageRow - 1 }],
     inputPath: ["hard_drop"],
     board: Array.from(afterBoard),
     garbageMask: Array.from(afterMask),
