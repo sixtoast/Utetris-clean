@@ -1,5 +1,6 @@
 import {
   createSimulation,
+  advanceSimulationTickWithTransitions,
   createCheeseSimulation,
   createCheeseRaceSimulation,
   getSimulationResult,
@@ -2471,33 +2472,37 @@ function finishReplayPlacementTraining(scenario: ReplayPlacementScenario): void 
   completeLineHintButton.disabled = true;
   completeLineHintButton.textContent = "PLACEMENT REVIEWED";
   try {
-    const partialReplay = {
-      ...buildPartialReplayRecord({
-        seed: currentSeed,
-        simulationBuildId: SIMULATION_BUILD_ID,
-        events: recordedEvents,
-        durationTicks: simulation.elapsedTicks,
-      }),
-      initial_state: replayInitialStateForTraining(scenario),
-      metadata: {
-        kind: "replay-placement-retry",
-        source_tick: scenario.sourceTick,
-        scenario_version: scenario.version,
-      },
-    } satisfies ReplayRecord;
-    const playback = createReplayPlayback(partialReplay, {
-      simulationBuildId: SIMULATION_BUILD_ID,
-      maxDurationTicks: MAX_REPLAY_DURATION_TICKS,
-    });
-    const observation = inspectReplayStacking(partialReplay, playback).observations[0];
-    if (!observation) throw new Error("The retry replay did not contain a confirmed piece lock");
-    const actual = observation.lockedPiece;
+    const eventsByTick = new Map<number, SimulationEvent[]>();
+    for (const event of recordedEvents) {
+      const events = eventsByTick.get(event.tick) ?? [];
+      events.push(event);
+      eventsByTick.set(event.tick, events);
+    }
+    let verificationState = scenario.initialState;
+    let lockTransition: ReturnType<typeof advanceSimulationTickWithTransitions>["lockTransition"] = null;
+    for (let tick = 0; tick < simulation.elapsedTicks; tick += 1) {
+      const advanced = advanceSimulationTickWithTransitions(
+        verificationState,
+        eventsByTick.get(tick) ?? [],
+      );
+      verificationState = advanced.state;
+      if (advanced.lockTransition) {
+        lockTransition = advanced.lockTransition;
+        break;
+      }
+    }
+    if (!lockTransition) throw new Error("The retry inputs did not produce a confirmed piece lock");
+    if (verificationState.piecesLocked !== simulation.piecesLocked ||
+        verificationState.board.some((cell, index) => cell !== simulation?.board[index])) {
+      throw new Error("The retry replay did not reproduce the live simulation state");
+    }
+    const actual = lockTransition.piece;
     const expected = scenario.expectedPlacement;
     const matchedPose = actual.type === expected.type &&
       actual.orientation === expected.orientation &&
       actual.x === expected.x &&
       actual.y === expected.y;
-    const matchedLines = observation.linesCleared === scenario.expectedLinesCleared;
+    const matchedLines = lockTransition.linesCleared === scenario.expectedLinesCleared;
     let differingCells = 0;
     for (let index = 0; index < scenario.expectedBoard.length; index += 1) {
       if (simulation.board[index] !== scenario.expectedBoard[index]) differingCells += 1;
