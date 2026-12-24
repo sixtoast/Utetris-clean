@@ -1,6 +1,36 @@
-> **Current status — 2026-12-24; PR #267 merge commit `b6bd50d8ddf719d7f1338cbabbd81ddd8a549ee8`.** PR #267 adds replay review feedback showing which previously empty columns in surviving original-garbage rows were filled by a lock, including line-clear compaction and 100L refill row movement. Its exact PR head passed CircleCI unit, browser E2E and Vercel checks. At the latest post-merge status query, CircleCI unit and browser E2E were pending and Vercel had passed.
->
-> **Current product priority:** continue UT-012 downstack coaching through real Cheese runs and replay evidence. Current analysis is bounded and untimed; it does not establish optimal play or a validated skill grade. Do not move to finesse until downstack training has a defensible, validated completion standard.
->
-> **Acceptance still outstanding:** confirm post-merge CircleCI, demonstrate successful full 100L browser completion, complete manual desktop journey validation and test physical iPhone/mobile Safari.
+# UTetris Active Tasks
 
+**Last updated:** 2026-12-24  
+**Canonical repository:** `sixtoast/Utetris-clean`
+
+## Highest priority — clean port validation
+
+- [ ] Confirm CircleCI is enabled for the clean repository and inspect the first run.
+- [ ] Run the deterministic simulation and web-input tests.
+- [ ] Run the browser build and E2E suite; fix meaningful failures before feature work.
+- [ ] Validate the complete desktop player journey. Physical iPhone/mobile Safari testing remains a separate, uncompleted acceptance step.
+
+The source transfer itself is complete and verified: 152 files, including all seven original incoming images, match the legacy main tree by Git blob SHA. This is not a substitute for runtime validation.
+
+## Current product priority — downstack coaching
+
+Continue UT-012 using sustained Cheese runs, varied piece sequences and garbage patterns, and replay evidence. Build coaching around what the player actually did, not predetermined permutations or generic stack advice. Define a defensible completion standard and validate it before moving on to finesse. Current analysis is bounded and untimed; it is not an optimal-route solver or calibrated skill grade.
+
+## Next training priorities
+
+After downstack coaching is complete:
+1. Finesse, grounded in the active input model and actual input logs.
+2. Lookahead and queue planning.
+3. T-spins, openers, combos and perfect clears.
+
+## Legacy PR review
+
+Review old-repository PRs #213–#217 and #268 selectively. Port only changes that provide clear player value, fit the current clean mainline and can be validated. Do not recreate old branches, merge stacked PRs wholesale or leave completed work in draft PRs.
+
+## Ongoing constraints
+
+- One active feature branch wherever possible; reuse it for related work.
+- No live human multiplayer, matchmaking or online lobbies.
+- Bots are approved as a future offline/solo feature.
+- R0 budget; no paid services or deployments without explicit approval.
+- Do not claim CI, build, browser, mobile or production validation that has not occurred.
