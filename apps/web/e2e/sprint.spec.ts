@@ -286,7 +286,9 @@ test("starts, pauses and resumes the Sprint from visible controls and the keyboa
   await start.click();
   await expect(status).toHaveText("RUNNING");
   await expect(page.locator("#downstack-live-coach")).toBeHidden();
-  await expect(start).toBeFocused();
+  // The Start button lives inside the now-hidden overlay. Focus should move
+  // to the visible pause control so keyboard users are not left on hidden UI.
+  await expect(pause).toBeFocused();
   await expect(pause).toBeEnabled();
   await expect(pause).toHaveText("PAUSE RUN");
 
