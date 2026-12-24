@@ -500,6 +500,8 @@ export type DownstackRouteRefill = {
   holes: readonly number[];
   /** Number of garbage rows already generated, used as the next hole index. */
   rowsGenerated: number;
+  /** Number of original-garbage rows already cleared in the replay position. */
+  rowsCleared: number;
   /** Total original-garbage target (normally 100). */
   rowsTarget: number;
 };
