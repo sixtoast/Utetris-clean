@@ -314,7 +314,7 @@ test("replays solver-guided garbage-directed placements through canonical Cheese
           events.push(drop);
           state = advanceSimulationTickWithTransitions(state, [drop]).state;
         }
-        assert.ok(state.piecesLocked >= beforeLocks, target.label + " lock " + lock);
+        assert.equal(state.piecesLocked, beforeLocks + 1, target.label + " lock " + lock);
       }
 
       const record: ReplayRecord = {
