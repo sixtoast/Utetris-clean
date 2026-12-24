@@ -537,6 +537,7 @@ export type DownstackResidueObservation = {
 export type DownstackResidueTrace = {
   initialGarbageRow: number;
   holeColumn: number;
+  initialHoleOpen: boolean;
   initialPlayerCellsAboveHole: number;
   observations: DownstackResidueObservation[];
   finalGarbageRow: number | null;
@@ -919,8 +920,21 @@ export function inspectDownstackRouteResidue(
   validateBoardAndMask(initialBoard, initialGarbageMask, "Initial");
   if (!Array.isArray(route)) throw new TypeError("Downstack route must be an array");
 
-  const initialOpenings = inspectGarbageOpenings(initialBoard, initialGarbageMask);
-  return initialOpenings.flatMap((opening) => opening.columns.map((holeColumn) => {
+  // Trace every original hole column from the provenance mask, even when a
+  // player placement currently covers it. Looking only at empty cells would
+  // silently omit the exact dirty-cover cases this analysis is meant to explain.
+  const initialGarbageRows: Array<{ row: number; holeColumns: number[] }> = [];
+  for (let row = 0; row < BOARD_HEIGHT; row += 1) {
+    const start = row * BOARD_WIDTH;
+    const hasOriginalGarbage = initialGarbageMask.subarray(start, start + BOARD_WIDTH).some((cell) => cell === 1);
+    if (!hasOriginalGarbage) continue;
+    const holeColumns: number[] = [];
+    for (let column = 0; column < BOARD_WIDTH; column += 1) {
+      if (initialGarbageMask[start + column] === 0) holeColumns.push(column);
+    }
+    if (holeColumns.length > 0) initialGarbageRows.push({ row, holeColumns });
+  }
+  return initialGarbageRows.flatMap((opening) => opening.holeColumns.map((holeColumn) => {
     let currentRow = opening.row;
     let lastPlayerCellsAbove = 0;
     for (let row = 0; row < currentRow; row += 1) {
@@ -928,11 +942,12 @@ export function inspectDownstackRouteResidue(
       if (initialBoard[index] === 1 && initialGarbageMask[index] === 0) lastPlayerCellsAbove += 1;
     }
     const initialPlayerCellsAboveHole = lastPlayerCellsAbove;
+    const initialHoleOpen = initialBoard[currentRow * BOARD_WIDTH + holeColumn] === 0;
     const observations: DownstackResidueObservation[] = [];
     let residueClearedAtPlacement: number | null = null;
     let residueClearedByLineClear = false;
     let garbageRowClearedAtPlacement: number | null = null;
-    let finalHoleStillOpen: boolean | null = initialBoard[currentRow * BOARD_WIDTH + holeColumn] === 0;
+    let finalHoleStillOpen: boolean | null = initialHoleOpen;
     let status: DownstackResidueTrace["status"] =
       initialPlayerCellsAboveHole > 0 ? "residue-remains" : "no-player-residue-observed";
 
@@ -1002,6 +1017,7 @@ export function inspectDownstackRouteResidue(
     return {
       initialGarbageRow: opening.row,
       holeColumn,
+      initialHoleOpen,
       initialPlayerCellsAboveHole,
       observations,
       finalGarbageRow: currentRow >= 0 ? currentRow : null,
