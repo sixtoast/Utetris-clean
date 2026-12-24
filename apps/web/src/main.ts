@@ -2328,26 +2328,11 @@ function togglePause(): void {
     overlayCopy.textContent = "Your run is paused. Your simulation ticks are safely held.";
     startButton.innerHTML = 'RESUME RUN <span>→</span>';
     overlay.classList.remove("is-hidden");
-    // Defer focus until the click's native pointer-focus handling and the
-    // overlay's visibility update have completed. This keeps keyboard focus
-    // on the primary action rather than the now-obscured pause control.
-    const focusResumeAction = (): void => {
-      if (
-        paused &&
-        !overlay.classList.contains("is-hidden") &&
-        document.activeElement !== startButton
-      ) {
-        startButton.focus({ preventScroll: true });
-      }
-    };
-    // The browser may restore pointer focus to the pause control after the
-    // click task. Keep the frame callback, then retry once after that native
-    // focus sequence has settled if focus was displaced.
-    requestAnimationFrame(focusResumeAction);
-    window.setTimeout(focusResumeAction, 50);
-    // The overlay has a 180 ms visibility transition. Retry after it settles
-    // so the resume button is focusable even when the first attempt is early.
-    window.setTimeout(focusResumeAction, 220);
+    // Keep focus on the visible control that toggled pause. Its label changes
+    // to RESUME RUN, and it remains outside the board overlay.
+    requestAnimationFrame(() => {
+      if (paused && simulation?.status === "active") pauseButton.focus({ preventScroll: true });
+    });
     statusElement.textContent = "PAUSED";
     statusElement.className = "status-ready";
   } else {
