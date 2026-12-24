@@ -1,3 +1,8 @@
+## 2026-12-24 — Sprint keyboard-start focus coverage
+
+- Updated the existing Sprint controls journey test to start from the ready overlay using Enter rather than a mouse click. It checks that keyboard-start reaches RUNNING and focus is handed to the visible pause control, then continues through pause/resume checks.
+- This is one focused Sprint accessibility task. Test execution remains unavailable; no build, E2E, merge or deployment result is claimed.
+
 ## 2026-12-24 — Sprint start focus hand-off
 
 - Fixed the keyboard focus hand-off when a run starts from the board overlay. The overlay's Start button becomes visibility-hidden, so focus now moves to the visible pause control on the next animation frame. Restarts initiated elsewhere do not take focus away from their initiating control.
