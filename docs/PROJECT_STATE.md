@@ -1,3 +1,10 @@
+## 2026-12-24 — first bounded multi-piece downstack search prototype
+
+- Implemented `inspectMultiPieceDownstackRoute` in `packages/sim-core/src/replay-downstack.ts`: one-to-five known-piece search, deterministic candidate sampling, node budget, board/provenance state deduplication, reproducible landing/input-path witnesses and explicit incomplete-search wording.
+- Optional 100L refill uses the exact supplied hole sequence and generated-row cursor. It does not invent pieces or garbage holes.
+- This stops at the first original-garbage clear. It does not yet model HOLD, compare full route costs, continue through subsequent clears or appear in replay UI.
+- Regression tests were added but have not run. This is implemented source, not validated behaviour. Continue downstack work; do not advance to finesse.
+
 ## 2026-12-24 — external downstack solver assessment
 
 - Added `docs/DOWNSTACK_SOLVER_RESEARCH.md` comparing Blockfish, Cold Clear 2, Tetr Online, Zetris and ZetrisV2. Blockfish remains the closest Cheese-specific reference, but is not a runtime dependency or unquestionable oracle. Its old formal release history is a support concern; later repository activity means release age alone does not prove the source has been untouched for five years.
