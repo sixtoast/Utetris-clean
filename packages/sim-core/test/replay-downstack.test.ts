@@ -508,6 +508,7 @@ test("reports a bounded no-route result without claiming that no route exists", 
 test("honours the 100L clear-objective completion before refill and top-out checks", () => {
   const board = createEmptyBoard();
   const garbageMask = new Uint8Array(board.length);
+  board[0] = 1; // Hidden-row occupancy would top out unless the 100L objective completes first.
   const bottom = (BOARD_HEIGHT - 1) * BOARD_WIDTH;
   for (let x = 0; x < BOARD_WIDTH; x += 1) {
     if (x >= 3 && x <= 6) continue;
