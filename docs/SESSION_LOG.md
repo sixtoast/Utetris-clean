@@ -6,7 +6,7 @@
 - Key moments are factual events, not quality grades. No arbitrary severity thresholds, best-move claims or blunder labels were introduced. Line clears are kept separate from hole/height deltas because row compaction makes those geometry changes non-attributable.
 - Added unit tests for event classification, geometry exclusions, original move numbering and cursor boundaries. Extended the seeded live Sprint E2E journey to check forward/back navigation and the selected replay tick.
 - Added responsive controls and updated REPLAY_GAME_REVIEW.md, TASKS.md, PROJECT_STATE.md and ROADMAP.md.
-- PR #10 remains open on feat/downstack-position-first-attempt-evidence. Latest GitHub PR head after this checkpoint: bc6c2cdd056dfa5cbca16335edb6c1a5d30630d0.
+- PR #10 remains open on feat/downstack-position-first-attempt-evidence. PR #10 remains on the existing feature branch; the live pull-request record is the authoritative source for its current head SHA.
 - GitLab quota remains exhausted: the latest pipeline [3244514877](https://gitlab.com/six-group5701852/utetris/-/pipelines/3244514877) failed immediately with ci_quota_exceeded before runner startup. No tests ran. Local tests were not run. The new unit/E2E coverage is authored but unexecuted.
 - No merge or deployment. The new navigation has not been manually tested on desktop or iPhone/mobile Safari.
 - Next: validate the exact latest PR head when no-cost CI quota returns; then make key moments include replay-derived downstack opportunities and verified route witnesses. Continue to withhold finesse until the downstack completion standard is met.
