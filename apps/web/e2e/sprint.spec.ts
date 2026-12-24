@@ -1685,6 +1685,19 @@ test("captures and verifies a terminal 100L Cheese replay with the queued challe
   expect(Number.isSafeInteger(reviewTick)).toBe(true);
   await reviewButton.click();
   await expect(page.locator("#replay-tick-position")).toContainText(`TICK ${reviewTick + 1} /`);
+
+  const practiceButton = page.locator("[data-downstack-practice-tick]").first();
+  await expect(practiceButton).toBeVisible();
+  await practiceButton.click();
+  await expect(page.locator("#topbar-mode-label")).toHaveText("REPLAY DOWNSTACK PRACTICE");
+  await expect(page.locator("#objective-total")).toHaveText("1");
+  await expect(page.locator("#objective-unit")).toHaveText("ORIGINAL GARBAGE ROWS");
+  await expect(page.locator("#complete-line-status")).toContainText("IN PROGRESS · 0 / 1 ORIGINAL GARBAGE ROWS CLEARED");
+  await expect(page.locator("#board .board-cell.is-garbage").first()).toBeVisible();
+  await expect(page.locator("#next-pieces .next-item")).toHaveCount(5);
+  // The source replay remains available for review/export while the derived
+  // practice attempt runs; practice does not replace or rewrite that replay.
+  await expect(page.locator("#export-replay-button")).toBeVisible();
 });
 
 
