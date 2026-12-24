@@ -318,9 +318,9 @@ describe("downstack evidence across varied replay positions", () => {
     randomiserVersion = context.randomiserVersion,
     garbageRowsTarget = context.garbageRowsTarget,
   ) => {
-    const board = Array.from({ length: 200 }, () => 0);
+    const board = Array.from({ length: 400 }, () => 0);
     board[0] = boardMarker;
-    const garbageMask = Array.from({ length: 200 }, () => 0);
+    const garbageMask = Array.from({ length: 400 }, () => 0);
     garbageMask[0] = 1;
     return JSON.stringify({
       version: 2,
@@ -368,7 +368,7 @@ describe("downstack evidence across varied replay positions", () => {
     const legacyKey = JSON.stringify({
       version: 1,
       seed: ["12345678", "9abcdef0", "0badc0de", "c001d00d"],
-      board: Array.from({ length: 200 }, () => 0),
+      board: Array.from({ length: 400 }, () => 0),
       maxPlacements: 1,
     });
     const progress = parsePracticeProgress(JSON.stringify({ attempts: [{
@@ -466,7 +466,7 @@ describe("downstack evidence across varied replay positions", () => {
 
   it("ignores malformed or obsolete challenge identities in cross-run summaries", () => {
     const wrongBoard = JSON.parse(scenarioKey("12345678", 1, 1));
-    wrongBoard.board = Array.from({ length: 400 }, () => 0);
+    wrongBoard.board = Array.from({ length: 200 }, () => 0);
     const progress = parsePracticeProgress(JSON.stringify({ attempts: [
       {
         exercise: "downstack",
