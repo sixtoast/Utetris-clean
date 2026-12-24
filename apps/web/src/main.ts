@@ -938,6 +938,9 @@ function renderReplayPlayback(snapshot: ReplayPlaybackSnapshot): void {
 function renderReplayMoveReview(observations: readonly ReplayStackingObservation[]): void {
   replayMoveReviewEntries = sampleReplayMoveReview(observations);
   replayMoveReviewSelectedTick = null;
+  replayMoveReviewRetryButton.disabled = true;
+  replayMoveReviewAlternatives.hidden = true;
+  replayMoveReviewAlternativesBoards.replaceChildren();
   replayMoveReviewList.replaceChildren();
   replayMoveReviewElement.hidden = replayMoveReviewEntries.length === 0;
   replayMoveReviewCount.textContent = replayMoveReviewEntries.length === observations.length
