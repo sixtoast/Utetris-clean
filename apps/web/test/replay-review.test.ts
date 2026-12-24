@@ -79,6 +79,8 @@ test("identifies key moments only from explicit replay evidence", () => {
     [33, "line-clear", "2-LINE CLEAR"],
   ]);
   assert.match(moments[1]?.detail ?? "", /2 more buried holes/);
+  const sampledMoment = identifyReplayKeyMoments([{ ...observation({ tick: 45, holesDelta: 1 }), moveNumber: 19 }]);
+  assert.equal(sampledMoment[0]?.moveNumber, 19);
 });
 
 test("navigates to the adjacent key moment without selecting the current event twice", () => {
