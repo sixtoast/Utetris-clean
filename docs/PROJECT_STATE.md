@@ -1,101 +1,64 @@
-> **Authoritative checkpoint — 2026-12-24; PR #267 merge commit `b6bd50d8ddf719d7f1338cbabbd81ddd8a549ee8`.** PR #267 adds replay-derived feedback identifying previously empty columns filled in surviving original-garbage rows, tracking row movement through line clears and 100L refill. It validates board/mask consistency and cleared-row metadata. Exact PR head `e4e21625125974656bca4b558154f4b21523faec` passed CircleCI unit, CircleCI browser E2E and Vercel checks before merge. On the resulting merge commit, CircleCI unit and browser E2E are pending and Vercel has passed at the latest status query; post-merge validation is not complete.
->
-> **Current player experience:** browser Sprint 40, keyboard/touch controls, pause/resume, local profile/progress, replay capture/export/import/playback, eight replay-backed drill categories, focused HOLD/rotation practice, bounded comparable history, replay-derived stacking/downstack observations, live multi-piece Cheese routes, clean-stacking replay review, prepared simulation starts/replays, Cheese Race 10L/18L/100L (10L default), direct replay jumps to sampled Cheese downstack positions, and replay review of original-garbage opening changes.
->
-> **Deployment:** Cloudflare Pages production auto-deployment remains disabled. No production deployment, rollback or Vercel deployment is claimed.
->
-> **Research and acceptance:** 100L is an established Cheese Race practice format. Community guidance and UTetris-specific refill rules are documented in [Cheese Race research and design](CHEESE_RACE_RESEARCH_AND_DESIGN.md). UT-012 downstack coaching remains in progress: current analysis is bounded and untimed, not a validated downstack grade, optimal-route solver or complete adaptive lesson. Successful full 100L browser completion, manual desktop journey and physical iPhone/mobile Safari validation remain outstanding.
-
 # UTetris Project State
 
-**Last updated:** 2026-12-24
-**Canonical repository:** https://github.com/sixtoast/UTetris  
+**Last updated:** 2026-12-24  
+**Canonical repository:** https://github.com/sixtoast/Utetris-clean  
 **Working branch:** `main`  
-**Latest product merge:** `b6bd50d8ddf719d7f1338cbabbd81ddd8a549ee8` (PR #267). The documentation checkpoint has since advanced `main`; at the latest query on that documentation commit, CircleCI unit and browser E2E were pending and Vercel had passed. Exact PR head passed all three checks. No production deployment is claimed.
-**Recent merges:** PR #251 adds validated prepared simulation starts; PR #253 adds versioned prepared-position replays; PR #254 adds the 18L Cheese Race option; PR #255 records source-backed Cheese Race research; PR #257 adds deterministic 100L Cheese Race; PR #258 records the merged 100L status and deployment safeguards; PR #262 adds replay jumps to sampled Cheese downstack positions; PR #267 adds replay feedback for filled cells in surviving original-garbage rows.
-**Deployment:** PR #257 was unintentionally deployed to Cloudflare Pages production at https://80182934.utetris.pages.dev. Cloudflare production auto-deploy is now disabled; previews remain enabled. No rollback was performed. Vercel's free daily build-rate limit is exceeded.  
-**Validation caveat:** post-merge CircleCI validation is not yet complete. Manual desktop journey and physical iPhone/mobile Safari acceptance remain outstanding.
+**Port source:** `sixtoast/UTetris` commit `ec10b90b13c5505a7a1b2b0cd3423c4bc692c4b2`  
+**Port commit:** `d3ebad668eafaa9c67e3ae088927b01617df2eba`
 
-## Project status
+## Current status
 
-**Phase:** Stage 0 — product and technical validation.  
-**Overall:** The deterministic Sprint simulation, browser client, local profile/progress, replay capture/export/import, independent 40-line golden replay and frame-by-frame replay playback controls are implemented and merged. Technology choices remain provisional beyond the current TypeScript/Vite browser prototype. See the latest checkpoint below for current validation and remaining acceptance gaps.
+The clean repository now contains 152 files from the source commit. File paths and Git blob SHAs were compared against the source tree; all transferred files match exactly. This includes the application, deterministic simulation core, tests, fixtures, documentation, CircleCI configuration and all seven original incoming images. The historical `docs/SESSION_LOG.md` was deliberately excluded. The original repository has not been modified and remains the fallback.
 
-## Confirmed product constraints
+No legacy branches or open PRs have been recreated. The old repository's PRs #213–#217 and #268 remain unported and require selective review; they must not be merged or copied wholesale. The clean repository has one migration commit on `main`.
 
-- Learning and solo competitive play have equal priority.
-- **The product has no live human multiplayer.** Live player-versus-player sessions, matchmaking, lobbies, networked real-time matches and multiplayer tournaments remain out of scope. The owner has explicitly approved research/planning for offline single-user matches against computer-controlled bots; this does not authorise multiplayer infrastructure.
-- In-scope competition: solo modes, drills, puzzles, personal bests, replay analysis, score validation, asynchronous global leaderboards and time-limited solo challenges.
-- Asynchronous leaderboards are secondary to personal improvement. They compare only compatible, validated runs; public ranking is opt-in and uses a user-chosen display handle.
-- Ranked submissions require authoritative deterministic replay validation. Offline results remain local/personal until successfully validated online.
-- Never expose private account data or precise location on public ranking surfaces. Suspicious scores may be flagged for review; weak heuristics alone must not trigger automatic punishment.
-- Optional bot practice and future multiplayer-style matches against bots are approved as deferred product directions; they are not current implementation priorities. See `docs/BOT_OPPONENT_MODES_PLAN.md`.
-- Web and native iPhone are first-class targets.
-- Build the complete product in coherent stages; premium presentation, correctness, accessibility and responsiveness matter.
-- Initial budget is R0. No paid service, subscription, API or deployment is authorised without explicit approval.
-- UK English; consider ZAR and South African network conditions where relevant.
-- The core simulation must be portable, deterministic, versioned and reusable by play, training, replay analysis and optional solo bots.
-- Original media, source files, licences and attribution must be preserved. See `docs/MEDIA_ASSET_REGISTER.md`.
+## Player-facing implementation present in the port
 
-## Current repository facts
+- Browser Sprint 40 with keyboard and touch input, pause/resume, local profile and progress.
+- Deterministic simulation core with versioned rules, SRS, queue/randomiser, gravity, lock delay, line clears and garbage handling.
+- Replay capture, export/import, deterministic playback and replay-derived analysis.
+- Focused practice drills, prepared scenarios and Cheese Race 10L/18L/100L modes.
+- Stacking and downstack observations, including original-garbage provenance and replay review.
 
-- PR #1 was squash-merged into `main` at `0a2212ce063ec644924d7b870369cd448d25b263`; PR #2 at `ecee1299d55f5518796bc62981614f524c26e50d`; PR #3 at `e75368780a211c423f6b268729b5972be9ca070c`; PR #4 at `5f84ce9a6b9feb0615ba236729dea5140e729c7b1`; PR #5 at `df61f4623d3e6965477123ae8fe38a949e219868`. Work proceeds from updated `main` on short-lived milestone branches.
-- The owner has directed that coherent milestones be merged rather than allowing long-lived branches to grow substantially ahead. PRs #1–#9 have been merged. PR #8 was closed as superseded by PR #9; its original branch remains preserved.
-- Core documentation includes product requirements, stakeholder brief, architecture, architecture evaluation, roadmap, research register, continuity records, ADR-0001 through ADR-0004, the 40-line ruleset specification, conformance plan and media asset register.
-- The incoming media inventory contains seven original binary image files in `assets/incoming/`. A recursive Git tree inspection at commit `3f7290d41a64bbfc28697f51c2eda3dc6a2003ea` confirmed all seven files and their original names.
-- The owner reports that all seven images are AI-generated and commercially usable based on Gemini guidance. This is an owner-reported understanding, not an independent legal review. Exact generator/model, creation dates, prompts, reference inputs and applicable terms remain to be recorded. All seven originals now have recorded pixel dimensions and SHA-256 checksums in the media register. Do not treat the assets as finally cleared for commercial release until provenance and third-party-content checks are complete.
-- No image originals have been renamed, edited, optimised or deleted. Derivatives must be separate files.
+These capabilities are present in the transferred source. They have **not yet been revalidated in the clean repository**.
 
-## Current technical posture
+## Validation and release state
 
-**Accepted architectural guardrail:** one deterministic, versioned game domain core shared by web, iPhone, training, solo play and replay analysis.
+- **Port integrity:** verified; 152/152 expected files present with matching Git blob SHAs.
+- **Local tests:** not run in this environment.
+- **Build:** not run in this environment.
+- **Browser E2E:** not run in this environment.
+- **CircleCI:** configuration copied; no check results are currently reported for the clean repository, so project activation and execution are unconfirmed.
+- **Physical iPhone/mobile Safari:** not tested.
+- **Deployment:** none from the clean repository. No deployment is authorised without explicit approval.
 
-**Not yet selected:** game/client framework, backend framework, database vendor, authentication provider, replay encoding and deployment topology. The owner has requested Vercel for deployment when the product reaches a deployable stage; evaluate current free-tier limits, framework compatibility, region availability and project cost before first deployment. No Vercel project or paid service has been provisioned.
+Do not describe the clean repository as CI-validated, production-ready or physically device-tested until those checks have actually occurred.
 
-**Provisional prototype recommendation:** TypeScript shared domain core + React web + React Native/Expo iPhone, with separate board-rendering/input adapters. The first TypeScript randomiser module is now implemented and passes its fixed-vector tests locally; this is early spike evidence, not acceptance of the final stack. Rust/WASM, Godot and Unity remain alternatives pending a measured technical spike.
+## Current product priorities
 
-## Active work
+1. Re-establish a reliable build and proportionate test validation in the clean repository.
+2. Continue the downstack coaching work using sustained Cheese runs, real piece sequences, garbage patterns and replay evidence.
+3. Define and validate a defensible downstack completion standard. Current observations are bounded and untimed; they are not a validated skill grade, optimal-route solver or complete adaptive lesson.
+4. Only after downstack coaching is complete, move to finesse, then lookahead, then T-spins/openers and other advanced modules.
+5. Keep improving the complete player journey: start, play, controls, feedback, finish, results and restart.
 
-**Branch/merge cadence:** Keep PRs focused and short-lived. PR #22 (deterministic queue) and PR #23 (canonical simulation) are open drafts; PR #23 is stacked directly on #22. Neither is merged. The canonical run orchestrator now exists on the draft branch, but run-level tests have not executed. Merge only after exact-branch tests pass; never merge merely to reduce the ahead count.
+## Product and engineering constraints
 
-### UT-001 — Technical architecture evaluation
-In progress. Compare web/iPhone game technologies, backend and storage options, solo score validation, and measured South African latency. No multiplayer infrastructure is in scope.
+- Learning and solo competitive play have equal priority; live human multiplayer, matchmaking and online lobbies are excluded. Offline computer-controlled opponents are approved as a future direction.
+- Keep one active feature branch wherever possible. Reuse it for related changes, integrate and merge useful work promptly, and avoid stacked or abandoned draft PRs.
+- Prioritise useful player-facing improvements over unnecessary refactoring, tests, documentation or infrastructure.
+- Keep validation proportionate. Do not claim tests passed if they were not run.
+- Initial budget is R0. No paid services or deployments without explicit approval.
+- Preserve original media, attribution and provenance. Do not expose private account information or precise locations in public rankings.
+- Use UK English and consider South African conditions and costs.
 
-### UT-002 — Initial solo ruleset and conformance tests
-In progress. A TypeScript xoshiro128**/Fisher–Yates randomiser now matches all three fixed-seed output streams and ten-bag vectors in local Node 22.16 tests. The first canonical run orchestrator has been implemented on `engine/canonical-simulation`, but its tests have not yet been executed; current main contains randomiser, geometry, collision, SRS, gravity/soft-drop, lock-delay and line-clear helpers. The selected target is `utetris.sprint40@0.1.0`, specified in `docs/RULESET_40L_SPRINT_V0_1.md`. Test inventory is in `docs/CONFORMANCE_TEST_PLAN.md`. The contract is for a prototype. PRNG/seed/shuffle semantics and piece rotation masks are now frozen with checked-in fixed-seed fixtures; same-tick event order is specified. Initial SRS kick fixture definitions exist for J, L, S, T, Z and I across all eight transitions, plus 48 boundary cases and 46 stack-obstruction cases forcing kick candidate 2. The two omitted stack-only cases are T 2>R and T 2>L: every possible blocker for the earlier candidates would also overlap the initial active piece or target candidate. Spawn collision covers all seven pieces (14 cases), with four separate non-canonical out-of-bounds guard diagnostics. New fixtures cover hidden-row top-out after clear resolution (2 cases), line clears (7 cases), grounded lock timing/reset cap (4 scenario groups), hold sequences (5 cases), DAS/ARR/same-tick hard-drop handling (6 cases), and soft-drop timing/gravity behaviour (5 cases). Lock tick accounting was clarified: initial contact, successful reset and re-grounding ticks set the timer to zero and do not increment it; 120 subsequent grounded ticks expire it. All these are authored fixture definitions. Line-clear is implemented as a helper, but no full-engine integration fixture has been executed. The line-clear TypeScript test suite has not been run against a verified checkout of the merged commit. Complete deterministic replays, implementation and device benchmarks remain outstanding. A hand-derived one-tick I hard-drop/O spawn checkpoint is in `docs/fixtures/replay-traces-sprint40-v0.1.json`; it has been structurally checked against the fixed seed bag, board dimensions and active/locked-cell separation, but not executed by an engine. DAS/ARR semantics now explicitly define first repeat at key-down tick + 40, repeats every 8 ticks, release-before-repeat cancellation, and fresh DAS when falling back to the other held direction. Soft drop now specifies its first step at key-down + 12, 12-tick repeats, release cancellation and pausing (not resetting) the normal-gravity accumulator.
+## Migration approach
 
-## Immediate next actions
+The new repository is the sole development destination once its build and core player journeys are verified. The old repository remains an untouched fallback during this transition. Port only useful, reviewed changes from its open PRs; do not reproduce its branch history. Do not delete or archive the old repository until the new one has been validated.
 
-1. Resolve the no-cost exact-checkout test route. The latest Actions job ended before any steps or logs were available; the 13 run-level tests are unexecuted, not failed assertions.
-2. Correct the preview-count assertion and expand integration coverage for hold-spawn collision, rotation/lock-reset composition, queue bag-boundary refill and soft-drop timing through ordinary spawn.
-3. Run the full Node 22 `npm test` suite on the exact stacked branch; fix all failures before merge.
-4. Implement deterministic replay execution and independently derived full-run/top-out golden traces.
-5. Build the first playable solo Sprint web UI on the shared simulation core, then carry the same core into the native iPhone target.
-6. Continue towards lessons/drills, replay analytics/progression and asynchronous solo challenges/leaderboards; live multiplayer remains out of scope.
-7. Continue UT-001 architecture/backend evaluation and 240 Hz/input-latency benchmarks without provisioning paid services.
-8. Complete the remaining media provenance and third-party-content review; preserve all seven originals and create derivatives only as new files.
-9. Update state and session log after every substantial milestone.
+## Historical implementation record
 
-## Research produced
-
-- `docs/ARCHITECTURE_EVALUATION.md` compares TypeScript/Expo, Rust/WASM, Godot, Unity, Supabase and Cloudflare Workers/R2 using official documentation.
-- `docs/RESEARCH_REGISTER.md` records TETR.IO/Jstris solo mode evidence and current mechanics references.
-- `docs/RULESET_40L_SPRINT_V0_1.md` defines the prototype ruleset, including chosen timings, PRNG, tick order and standard SRS kick tables.
-- `docs/fixtures/sprint40-v0.1.json` stores two fixed-seed PRNG streams, ten bags per seed and all piece rotation masks; `tools/reference/sprint40_vectors.py` is the independent generator.
-- The PRNG and bag vectors were independently recomputed and matched during this checkpoint.
-- The Tetris Guideline itself is not available as a complete current official public specification. Our ruleset is UTetris-authored and must not be described as certified or exactly compatible with another game.
-- The 240 Hz tick rate and fixed handling values are UTetris design choices that require device validation.
-
-## Open questions
-
-- Does the 240 Hz simulation and input pipeline perform reliably on the actual iPhone target?
-- Are fixed DAS/ARR/soft-drop values fair and usable across keyboard and touch?
-- Which PRNG/seed encoding is the best maintainable deterministic choice for TypeScript and native runtime?
-- Is TypeScript sufficient for deterministic replay and input responsiveness across browser and native iPhone?
-- Which backend has a viable free development path and acceptable South African latency for accounts, progress, replay storage and score validation?
-- Which replay/event representation best supports deterministic playback, migration and analysis?
-- What Mac/iPhone hardware and minimum iOS version are available?
-- What precise tie-break and seasonal/event policies should each leaderboard use? Resolve before ranked release, not before the first playable solo mode.
+The sections below are retained as dated engineering history from the legacy repository. Their branch names, PR states, CI results and repository references describe the old repository at the time they were written; they are not current instructions or status for the clean repository.
 
 ## Recent implementation checkpoint
 
