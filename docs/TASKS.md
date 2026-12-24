@@ -1,3 +1,10 @@
+## 2026-12-24 — Sprint start focus hand-off
+
+- [x] When starting from the visible run overlay, move keyboard focus to the visible pause control after the overlay is hidden.
+- [x] Update the Sprint start/pause/resume E2E expectation to verify focus remains on visible, actionable UI.
+- [ ] Execute the focused Sprint E2E and the full suite on the exact branch head; inspect desktop and narrow-screen behaviour.
+- [ ] Continue the wider Sprint completion review rather than treating this accessibility fix as Sprint completion.
+
 ## 2026-12-24 — synthetic route depth and outcome reporting
 
 - [x] Report each found witness's placement depth.
