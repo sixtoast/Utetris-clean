@@ -588,7 +588,7 @@ export type MultiPieceDownstackRouteResult = {
   nodesDiscovered: number;
   /** Landing candidates actually simulated. */
   candidatesExamined: number;
-  /** True only when every candidate in every reached state was inspected within budget. */
+  /** True only when every candidate in every retained state was inspected within budget; equivalent histories may be deduplicated. */
   searchComplete: boolean;
   nodeBudget: number;
   candidatesPerNode: number;
@@ -605,6 +605,7 @@ const MULTI_PIECE_ROUTE_LIMITATIONS = [
   "Treats the supplied pieces as the exact known sequence. HOLD is not searched or substituted; provide the replay's actual post-HOLD sequence.",
   "Searches only the supplied preview (maximum five pieces); each returned route stops at its first demonstrated original-garbage clear.",
   "Route comparisons describe the sampled witnesses only. Non-garbage rows cleared are not automatically identified as residue above a particular hole.",
+  "Equivalent board/provenance states with matching line-clear and peak-height metrics are merged; alternate input histories with the same signature may be omitted.",
   "Candidate sampling and node budgets can omit routes. A missing route is not proof that no route exists.",
   "A found route is an inspectable witness, not a fastest, safest, best or optimal route.",
 ] as const;
