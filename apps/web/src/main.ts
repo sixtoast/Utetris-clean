@@ -26,7 +26,7 @@ import { measureStackingBoard } from "../../../packages/sim-core/src/replay-stac
 import { inspectGarbageOpenings, inspectNextPieceGarbageOpportunities, inspectTwoPieceSetupRoutes, inspectThreePieceRecoveryRoute, inspectReplayDownstackOpportunities } from "../../../packages/sim-core/src/replay-downstack.ts";
 import { isReplayStepDisabled } from "./replay-controls.ts";
 import { DEFAULT_SPRINT_FOUNDATIONS_PROGRESS, parseSprintFoundationsProgress, serializeSprintFoundationsProgress } from "./sprint-foundations.ts";
-import { parsePracticeProgress, recordPracticeAttempt, serializePracticeProgress, summariseComparablePracticeAttempts, recommendPracticeRepeat, PRACTICE_RECOMMENDATION_SAMPLE_SIZE, PRACTICE_RECOMMENDATION_FAILURE_THRESHOLD, type PracticeExerciseId, type PracticeAttemptOutcome } from "./practice-progress.ts";
+import { parsePracticeProgress, recordPracticeAttempt, serializePracticeProgress, summariseComparablePracticeAttempts, summariseDownstackPracticeWindow, recommendPracticeRepeat, PRACTICE_RECOMMENDATION_SAMPLE_SIZE, PRACTICE_RECOMMENDATION_FAILURE_THRESHOLD, type PracticeExerciseId, type PracticeAttemptOutcome } from "./practice-progress.ts";
 import { getPracticeScenario } from "./practice-scenarios.ts";
 import { createCompleteTheLineScenario, createFourLineWellScenario, createReplayDownstackScenario, evaluateTrainingScenarioObjective, type PreparedTrainingScenario } from "./training-scenarios.ts";
 import { verifySprintFoundationsReplay } from "./sprint-foundations-verification.ts";
@@ -548,10 +548,46 @@ function renderPracticeHistory(): void {
     detail.textContent = `${downstackAttempts.length} ${attemptLabel} · ${positions} EXACT ${positionLabel} · ${passes} PASSED · ${failures} FAILED · ${abandoned} ABANDONED · ${unverified} UNVERIFIED`;
     row.append(name, detail);
     practiceHistoryRowsElement.append(row);
+
+    const windowLabels = [
+      { window: 1 as const, label: "DIRECT CLEAR" },
+      { window: 2 as const, label: "TWO-PIECE SETUP" },
+      { window: 3 as const, label: "THREE-PIECE RECOVERY" },
+    ];
+    for (const item of windowLabels) {
+      const summary = summariseDownstackPracticeWindow(practiceProgress, item.window);
+      const evidenceRow = document.createElement("div");
+      evidenceRow.className = "practice-history-row";
+      evidenceRow.dataset.downstackWindowHistory = String(item.window);
+      const evidenceName = document.createElement("strong");
+      evidenceName.textContent = item.label;
+      const evidenceDetail = document.createElement("span");
+      if (summary.completedAttempts === 0) {
+        const excluded = [
+          summary.abandoned > 0 ? `${summary.abandoned} ABANDONED` : "",
+          summary.unverified > 0 ? `${summary.unverified} UNVERIFIED` : "",
+        ].filter(Boolean).join(" · ");
+        evidenceDetail.textContent = excluded
+          ? `NO COMPLETED ATTEMPTS · ${excluded}`
+          : "NOT PRACTISED";
+      } else {
+        const rate = Math.round(summary.passRatePercent ?? 0);
+        evidenceDetail.textContent =
+          `${summary.passes}/${summary.completedAttempts} PASSED · ${rate}% · ${summary.distinctSeeds} SEEDS · ${summary.distinctPositions} POSITIONS` +
+          (summary.abandoned > 0 ? ` · ${summary.abandoned} ABANDONED` : "") +
+          (summary.unverified > 0 ? ` · ${summary.unverified} UNVERIFIED` : "");
+      }
+      evidenceRow.append(evidenceName, evidenceDetail);
+      practiceHistoryRowsElement.append(evidenceRow);
+    }
   }
   practiceCoachingRecommendationElement.textContent = repeatPrompts.length > 0
     ? `NEXT PRACTICE · ${repeatPrompts.join(" ")} This prompt is limited to these exact exercise objectives; it is not a wider skill assessment.`
     : `NO REPEAT PROMPT YET · ${evidenceGaps.join(" · ") || "Recent comparable attempts do not meet the repeat rule."} A prompt requires at least ${PRACTICE_RECOMMENDATION_FAILURE_THRESHOLD} unsuccessful results in the ${PRACTICE_RECOMMENDATION_SAMPLE_SIZE} most recent comparable completed attempts. Abandoned attempts are excluded; this is not a skill rating.`;
+  if (downstackAttempts.length > 0) {
+    practiceCoachingRecommendationElement.textContent +=
+      " Downstack samples are grouped separately by one-, two- and three-piece witness window across distinct Cheese seeds; they are not a general skill rating.";
+  }
 }
 
 function renderDownstackPositionHistory(element: HTMLElement, scenarioKey: string): void {
@@ -576,37 +612,6 @@ function renderDownstackPositionHistory(element: HTMLElement, scenarioKey: strin
   } else if (recommendation.status === "insufficient-evidence") {
     element.textContent += ` · ${recommendation.completedAttempts}/${PRACTICE_RECOMMENDATION_SAMPLE_SIZE} COMPARABLE COMPLETED ATTEMPTS`;
   }
-}
-
-function describeDownstackPracticeHistory(scenarioKey: string): string {
-  const summary = summariseComparablePracticeAttempts(
-    practiceProgress, "downstack", "replay-downstack", 1, scenarioKey,
-  );
-  const recommendation = recommendPracticeRepeat(
-    practiceProgress, "downstack", "replay-downstack", 1, scenarioKey,
-  );
-  if (summary.completedAttempts === 0) {
-    const excluded = [
-      summary.abandoned > 0 ? summary.abandoned + " abandoned" : "",
-      summary.unverified > 0 ? summary.unverified + " unverified" : "",
-    ].filter(Boolean).join(" and ");
-    return "No completed attempts on this exact position yet." +
-      (excluded ? " " + excluded + " attempt(s) are excluded from repeat guidance." : "");
-  }
-  const best = summary.bestPassPlacements === null || summary.bestPassPlacements === undefined
-    ? ""
-    : " Best pass: " + summary.bestPassPlacements + " piece(s).";
-  const result = "This exact position: " + summary.passes + "/" +
-    summary.completedAttempts + " completed attempts passed; " + summary.failures + " failed." + best;
-  if (recommendation.status === "repeat-exercise") {
-    return result + " Repeat this exact position: " + recommendation.failures +
-      " of your last " + recommendation.completedAttempts + " completed attempts did not clear original garbage.";
-  }
-  if (recommendation.status === "insufficient-evidence") {
-    return result + " " + recommendation.completedAttempts +
-      "/" + PRACTICE_RECOMMENDATION_SAMPLE_SIZE + " comparable completed attempts.";
-  }
-  return result + " These recent attempts do not currently trigger a repeat prompt.";
 }
 
 function refreshDownstackPositionHistory(): void {
@@ -1102,6 +1107,7 @@ function renderCheeseDownstackCoaching(
       practiceButton.className = "replay-review-jump";
       practiceButton.dataset.downstackPracticeTick = String(observation.tick);
       practiceButton.dataset.downstackScenarioKey = practiceScenario.scenarioKey;
+      practiceButton.dataset.downstackWitnessWindow = String(practiceScenario.maxPlacements);
       practiceButton.textContent = "PRACTISE THIS POSITION · " + observation.practicePlacements + " PIECE(S)";
       practiceButton.addEventListener("click", () => {
         startTrainingScenario(practiceScenario);
@@ -1915,8 +1921,7 @@ function finishRun(): void {
     completeLineHintButton.disabled = true;
     completeLineStatusElement.textContent = "NOT COMPLETED";
     completeLineFeedbackElement.textContent = completeLineScenario?.id === "replay-downstack"
-      ? "The stack topped out before an original-garbage row was cleared. Retry the same replay-derived board and queue; this attempt is not recorded as a Sprint run. " +
-        describeDownstackPracticeHistory(completeLineScenario.scenarioKey)
+      ? "The stack topped out before an original-garbage row was cleared. Retry the same replay-derived board and queue; this attempt is not recorded as a Sprint run."
       : "The stack topped out before the lesson objective was completed. Retry the lesson; this attempt is not recorded as a Sprint run.";
     statusElement.textContent = "LESSON NOT COMPLETED";
     statusElement.className = "status-ready";
@@ -2150,9 +2155,7 @@ function startTrainingScenario(scenario: PreparedTrainingScenario): void {
   const target = scenario.id === "replay-downstack" ? scenario.targetGarbageRows : scenario.targetLines;
   const unit = scenario.id === "replay-downstack" ? "ORIGINAL GARBAGE ROWS" : "LINES";
   completeLineStatusElement.textContent = `IN PROGRESS · 0 / ${target} ${unit} CLEARED`;
-  completeLineFeedbackElement.textContent = scenario.id === "replay-downstack"
-    ? scenario.hintSteps[0] + " " + describeDownstackPracticeHistory(scenario.scenarioKey)
-    : scenario.hintSteps[0];
+  completeLineFeedbackElement.textContent = scenario.hintSteps[0];
   completeLineHintButton.disabled = false;
   completeLineHintButton.textContent = "REVEAL NEXT HINT";
   overlay.classList.add("is-hidden");
@@ -2181,7 +2184,7 @@ function finishCompleteLineTraining(): void {
   completeLineHintButton.textContent = "LESSON COMPLETE";
   if (scenario.id === "replay-downstack") {
     completeLineStatusElement.textContent = `PASSED · ${result.progress} / ${result.target} ORIGINAL GARBAGE ROWS CLEARED`;
-    completeLineFeedbackElement.textContent = "You cleared an original-garbage row from a position taken from your own Cheese replay. The challenge used the same board and upcoming queue; it did not change your original run or Sprint records. " + describeDownstackPracticeHistory(scenario.scenarioKey);
+    completeLineFeedbackElement.textContent = "You cleared an original-garbage row from a position taken from your own Cheese replay. The challenge used the same board and upcoming queue; it did not change your original run or Sprint records.";
     statusElement.textContent = "DOWNSTACK PRACTICE COMPLETE";
     statusElement.className = "status-complete";
     return;
@@ -3237,10 +3240,7 @@ function frame(now: number): void {
           pauseButton.disabled = true;
           completeLineHintButton.disabled = true;
           completeLineStatusElement.textContent = "NOT COMPLETED";
-          completeLineFeedbackElement.textContent = objective.message +
-            (completeLineScenario.id === "replay-downstack"
-              ? " " + describeDownstackPracticeHistory(completeLineScenario.scenarioKey)
-              : "");
+          completeLineFeedbackElement.textContent = objective.message;
           statusElement.textContent = "LESSON NOT COMPLETED";
           statusElement.className = "status-ready";
         }

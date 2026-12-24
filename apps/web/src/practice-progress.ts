@@ -1,3 +1,5 @@
+import { RANDOMISER_VERSION, RULESET_ID, RULESET_VERSION } from "../../../packages/sim-core/src/simulation.ts";
+
 export type PracticeExerciseId = "hold-swap" | "rotation-placement" | "downstack";
 export type PracticeAttemptOutcome = "passed" | "failed" | "abandoned" | "unverified";
 export type PracticeScenarioId = "hold-swap-foundation" | "rotation-placement-foundation" | "replay-downstack" | "legacy-random";
@@ -24,6 +26,53 @@ const MAX_TICKS = 1_000_000;
 const MAX_TIMESTAMP = 8_640_000_000_000_000;
 const MAX_SCENARIO_VERSION = 1_000_000;
 
+type ReplayDownstackIdentity = {
+  version: 1 | 2;
+  seedKey: string;
+  witnessWindow: 1 | 2 | 3;
+  rulesetId?: string;
+  rulesetVersion?: string;
+  randomiserVersion?: string;
+};
+
+/** Read bounded identity fields while keeping legacy local history readable. */
+function parseReplayDownstackIdentity(scenarioKey: string): ReplayDownstackIdentity | null {
+  try {
+    const value: unknown = JSON.parse(scenarioKey);
+    if (typeof value !== "object" || value === null || Array.isArray(value)) return null;
+    const identity = value as Record<string, unknown>;
+    const seed = identity.seed;
+    const witnessWindow = identity.maxPlacements;
+    const version = identity.version;
+    if (
+      (version !== 1 && version !== 2) ||
+      !Array.isArray(seed) ||
+      seed.length !== 4 ||
+      !seed.every((word) => typeof word === "string" && /^[0-9a-f]{8}$/i.test(word)) ||
+      (witnessWindow !== 1 && witnessWindow !== 2 && witnessWindow !== 3)
+    ) return null;
+
+    if (version === 1) {
+      // Retain historical attempts, but do not pool them across runs without
+      // a known ruleset and randomiser identity.
+      return { version, seedKey: seed.join(""), witnessWindow };
+    }
+
+    const rulesetId = identity.rulesetId;
+    const rulesetVersion = identity.rulesetVersion;
+    const randomiserVersion = identity.randomiserVersion;
+    if (
+      typeof rulesetId !== "string" || rulesetId.length < 1 || rulesetId.length > 128 ||
+      typeof rulesetVersion !== "string" || rulesetVersion.length < 1 || rulesetVersion.length > 64 ||
+      typeof randomiserVersion !== "string" || randomiserVersion.length < 1 || randomiserVersion.length > 128
+    ) return null;
+
+    return { version, seedKey: seed.join(""), witnessWindow, rulesetId, rulesetVersion, randomiserVersion };
+  } catch {
+    return null;
+  }
+}
+
 export const DEFAULT_PRACTICE_PROGRESS: Readonly<PracticeProgress> = {
   attempts: [],
 };
@@ -49,6 +98,7 @@ function parseAttempt(value: unknown): PracticeAttempt | null {
       typeof item.scenarioKey !== "string" ||
       item.scenarioKey.length < 1 ||
       item.scenarioKey.length > 4096 ||
+      !parseReplayDownstackIdentity(item.scenarioKey) ||
       typeof item.placementsUsed !== "number" ||
       !Number.isSafeInteger(item.placementsUsed) ||
       item.placementsUsed < 0 ||
@@ -198,6 +248,63 @@ export function summariseComparablePracticeAttempts(
   };
 }
 
+
+export type DownstackWindowSummary = {
+  witnessWindow: 1 | 2 | 3;
+  attempts: number;
+  completedAttempts: number;
+  passes: number;
+  failures: number;
+  abandoned: number;
+  unverified: number;
+  /** Distinct source Cheese seeds represented by completed attempts only. */
+  distinctSeeds: number;
+  /** Distinct exact replay positions represented by completed attempts only. */
+  distinctPositions: number;
+  passRatePercent: number | null;
+};
+
+/**
+ * Summarise replay-derived practice across different positions, but only within
+ * the same witness window. This is transparent sample evidence, not a skill grade.
+ */
+export function summariseDownstackPracticeWindow(
+  progress: PracticeProgress,
+  witnessWindow: 1 | 2 | 3,
+): DownstackWindowSummary {
+  const attempts = progress.attempts.filter((attempt) =>
+    attempt.exercise === "downstack" &&
+    attempt.scenarioId === "replay-downstack" &&
+    attempt.scenarioVersion === 1 &&
+    (() => {
+      const identity = parseReplayDownstackIdentity(attempt.scenarioKey ?? "");
+      return identity?.version === 2 &&
+        identity.witnessWindow === witnessWindow &&
+        identity.rulesetId === RULESET_ID &&
+        identity.rulesetVersion === RULESET_VERSION &&
+        identity.randomiserVersion === RANDOMISER_VERSION;
+    })()
+  );
+  const completed = attempts.filter((attempt) => attempt.outcome === "passed" || attempt.outcome === "failed");
+  const passes = completed.filter((attempt) => attempt.outcome === "passed").length;
+  const failures = completed.length - passes;
+  const identities = completed.map((attempt) => ({
+    scenarioKey: attempt.scenarioKey!,
+    seedKey: parseReplayDownstackIdentity(attempt.scenarioKey!)!.seedKey,
+  }));
+  return {
+    witnessWindow,
+    attempts: attempts.length,
+    completedAttempts: completed.length,
+    passes,
+    failures,
+    abandoned: attempts.filter((attempt) => attempt.outcome === "abandoned").length,
+    unverified: attempts.filter((attempt) => attempt.outcome === "unverified").length,
+    distinctSeeds: new Set(identities.map((identity) => identity.seedKey)).size,
+    distinctPositions: new Set(identities.map((identity) => identity.scenarioKey)).size,
+    passRatePercent: completed.length > 0 ? (passes / completed.length) * 100 : null,
+  };
+}
 
 export type PracticeRepeatRecommendation = {
   status: "insufficient-evidence" | "repeat-exercise" | "no-repeat-suggested";
