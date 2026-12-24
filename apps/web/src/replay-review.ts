@@ -106,3 +106,82 @@ export function sampleReplayMoveReview(
       }]
     : []);
 }
+
+
+export type ReplayKeyMomentKind = "line-clear" | "hole-change" | "height-change";
+
+export type ReplayKeyMoment = {
+  tick: number;
+  moveNumber: number;
+  kind: ReplayKeyMomentKind;
+  label: string;
+  detail: string;
+};
+
+/**
+ * Identify replay moments using only explicit, measured placement outcomes.
+ * No arbitrary quality thresholds or move grades are applied.
+ */
+export function identifyReplayKeyMoments(
+  observations: readonly ReplayMoveReviewSource[],
+): ReplayKeyMoment[] {
+  const moments: ReplayKeyMoment[] = [];
+  observations.forEach((observation, index) => {
+    if (observation.linesCleared > 0) {
+      moments.push({
+        tick: observation.tick,
+        moveNumber: index + 1,
+        kind: "line-clear",
+        label: observation.linesCleared + "-LINE CLEAR",
+        detail: "This placement cleared " + observation.linesCleared +
+          " line" + (observation.linesCleared === 1 ? "" : "s") + ".",
+      });
+      return;
+    }
+
+    if (!observation.geometryComparable) return;
+    if (observation.holesDelta !== 0) {
+      const increased = observation.holesDelta > 0;
+      const amount = Math.abs(observation.holesDelta);
+      moments.push({
+        tick: observation.tick,
+        moveNumber: index + 1,
+        kind: "hole-change",
+        label: increased ? "HOLES INCREASED" : "HOLES REDUCED",
+        detail: amount + " " + (increased ? "more" : "fewer") +
+          " buried hole" + (amount === 1 ? "" : "s") + " after this lock.",
+      });
+      return;
+    }
+
+    if (observation.maxHeightDelta !== 0) {
+      const increased = observation.maxHeightDelta > 0;
+      const amount = Math.abs(observation.maxHeightDelta);
+      moments.push({
+        tick: observation.tick,
+        moveNumber: index + 1,
+        kind: "height-change",
+        label: increased ? "STACK HEIGHT ROSE" : "STACK HEIGHT FELL",
+        detail: "The tallest column " + (increased ? "rose" : "fell") +
+          " by " + amount + " cell" + (amount === 1 ? "" : "s") + ".",
+      });
+    }
+  });
+  return moments;
+}
+
+/** Return the closest key moment strictly before or at/after the current replay cursor. */
+export function findAdjacentReplayKeyMoment(
+  moments: readonly ReplayKeyMoment[],
+  processedTicks: number,
+  direction: "previous" | "next",
+): ReplayKeyMoment | null {
+  if (direction === "next") {
+    return moments.find(moment => moment.tick >= processedTicks) ?? null;
+  }
+  for (let index = moments.length - 1; index >= 0; index -= 1) {
+    const moment = moments[index];
+    if (moment && moment.tick < processedTicks) return moment;
+  }
+  return null;
+}
