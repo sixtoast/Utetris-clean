@@ -6,6 +6,7 @@ import {
   serializePracticeProgress,
   summarisePracticeExercise,
   summariseComparablePracticeAttempts,
+  summariseDownstackPracticeWindow,
   recommendPracticeRepeat,
 } from "../src/practice-progress.ts";
 
@@ -299,6 +300,200 @@ describe("replay-derived downstack practice evidence", () => {
   });
 });
 
+
+describe("downstack evidence across varied replay positions", () => {
+  const context = {
+    rulesetId: "utetris.sprint40",
+    rulesetVersion: "0.1.0",
+    randomiserVersion: "xoshiro128ss-fy-v1",
+    garbageGeneratorVersion: "utetris.cheese-garbage-v1",
+    garbageRowsTarget: 10,
+  };
+  const scenarioKey = (
+    seed: string,
+    boardMarker: number,
+    maxPlacements: 1 | 2 | 3,
+    garbageGeneratorVersion = context.garbageGeneratorVersion,
+    rulesetVersion = context.rulesetVersion,
+    randomiserVersion = context.randomiserVersion,
+    garbageRowsTarget = context.garbageRowsTarget,
+  ) => {
+    const board = Array.from({ length: 400 }, () => 0);
+    board[0] = boardMarker;
+    const garbageMask = Array.from({ length: 400 }, () => 0);
+    garbageMask[0] = 1;
+    return JSON.stringify({
+      version: 2,
+      rulesetId: context.rulesetId,
+      rulesetVersion,
+      randomiserVersion,
+      seed: [seed, "9abcdef0", "0badc0de", "c001d00d"],
+      board,
+      garbageMask,
+      activePiece: { type: "T", orientation: 0, x: 3, y: 0 },
+      queue: { pending: ["I", "O", "S", "Z", "J"], randomState: ["12345678", "9abcdef0", "0badc0de", "c001d00d"] },
+      heldPiece: null,
+      garbageRowsTarget,
+      garbageRowsCleared: 0,
+      garbageCellsCleared: 0,
+      garbageGeneratorVersion,
+      garbageHoles: null,
+      garbageRowsGenerated: garbageRowsTarget,
+      maxPlacements,
+    });
+  };
+
+  it("accepts only the queue needed for a witness window and treats an absent hold as empty", () => {
+    const identity = JSON.parse(scenarioKey("12345678", 1, 3)) as Record<string, unknown>;
+    const queue = identity.queue as { pending: string[] };
+    queue.pending = ["I", "O"];
+    delete identity.heldPiece;
+    const progress = recordPracticeAttempt(parsePracticeProgress(null), {
+      exercise: "downstack",
+      outcome: "abandoned",
+      scenarioId: "replay-downstack",
+      scenarioVersion: 1,
+      scenarioKey: JSON.stringify(identity),
+      elapsedTicks: 10,
+      finishedAt: 10,
+      placementsUsed: 0,
+      garbageRowsCleared: 0,
+    });
+    const summary = summariseDownstackPracticeWindow(progress, 3, context);
+    assert.equal(summary.attempts, 1);
+    assert.equal(summary.abandoned, 1);
+  });
+
+  it("retains legacy exact-position attempts without pooling them into versioned cross-run evidence", () => {
+    const legacyKey = JSON.stringify({
+      version: 1,
+      seed: ["12345678", "9abcdef0", "0badc0de", "c001d00d"],
+      board: Array.from({ length: 400 }, () => 0),
+      maxPlacements: 1,
+    });
+    const progress = parsePracticeProgress(JSON.stringify({ attempts: [{
+      exercise: "downstack",
+      outcome: "passed",
+      scenarioId: "replay-downstack",
+      scenarioVersion: 1,
+      scenarioKey: legacyKey,
+      elapsedTicks: 120,
+      finishedAt: 120,
+      placementsUsed: 1,
+      garbageRowsCleared: 1,
+    }] }));
+    assert.equal(progress.attempts.length, 1);
+    assert.equal(
+      summariseComparablePracticeAttempts(progress, "downstack", "replay-downstack", 1, legacyKey).completedAttempts,
+      1,
+    );
+    assert.equal(summariseDownstackPracticeWindow(progress, 1, context).attempts, 0);
+  });
+
+  it("summarises completed attempts across seeds without mixing witness windows or mechanics versions", () => {
+    let progress = parsePracticeProgress(null);
+    const add = (
+      key: string,
+      outcome: "passed" | "failed" | "abandoned" | "unverified",
+      finishedAt: number,
+    ) => {
+      progress = recordPracticeAttempt(progress, {
+        exercise: "downstack",
+        outcome,
+        scenarioId: "replay-downstack",
+        scenarioVersion: 1,
+        scenarioKey: key,
+        elapsedTicks: 20,
+        finishedAt,
+        placementsUsed: outcome === "passed" ? 1 : 2,
+        garbageRowsCleared: outcome === "passed" ? 1 : 0,
+      });
+    };
+
+    add(scenarioKey("12345678", 1, 1), "passed", 100);
+    add(scenarioKey("22345678", 2, 1), "failed", 110);
+    add(scenarioKey("12345678", 3, 1), "abandoned", 120);
+    add(scenarioKey("32345678", 4, 1), "unverified", 130);
+    add(scenarioKey("42345678", 5, 2), "passed", 140);
+    add(scenarioKey("52345678", 6, 1, "utetris.cheese-garbage-queue-v1"), "passed", 150);
+    add(scenarioKey("62345678", 7, 1, context.garbageGeneratorVersion, "0.2.0"), "passed", 160);
+    add(scenarioKey("72345678", 8, 1, context.garbageGeneratorVersion, context.rulesetVersion, "xoshiro128ss-fy-v2"), "passed", 170);
+    add(scenarioKey("82345678", 9, 1, context.garbageGeneratorVersion, context.rulesetVersion, context.randomiserVersion, 18), "passed", 180);
+    add(scenarioKey("92345678", 10, 1, "utetris.cheese-garbage-queue-v1", context.rulesetVersion, context.randomiserVersion, 100), "passed", 190);
+
+    assert.deepEqual(summariseDownstackPracticeWindow(progress, 1, context), {
+      witnessWindow: 1,
+      attempts: 4,
+      completedAttempts: 2,
+      passes: 1,
+      failures: 1,
+      abandoned: 1,
+      unverified: 1,
+      distinctSeeds: 2,
+      distinctPositions: 2,
+      passRatePercent: 50,
+    });
+    assert.deepEqual(summariseDownstackPracticeWindow(progress, 2, context), {
+      witnessWindow: 2,
+      attempts: 1,
+      completedAttempts: 1,
+      passes: 1,
+      failures: 0,
+      abandoned: 0,
+      unverified: 0,
+      distinctSeeds: 1,
+      distinctPositions: 1,
+      passRatePercent: 100,
+    });
+    assert.equal(
+      summariseDownstackPracticeWindow(progress, 1, {
+        ...context,
+        garbageRowsTarget: 18,
+      }).passes,
+      1,
+      "18L is kept separate from 10L despite sharing the standard generator",
+    );
+    assert.equal(
+      summariseDownstackPracticeWindow(progress, 1, {
+        ...context,
+        garbageGeneratorVersion: "utetris.cheese-garbage-queue-v1",
+        garbageRowsTarget: 100,
+      }).distinctSeeds,
+      1,
+      "100L queued garbage is kept separate from standard Cheese",
+    );
+  });
+
+  it("ignores malformed or obsolete challenge identities in cross-run summaries", () => {
+    const wrongBoard = JSON.parse(scenarioKey("12345678", 1, 1));
+    wrongBoard.board = Array.from({ length: 200 }, () => 0);
+    const progress = parsePracticeProgress(JSON.stringify({ attempts: [
+      {
+        exercise: "downstack",
+        outcome: "passed",
+        scenarioId: "replay-downstack",
+        scenarioVersion: 1,
+        scenarioKey: JSON.stringify({ version: 1, seed: ["not-a-seed"], maxPlacements: 4 }),
+        elapsedTicks: 10,
+        finishedAt: 10,
+        placementsUsed: 1,
+        garbageRowsCleared: 1,
+      },
+      {
+        exercise: "downstack",
+        outcome: "passed",
+        scenarioId: "replay-downstack",
+        scenarioVersion: 1,
+        scenarioKey: JSON.stringify(wrongBoard),
+        elapsedTicks: 10,
+        finishedAt: 20,
+        placementsUsed: 1,
+        garbageRowsCleared: 1,
+      },
+    ] }));
+    assert.equal(summariseDownstackPracticeWindow(progress, 1, context).attempts, 0);
+  });
+});
 
 describe("unverified practice attempts", () => {
   it("keeps replay-verification errors out of completed-attempt summaries and repeat prompts", () => {

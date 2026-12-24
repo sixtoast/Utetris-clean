@@ -69,6 +69,8 @@ Candidate evidence:
 
 A standard clean-start Sprint does not provide enough representative situations to assess downstacking fairly. This domain needs dedicated, versioned garbage/downstack scenarios before it can be graded.
 
+Current ungraded support: replay-derived downstack attempts can be summarised across different positions only when Cheese target length, witness window, ruleset, randomiser and garbage-generator version match. Reports show pass/fail counts, distinct seeds and positions; abandoned and unverified attempts are visible but excluded from completed-attempt pass rates. This is descriptive practice evidence, not a calibrated skill grade or proof of mastery.
+
 ### E. Advanced technique and pattern execution
 Recognise, construct and execute advanced patterns and line-clear techniques.
 

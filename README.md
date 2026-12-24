@@ -42,15 +42,17 @@ UTetris aims to bring the depth and progression of a chess-learning platform to 
 
 ## Current status — 2026-12-24
 
-**Repository migration:** The clean repository contains a verified port of 152 files from legacy `sixtoast/UTetris` commit `ec10b90b13c5505a7a1b2b0cd3423c4bc692c4b2`. The seven original incoming images were preserved byte-for-byte. The historical session log was intentionally not copied. The old repository remains untouched as a fallback; its branch history and open PRs have not been copied.
+**Repository migration:** The clean repository contains the verified 152-file source snapshot from legacy `sixtoast/UTetris` commit `ec10b90b13c5505a7a1b2b0cd3423c4bc692c4b2`. The original seven incoming images are preserved byte-for-byte. All legacy documentation paths are now present, including `docs/SESSION_LOG.md`, whose Git blob SHA matches the original exactly. The original repository remains untouched as a fallback; its branch history was not recreated.
 
-**Current implementation:** The port includes the deterministic simulation core, Sprint browser client, keyboard/touch input, profile and progress, replay capture/import/playback, practice drills, Cheese Race formats, replay analysis, fixtures and tests. These are transferred source files, not a claim that the new repository has been validated.
+**Implemented player experience:** Deterministic Sprint 40 simulation and browser play; keyboard/touch controls, pause/resume and local profile/progress; replay capture, export/import, deterministic playback and analysis; focused practice drills and prepared scenarios; Cheese Race 10L/18L/100L; replay-derived downstack observations from real Cheese positions; original-garbage provenance, concrete route guidance and exact-position practice history.
 
-**Validation:** The CircleCI configuration is present, but no checks are currently reported for the new repository. Tests, build and browser E2E have not yet been run against the clean repository. Manual desktop and physical iPhone/mobile Safari validation remain outstanding.
+**Merged learning milestones:** [PR #1](https://github.com/sixtoast/Utetris-clean/pull/1) added the off-thread Cheese worker and prepared lessons; [PR #2](https://github.com/sixtoast/Utetris-clean/pull/2) added replay-derived downstack coaching and route guidance; [PR #4](https://github.com/sixtoast/Utetris-clean/pull/4) added exact-position history and cautious repeat guidance; [PR #6](https://github.com/sixtoast/Utetris-clean/pull/6) added ruleset/randomiser-versioned challenge identity and in-practice feedback. These are merged. Their source-matched GitLab Beta pipelines passed; see [project state](docs/PROJECT_STATE.md) for exact commits and results.
 
-**Next product priority:** finish and validate downstack coaching using sustained Cheese runs and replay evidence. It is not complete and must not be described as an optimal-route solver or validated skill grade. Do not move the training roadmap on to finesse until downstack has a defensible completion standard.
+**Current training priority:** finish downstack coaching using sustained Cheese runs and replay evidence. [PR #8](https://github.com/sixtoast/Utetris-clean/pull/8) adds descriptive cross-run samples separated by target length (10L/18L/100L), witness window, Cheese garbage generator and mechanics version. It reports attempt-weighted pass rates alongside distinct seed/position counts. It is not a skill rating, optimal-route solver or completion standard, and remains unmerged pending source-matched CI. Do not move to finesse until downstack has a defensible, validated completion standard.
 
-**Deployment:** No deployment has been made from the clean repository. Do not deploy or enable production auto-deployment without explicit approval.
+**Validation:** Previous merged milestones passed their recorded simulation, web, production-build and Chromium E2E checks. PR #8's current exact-head validation is pending; no passing result is claimed for it here. Manual desktop journey validation and physical iPhone/mobile Safari testing remain outstanding.
+
+**Deployment:** No deployment has been made from the clean repository. Do not deploy or enable production auto-deployment without explicit owner approval.
 
 ## Working principles
 
