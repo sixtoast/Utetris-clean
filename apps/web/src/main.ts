@@ -580,6 +580,7 @@ function recordReplayDownstackPracticeOutcome(outcome: PracticeAttemptOutcome): 
   if (scenario?.id !== "replay-downstack") return "";
   if (completeLinePracticeOutcomeRecorded) return completeLinePracticeRepeatPrompt;
   completeLinePracticeOutcomeRecorded = true;
+  completeLinePracticeOutcome = outcome;
   practiceProgress = recordPracticeAttempt(practiceProgress, {
     exercise: "replay-downstack",
     outcome,
@@ -1580,6 +1581,7 @@ let completeLineInitialLines = 0;
 let completeLineInitialGarbageRows = 0;
 let completeLineScenario: PreparedTrainingScenario | null = null;
 let completeLinePracticeOutcomeRecorded = false;
+let completeLinePracticeOutcome: PracticeAttemptOutcome | null = null;
 let completeLinePracticeRepeatPrompt = "";
 let lastReplay: ReplayRecord | null = null;
 const pendingEvents = new Map<number, PendingInput[]>();
@@ -1847,6 +1849,7 @@ function finishRun(): void {
   const result = getSimulationResult(simulation);
   if (!result) return;
   if (completeLineTrainingMode) {
+    if (completeLineScenario?.id === "replay-downstack" && completeLinePracticeOutcome === "passed") return;
     const repeatPrompt = completeLineScenario?.id === "replay-downstack"
       ? recordReplayDownstackPracticeOutcome("failed")
       : "";
@@ -2042,6 +2045,7 @@ function startTrainingScenario(scenario: PreparedTrainingScenario): void {
   renderModeSelection();
   completeLineScenario = scenario;
   completeLinePracticeOutcomeRecorded = false;
+  completeLinePracticeOutcome = null;
   completeLinePracticeRepeatPrompt = "";
   currentSeed = scenario.seed;
   recordedEvents = [];
