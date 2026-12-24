@@ -174,6 +174,8 @@ test("marks fully blocked versus narrowed original-garbage openings and ignores 
     [30, "garbage-opening-narrowed"],
   ]);
   assert.match(moments[0]?.detail ?? "", /1 now have no empty cells/);
+  assert.match(moments[0]?.detail ?? "", /column\(s\) 5/);
+  assert.match(moments[0]?.detail ?? "", /extra upstack to clear before reaching the garbage/);
 });
 
 test("navigates to the adjacent key moment without selecting the current event twice", () => {
