@@ -112,6 +112,12 @@ test("records actual Cheese board openings and the real next piece after a lock"
   assert.ok(observations[0].nextPiece!.candidatePlacements > 0);
   assert.ok(observations[0].placementImpact);
   assert.ok(observations[0].placementImpact!.candidateLandings > 0);
+  assert.ok("multiPieceRoute" in observations[0]);
+  if (observations[0].multiPieceRoute?.status === "found") {
+    assert.ok(observations[0].multiPieceRoute.route);
+    assert.ok(observations[0].multiPieceRoute.route!.length >= 1);
+    assert.ok(observations[0].multiPieceRoute.route!.length <= 5);
+  }
   assert.ok(
     observations[0].placementImpact!.sampledAlternativeLandings <= 6,
   );
