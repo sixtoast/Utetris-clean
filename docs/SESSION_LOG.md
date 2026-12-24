@@ -1,3 +1,10 @@
+## 2026-12-24 — Blockfish maintenance assessment and alternatives review
+
+- Rechecked the concern that Blockfish's last formal release is old. The repository's release history and source activity are distinct; the GitHub organisation listing reports Blockfish updated 13 July 2025. This reduces the force of the “five years untouched” claim but does not prove current solver quality, compatibility or release support.
+- Reviewed Cold Clear 2 (Apache-2.0/MIT; versus search), Tetr Online (deterministic Guideline engine and solo AI), Zetris (MisaMino-based TETR.IO/PPT bot; BSD-3-Clause), and ZetrisV2. None is evidenced as a drop-in Cheese downstack coach.
+- Added `docs/DOWNSTACK_SOLVER_RESEARCH.md` and linked it from the multi-piece analysis plan. Recommendation: UTetris owns deterministic route witnesses; Blockfish is a benchmark candidate only after exact rules/queue alignment. No external code/dependency added.
+- No candidate was executed, no performance or quality benchmark was run, and no runtime validation is claimed. Continue on the existing PR #10 branch; no new branch or PR.
+
 ## 2026-12-24 — distinguish downstack clear objective from run survival
 
 - Preserved the existing training rule: clearing the target original-garbage row completes the clear objective, even if the same lock also tops out.
