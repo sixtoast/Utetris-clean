@@ -181,6 +181,7 @@ export function createReplayPlacementScenario(
   });
   const initialState: SimulationState = {
     ...prepared,
+    holdUsedThisPiece: source.holdUsedThisPiece,
     ...(source.garbageMask ? { garbageMask: source.garbageMask.slice() } : {}),
     ...(source.garbageRowsTarget !== undefined ? { garbageRowsTarget: source.garbageRowsTarget } : {}),
     ...(source.garbageRowsCleared !== undefined ? { garbageRowsCleared: source.garbageRowsCleared } : {}),
