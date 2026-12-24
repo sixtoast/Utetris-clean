@@ -1,3 +1,14 @@
+## 2026-12-24 — Selected replay positions compare observed and alternative landings
+
+- Extended the move-by-move replay review with a position-comparison workspace linked to the selected placement.
+- The workspace shows the player's observed resulting board alongside distinct lowest- and highest-next-piece-option geometric alternatives, with immediate next-piece landing counts, hole counts and maximum heights.
+- Alternative comparisons use the existing replay-derived untimed placement enumerator and are bounded to 12 sampled positions. Moves outside that sample are explicitly identified; the interface does not claim exhaustive search or strategic optimality.
+- Added a browser assertion for selecting a seeded Sprint move and inspecting the resulting board comparison. The E2E assertion allows duplicate alternative candidates when the geometric extrema coincide.
+- Updated the review specification, focused-practice implementation, task list and project-state checkpoint.
+- Latest exact-source GitLab Beta validation is pending for this increment. No merge or production deployment was performed; physical iPhone/mobile Safari validation remains outstanding.
+
+---
+
 ## 2026-12-24 — Interactive replay game review added to the downstack evidence branch
 
 - Researched Chess.com's published Game Review and Analysis interaction model: move-by-move navigation, key moments, coach feedback, board-linked variations and retry opportunities. Used it as an interaction reference, not as a source for copied branding or unsupported scoring.
