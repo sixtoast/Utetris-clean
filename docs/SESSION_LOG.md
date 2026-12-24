@@ -1,3 +1,9 @@
+## 2026-12-24 — synthetic route-policy coverage made measurable
+
+- Added counters for multi-piece-route placements, direct-clear-witness placements and hard-drop fallbacks, with a test diagnostic showing the distribution. The test verifies the categories account for every observed lock and at least one witness-guided placement is exercised.
+- Fixed the fixture's replay validation options to allow the actual generated duration instead of the unrelated 20-tick default, so longer multi-lock input paths are not rejected by the test harness.
+- No production simulation behaviour changed. Test source and docs are committed but not executed; no build/E2E/merge/deployment is claimed.
+
 ## 2026-12-24 — solver-guided garbage-directed Cheese replay fixture
 
 - Added a deterministic nine-case corpus across 10L, 18L and 100L Cheese, using three fixed seeds. At each lock, the test prefers the bounded route search's first-step input path, then a direct garbage-clear witness, with hard drop as an explicit fallback.
