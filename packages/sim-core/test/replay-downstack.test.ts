@@ -197,7 +197,8 @@ test("analyses deterministic multi-lock Cheese replays across 10L, 18L and 100L"
         seed: seeds[seedIndex],
         challenge: target.challenge,
       };
-      const playback = createReplayPlayback(record, options);
+      const replayOptions = { ...options, maxDurationTicks: Math.max(options.maxDurationTicks, state.elapsedTicks) };
+      const playback = createReplayPlayback(record, replayOptions);
       const final = playback.seek(3);
       assert.equal(final.state.piecesLocked, 3, `${target.label} seed ${seedIndex + 1}`);
       assert.ok(final.state.garbageMask, `${target.label} seed ${seedIndex + 1}`);
@@ -246,7 +247,7 @@ test("analyses deterministic multi-lock Cheese replays across 10L, 18L and 100L"
 
 // A bounded route-search policy produces reproducible garbage-directed traces.
 // This is solver-guided synthetic play, not human behaviour or a skill benchmark.
-test("replays solver-guided garbage-directed placements through canonical Cheese ticks", () => {
+test("replays solver-guided garbage-directed placements through canonical Cheese ticks", (t) => {
   const seeds = [
     seed,
     ["87654321", "0fedcba9", "c3d2e1f0", "8796a5b4"] as unknown as SeedWordsHex,
@@ -258,7 +259,9 @@ test("replays solver-guided garbage-directed placements through canonical Cheese
     { label: "100L", create: (caseSeed: SeedWordsHex) => createCheeseRaceSimulation(caseSeed, 10), challenge: { mode: "cheese" as const, garbage_height: 10, garbage_rows_target: 100 as const, garbage_generator_version: CHEESE_RACE_GARBAGE_GENERATOR_VERSION } },
   ];
   let replayCount = 0;
-  let directedPlacements = 0;
+  let routeGuidedPlacements = 0;
+  let directClearPlacements = 0;
+  let fallbackPlacements = 0;
   let lockObservations = 0;
 
   for (const caseSeed of seeds) {
@@ -282,7 +285,9 @@ test("replays solver-guided garbage-directed placements through canonical Cheese
         const path = route?.route?.[0]?.inputPath ??
           direct?.example?.inputPath ??
           ["hard_drop" as const];
-        if (route?.route?.[0] || direct?.example) directedPlacements += 1;
+        if (route?.route?.[0]) routeGuidedPlacements += 1;
+        else if (direct?.example) directClearPlacements += 1;
+        else fallbackPlacements += 1;
 
         const beforeLocks = state.piecesLocked;
         for (const action of path) {
@@ -329,7 +334,7 @@ test("replays solver-guided garbage-directed placements through canonical Cheese
       assert.equal(observations.length, state.piecesLocked, target.label);
       assert.deepEqual(
         observations,
-        inspectReplayDownstackOpportunities(record, createReplayPlayback(record, options), 32),
+        inspectReplayDownstackOpportunities(record, createReplayPlayback(record, replayOptions), 32),
         target.label + " deterministic replay-derived analysis",
       );
       lockObservations += observations.length;
@@ -338,8 +343,10 @@ test("replays solver-guided garbage-directed placements through canonical Cheese
   }
 
   assert.equal(replayCount, 9);
-  assert.ok(directedPlacements > 0, "at least one placement should follow a discovered route or direct-clear witness");
-  assert.ok(lockObservations >= directedPlacements);
+  const selectedPlacements = routeGuidedPlacements + directClearPlacements + fallbackPlacements;
+  assert.equal(selectedPlacements, lockObservations);
+  assert.ok(routeGuidedPlacements + directClearPlacements > 0, "at least one placement should follow a discovered route or direct-clear witness");
+  t.diagnostic("Synthetic policy coverage: " + JSON.stringify({ replayCount, lockObservations, routeGuidedPlacements, directClearPlacements, fallbackPlacements }));
 });
 
 test("rejects a garbage mask that marks an empty cell", () => {
