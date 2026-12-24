@@ -54,9 +54,9 @@ test("compares only the exact replay-derived position and placement window", () 
 
   assert.deepEqual(summariseDownstackPracticeAttempts(progress, keyA), {
     totalAttempts: 6,
-    completedAttempts: 3,
+    completedAttempts: 4,
     passes: 1,
-    failures: 2,
+    failures: 3,
     abandoned: 1,
     unverified: 1,
     recentCompleted: 3,
