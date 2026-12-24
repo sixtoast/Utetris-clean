@@ -8,6 +8,9 @@
 
 ## Current status
 
+The active PR #10 now includes a Chess.com-inspired interactive replay review: move selection seeks the deterministic board, updates measured coaching, and compares the observed landing with bounded next-piece geometric alternatives. It is implemented for imported replays and live Sprint/Cheese review paths; exact-head CI is pending. See [REPLAY_GAME_REVIEW.md](REPLAY_GAME_REVIEW.md). The downstack evidence work is not yet considered complete, and finesse remains gated.
+
+
 The clean repository contains the verified 152-file source snapshot from legacy main commit `ec10b90b13c5505a7a1b2b0cd3423c4bc692c4b2`; paths and Git blob SHAs were compared, including all seven original images. The complete historical `docs/SESSION_LOG.md` has been ported byte-for-byte and is linked from the README. The original repository remains untouched as a fallback.
 
 No legacy branch history was recreated. The focused worker changes from old PR #268 and prepared-training work from old PRs #213–#217 are consolidated in clean PR #1 on `feat/cheese-downstack-worker`. PR #1 adds off-thread Cheese downstack analysis, two deterministic lessons, progressive hints, replayable solutions and concrete replay-placement comparisons. The replay-position jump (#262) and original-garbage opening-change feedback (#267) were already present in the baseline and were not duplicated.
