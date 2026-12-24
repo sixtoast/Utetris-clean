@@ -1,3 +1,10 @@
+## 2026-12-24 — bounded route alternatives and factual comparisons
+
+- Extended the multi-piece downstack search to collect distinct route witnesses (default eight, maximum 32) and compare them from the same initial board and known queue. Each route ends at its first original-garbage clear.
+- Added per-route placement count, line/garbage clear totals, remaining openings, occupied cells above remaining openings, and initial/final/peak aggregate/max-height and hole measurements.
+- Search-route truncation is explicit. Metrics are observations, not grades; they do not yet prove that residue above a hole costs another placement.
+- Added regression tests for distinct routes and route-cap handling. Tests have not been executed. No replay UI or real-run corpus integration yet.
+
 ## 2026-12-24 — first bounded multi-piece downstack search prototype
 
 - Implemented `inspectMultiPieceDownstackRoute` in `packages/sim-core/src/replay-downstack.ts`: one-to-five known-piece search, deterministic candidate sampling, a hard cap on total discovered states including queued frontier entries, board/provenance state deduplication, reproducible landing/input-path witnesses and explicit incomplete-search wording.
