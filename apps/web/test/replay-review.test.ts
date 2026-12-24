@@ -5,6 +5,7 @@ import {
   findAdjacentReplayKeyMoment,
   identifyReplayKeyMoments,
   sampleReplayMoveReview,
+  type ReplayDownstackKeyMomentEvidence,
   type ReplayMoveReviewSource,
 } from "../src/replay-review.ts";
 
@@ -81,6 +82,83 @@ test("identifies key moments only from explicit replay evidence", () => {
   assert.match(moments[1]?.detail ?? "", /2 more buried holes/);
   const sampledMoment = identifyReplayKeyMoments([{ ...observation({ tick: 45, holesDelta: 1 }), moveNumber: 19 }]);
   assert.equal(sampledMoment[0]?.moveNumber, 19);
+});
+
+function downstackEvidence(
+  overrides: Partial<ReplayDownstackKeyMomentEvidence> = {},
+): ReplayDownstackKeyMomentEvidence {
+  return {
+    tick: 12,
+    nextPiece: null,
+    twoPieceSetup: null,
+    threePieceRecovery: null,
+    openingChanges: [],
+    ...overrides,
+  };
+}
+
+test("prioritises a reproducible immediate original-garbage clear at its exact replay move", () => {
+  const moments = identifyReplayKeyMoments(
+    [{ ...observation({ tick: 12 }), moveNumber: 24 }],
+    [downstackEvidence({
+      nextPiece: { piece: "I", placementsClearingGarbage: 3, example: { garbageRowsCleared: 2 } },
+    })],
+  );
+  assert.deepEqual(moments.map(moment => [moment.tick, moment.moveNumber, moment.kind, moment.label]), [
+    [12, 24, "direct-garbage-clear", "DIRECT GARBAGE CLEAR"],
+  ]);
+  assert.match(moments[0]?.detail ?? "", /3 untimed landing option/);
+  assert.match(moments[0]?.detail ?? "", /clears 2 row/);
+});
+
+test("identifies two-piece and three-piece recovery witnesses without inventing a best route", () => {
+  const moments = identifyReplayKeyMoments(
+    [observation({ tick: 12 }), observation({ tick: 30 })],
+    [
+      downstackEvidence({
+        tick: 12,
+        twoPieceSetup: {
+          firstPiece: "T", secondPiece: "I", setupRoutes: 2,
+          example: { garbageRowsClearedBySecond: 1 },
+        },
+      }),
+      downstackEvidence({
+        tick: 30,
+        threePieceRecovery: {
+          firstPiece: "S", secondPiece: "Z", thirdPiece: "I",
+          example: { garbageRowsClearedByThird: 2 },
+        },
+      }),
+    ],
+  );
+  assert.deepEqual(moments.map(moment => moment.kind), ["two-piece-setup", "three-piece-recovery"]);
+  assert.match(moments[0]?.detail ?? "", /T → I/);
+  assert.match(moments[1]?.detail ?? "", /S → Z → I/);
+});
+
+test("marks fully blocked versus narrowed original-garbage openings and ignores unsampled ticks", () => {
+  const moments = identifyReplayKeyMoments(
+    [observation({ tick: 12 }), observation({ tick: 30 })],
+    [
+      downstackEvidence({
+        tick: 12,
+        openingChanges: [{ blockedColumns: [4], remainingColumns: [] }],
+      }),
+      downstackEvidence({
+        tick: 30,
+        openingChanges: [{ blockedColumns: [5], remainingColumns: [2] }],
+      }),
+      downstackEvidence({
+        tick: 99,
+        nextPiece: { piece: "I", placementsClearingGarbage: 1, example: { garbageRowsCleared: 1 } },
+      }),
+    ],
+  );
+  assert.deepEqual(moments.map(moment => [moment.tick, moment.kind]), [
+    [12, "garbage-opening-blocked"],
+    [30, "garbage-opening-narrowed"],
+  ]);
+  assert.match(moments[0]?.detail ?? "", /1 now have no empty cells/);
 });
 
 test("navigates to the adjacent key moment without selecting the current event twice", () => {
