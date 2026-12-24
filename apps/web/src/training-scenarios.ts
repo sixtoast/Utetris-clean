@@ -11,7 +11,7 @@ export type TrainingObjectiveResult = {
   message: string;
   progress: number;
   target: number;
-  unit: "lines" | "original garbage rows";
+  unit: "lines" | "original garbage rows" | "placements";
 };
 
 type PreparedTrainingScenarioBase = {
@@ -36,6 +36,15 @@ export type FourLineWellScenario = PreparedTrainingScenarioBase & {
   targetLines: 4;
 };
 
+export type ReplayPlacementScenario = PreparedTrainingScenarioBase & {
+  id: "replay-placement";
+  targetPlacements: 1;
+  sourceTick: number;
+  expectedPlacement: { type: import("../../../packages/sim-core/src/randomiser.ts").Piece; orientation: number; x: number; y: number };
+  expectedBoard: Uint8Array;
+  expectedLinesCleared: number;
+};
+
 export type ReplayDownstackScenario = PreparedTrainingScenarioBase & {
   id: "replay-downstack";
   targetGarbageRows: 1;
@@ -48,7 +57,8 @@ export type ReplayDownstackScenario = PreparedTrainingScenarioBase & {
 export type PreparedTrainingScenario =
   | CompleteTheLineScenario
   | FourLineWellScenario
-  | ReplayDownstackScenario;
+  | ReplayDownstackScenario
+  | ReplayPlacementScenario;
 
 const SCENARIO_SEED = [
   "6a09e667",
@@ -134,6 +144,70 @@ export function createFourLineWellScenario(
       { tick: 0, seq: 1, type: "key_up", control: "right" },
       { tick: 0, seq: 2, type: "press", action: "hard_drop" },
     ],
+  };
+}
+
+/**
+ * Prepare a one-placement retry from the exact state immediately before a
+ * selected replay lock. The expected landing is reference evidence only;
+ * matching it is not a claim that the original placement was optimal.
+ */
+export function createReplayPlacementScenario(
+  source: SimulationState,
+  sourceTick: number,
+  expectedPlacement: ReplayPlacementScenario["expectedPlacement"],
+  expectedBoard: Uint8Array,
+  expectedLinesCleared: number,
+): ReplayPlacementScenario {
+  if (
+    source.status !== "active" ||
+    !Number.isSafeInteger(sourceTick) || sourceTick < 0 ||
+    !expectedPlacement || typeof expectedPlacement !== "object" ||
+    !Number.isSafeInteger(expectedPlacement.orientation) || expectedPlacement.orientation < 0 || expectedPlacement.orientation > 3 ||
+    !Number.isSafeInteger(expectedPlacement.x) || !Number.isSafeInteger(expectedPlacement.y) ||
+    !(expectedBoard instanceof Uint8Array) || expectedBoard.length !== 400 ||
+    !expectedBoard.every((cell) => cell === 0 || cell === 1) ||
+    !Number.isSafeInteger(expectedLinesCleared) || expectedLinesCleared < 0 || expectedLinesCleared > 4
+  ) {
+    throw new TypeError("A valid replay placement and its resulting board are required");
+  }
+
+  const prepared = createPreparedSimulation(source.seed, {
+    board: source.board,
+    activePiece: source.activePiece,
+    queue: source.queue,
+    heldPiece: source.heldPiece,
+  });
+  const initialState: SimulationState = {
+    ...prepared,
+    ...(source.garbageMask ? { garbageMask: source.garbageMask.slice() } : {}),
+    ...(source.garbageRowsTarget !== undefined ? { garbageRowsTarget: source.garbageRowsTarget } : {}),
+    ...(source.garbageRowsCleared !== undefined ? { garbageRowsCleared: source.garbageRowsCleared } : {}),
+    ...(source.garbageCellsCleared !== undefined ? { garbageCellsCleared: source.garbageCellsCleared } : {}),
+    ...(source.garbageGeneratorVersion !== undefined ? { garbageGeneratorVersion: source.garbageGeneratorVersion } : {}),
+    ...(source.garbageHoles ? { garbageHoles: [...source.garbageHoles] } : {}),
+    ...(source.garbageRowsGenerated !== undefined ? { garbageRowsGenerated: source.garbageRowsGenerated } : {}),
+  };
+
+  return {
+    id: "replay-placement",
+    version: 1,
+    title: "Replay placement retry",
+    objective: "Try the same piece placement from the exact position in your replay.",
+    hintSteps: [
+      "This is the exact board, active piece and queue from immediately before your selected replay placement.",
+      "Try to reproduce the landing you made in the original run. You can also explore a different landing and compare the result.",
+      "The review compares your landing with the replay; it does not claim either move is strategically optimal.",
+    ],
+    seed: [...source.seed] as unknown as SeedWordsHex,
+    initialState,
+    solutionEvents: [],
+    maxPlacements: 1,
+    targetPlacements: 1,
+    sourceTick,
+    expectedPlacement: { ...expectedPlacement },
+    expectedBoard: expectedBoard.slice(),
+    expectedLinesCleared,
   };
 }
 
@@ -255,6 +329,28 @@ export function evaluateTrainingScenarioObjective(
   initialLinesCleared: number,
   state: SimulationState,
 ): TrainingObjectiveResult {
+  if (scenario.id === "replay-placement") {
+    const placementsUsed = Math.max(0, state.piecesLocked - scenario.initialState.piecesLocked);
+    const status = placementsUsed >= scenario.targetPlacements
+      ? "passed"
+      : state.status !== "active"
+        ? "failed"
+        : "in-progress";
+    return {
+      status,
+      linesCleared: 0,
+      targetLines: 0,
+      progress: placementsUsed,
+      target: scenario.targetPlacements,
+      unit: "placements",
+      message: status === "passed"
+        ? "The retry placement was locked and is ready for comparison."
+        : status === "failed"
+          ? "The retry ended before a piece placement was confirmed."
+          : "Lock one piece to finish this replay retry.",
+    };
+  }
+
   if (scenario.id === "replay-downstack") {
     const garbageRowsCleared = Math.max(
       0,
