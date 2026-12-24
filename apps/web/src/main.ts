@@ -2191,6 +2191,7 @@ function finishRun(): void {
   const result = getSimulationResult(simulation);
   if (!result) return;
   if (completeLineTrainingMode) {
+    if (completeLineScenario?.id === "replay-placement" && !completeLineTrainingActive) return;
     if (
       completeLineScenario?.id === "replay-downstack" &&
       evaluateTrainingScenarioObjective(completeLineScenario, completeLineInitialLines, simulation).status === "passed"
