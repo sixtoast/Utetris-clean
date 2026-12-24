@@ -4,6 +4,8 @@
 **Owner priority:** finish downstack coaching before moving to finesse, lookahead, T-spins or openers.  
 **Scope:** replay analysis and guided practice for Cheese 10L, 18L and 100L. No live multiplayer, paid service or mandatory external dependency.
 
+**Solver research:** see [DOWNSTACK_SOLVER_RESEARCH.md](DOWNSTACK_SOLVER_RESEARCH.md). Blockfish remains the closest Cheese-specific benchmark candidate, not a trusted oracle or runtime dependency; other bots are useful references but are not proven Cheese replacements.
+
 ## Purpose
 
 Move beyond isolated board metrics and one-to-three-piece geometric witnesses. Help a player understand the cost and consequences of a dig decision across the actual upcoming queue, then let them inspect and retry the relevant position.
