@@ -36,12 +36,12 @@ These capabilities are present in the clean port. The merged source passed GitLa
 - **Production build:** passed.
 - **Browser E2E:** 54 passed, 0 failed, using Chromium and one Playwright worker. This includes the worker deserialisation-fallback path, pause/resume focus, replay playback, seeded Sprint and Cheese runs, mobile layouts, and both prepared lessons.
 - **Local tests:** not run; validation evidence is from the GitLab CI runner.
-- **PR #10:** open. The first interactive-review snapshot was mirrored with matching GitHub/GitLab blob SHAs for all 13 changed files at GitLab commit `022131d6a1bd5c3c9e9aa7d7d6af11ad8cf4d856`; pipeline [3244414388](https://gitlab.com/six-group5701852/utetris/-/pipelines/3244414388) passed 519 simulation tests, 70 web tests, the production build and 54/54 Chromium E2E tests. That snapshot predates the later live-Cheese move-review integration; the latest branch requires a final exact-head mirror and CI run. Vercel generated an automatic PR preview at https://utetris-clean-git-feat-downstack-position-firs-e57cb3-sixtoast1.vercel.app; it has not been manually tested.
+- **PR #10:** open. All 13 changed files were mirrored to GitLab with exact matching Git blob SHAs at commit `3a143c89c00c7fe0ebdab97749688b314ac0bd69`. Final exact-source pipeline [3244425783](https://gitlab.com/six-group5701852/utetris/-/pipelines/3244425783) passed 519 simulation tests, 70 web tests, the production build and 54/54 Chromium E2E tests, including the live-Cheese move-review assertion. Vercel generated an automatic PR preview at https://utetris-clean-git-feat-downstack-position-firs-e57cb3-sixtoast1.vercel.app; it has not been manually tested.
 - **Physical iPhone/mobile Safari:** not tested.
 - **Deployment:** an automatic Vercel PR preview exists for PR #10; no production deployment was initiated. The preview has not been manually tested. Do not initiate a production deployment without explicit approval.
 - **CI constraints:** CircleCI usage budget remains exhausted; do not trigger CircleCI. GitLab Beta is the approved no-cost validation route.
 
-The clean port and the replay-derived downstack coaching increment are merged and CI-validated, but they are not deployed, physically device-tested or production-ready.
+The clean port and replay-derived downstack coaching increment are merged and CI-validated. PR #10 is CI-validated but remains open; the Vercel preview is not a production deployment and has not been physically device-tested.
 
 ## Current product priorities
 
