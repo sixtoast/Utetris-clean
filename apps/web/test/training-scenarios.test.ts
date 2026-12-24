@@ -7,6 +7,7 @@ import {
   createCompleteTheLineScenario,
   createFourLineWellScenario,
   createReplayDownstackScenario,
+  createReplayDownstackScenarioKey,
   evaluateCompleteTheLineObjective,
   evaluateTrainingScenarioObjective,
 } from "../src/training-scenarios.ts";
@@ -139,6 +140,18 @@ test("replay-derived downstack practice preserves the exact Cheese board, garbag
   assert.equal(scenario.initialState.nextTick, 0);
   assert.equal(scenario.initialState.elapsedTicks, 0);
   assert.equal(scenario.initialState.piecesLocked, 0);
+  assert.equal(
+    scenario.scenarioKey,
+    createReplayDownstackScenarioKey(source, 2, "sim-build-a"),
+  );
+  assert.notEqual(
+    scenario.scenarioKey,
+    createReplayDownstackScenarioKey(source, 1, "sim-build-a"),
+  );
+  assert.notEqual(
+    scenario.scenarioKey,
+    createReplayDownstackScenarioKey(source, 2, "sim-build-b"),
+  );
 });
 
 test("replay-derived downstack objective uses original-garbage clears and its full placement window", () => {
