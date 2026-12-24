@@ -28,7 +28,7 @@ The source transfer itself is complete and verified: 152 files, including all se
 
 ## Current product priority — finish downstack coaching
 
-Continue UT-012 using sustained Cheese runs, varied piece sequences and garbage patterns, and replay evidence. Build coaching around what the player actually did, not predetermined permutations or generic stack advice. The merged increment is a meaningful learning loop, not a completion claim: route searches remain bounded and untimed, and replay-derived downstack attempts are not yet tracked as comparable cross-attempt skill evidence. Define and validate a defensible completion standard across varied Cheese runs before moving on to finesse.
+Continue UT-012 using sustained Cheese runs, varied piece sequences and garbage patterns, and replay evidence. Build coaching around what the player actually did, not predetermined permutations or generic stack advice. Replay-derived attempts are now tracked locally against the exact board, garbage mask, active piece, queue and witness window. A repeat prompt requires two failures among the three most recent completed attempts at that same exact position; abandoned and unverified attempts are excluded. This is repeatability evidence for one challenge only, not cross-run skill grading: do not pool different boards or queues. Validate the player journey across varied Cheese runs and define a defensible completion standard before moving on to finesse.
 
 ## Next training priorities
 
