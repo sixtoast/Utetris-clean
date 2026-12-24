@@ -275,8 +275,11 @@ export function identifyReplayKeyMoments(
           kind: fullyBlocked > 0 ? "garbage-opening-blocked" : "garbage-opening-narrowed",
           label: fullyBlocked > 0 ? "GARBAGE OPENING BLOCKED" : "GARBAGE OPENING NARROWED",
           detail: "This lock filled previously empty cells in " + changedOpenings.length +
-            " surviving original-garbage opening(s); " + fullyBlocked +
-            " now have no empty cells. The bounded search found no immediate or setup witness here.",
+            " surviving original-garbage opening(s) at column(s) " +
+            [...new Set(changedOpenings.flatMap(change => change.blockedColumns))]
+              .sort((left, right) => left - right)
+              .map(column => column + 1).join(", ") + "; " + fullyBlocked +
+            " now have no empty cells. Covering a route can leave extra upstack to clear before reaching the garbage. The bounded search found no immediate or setup witness here.",
         };
       }
     }
