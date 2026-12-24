@@ -950,7 +950,7 @@ function renderReplayPlayback(snapshot: ReplayPlaybackSnapshot): void {
 
 function renderReplayMoveReview(observations: readonly ReplayStackingObservation[]): void {
   replayMoveReviewEntries = sampleReplayMoveReview(observations);
-  replayKeyMoments = identifyReplayKeyMoments(observations);
+  replayKeyMoments = identifyReplayKeyMoments(replayMoveReviewEntries);
   replayKeyMomentNav.hidden = replayKeyMoments.length === 0;
   replayKeyMomentStatus.textContent = replayKeyMoments.length + " EVIDENCE-BASED MOMENTS";
   replayMoveReviewSelectedTick = null;
@@ -973,6 +973,7 @@ function renderReplayMoveReview(observations: readonly ReplayStackingObservation
     button.type = "button";
     button.className = "replay-move-review-entry";
     button.dataset.reviewTick = String(entry.tick);
+    if (replayKeyMoments.some(moment => moment.tick === entry.tick)) button.dataset.keyMoment = "true";
     button.setAttribute("aria-pressed", "false");
     const number = document.createElement("span");
     number.className = "replay-move-review-number";
@@ -1006,6 +1007,16 @@ function syncReplayMoveReview(snapshot: ReplayPlaybackSnapshot | null): void {
     else break;
   }
   const nextSelectedTick = selected?.tick ?? null;
+  const currentMomentIndex = replayKeyMoments.findIndex(moment => moment.tick === nextSelectedTick);
+  const previousMoment = findAdjacentReplayKeyMoment(replayKeyMoments, snapshot.processedTicks, "previous");
+  const nextMoment = findAdjacentReplayKeyMoment(replayKeyMoments, snapshot.processedTicks, "next");
+  replayKeyMomentPrevious.disabled = !previousMoment;
+  replayKeyMomentNext.disabled = !nextMoment;
+  replayKeyMomentStatus.textContent = currentMomentIndex >= 0
+    ? "KEY MOMENT " + (currentMomentIndex + 1) + " OF " + replayKeyMoments.length + " · " + replayKeyMoments[currentMomentIndex]!.label
+    : nextMoment
+      ? "NEXT: MOVE " + nextMoment.moveNumber + " · " + nextMoment.label
+      : "END OF KEY MOMENTS · " + replayKeyMoments.length + " FOUND";
   if (nextSelectedTick === replayMoveReviewSelectedTick) return;
   replayMoveReviewSelectedTick = nextSelectedTick;
   for (const button of replayMoveReviewList.querySelectorAll<HTMLButtonElement>("[data-review-tick]")) {
@@ -1029,16 +1040,6 @@ function syncReplayMoveReview(snapshot: ReplayPlaybackSnapshot | null): void {
   replayMoveReviewHeight.textContent = selected.insight.heightText;
   replayMoveReviewRetryButton.disabled = false;
   replayMoveReviewRetryButton.dataset.reviewTick = String(selected.tick);
-  const currentMomentIndex = replayKeyMoments.findIndex(moment => moment.tick === selected.tick);
-  const previousMoment = findAdjacentReplayKeyMoment(replayKeyMoments, snapshot.processedTicks, "previous");
-  const nextMoment = findAdjacentReplayKeyMoment(replayKeyMoments, snapshot.processedTicks, "next");
-  replayKeyMomentPrevious.disabled = !previousMoment;
-  replayKeyMomentNext.disabled = !nextMoment;
-  replayKeyMomentStatus.textContent = currentMomentIndex >= 0
-    ? "KEY MOMENT " + (currentMomentIndex + 1) + " OF " + replayKeyMoments.length + " · " + replayKeyMoments[currentMomentIndex]!.label
-    : nextMoment
-      ? "NEXT: MOVE " + nextMoment.moveNumber + " · " + nextMoment.label
-      : "END OF KEY MOMENTS · " + replayKeyMoments.length + " FOUND";
   renderReplayMoveReviewAlternatives(selected);
 }
 
