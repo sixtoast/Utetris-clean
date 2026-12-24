@@ -1,3 +1,9 @@
+## 2026-12-24 — alternative route outcomes added to replay review
+
+- Added complete-witness outcome context to each retained alternative first-placement board: original-garbage rows cleared, placements to first clear, total lines, peak maximum-height increase and remaining holes.
+- This makes the distinction between the first-placement snapshot and its demonstrated continuation explicit. It does not score or rank the route.
+- Source commit: `df1dad1e4cb46f33cf6b6b2f2499e8be9bf92fc0`. Documentation updated in the following commits. No tests/build/E2E executed; no merge/deployment.
+
 ## 2026-12-24 — primary route excluded from alternative board strip
 
 - Corrected the alternative first-placement strip to exclude the primary displayed route before collecting alternatives. It now shows up to three genuinely different first landings, including a single alternative when only one is retained.
