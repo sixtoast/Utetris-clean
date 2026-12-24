@@ -676,12 +676,23 @@ export function inspectMultiPieceDownstackRoute(
     }
   }
 
+  const initialMetrics = measureStackingBoard(board);
   type SearchNode = {
     board: Board;
     garbageMask: Uint8Array;
     route: DownstackRouteStep[];
+    totalLinesCleared: number;
+    peakAggregateHeight: number;
+    peakMaxHeight: number;
   };
-  let frontier: SearchNode[] = [{ board: board.slice(), garbageMask: garbageMask.slice(), route: [] }];
+  let frontier: SearchNode[] = [{
+    board: board.slice(),
+    garbageMask: garbageMask.slice(),
+    route: [],
+    totalLinesCleared: 0,
+    peakAggregateHeight: initialMetrics.aggregateHeight,
+    peakMaxHeight: initialMetrics.maxHeight,
+  }];
   let nodesExpanded = 0;
   let nodesDiscovered = 1;
   let candidatesExamined = 0;
@@ -736,6 +747,10 @@ export function inspectMultiPieceDownstackRoute(
             }
           }
         }
+        const nextMetrics = measureStackingBoard(nextBoard);
+        const totalLinesCleared = node.totalLinesCleared + cleared.linesCleared;
+        const peakAggregateHeight = Math.max(node.peakAggregateHeight, nextMetrics.aggregateHeight);
+        const peakMaxHeight = Math.max(node.peakMaxHeight, nextMetrics.maxHeight);
         const step: DownstackRouteStep = {
           piece,
           landing: { ...candidate.landing },
@@ -753,7 +768,7 @@ export function inspectMultiPieceDownstackRoute(
         };
         const route = [...node.route, step];
         if (cleared.garbageRowsCleared > 0) {
-          const routeEndKey = `${route.length}:${downstackSearchStateKey(nextBoard, nextGarbageMask)}`;
+          const routeEndKey = `${route.length}:${downstackSearchStateKey(nextBoard, nextGarbageMask)}:${totalLinesCleared}:${peakAggregateHeight}:${peakMaxHeight}`;
           if (!seenRouteEnds.has(routeEndKey)) {
             if (routes.length >= maxRoutes) {
               routeLimitReached = true;
@@ -765,14 +780,21 @@ export function inspectMultiPieceDownstackRoute(
           continue;
         }
         if (topOut || depth === pieces.length - 1) continue;
-        const key = downstackSearchStateKey(nextBoard, nextGarbageMask);
+        const key = `${downstackSearchStateKey(nextBoard, nextGarbageMask)}:${totalLinesCleared}:${peakAggregateHeight}:${peakMaxHeight}`;
         if (seenNext.has(key)) continue;
         if (nodesDiscovered >= maxNodes) {
           budgetExhausted = true;
           break;
         }
         seenNext.add(key);
-        nextFrontier.push({ board: nextBoard, garbageMask: nextGarbageMask, route });
+        nextFrontier.push({
+          board: nextBoard,
+          garbageMask: nextGarbageMask,
+          route,
+          totalLinesCleared,
+          peakAggregateHeight,
+          peakMaxHeight,
+        });
         nodesDiscovered += 1;
       }
       if (budgetExhausted) break;
@@ -783,7 +805,6 @@ export function inspectMultiPieceDownstackRoute(
   }
 
   const searchComplete = !budgetExhausted && !candidateSamplingLimited && !routeLimitReached;
-  const initialMetrics = measureStackingBoard(board);
   const comparisons = routes.map((route): DownstackRouteComparison => {
     const finalStep = route[route.length - 1];
     const finalBoard = Uint8Array.from(finalStep.board);
