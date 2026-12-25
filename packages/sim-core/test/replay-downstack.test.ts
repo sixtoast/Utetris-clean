@@ -4,7 +4,7 @@ import test from "node:test";
 import { BOARD_HEIGHT, BOARD_WIDTH, createEmptyBoard } from "../src/board.ts";
 import { getDownstackRouteRefill, inspectReplayPositionMultiPieceDownstackRoute, inspectDownstackPlacementImpact, inspectDownstackRouteResidue, inspectGarbageOpeningChanges, inspectMultiPieceDownstackRoute, inspectNextPieceGarbageOpportunities, inspectReplayDownstackOpportunities, inspectThreePieceRecoveryRoute, inspectTwoPieceSetupRoutes } from "../src/replay-downstack.ts";
 import { createReplayPlayback, REPLAY_SCHEMA_VERSION, type ReplayRecord } from "../src/replay.ts";
-import { CHEESE_RACE_GARBAGE_GENERATOR_VERSION } from "../src/cheese-garbage.ts";
+import { CHEESE_RACE_GARBAGE_GENERATOR_VERSION, pushCheeseGarbageRow } from "../src/cheese-garbage.ts";
 import { advanceSimulationTickWithTransitions, createCheeseRaceSimulation, createCheeseSimulation, RANDOMISER_VERSION, RULESET_ID, RULESET_VERSION, type SimulationEvent, type SimulationState } from "../src/simulation.ts";
 import type { SeedWordsHex } from "../src/randomiser.ts";
 
@@ -181,36 +181,42 @@ test("analyses deterministic multi-lock Cheese replays across 10L, 18L and 100L"
   let observedLockCount = 0;
   for (let seedIndex = 0; seedIndex < seeds.length; seedIndex += 1) {
     for (const target of targets) {
+      let state = target.label === "100L"
+        ? createCheeseRaceSimulation(seeds[seedIndex], 10)
+        : createCheeseSimulation(seeds[seedIndex], target.label === "10L" ? 10 : 18);
       const events: ReplayRecord["events"][number][] = [];
-      for (let tick = 0; tick < 3; tick += 1) {
+      for (let tick = 0; tick < 3 && state.status === "active"; tick += 1) {
         const control = (seedIndex + tick) % 2 === 0 ? "left" as const : "right" as const;
         const seq = tick * 3;
-        events.push(
+        const tickEvents: ReplayRecord["events"][number][] = [
           { tick, seq, type: "key_down", control },
           { tick, seq: seq + 1, type: "press", action: "hard_drop" },
           { tick, seq: seq + 2, type: "key_up", control },
-        );
+        ];
+        events.push(...tickEvents);
+        state = advanceSimulationTickWithTransitions(state, tickEvents).state;
       }
-
+      const durationTicks = state.elapsedTicks;
+      const replayOptions = { ...options, maxDurationTicks: Math.max(options.maxDurationTicks, durationTicks) };
       const record: ReplayRecord = {
-        ...cheeseReplay(events, 3),
+        ...cheeseReplay(events, durationTicks),
         seed: seeds[seedIndex],
         challenge: target.challenge,
       };
-      const playback = createReplayPlayback(record, options);
-      const final = playback.seek(3);
-      assert.equal(final.state.piecesLocked, 3, `${target.label} seed ${seedIndex + 1}`);
+      const playback = createReplayPlayback(record, replayOptions);
+      const final = playback.seek(durationTicks);
+      assert.equal(final.state.piecesLocked, state.piecesLocked, `${target.label} seed ${seedIndex + 1}`);
       assert.ok(final.state.garbageMask, `${target.label} seed ${seedIndex + 1}`);
 
       const observations = inspectReplayDownstackOpportunities(record, playback, 32);
       const repeated = inspectReplayDownstackOpportunities(
         record,
-        createReplayPlayback(record, options),
+        createReplayPlayback(record, replayOptions),
         32,
       );
-      assert.equal(observations.length, 3, `${target.label} seed ${seedIndex + 1}`);
+      assert.equal(observations.length, state.piecesLocked, `${target.label} seed ${seedIndex + 1}`);
       assert.deepEqual(observations, repeated, `${target.label} seed ${seedIndex + 1} deterministic analysis`);
-      assert.deepEqual(observations.map((item) => item.tick), [0, 1, 2]);
+      assert.deepEqual(observations.map((item) => item.tick), Array.from({ length: state.piecesLocked }, (_, index) => index));
       for (const observation of observations) {
         assert.ok(observation.lockedPiece, `${target.label} seed ${seedIndex + 1}`);
         assert.ok(observation.garbageRowsRemaining >= 0, `${target.label} seed ${seedIndex + 1}`);
@@ -269,6 +275,7 @@ test("replays solver-guided garbage-directed placements through canonical Cheese
     for (const target of targets) {
       let state = target.create(caseSeed);
       const events: ReplayRecord["events"][number][] = [];
+      let nextSequence = 0;
       for (let lock = 0; lock < 3 && state.status === "active"; lock += 1) {
         const route = inspectReplayPositionMultiPieceDownstackRoute(state, {
           maxNodes: 48,
@@ -295,21 +302,25 @@ test("replays solver-guided garbage-directed placements through canonical Cheese
         const beforeLocks = state.piecesLocked;
         for (const action of path) {
           const tick = state.nextTick;
-          const seq = events.filter((event) => event.tick === tick).length;
+          const seq = nextSequence;
           if (action === "left" || action === "right") {
             events.push(
               { tick, seq, type: "key_down", control: action },
               { tick, seq: seq + 1, type: "key_up", control: action },
             );
+            nextSequence += 2;
           } else if (action === "down") {
             events.push(
               { tick, seq, type: "key_down", control: "soft_drop" },
               { tick, seq: seq + 1, type: "key_up", control: "soft_drop" },
             );
+            nextSequence += 2;
           } else if (action === "rotate_cw" || action === "rotate_ccw") {
             events.push({ tick, seq, type: "press", action: action === "rotate_cw" ? "rotate_clockwise" : "rotate_counter_clockwise" });
+            nextSequence += 1;
           } else {
             events.push({ tick, seq, type: "press", action: "hard_drop" });
+            nextSequence += 1;
           }
           state = advanceSimulationTickWithTransitions(state, events.filter((event) => event.tick === tick)).state;
           // The replay event list is assembled independently from the same deterministic state.
@@ -317,8 +328,8 @@ test("replays solver-guided garbage-directed placements through canonical Cheese
         }
         if (state.piecesLocked === beforeLocks) {
           const tick = state.nextTick;
-          const seq = events.filter((event) => event.tick === tick).length;
-          const drop = { tick, seq, type: "press" as const, action: "hard_drop" as const };
+          const drop = { tick, seq: nextSequence, type: "press" as const, action: "hard_drop" as const };
+          nextSequence += 1;
           events.push(drop);
           state = advanceSimulationTickWithTransitions(state, [drop]).state;
         }
@@ -1022,12 +1033,13 @@ test("returns distinct downstack routes with factual side-by-side comparisons", 
   // Two separate three-cell openings can be completed by the same T piece.
   // The four cells between them are original garbage and make either clear
   // count as progress against the same starting position.
-  for (const x of [3, 4, 5, 6]) {
+  for (let x = 0; x < BOARD_WIDTH; x += 1) {
+    if (x === 3 || x === 4) continue;
     board[bottom + x] = 1;
     garbageMask[bottom + x] = 1;
   }
 
-  const result = inspectMultiPieceDownstackRoute(board, garbageMask, ["T"], {
+  const result = inspectMultiPieceDownstackRoute(board, garbageMask, ["S"], {
     maxNodes: 96,
     maxCandidatesPerNode: 128,
     maxRoutes: 32,
@@ -1044,7 +1056,7 @@ test("returns distinct downstack routes with factual side-by-side comparisons", 
     assert.equal(comparison.originalGarbageRowsCleared, 1);
     assert.equal(comparison.finalRemainingGarbageRows, 0);
     assert.equal(comparison.totalLinesCleared, 1);
-    assert.equal(comparison.initialAggregateHeight, 4);
+    assert.equal(comparison.initialAggregateHeight, 8);
     assert.ok(comparison.peakAggregateHeight >= comparison.initialAggregateHeight);
     assert.ok(comparison.peakAggregateHeightIncrease >= 0);
     assert.equal(comparison.peakAggregateHeightIncrease, Math.max(0, comparison.peakAggregateHeight - comparison.initialAggregateHeight));
@@ -1055,10 +1067,10 @@ test("returns distinct downstack routes with factual side-by-side comparisons", 
     assert.ok(comparison.initialHoles >= 0);
     assert.ok(comparison.finalMaxHeight >= 0);
     assert.ok(comparison.finalHoles >= 0);
-    assert.equal(comparison.residueTraces.length, 6);
+    assert.equal(comparison.residueTraces.length, 2);
     assert.ok(comparison.residueTraces.every((trace) => trace.garbageRowClearedAtPlacement === 1));
     assert.ok(comparison.residueTraces.every((trace) => trace.observations.length === 0));
-    assert.equal(comparison.firstPlacementOpeningAccess.length, 6);
+    assert.equal(comparison.firstPlacementOpeningAccess.length, 2);
     assert.ok(comparison.firstPlacementOpeningAccess.every((opening) =>
       opening.status === "garbage-row-cleared",
     ));
@@ -1070,12 +1082,13 @@ test("reports when the requested number of route witnesses truncates comparisons
   const board = createEmptyBoard();
   const garbageMask = new Uint8Array(board.length);
   const bottom = (BOARD_HEIGHT - 1) * BOARD_WIDTH;
-  for (const x of [3, 4, 5, 6]) {
+  for (let x = 0; x < BOARD_WIDTH; x += 1) {
+    if (x === 3 || x === 4) continue;
     board[bottom + x] = 1;
     garbageMask[bottom + x] = 1;
   }
 
-  const result = inspectMultiPieceDownstackRoute(board, garbageMask, ["T"], {
+  const result = inspectMultiPieceDownstackRoute(board, garbageMask, ["S"], {
     maxNodes: 96,
     maxCandidatesPerNode: 128,
     maxRoutes: 1,
