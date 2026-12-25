@@ -1,3 +1,10 @@
+## 2026-12-25 — Sprint native keyboard button activation
+
+- The global game-key handler previously prevented native Enter/Space activation on focused buttons. This could leave Pause/Resume and other button controls unusable with standard keyboard activation.
+- Focused buttons now retain native Enter activation. Space also retains native activation except while the run is active and focus is on Pause, where Space remains the hard-drop shortcut; while paused, Space activates Resume.
+- The Sprint controls E2E now covers active Space hard drop, Enter pause, Space resume, Escape pause and visible Start-button resume. This is authored coverage only: no test/build/E2E execution or physical-device validation is claimed.
+
+
 ## 2026-12-24 — Sprint keyboard-start focus coverage
 
 - The Sprint start/pause/resume E2E now starts the run by focusing the visible Start button and pressing Enter. It then asserts that the run starts and focus moves to the visible pause control, covering the keyboard-start path as well as subsequent pause/resume behaviour.
