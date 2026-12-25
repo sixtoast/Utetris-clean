@@ -1039,7 +1039,8 @@ test("returns distinct downstack routes with factual side-by-side comparisons", 
   const board = createEmptyBoard();
   const garbageMask = new Uint8Array(board.length);
   const rows = [
-    { row: BOARD_HEIGHT - 1, holes: [2, 3, 6, 7] },
+    { row: BOARD_HEIGHT - 1, holes: [2, 3] },
+    { row: BOARD_HEIGHT - 4, holes: [6, 7] },
   ];
 
   // The same O piece can clear either of two separate original-garbage rows.
@@ -1095,7 +1096,8 @@ test("reports when the requested number of route witnesses truncates comparisons
   const board = createEmptyBoard();
   const garbageMask = new Uint8Array(board.length);
   const rows = [
-    { row: BOARD_HEIGHT - 1, holes: [2, 3, 6, 7] },
+    { row: BOARD_HEIGHT - 1, holes: [2, 3] },
+    { row: BOARD_HEIGHT - 4, holes: [6, 7] },
   ];
   for (const { row, holes } of rows) {
     const start = row * BOARD_WIDTH;
@@ -1252,7 +1254,7 @@ test("applies the exact supplied 100L refill hole after a route clears original 
   assert.equal(result.route![0].garbageMask[refilledBottom + 3], 1);
 });
 
-test("caps queued downstack frontier states within the total node budget", () => {
+test("caps discovered downstack states within the total node budget", () => {
   const board = createEmptyBoard();
   const garbageMask = new Uint8Array(board.length);
   const result = inspectMultiPieceDownstackRoute(
@@ -1264,7 +1266,7 @@ test("caps queued downstack frontier states within the total node budget", () =>
 
   assert.equal(result.status, "not-found-within-search");
   assert.equal(result.nodesDiscovered, 2);
-  assert.equal(result.nodesExpanded, 1);
+  assert.equal(result.nodesExpanded, 2);
   assert.equal(result.nodeBudget, 2);
   assert.equal(result.searchComplete, false);
 });
