@@ -723,16 +723,9 @@ export function inspectMultiPieceDownstackRoute(
     peakAggregateHeight: number;
     peakMaxHeight: number;
   };
-  // Depth-first expansion spends the fixed budget on complete, deeper
-  // witnesses instead of exhausting it breadth-first on shallow alternatives.
-  let frontier: SearchNode[] = [{
-    board: board.slice(),
-    garbageMask: garbageMask.slice(),
-    route: [],
-    totalLinesCleared: 0,
-    peakAggregateHeight: initialMetrics.aggregateHeight,
-    peakMaxHeight: initialMetrics.maxHeight,
-  }];
+  // Depth-first expansion reaches longer known-piece witnesses within the
+  // bounded node budget. Candidate ordering is a search heuristic only; routes
+  // are never ranked or described as optimal.
   let nodesExpanded = 0;
   let nodesDiscovered = 1;
   let candidatesExamined = 0;
@@ -741,108 +734,137 @@ export function inspectMultiPieceDownstackRoute(
   let routeLimitReached = false;
   const routes: DownstackRouteStep[][] = [];
   const seenRouteEnds = new Set<string>();
+  const seenByDepth = Array.from({ length: pieces.length + 1 }, () => new Set<string>());
 
-  for (let depth = 0; depth < pieces.length; depth += 1) {
-    const nextFrontier: SearchNode[] = [];
-    const seenNext = new Set<string>();
-    for (const node of frontier) {
-      if (nodesExpanded >= maxNodes) {
-        budgetExhausted = true;
-        break;
-      }
-      nodesExpanded += 1;
-      const piece = pieces[depth];
-      const opportunities = enumeratePlacementOpportunities(
-        node.board,
-        piece,
-        depth === 0 ? options.initialPieceState : undefined,
-      );
-      if (opportunities.status !== "available") continue;
-      if (opportunities.candidates.length > maxCandidatesPerNode) candidateSamplingLimited = true;
-      const candidates = samplePlacementCandidates(opportunities.candidates, maxCandidatesPerNode);
-      for (const candidate of candidates) {
-        candidatesExamined += 1;
-        const lockedBoard = lockPiece(node.board, candidate.landing);
-        const cleared = clearFullLinesWithGarbage(lockedBoard, node.garbageMask);
-        let nextBoard = cleared.board;
-        let nextGarbageMask = cleared.garbageMask;
-        let garbageRowsFed = 0;
-        const objectiveComplete = Boolean(options.refill &&
-          options.refill.rowsCleared + cleared.garbageRowsCleared >= options.refill.rowsTarget);
-        // The canonical engine completes the target before checking top-out or feeding refill rows.
-        let topOut = !objectiveComplete && hasHiddenRowOccupancy(nextBoard);
-        if (options.refill && !objectiveComplete && !topOut && cleared.garbageRowsCleared > 0) {
-          const remainingToGenerate = options.refill.rowsTarget - options.refill.rowsGenerated;
-          const rowsToFeed = Math.min(cleared.garbageRowsCleared, remainingToGenerate);
-          for (let index = 0; index < rowsToFeed; index += 1) {
-            const hole = options.refill.holes[options.refill.rowsGenerated + index];
-            if (hole === undefined) throw new Error("100L refill sequence is incomplete");
-            const fed = pushCheeseGarbageRow(nextBoard, nextGarbageMask, hole);
-            nextBoard = fed.board;
-            nextGarbageMask = fed.garbageMask;
-            garbageRowsFed += 1;
-            if (hasHiddenRowOccupancy(nextBoard)) {
-              topOut = true;
-              break;
-            }
-          }
-        }
-        const nextMetrics = measureStackingBoard(nextBoard);
-        const totalLinesCleared = node.totalLinesCleared + cleared.linesCleared;
-        const peakAggregateHeight = Math.max(node.peakAggregateHeight, nextMetrics.aggregateHeight);
-        const peakMaxHeight = Math.max(node.peakMaxHeight, nextMetrics.maxHeight);
-        const step: DownstackRouteStep = {
-          piece,
-          landing: { ...candidate.landing },
-          landingCells: candidate.landingCells.map((cell) => ({ ...cell })),
-          inputPath: [...candidate.inputPath],
-          board: Array.from(nextBoard),
-          garbageMask: Array.from(nextGarbageMask),
-          linesCleared: cleared.linesCleared,
-          clearedRows: [...cleared.clearedRows],
-          garbageRowsCleared: cleared.garbageRowsCleared,
-          garbageRowsFed,
-          remainingGarbageRows: countRemainingOriginalGarbageRows(nextGarbageMask),
-          objectiveComplete,
-          topOut,
-        };
-        const route = [...node.route, step];
-        if (cleared.garbageRowsCleared > 0) {
-          const routeEndKey = `${route.length}:${downstackSearchStateKey(nextBoard, nextGarbageMask)}:${totalLinesCleared}:${peakAggregateHeight}:${peakMaxHeight}`;
-          if (!seenRouteEnds.has(routeEndKey)) {
-            if (routes.length >= maxRoutes) {
-              routeLimitReached = true;
-            } else {
-              seenRouteEnds.add(routeEndKey);
-              routes.push(route);
-            }
-          }
-          continue;
-        }
-        if (topOut || depth === pieces.length - 1) continue;
-        const key = `${downstackSearchStateKey(nextBoard, nextGarbageMask)}:${totalLinesCleared}:${peakAggregateHeight}:${peakMaxHeight}`;
-        if (seenNext.has(key)) continue;
-        if (nodesDiscovered >= maxNodes) {
-          budgetExhausted = true;
+  const search = (node: SearchNode, depth: number): void => {
+    if (budgetExhausted || depth >= pieces.length) return;
+    if (nodesExpanded >= maxNodes) {
+      budgetExhausted = true;
+      return;
+    }
+    nodesExpanded += 1;
+
+    const piece = pieces[depth];
+    const opportunities = enumeratePlacementOpportunities(
+      node.board,
+      piece,
+      depth === 0 ? options.initialPieceState : undefined,
+    );
+    if (opportunities.status !== "available") return;
+    if (opportunities.candidates.length > maxCandidatesPerNode) candidateSamplingLimited = true;
+    const candidates = samplePlacementCandidates(opportunities.candidates, maxCandidatesPerNode);
+
+    const rowsWithOriginalGarbage = new Uint8Array(BOARD_HEIGHT);
+    for (let row = 0; row < BOARD_HEIGHT; row += 1) {
+      const rowStart = row * BOARD_WIDTH;
+      for (let column = 0; column < BOARD_WIDTH; column += 1) {
+        if (node.garbageMask[rowStart + column] === 1) {
+          rowsWithOriginalGarbage[row] = 1;
           break;
         }
-        seenNext.add(key);
-        nextFrontier.push({
-          board: nextBoard,
-          garbageMask: nextGarbageMask,
-          route,
-          totalLinesCleared,
-          peakAggregateHeight,
-          peakMaxHeight,
-        });
-        nodesDiscovered += 1;
       }
-      if (budgetExhausted) break;
     }
-    if (budgetExhausted) break;
-    frontier = nextFrontier;
-    if (frontier.length === 0) break;
-  }
+    const openingProgress = (candidate: typeof candidates[number]): number =>
+      candidate.landingCells.reduce((count, cell) => {
+        const index = cell.y * BOARD_WIDTH + cell.x;
+        return count + (
+          rowsWithOriginalGarbage[cell.y] === 1 &&
+          node.board[index] === 0 &&
+          node.garbageMask[index] === 0
+            ? 1
+            : 0
+        );
+      }, 0);
+    candidates.sort((left, right) => openingProgress(right) - openingProgress(left));
+
+    for (const candidate of candidates) {
+      if (budgetExhausted) return;
+      candidatesExamined += 1;
+      const lockedBoard = lockPiece(node.board, candidate.landing);
+      const cleared = clearFullLinesWithGarbage(lockedBoard, node.garbageMask);
+      let nextBoard = cleared.board;
+      let nextGarbageMask = cleared.garbageMask;
+      let garbageRowsFed = 0;
+      const objectiveComplete = Boolean(options.refill &&
+        options.refill.rowsCleared + cleared.garbageRowsCleared >= options.refill.rowsTarget);
+      // The canonical engine completes the target before checking top-out or feeding refill rows.
+      let topOut = !objectiveComplete && hasHiddenRowOccupancy(nextBoard);
+      if (options.refill && !objectiveComplete && !topOut && cleared.garbageRowsCleared > 0) {
+        const remainingToGenerate = options.refill.rowsTarget - options.refill.rowsGenerated;
+        const rowsToFeed = Math.min(cleared.garbageRowsCleared, remainingToGenerate);
+        for (let index = 0; index < rowsToFeed; index += 1) {
+          const hole = options.refill.holes[options.refill.rowsGenerated + index];
+          if (hole === undefined) throw new Error("100L refill sequence is incomplete");
+          const fed = pushCheeseGarbageRow(nextBoard, nextGarbageMask, hole);
+          nextBoard = fed.board;
+          nextGarbageMask = fed.garbageMask;
+          garbageRowsFed += 1;
+          if (hasHiddenRowOccupancy(nextBoard)) {
+            topOut = true;
+            break;
+          }
+        }
+      }
+      const nextMetrics = measureStackingBoard(nextBoard);
+      const totalLinesCleared = node.totalLinesCleared + cleared.linesCleared;
+      const peakAggregateHeight = Math.max(node.peakAggregateHeight, nextMetrics.aggregateHeight);
+      const peakMaxHeight = Math.max(node.peakMaxHeight, nextMetrics.maxHeight);
+      const step: DownstackRouteStep = {
+        piece,
+        landing: { ...candidate.landing },
+        landingCells: candidate.landingCells.map((cell) => ({ ...cell })),
+        inputPath: [...candidate.inputPath],
+        board: Array.from(nextBoard),
+        garbageMask: Array.from(nextGarbageMask),
+        linesCleared: cleared.linesCleared,
+        clearedRows: [...cleared.clearedRows],
+        garbageRowsCleared: cleared.garbageRowsCleared,
+        garbageRowsFed,
+        remainingGarbageRows: countRemainingOriginalGarbageRows(nextGarbageMask),
+        objectiveComplete,
+        topOut,
+      };
+      const route = [...node.route, step];
+      if (cleared.garbageRowsCleared > 0) {
+        const routeEndKey = `${route.length}:${downstackSearchStateKey(nextBoard, nextGarbageMask)}:${totalLinesCleared}:${peakAggregateHeight}:${peakMaxHeight}`;
+        if (!seenRouteEnds.has(routeEndKey)) {
+          if (routes.length >= maxRoutes) {
+            routeLimitReached = true;
+          } else {
+            seenRouteEnds.add(routeEndKey);
+            routes.push(route);
+          }
+        }
+        continue;
+      }
+      if (topOut || depth === pieces.length - 1) continue;
+      const key = `${downstackSearchStateKey(nextBoard, nextGarbageMask)}:${totalLinesCleared}:${peakAggregateHeight}:${peakMaxHeight}`;
+      if (seenByDepth[depth + 1]!.has(key)) continue;
+      if (nodesDiscovered >= maxNodes) {
+        budgetExhausted = true;
+        return;
+      }
+      seenByDepth[depth + 1]!.add(key);
+      nodesDiscovered += 1;
+      search({
+        board: nextBoard,
+        garbageMask: nextGarbageMask,
+        route,
+        totalLinesCleared,
+        peakAggregateHeight,
+        peakMaxHeight,
+      }, depth + 1);
+    }
+  };
+
+  search({
+    board: board.slice(),
+    garbageMask: garbageMask.slice(),
+    route: [],
+    totalLinesCleared: 0,
+    peakAggregateHeight: initialMetrics.aggregateHeight,
+    peakMaxHeight: initialMetrics.maxHeight,
+  }, 0);
 
   const searchComplete = !budgetExhausted && !candidateSamplingLimited && !routeLimitReached;
   const comparisons = routes.map((route): DownstackRouteComparison => {
