@@ -1,3 +1,10 @@
+## 2026-12-25 — PR diff documentation integrity
+
+- [x] Review the complete PR diff and identify the accidental replacement of the 1,009-line project-state history with only the recent update log.
+- [x] Restore the original project-state history and retain the recent branch updates, with a new authoritative status section at the top.
+- [ ] Recheck the final PR diff and exact-head validation before merge.
+
+
 ## 2026-12-25 — Sprint native keyboard control activation
 
 - [x] Preserve native Enter activation for focused buttons rather than consuming it as a game key.
