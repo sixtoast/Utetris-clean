@@ -166,7 +166,6 @@ ROOT.innerHTML = `
                 <button id="start-button" class="primary-button">START SPRINT <span>→</span></button>
                 <button id="new-challenge-button" class="secondary-button" type="button" hidden>NEW CHALLENGE ↻</button>
                 <button id="view-analysis-button" class="secondary-button" type="button" hidden>VIEW RUN ANALYSIS ↓</button>
-                <button id="export-replay-button" class="secondary-button" type="button" hidden>EXPORT REPLAY ↓</button>
                 <div class="overlay-controls" aria-label="Keyboard controls">← → MOVE · ↓ SOFT DROP<br />Z ↶ · X / ↑ ↷ ROTATE<br />SPACE HARD DROP · C HOLD · ESC PAUSE</div>
                 <div class="overlay-hint">PRESS ENTER TO BEGIN</div>
               </div>
@@ -274,6 +273,7 @@ ROOT.innerHTML = `
         <p id="replay-import-status" class="replay-import-status" role="status" aria-live="polite">No replay selected. Maximum file size: 2 MB.</p>
         <div id="replay-import-result" class="replay-import-result" hidden>
           <div class="replay-result-summary" id="replay-result-summary"></div>
+          <button id="export-replay-button" class="secondary-button" type="button" hidden>EXPORT REPLAY ↓</button>
           <div id="replay-playback-controls" class="replay-playback-controls">
             <button id="replay-play-button" type="button" disabled>PLAY</button>
             <button id="replay-step-button" type="button" disabled>STEP +1</button>
