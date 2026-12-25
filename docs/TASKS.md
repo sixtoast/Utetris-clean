@@ -1,3 +1,9 @@
+## 2026-12-25 — Sprint Space resume isolation
+
+- [x] Assert that Space resumes a paused run without also hard-dropping or locking the active piece.
+- [ ] Execute the focused Sprint keyboard journey on the exact PR head; then run the wider checks.
+
+
 ## 2026-12-25 — PR diff documentation integrity
 
 - [x] Review the complete PR diff and identify the accidental replacement of the 1,009-line project-state history with only the recent update log.
