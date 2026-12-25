@@ -1,3 +1,11 @@
+## 2026-12-25 — Sprint keyboard activation correction
+
+- The Sprint audit found that the global keyboard handler called preventDefault for Enter and Space even when a native button had focus. That suppressed browser button activation.
+- Updated the handler to preserve native Enter on buttons and native Space activation on buttons, while keeping Space as hard drop when the active Pause button has focus. Once paused, Space activates Resume.
+- Extended the existing Sprint controls journey test to cover Space hard drop, Enter pause, Space resume and Escape pause, while retaining the start-overlay focus hand-off check.
+- Static source review only. No exact-head tests/build/browser E2E ran; physical iPhone validation remains outstanding. Depot CI is available as a connected option, but no compute run was started because account usage does not establish a free allowance and the project budget remains R0.
+
+
 ## 2026-12-24 — Sprint keyboard-start focus coverage
 
 - Updated the existing Sprint controls journey test to start from the ready overlay using Enter rather than a mouse click. It checks that keyboard-start reaches RUNNING and focus is handed to the visible pause control, then continues through pause/resume checks.
