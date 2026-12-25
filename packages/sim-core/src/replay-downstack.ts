@@ -870,6 +870,8 @@ export function inspectMultiPieceDownstackRoute(
   };
 
   search(initialNode, 0);
+  const searchComplete = !budgetExhausted && !candidateSamplingLimited && !routeLimitReached;
+
   const comparisons = routes.map((route): DownstackRouteComparison => {
     const finalStep = route[route.length - 1];
     const finalBoard = Uint8Array.from(finalStep.board);
