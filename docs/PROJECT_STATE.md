@@ -1,7 +1,7 @@
 ## Authoritative current status — 2026-12-25
 
 - **Repository:** `sixtoast/Utetris-clean`; active branch `feat/downstack-position-first-attempt-evidence`; PR [#10](https://github.com/sixtoast/Utetris-clean/pull/10) remains open and unmerged.
-- **Exact PR head:** `a5a06c205d624d5050d566d0bc7c9ad5ea7b1aab`; base `7fea9a9b34a4d6e81b4153935754cd24410d2406`; GitHub reports the PR mergeable and clean, but that is not test validation.
+- **PR base:** `7fea9a9b34a4d6e81b4153935754cd24410d2406`; see the live PR for its current head SHA. GitHub's mergeable/clean state is not test validation.
 - **Current focused task:** Sprint keyboard start/pause/resume accessibility. Starting from the visible overlay transfers focus to the visible Pause button. Focused buttons retain native Enter activation; Space remains hard drop while active on Pause and activates Resume while paused. The Sprint E2E regression covers these paths.
 - **Validation:** source and diff review only. No build, unit tests or Playwright E2E has run against this exact head; physical iPhone testing is also outstanding. The only GitHub status check currently reported is Vercel success; there are no GitHub Actions workflow runs.
 - **CI constraint:** `.circleci/config.yml` contains deterministic tests, build and Chromium E2E jobs, but no CircleCI run is visible and no CircleCI execution connector is available here. TestMu exposes HyperExecute configuration and result-reading tools but no job-submission action for this repository suite. Depot CI can start committed workflows, but the available usage report does not establish a free allowance; no Depot compute has been started under the R0 budget.
