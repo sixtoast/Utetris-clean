@@ -1,11 +1,12 @@
 ## Authoritative current status — 2026-12-25
 
 - **Repository:** `sixtoast/Utetris-clean`; active branch `feat/downstack-position-first-attempt-evidence`; PR [#10](https://github.com/sixtoast/Utetris-clean/pull/10) remains open and unmerged.
-- **PR base:** `7fea9a9b34a4d6e81b4153935754cd24410d2406`; see the live PR for its current head SHA. GitHub's mergeable/clean state is not test validation.
-- **Current focused task:** Sprint keyboard start/pause/resume accessibility. Starting from the visible overlay transfers focus to the visible Pause button. Focused buttons retain native Enter activation; Space remains hard drop while active on Pause and activates Resume while paused. The Sprint E2E regression covers these paths.
-- **Validation:** source and diff review only. No build, unit tests or Playwright E2E has run against this exact head; physical iPhone testing is also outstanding. The only GitHub status check currently reported is Vercel success; there are no GitHub Actions workflow runs.
-- **CI constraint:** `.circleci/config.yml` contains deterministic tests, build and Chromium E2E jobs, but no CircleCI run is visible and no CircleCI execution connector is available here. TestMu exposes HyperExecute configuration and result-reading tools but no job-submission action for this repository suite. Depot CI can start committed workflows, but the available usage report does not establish a free allowance; no Depot compute has been started under the R0 budget.
-- **Merge/deployment:** do not merge until exact-head validation is available and the changes are reviewed; no deployment has been performed.
+- **Current head:** `f98bffe77d15b68e7037948ccc68fb5aa36b4779`; PR base `7fea9a9b34a4d6e81b4153935754cd24410d2406`. The latest changes replace the misleading breadth-first route traversal with bounded depth-first traversal, prioritise placements that fill original-garbage openings as a search-order heuristic, and correct invalid O-piece comparison fixtures.
+- **Current focused task:** validate the route-search correction on the exact head. The five-piece recovery, distinct O-route comparison and node-budget regressions previously failed or used invalid fixtures; they are now corrected/covered but remain unverified until CI completes. The DFS search is not a claim of optimality and remains limited by known preview, candidate and node budgets.
+- **Latest validation:** GitHub Actions run [#17](https://github.com/sixtoast/Utetris-clean/actions/runs/51771880384) targets the exact current head. Checkout, Node 22 setup and dependency installation passed; Chromium installation was in progress at last inspection. Simulation/web-input tests, production build and Chromium E2E have not yet run. Earlier run #15 failed three downstack tests; run #16 was cancelled when the next commit superseded it.
+- **Other outstanding validation:** Sprint keyboard journey E2E, narrow viewport review and physical iPhone/mobile Safari testing remain outstanding.
+- **CI constraint:** CircleCI usage remains exhausted/unavailable; use the authorised GitHub Actions workflow. TestMu has no connected job-submission action for this repository suite. Do not start paid Depot compute under the R0 budget.
+- **Merge/deployment:** PR #10 remains open; do not merge until exact-head tests, build and E2E pass and the complete diff is reviewed. No deployment has been performed.
 - **Branch count:** 12 branches were visible on 2026-12-25. Continue reusing this branch and PR.
 
 ---
