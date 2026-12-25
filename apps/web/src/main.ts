@@ -1355,7 +1355,7 @@ function renderCheeseDownstackCoaching(
     const distinctFirstPlacementComparisons = multiRoute
       ? multiRoute.comparisons.filter((comparison, index) => {
           const first = multiRoute.routes[index]?.[0]?.landing;
-          if (!first || !entry.comparison) return false;
+          if (!first || !comparison) return false;
           const key = first.type + ":" + first.orientation + ":" + first.x + ":" + first.y;
           if (seenFirstPlacements.has(key)) return false;
           seenFirstPlacements.add(key);
