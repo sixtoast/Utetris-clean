@@ -1,5 +1,6 @@
 import { BOARD_HEIGHT, BOARD_WIDTH, lockPiece, type Board } from "./board.ts";
 import { clearFullLinesWithGarbage } from "./garbage-provenance.ts";
+import { pushCheeseGarbageRow } from "./cheese-garbage.ts";
 import { enumeratePlacementOpportunities, PLACEMENT_OPPORTUNITY_METHOD, type PlacementInputAction } from "./placement-opportunity.ts";
 import { measureStackingBoard } from "./replay-stacking.ts";
 import type { ReplayPlaybackSession, ReplayRecord } from "./replay.ts";
