@@ -308,9 +308,11 @@ test("starts, pauses and resumes the Sprint from visible controls and the keyboa
   await page.waitForTimeout(250);
   await expect(page.locator("#timer")).toHaveText(pausedTimer);
 
-  // Space activates Resume when the game is paused.
+  // Space activates Resume when paused; it must not also hard-drop the piece.
+  const piecesBeforeResume = Number(await page.locator("#pieces-locked").innerText());
   await page.keyboard.press("Space");
   await expect(status).toHaveText("RUNNING");
+  await expect(page.locator("#pieces-locked")).toHaveText(String(piecesBeforeResume));
   await expect(pause).toHaveText("PAUSE RUN");
   await expect(pause).toHaveAttribute("aria-pressed", "false");
   await expect(pause).toBeFocused();
