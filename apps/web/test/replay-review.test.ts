@@ -169,7 +169,7 @@ test("surfaces a bounded four-piece recovery witness as a replay key moment", ()
   assert.equal(moments[0]?.moveNumber, 24);
   assert.equal(moments[0]?.label, "4-PIECE RECOVERY ROUTE");
   assert.match(moments[0]?.detail ?? "", /T → I → S → Z/);
-  assert.match(moments[0]?.detail ?? "", /search was limited or sampled/);
+  assert.match(moments[0]?.detail ?? "", /candidate-sampling, node-budget or route-count limits/);
 });
 
 test("marks fully blocked versus narrowed original-garbage openings and ignores unsampled ticks", () => {
