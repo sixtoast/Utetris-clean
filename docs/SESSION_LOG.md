@@ -1,3 +1,10 @@
+## 2026-12-25 — restore project-state history after PR diff audit
+
+- Full PR diff review found that `docs/PROJECT_STATE.md` had been reduced from 1,009 lines on the base to 162 lines on the feature branch, dropping the historical implementation and validation record.
+- Restored the complete base history, retained the recent branch updates, and added a clearly labelled authoritative status section at the top with the current PR head, Sprint accessibility task, validation limits and CI constraints.
+- This is a documentation integrity correction. It does not change runtime code or validate the Sprint changes.
+
+
 ## 2026-12-25 — Sprint keyboard activation correction
 
 - The Sprint audit found that the global keyboard handler called preventDefault for Enter and Space even when a native button had focus. That suppressed browser button activation.
