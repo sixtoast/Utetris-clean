@@ -1,3 +1,11 @@
+## 2026-12-25 — Sprint native keyboard control activation
+
+- [x] Preserve native Enter activation for focused buttons rather than consuming it as a game key.
+- [x] Preserve native Space activation for focused buttons, with the deliberate active-play exception that Space on the focused Pause button remains hard drop; when paused, Space activates Resume.
+- [x] Extend the Sprint controls journey regression to cover Space hard drop while active, Enter pause, Space resume, Escape pause and visible-control resume.
+- [ ] Execute the focused Sprint E2E and broader exact-head suite; inspect narrow viewport and physical iPhone separately.
+
+
 ## 2026-12-24 — Sprint keyboard-start focus coverage
 
 - [x] Extend the Sprint start/pause/resume browser test to start from the visible overlay using Enter, then assert focus transfers to the visible pause control.
