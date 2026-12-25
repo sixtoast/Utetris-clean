@@ -2663,6 +2663,9 @@ function startTrainingScenario(scenario: PreparedTrainingScenario): void {
   const replayDownstack = scenario.id === "replay-downstack";
   const replayPlacement = scenario.id === "replay-placement";
   const replayCheesePosition = replayDownstack || (replayPlacement && scenario.initialState.garbageMask !== undefined);
+  // Capture the verified source replay before changing modes or abandoning any
+  // previous practice. Replay-derived practice must not discard its source.
+  const sourceReplay = replayDownstack ? lastReplay : null;
   if (simulation?.status === "active" && !holdPracticeMode && !rotationPracticeMode && !completeLineTrainingMode) {
     completeLineStatusElement.textContent = "FINISH YOUR SPRINT FIRST";
     completeLineFeedbackElement.textContent = "A lesson cannot interrupt an active run.";
@@ -2671,6 +2674,7 @@ function startTrainingScenario(scenario: PreparedTrainingScenario): void {
   if ((holdPracticeActive || rotationPracticeActive || completeLineTrainingActive) &&
       !window.confirm("Leave the current practice attempt? It will be recorded as abandoned where supported.")) return;
   abandonActivePractice();
+  if (replayDownstack && sourceReplay) lastReplay = sourceReplay;
   currentMode = replayCheesePosition ? "cheese" : "sprint";
   if (replayPlacement && replayCheesePosition) {
     cheeseGarbageHeight = scenario.initialState.garbageRowsTarget === 100 ? 100
@@ -2709,7 +2713,7 @@ function startTrainingScenario(scenario: PreparedTrainingScenario): void {
     replayPlaybackPreviousFrameTime = null;
     // Keep the verified source replay export available while its position is
     // being practised; the practice attempt must not replace that replay.
-    exportReplayButton.hidden = !lastReplay;
+    exportReplayButton.hidden = !sourceReplay;
   } else {
     replayPlaybackRunning = false;
     replayPlayback = null;
