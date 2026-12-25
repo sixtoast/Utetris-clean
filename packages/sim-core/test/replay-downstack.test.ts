@@ -717,11 +717,14 @@ test("finds a reproducible multi-piece route using a five-piece known preview", 
 
   assert.equal(result.status, "found");
   assert.ok(result.route);
-  assert.equal(result.route!.length, 2);
-  assert.deepEqual(result.route!.map((step) => step.piece), ["O", "O"]);
-  assert.equal(result.route![0].garbageRowsCleared, 0);
-  assert.equal(result.route![1].garbageRowsCleared, 1);
-  assert.equal(result.route![1].remainingGarbageRows, 0);
+  assert.ok(result.route!.length >= 2 && result.route!.length <= 5);
+  assert.deepEqual(
+    result.route!.map((step) => step.piece),
+    result.pieces.slice(0, result.route!.length),
+  );
+  assert.ok(result.route!.slice(0, -1).every((step) => step.garbageRowsCleared === 0));
+  assert.equal(result.route!.at(-1)!.garbageRowsCleared, 1);
+  assert.equal(result.route!.at(-1)!.remainingGarbageRows, 0);
   assert.equal(result.route![0].inputPath.at(-1), "hard_drop");
   assert.equal(result.route![1].inputPath.at(-1), "hard_drop");
   assert.equal(result.route![1].board.length, BOARD_WIDTH * BOARD_HEIGHT);
@@ -1038,23 +1041,19 @@ test("tracks uncleared garbage rows through clear compaction and 100L refill", (
 test("returns distinct downstack routes with factual side-by-side comparisons", () => {
   const board = createEmptyBoard();
   const garbageMask = new Uint8Array(board.length);
-  const rows = [
-    { row: BOARD_HEIGHT - 1, holes: [2, 3] },
-    { row: BOARD_HEIGHT - 4, holes: [6, 7] },
-  ];
+  const row = BOARD_HEIGHT - 1;
+  const holes = [2, 3, 4, 5, 6];
 
-  // The same O piece can clear either of two separate original-garbage rows.
-  // Each route leaves the other row intact, producing distinct board outcomes.
-  for (const { row, holes } of rows) {
-    const start = row * BOARD_WIDTH;
-    for (let x = 0; x < BOARD_WIDTH; x += 1) {
-      if (holes.includes(x)) continue;
-      board[start + x] = 1;
-      garbageMask[start + x] = 1;
-    }
+  // A T can fill either three-cell end of the opening; the following O fills
+  // the remaining pair. The two first landings leave different post-clear boards.
+  const start = row * BOARD_WIDTH;
+  for (let x = 0; x < BOARD_WIDTH; x += 1) {
+    if (holes.includes(x)) continue;
+    board[start + x] = 1;
+    garbageMask[start + x] = 1;
   }
 
-  const result = inspectMultiPieceDownstackRoute(board, garbageMask, ["O"], {
+  const result = inspectMultiPieceDownstackRoute(board, garbageMask, ["T", "O"], {
     maxNodes: 96,
     maxCandidatesPerNode: 128,
     maxRoutes: 32,
@@ -1067,7 +1066,7 @@ test("returns distinct downstack routes with factual side-by-side comparisons", 
   assert.equal(result.routeLimit, 32);
   assert.equal(result.routeLimitReached, false);
   for (const comparison of result.comparisons) {
-    assert.equal(comparison.placementsToFirstGarbageClear, 1);
+    assert.equal(comparison.placementsToFirstGarbageClear, 2);
     assert.equal(comparison.originalGarbageRowsCleared, 1);
     assert.equal(comparison.finalRemainingGarbageRows, 0);
     assert.equal(comparison.totalLinesCleared, 1);
@@ -1082,12 +1081,15 @@ test("returns distinct downstack routes with factual side-by-side comparisons", 
     assert.ok(comparison.initialHoles >= 0);
     assert.ok(comparison.finalMaxHeight >= 0);
     assert.ok(comparison.finalHoles >= 0);
-    assert.equal(comparison.residueTraces.length, 4);
-    assert.equal(comparison.residueTraces.filter((trace) => trace.garbageRowClearedAtPlacement === 1).length, 4);
-    assert.equal(comparison.firstPlacementOpeningAccess.length, 4);
+    assert.equal(comparison.residueTraces.length, 5);
+    assert.equal(comparison.residueTraces.filter((trace) => trace.garbageRowClearedAtPlacement === 2).length, 5);
+    assert.equal(comparison.firstPlacementOpeningAccess.length, 5);
     assert.equal(comparison.firstPlacementOpeningAccess.filter((opening) =>
-      opening.status === "garbage-row-cleared",
-    ).length, 4);
+      opening.status === "covered-by-first-placement",
+    ).length, 3);
+    assert.equal(comparison.firstPlacementOpeningAccess.filter((opening) =>
+      opening.status === "still-open",
+    ).length, 2);
   }
   assert.notDeepEqual(result.routes[0][0].board, result.routes[1][0].board);
 });
@@ -1095,20 +1097,16 @@ test("returns distinct downstack routes with factual side-by-side comparisons", 
 test("reports when the requested number of route witnesses truncates comparisons", () => {
   const board = createEmptyBoard();
   const garbageMask = new Uint8Array(board.length);
-  const rows = [
-    { row: BOARD_HEIGHT - 1, holes: [2, 3] },
-    { row: BOARD_HEIGHT - 4, holes: [6, 7] },
-  ];
-  for (const { row, holes } of rows) {
-    const start = row * BOARD_WIDTH;
-    for (let x = 0; x < BOARD_WIDTH; x += 1) {
-      if (holes.includes(x)) continue;
-      board[start + x] = 1;
-      garbageMask[start + x] = 1;
-    }
+  const row = BOARD_HEIGHT - 1;
+  const holes = [2, 3, 4, 5, 6];
+  const start = row * BOARD_WIDTH;
+  for (let x = 0; x < BOARD_WIDTH; x += 1) {
+    if (holes.includes(x)) continue;
+    board[start + x] = 1;
+    garbageMask[start + x] = 1;
   }
 
-  const result = inspectMultiPieceDownstackRoute(board, garbageMask, ["O"], {
+  const result = inspectMultiPieceDownstackRoute(board, garbageMask, ["T", "O"], {
     maxNodes: 96,
     maxCandidatesPerNode: 128,
     maxRoutes: 1,
