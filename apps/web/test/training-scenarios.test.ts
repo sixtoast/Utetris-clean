@@ -307,7 +307,7 @@ test("replay downstack identity compares the exact board, queue and witness wind
   const changedBoard = { ...source, board: source.board.slice() };
   changedBoard.board[0] = 1;
   const differentBoard = getReplayDownstackScenarioKey(changedBoard, 2);
-  const changedHoldState = { ...source, holdUsedThisPiece: false };
+  const changedHoldState = { ...source, holdUsedThisPiece: true };
   const differentHoldState = getReplayDownstackScenarioKey(changedHoldState, 2);
 
   assert.equal(first, samePositionAtAnotherTick);
