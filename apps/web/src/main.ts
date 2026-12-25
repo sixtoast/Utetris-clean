@@ -3211,6 +3211,13 @@ function handleKeyDown(event: KeyboardEvent): void {
     event.preventDefault();
     return;
   }
+  // Preserve native keyboard activation for focused buttons. While actively
+  // playing, Space on Pause remains the hard-drop shortcut; Enter activates
+  // Pause, and Space activates Resume once the run is paused.
+  if (
+    event.target instanceof HTMLButtonElement &&
+    (key === "Enter" || (key === "Space" && (paused || event.target !== pauseButton)))
+  ) return;
   if (shouldPreventDefaultKeyboardCode(key)) event.preventDefault();
   if (key === "Escape" && !event.repeat) { togglePause(); return; }
   if ((key === "Enter" || key === "Space") && (!simulation || simulation.status !== "active") && !event.repeat) { if (completeLineTrainingMode && completeLineScenario) startTrainingScenario(completeLineScenario); else startRun(currentMode, currentMode === "cheese" && simulation ? currentSeed : null); return; }
