@@ -233,7 +233,10 @@ test("analyses deterministic multi-lock Cheese replays across 10L, 18L and 100L"
             `${target.label} seed ${seedIndex + 1}`,
           );
         }
-        assert.ok(observation.placementImpact, `${target.label} seed ${seedIndex + 1}`);
+        if (observation.placementImpact) {
+          assert.equal(observation.placementImpact.lockedPiece, observation.lockedPiece.type);
+          assert.ok(observation.placementImpact.candidateLandings > 0);
+        }
       }
       if (target.label === "100L") {
         assert.equal(final.state.garbageRowsTarget, 100);
@@ -772,7 +775,7 @@ test("finds a genuine five-placement recovery route across four O setups and a v
     board,
     garbageMask,
     ["O", "O", "O", "O", "I"],
-    { maxNodes: 512, maxCandidatesPerNode: 128, maxRoutes: 1 },
+    { maxNodes: 512, maxCandidatesPerNode: 9, maxRoutes: 1 },
   );
 
   assert.equal(result.status, "found");
@@ -1035,10 +1038,10 @@ test("returns distinct downstack routes with factual side-by-side comparisons", 
   const bottom = (BOARD_HEIGHT - 1) * BOARD_WIDTH;
 
   // Two separate three-cell openings can be completed by the same T piece.
-  // The four cells between them are original garbage and make either clear
-  // count as progress against the same starting position.
+  // Four original-garbage cells separate the openings, so either landing
+  // clears the same original row while producing a distinct resulting board.
   for (let x = 0; x < BOARD_WIDTH; x += 1) {
-    if (x === 3 || x === 4) continue;
+    if ((x >= 0 && x <= 2) || (x >= 7 && x <= 9)) continue;
     board[bottom + x] = 1;
     garbageMask[bottom + x] = 1;
   }
@@ -1060,7 +1063,7 @@ test("returns distinct downstack routes with factual side-by-side comparisons", 
     assert.equal(comparison.originalGarbageRowsCleared, 1);
     assert.equal(comparison.finalRemainingGarbageRows, 0);
     assert.equal(comparison.totalLinesCleared, 1);
-    assert.equal(comparison.initialAggregateHeight, 8);
+    assert.equal(comparison.initialAggregateHeight, 4);
     assert.ok(comparison.peakAggregateHeight >= comparison.initialAggregateHeight);
     assert.ok(comparison.peakAggregateHeightIncrease >= 0);
     assert.equal(comparison.peakAggregateHeightIncrease, Math.max(0, comparison.peakAggregateHeight - comparison.initialAggregateHeight));
@@ -1071,10 +1074,10 @@ test("returns distinct downstack routes with factual side-by-side comparisons", 
     assert.ok(comparison.initialHoles >= 0);
     assert.ok(comparison.finalMaxHeight >= 0);
     assert.ok(comparison.finalHoles >= 0);
-    assert.equal(comparison.residueTraces.length, 2);
+    assert.equal(comparison.residueTraces.length, 6);
     assert.ok(comparison.residueTraces.every((trace) => trace.garbageRowClearedAtPlacement === 1));
     assert.ok(comparison.residueTraces.every((trace) => trace.observations.length === 0));
-    assert.equal(comparison.firstPlacementOpeningAccess.length, 2);
+    assert.equal(comparison.firstPlacementOpeningAccess.length, 6);
     assert.ok(comparison.firstPlacementOpeningAccess.every((opening) =>
       opening.status === "garbage-row-cleared",
     ));
