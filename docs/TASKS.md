@@ -1,3 +1,12 @@
+## 2026-12-25 — bounded downstack route-search correction
+
+- [x] Replace the accidental breadth-first frontier traversal with actual bounded depth-first traversal.
+- [x] Order sampled candidates by how many original-garbage openings they fill; this affects search order only and is not a move-quality score.
+- [x] Correct the two O-piece route-comparison fixtures to contain two separate, individually clearable two-cell openings.
+- [x] Update the node-budget regression to describe and assert depth-first discovery behaviour.
+- [ ] Validate simulation/web-input tests, production build and Chromium E2E on exact head `f98bffe77d15b68e7037948ccc68fb5aa36b4779` (Actions run [#17](https://github.com/sixtoast/Utetris-clean/actions/runs/51771880384)).
+- [ ] Recheck Sprint keyboard E2E and physical iPhone separately.
+
 ## 2026-12-25 — Sprint Space resume isolation
 
 - [x] Assert that Space resumes a paused run without also hard-dropping or locking the active piece.
