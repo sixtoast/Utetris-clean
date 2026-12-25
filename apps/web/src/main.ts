@@ -1699,6 +1699,10 @@ function renderPlacementContinuation(
   placementContinuationElement.hidden = false;
   replayPlacementContinuationResults = results;
   syncReplayMoveReview(replayPlaybackSnapshot);
+  // The selected tick may already be active, so syncReplayMoveReview can
+  // return early. Refresh its alternatives after the sampled results arrive.
+  const selectedMove = replayMoveReviewEntries.find(entry => entry.tick === replayMoveReviewSelectedTick) ?? null;
+  renderReplayMoveReviewAlternatives(selectedMove);
   const assessed = results.filter(result =>
     result.continuation !== null && result.continuation.observedPlacementCount !== null,
   );
