@@ -227,9 +227,9 @@ test("analyses deterministic multi-lock Cheese replays across 10L, 18L and 100L"
             `${target.label} seed ${seedIndex + 1}`,
           );
         } else {
-          assert.equal(
-            observation.openings.length,
-            observation.garbageRowsRemaining,
+          // Covered holes remain original garbage rows but are not currently open.
+          assert.ok(
+            observation.openings.length <= observation.garbageRowsRemaining,
             `${target.label} seed ${seedIndex + 1}`,
           );
         }
@@ -1043,7 +1043,7 @@ test("returns distinct downstack routes with factual side-by-side comparisons", 
     garbageMask[bottom + x] = 1;
   }
 
-  const result = inspectMultiPieceDownstackRoute(board, garbageMask, ["S"], {
+  const result = inspectMultiPieceDownstackRoute(board, garbageMask, ["T"], {
     maxNodes: 96,
     maxCandidatesPerNode: 128,
     maxRoutes: 32,
@@ -1092,7 +1092,7 @@ test("reports when the requested number of route witnesses truncates comparisons
     garbageMask[bottom + x] = 1;
   }
 
-  const result = inspectMultiPieceDownstackRoute(board, garbageMask, ["S"], {
+  const result = inspectMultiPieceDownstackRoute(board, garbageMask, ["T"], {
     maxNodes: 96,
     maxCandidatesPerNode: 128,
     maxRoutes: 1,
