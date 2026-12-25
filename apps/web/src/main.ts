@@ -268,12 +268,12 @@ ROOT.innerHTML = `
           <span class="controls-note">LOCAL VALIDATION</span>
         </div>
         <p class="replay-inspector-copy">Every completed Sprint is replay-verified and checked against the training drills below automatically. Import a saved UTetris JSON replay when you want to inspect another run. Files stay on this device.</p>
+        <button id="export-replay-button" class="secondary-button" type="button" hidden>EXPORT REPLAY ↓</button>
         <label class="replay-file-label" for="replay-file-input">CHOOSE REPLAY FILE</label>
         <input id="replay-file-input" class="replay-file-input" type="file" accept=".json,application/json" />
         <p id="replay-import-status" class="replay-import-status" role="status" aria-live="polite">No replay selected. Maximum file size: 2 MB.</p>
         <div id="replay-import-result" class="replay-import-result" hidden>
           <div class="replay-result-summary" id="replay-result-summary"></div>
-          <button id="export-replay-button" class="secondary-button" type="button" hidden>EXPORT REPLAY ↓</button>
           <div id="replay-playback-controls" class="replay-playback-controls">
             <button id="replay-play-button" type="button" disabled>PLAY</button>
             <button id="replay-step-button" type="button" disabled>STEP +1</button>
@@ -2707,6 +2707,9 @@ function startTrainingScenario(scenario: PreparedTrainingScenario): void {
     replayPlaybackRunning = false;
     replayPlaybackAccumulator = 0;
     replayPlaybackPreviousFrameTime = null;
+    // Keep the verified source replay export available while its position is
+    // being practised; the practice attempt must not replace that replay.
+    exportReplayButton.hidden = !lastReplay;
   } else {
     replayPlaybackRunning = false;
     replayPlayback = null;
