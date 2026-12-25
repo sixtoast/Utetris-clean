@@ -1168,13 +1168,6 @@ export function inspectGarbageOpeningChanges(
  * Return the exact refill cursor required by 100L route search.
  * Non-100L Cheese runs intentionally return null rather than synthesising a queue.
  */
-export type DownstackRouteRefill = {
-  holes: number[];
-  rowsGenerated: number;
-  rowsCleared: number;
-  rowsTarget: number;
-};
-
 export function getDownstackRouteRefill(
   state: Pick<SimulationState, "garbageHoles" | "garbageRowsGenerated" | "garbageRowsCleared" | "garbageRowsTarget">,
 ): DownstackRouteRefill | null {
