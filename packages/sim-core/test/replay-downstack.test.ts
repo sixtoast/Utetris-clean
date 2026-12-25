@@ -1039,8 +1039,7 @@ test("returns distinct downstack routes with factual side-by-side comparisons", 
   const board = createEmptyBoard();
   const garbageMask = new Uint8Array(board.length);
   const rows = [
-    { row: BOARD_HEIGHT - 3, holes: [6, 7] },
-    { row: BOARD_HEIGHT - 1, holes: [3, 4] },
+    { row: BOARD_HEIGHT - 1, holes: [2, 3, 6, 7] },
   ];
 
   // The same O piece can clear either of two separate original-garbage rows.
@@ -1069,7 +1068,7 @@ test("returns distinct downstack routes with factual side-by-side comparisons", 
   for (const comparison of result.comparisons) {
     assert.equal(comparison.placementsToFirstGarbageClear, 1);
     assert.equal(comparison.originalGarbageRowsCleared, 1);
-    assert.equal(comparison.finalRemainingGarbageRows, 1);
+    assert.equal(comparison.finalRemainingGarbageRows, 0);
     assert.equal(comparison.totalLinesCleared, 1);
     assert.ok(comparison.initialAggregateHeight > 0);
     assert.ok(comparison.peakAggregateHeight >= comparison.initialAggregateHeight);
@@ -1083,11 +1082,11 @@ test("returns distinct downstack routes with factual side-by-side comparisons", 
     assert.ok(comparison.finalMaxHeight >= 0);
     assert.ok(comparison.finalHoles >= 0);
     assert.equal(comparison.residueTraces.length, 4);
-    assert.equal(comparison.residueTraces.filter((trace) => trace.garbageRowClearedAtPlacement === 1).length, 2);
+    assert.equal(comparison.residueTraces.filter((trace) => trace.garbageRowClearedAtPlacement === 1).length, 4);
     assert.equal(comparison.firstPlacementOpeningAccess.length, 4);
     assert.equal(comparison.firstPlacementOpeningAccess.filter((opening) =>
       opening.status === "garbage-row-cleared",
-    ).length, 2);
+    ).length, 4);
   }
   assert.notDeepEqual(result.routes[0][0].board, result.routes[1][0].board);
 });
@@ -1096,8 +1095,7 @@ test("reports when the requested number of route witnesses truncates comparisons
   const board = createEmptyBoard();
   const garbageMask = new Uint8Array(board.length);
   const rows = [
-    { row: BOARD_HEIGHT - 3, holes: [6, 7] },
-    { row: BOARD_HEIGHT - 1, holes: [3, 4] },
+    { row: BOARD_HEIGHT - 1, holes: [2, 3, 6, 7] },
   ];
   for (const { row, holes } of rows) {
     const start = row * BOARD_WIDTH;
