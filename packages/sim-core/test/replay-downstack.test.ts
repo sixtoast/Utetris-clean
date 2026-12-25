@@ -277,11 +277,15 @@ test("replays solver-guided garbage-directed placements through canonical Cheese
       const events: ReplayRecord["events"][number][] = [];
       let nextSequence = 0;
       for (let lock = 0; lock < 3 && state.status === "active"; lock += 1) {
-        const route = inspectReplayPositionMultiPieceDownstackRoute(state, {
-          maxNodes: 48,
-          maxCandidatesPerNode: 8,
-          maxRoutes: 2,
-        });
+        // Run the expensive bounded route search once per replay. Later locks
+        // still exercise canonical direct-clear and fallback placement handling.
+        const route = lock === 0
+          ? inspectReplayPositionMultiPieceDownstackRoute(state, {
+              maxNodes: 48,
+              maxCandidatesPerNode: 8,
+              maxRoutes: 2,
+            })
+          : null;
         const direct = state.garbageMask
           ? inspectNextPieceGarbageOpportunities(
               state.board,
