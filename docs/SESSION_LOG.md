@@ -1,3 +1,12 @@
+## 2026-12-25 — bounded depth-first downstack route search
+
+- Replaced the actual breadth-first frontier loop (which had been incorrectly described as depth-first) with a recursive depth-first traversal bounded by the existing node budget. Equivalent states are deduplicated per depth; candidate sampling and node/route limits remain explicit.
+- Ordered the sampled candidates by how many currently open cells they fill in rows containing original garbage. This is solely a search-order heuristic; returned routes remain unranked and are not described as optimal.
+- Corrected the distinct-route O-piece fixtures. The previous single row with four holes could not be cleared by one O piece; the new fixture has two separate garbage rows, each with a two-cell opening, so either O placement can independently clear one row and produce a distinct witness.
+- Updated the node-budget regression for depth-first traversal.
+- Commits: `d2cfb7c69fdabfa2d779bd31657a409775194ec4` (search) and `f98bffe77d15b68e7037948ccc68fb5aa36b4779` (fixtures/tests).
+- Exact-head GitHub Actions run [#17](https://github.com/sixtoast/Utetris-clean/actions/runs/51771880384) is in progress. Dependency installation passed; Chromium installation was still running. No simulation test, build or browser-test result is claimed yet.
+
 ## 2026-12-25 — Sprint Space resume isolation regression
 
 - Extended the Sprint keyboard journey test to record the locked-piece count before Space resumes a paused run and assert that the count remains unchanged. This guards against Space both activating the native Resume button and leaking through to the gameplay hard-drop action.
