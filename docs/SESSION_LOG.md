@@ -1,3 +1,9 @@
+## 2026-12-25 — Sprint Space resume isolation regression
+
+- Extended the Sprint keyboard journey test to record the locked-piece count before Space resumes a paused run and assert that the count remains unchanged. This guards against Space both activating the native Resume button and leaking through to the gameplay hard-drop action.
+- Test is authored but unexecuted; no runtime result is claimed.
+
+
 ## 2026-12-25 — restore project-state history after PR diff audit
 
 - Full PR diff review found that `docs/PROJECT_STATE.md` had been reduced from 1,009 lines on the base to 162 lines on the feature branch, dropping the historical implementation and validation record.
