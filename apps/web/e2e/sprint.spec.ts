@@ -293,7 +293,13 @@ test("starts, pauses and resumes the Sprint from visible controls and the keyboa
   await expect(pause).toBeEnabled();
   await expect(pause).toHaveText("PAUSE RUN");
 
-  await pause.click();
+  const piecesBeforeSpace = Number(await page.locator("#pieces-locked").innerText());
+  // Space remains the active game's hard-drop shortcut while focus is on Pause.
+  await page.keyboard.press("Space");
+  await expect(page.locator("#pieces-locked")).toHaveText(String(piecesBeforeSpace + 1));
+
+  // Enter activates the focused native Pause button.
+  await page.keyboard.press("Enter");
   await expect(status).toHaveText("PAUSED");
   await expect(pause).toHaveText("RESUME RUN");
   await expect(pause).toHaveAttribute("aria-pressed", "true");
@@ -302,11 +308,12 @@ test("starts, pauses and resumes the Sprint from visible controls and the keyboa
   await page.waitForTimeout(250);
   await expect(page.locator("#timer")).toHaveText(pausedTimer);
 
-  await start.focus();
-  await page.keyboard.press("Enter");
+  // Space activates Resume when the game is paused.
+  await page.keyboard.press("Space");
   await expect(status).toHaveText("RUNNING");
   await expect(pause).toHaveText("PAUSE RUN");
   await expect(pause).toHaveAttribute("aria-pressed", "false");
+  await expect(pause).toBeFocused();
 
   await page.keyboard.press("Escape");
   await expect(status).toHaveText("PAUSED");
