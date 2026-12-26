@@ -12,7 +12,7 @@
 - Exact-head UTetris CI [run #144](https://github.com/sixtoast/Utetris-clean/actions/runs/51974050626) passed 555 simulation tests, 83 web-input tests, 12 Blockfish adapter/corpus tests, production build and 56/56 Chromium E2E.
 - Pinned Blockfish 30-position benchmark [run #44](https://github.com/sixtoast/Utetris-clean/actions/runs/51974050613) processed 30 synthetic positions and 537 suggestions. All 537 suggestions reproduced and were fully applied; zero blocked input paths. The bottom-row route search ran for all positions but exhausted the 512-node budget in all 30, found no retained route and completed exhaustively in none. This is not proof that no route exists.
 - Real pinned-solver smoke [run #79](https://github.com/sixtoast/Utetris-clean/actions/runs/51974050579) passed its three-seed batch: 45/45 suggestions reproduced and were fully applied; all three route searches exhausted their node budgets.
-- No player-facing coaching UI was added. No deployment was initiated. The Vercel check is separately rate-limited by its free daily build quota.
+- No player-facing coaching UI was added. Merging PR #16 triggered the connected Vercel integration's automatic production deployment `dpl_JAB2RSR54yuJu9iSN27d6Gba3VSV`, which reached READY at `https://utetris-clean-p4bfpej21-sixtoast1.vercel.app`; no manual deployment action was invoked. No physical-device gameplay test is claimed.
 - Remaining work: full Blockfish multi-placement replay with exact queue/HOLD/refill state; varied real-player 10L/18L/100L replay evaluation; coverage reporting and human review. Downstack remains incomplete.
 
 ---
