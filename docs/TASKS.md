@@ -4,7 +4,9 @@
 - [x] Exact-head run [#43](https://github.com/sixtoast/Utetris-clean/actions/runs/51936413522): 537 simulation tests, 83 web-input tests, production build and 55/55 Chromium E2E passed.
 - [x] Confirmed Vercel production deployment for the PR #12 merge commit reached READY.
 - [x] Added a deterministic E2E for a slower successful 40-line run preserving the existing faster PB and verified Foundations baseline.
-- [ ] Validate the slower-success regression and documentation on the exact PR head before merge.
+- [x] Initial run [#45](https://github.com/sixtoast/Utetris-clean/actions/runs/51937199149): 537 simulation tests, 83 web-input tests and production build passed; slower-success test passed; 55/56 Chromium E2E passed. The unrelated timer test failed because it waited for an exact `00:00.00` after restart even though the live timer advances immediately.
+- [x] Made the timer assertion frame-safe by checking the restarted value remains below half a second.
+- [ ] Re-run and pass all exact-head CI checks, then review and merge.
 - [ ] Continue the wider Sprint audit; physical iPhone/mobile Safari validation remains outstanding.
 - [ ] Downstack remains incomplete pending varied real-player 10L/18L/100L replay evaluation, representative corpus coverage, human review and fair optional Blockfish comparison.
 
