@@ -26,8 +26,9 @@ export type CoachFeedbackExport = {
   generatedAt: string;
   privacy: {
     includesReplayData: false;
-    includesPlayerIdentifiers: false;
-    includesBoardOrQueue: false;
+    includesGeneratedPlayerIdentifiers: false;
+    includesBoardOrQueueState: false;
+    notesAreUserSupplied: true;
   };
   reviews: CoachFeedbackEntry[];
 };
@@ -94,8 +95,9 @@ export function createCoachFeedbackExport(
     generatedAt: timestamp.toISOString(),
     privacy: {
       includesReplayData: false,
-      includesPlayerIdentifiers: false,
-      includesBoardOrQueue: false,
+      includesGeneratedPlayerIdentifiers: false,
+      includesBoardOrQueueState: false,
+      notesAreUserSupplied: true,
     },
     reviews,
   };
