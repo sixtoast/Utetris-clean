@@ -5,7 +5,6 @@ on:
     branches:
       - main
     paths:
-      - main
       - "scripts/blockfish-corpus.mjs"
       - "scripts/blockfish-benchmark-batch.mjs"
       - "scripts/blockfish-benchmark.mjs"
@@ -32,7 +31,12 @@ on:
       - "scripts/blockfish-benchmark-batch.mjs"
       - "scripts/blockfish-benchmark.mjs"
       - "packages/sim-core/src/blockfish-interop.ts"
+      - "packages/sim-core/src/blockfish-route-comparison.ts"
+      - "packages/sim-core/test/blockfish-route-comparison.test.ts"
       - "packages/sim-core/src/placement-opportunity.ts"
+      - "scripts/blockfish-benchmark.test.mjs"
+      - "scripts/blockfish-corpus.test.mjs"
+      - "package.json"
       - "packages/sim-core/src/replay-stacking.ts"
       - "packages/sim-core/src/simulation.ts"
       - "packages/sim-core/src/cheese-garbage.ts"
