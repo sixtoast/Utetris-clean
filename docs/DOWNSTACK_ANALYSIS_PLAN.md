@@ -1,10 +1,15 @@
 ## Current validation status — 2026-12-26
 
-PR [#16](https://github.com/sixtoast/Utetris-clean/pull/16) adds exact 100L refill metadata and a 30-position synthetic Blockfish benchmark with no-HOLD first-placement comparison against retained UTetris route witnesses. Full run [#17](https://github.com/sixtoast/Utetris-clean/actions/runs/51971334887) passed: 537/537 suggestions reproduced and matched geometric opportunities; 8/268 no-HOLD suggestions matched route witnesses, including 3/30 top no-HOLD suggestions. UTetris found routes in seven positions.
+PR [#16](https://github.com/sixtoast/Utetris-clean/pull/16) adds a deterministic 30-position 100L synthetic Blockfish benchmark, exact refill metadata, canonical first-placement replay and an objective-aligned comparison against retained UTetris routes.
 
-The offline route budget was 256 nodes, 32 candidates per node and 16 retained routes; production coaching limits remain 96/12/8. All 30 searches exhausted the node and candidate-sampling limits, four reached the route-retention limit, and none completed exhaustively. All 30 Blockfish searches reached their frontier cap. The corpus is synthetic and does not establish move quality.
+Objective-aligned 30-position run [#26](https://github.com/sixtoast/Utetris-clean/actions/runs/51972305285) processed 537 suggestions: all 537 reproduced, were fully applied and matched geometric placement opportunities; zero were rejected, blocked or had HOLD-classification mismatches. Seven positions had retained routes clearing some original-garbage row, but **zero** had a retained route clearing the initial bottom-most garbage row. All 30 UTetris route searches exhausted their node and candidate-sampling limits, four reached the route-retention cap, and none completed exhaustively. All 30 Blockfish searches reached the 50,000-node frontier cap. Three-seed smoke [#61](https://github.com/sixtoast/Utetris-clean/actions/runs/51972305305) likewise found zero bottom-row route witnesses.
 
-Still required: replay complete Blockfish multi-placement lines with exact queue/HOLD/refill context; evaluate varied real-player 10L/18L/100L Cheese replays; report route coverage; and obtain human review. Downstack is not complete. Blockfish is not integrated into gameplay and is not a runtime dependency. See [BLOCKFISH_BENCHMARK.md](BLOCKFISH_BENCHMARK.md). Physical iPhone/mobile Safari testing is also outstanding.
+The comparison is now correctly filtered by the initial bottom-row residue trace. However, the existing route search stops after its first original-garbage clear, regardless of which row cleared. It therefore cannot continue through an upper-row clear and then find a later bottom-row clear. The next priority is an optional `initial-bottom-garbage-row-clear` objective that tracks the target row through line-clear compaction and exact 100L refill. Keep the existing coaching objective unchanged until the new mode is validated.
+
+Then replay complete Blockfish multi-placement lines with exact queue/HOLD/refill handling. The current comparator checks only the first Blockfish placement against retained UTetris route witnesses. The corpus is synthetic, not a human replay sample; real-player 10L/18L/100L evaluation and human review remain mandatory. Downstack is not complete. Blockfish remains optional/offline, not a trusted oracle or runtime dependency. Physical iPhone/mobile Safari testing is also outstanding.
+
+See [BLOCKFISH_BENCHMARK.md](BLOCKFISH_BENCHMARK.md).
+
 
 ---
 
