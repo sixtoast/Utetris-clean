@@ -1,17 +1,20 @@
-## 2026-12-26 — canonical Blockfish first-placement comparison started
+## 2026-12-26 — canonical Blockfish first-placement comparison smoke passed
 
 **Repository:** `sixtoast/Utetris-clean`  
-**Base:** `3cf3d3f4af284203f5a62cb85596a5f671c9f757`  
-**Branch:** `feat/blockfish-first-placement-comparison`
+**Main base:** `afa343a8f66bf197bb8febd4dff5c8cb6a50ff6a`  
+**Branch:** `feat/blockfish-first-placement-comparison`  
+**PR:** [#15](https://github.com/sixtoast/Utetris-clean/pull/15)
 
-- PR [#14](https://github.com/sixtoast/Utetris-clean/pull/14) merged at `3cf3d3f4af284203f5a62cb85596a5f671c9f757`.
-- Exact-head run [#68](https://github.com/sixtoast/Utetris-clean/actions/runs/51964631778) passed 538 simulation tests, 83 web-input tests, six Blockfish adapter tests, the production build and 56/56 Chromium E2E.
+- PR [#14](https://github.com/sixtoast/Utetris-clean/pull/14) is merged at `3cf3d3f4af284203f5a62cb85596a5f671c9f757`; its exact-head CI passed 538 simulation tests, 83 web-input tests, six adapter tests, production build and 56/56 Chromium E2E. Post-merge main CI also passed.
 - Automatic Vercel production deployment `dpl_4LXW1zpD13ntjTBg3HfixZDAGVrB` reached READY. No manual deployment was initiated.
-- Added `packages/sim-core/src/blockfish-interop.ts` to replay Blockfish first-placement inputs through canonical SRS and garbage-provenance logic. It handles a single first-placement HOLD, returns the resulting queue/hold state and labels hold paths as outside the current multi-piece route-search model.
-- Added `scripts/blockfish-compare.mjs` to convert the adapter's bottom-up board snapshot and compare every returned first placement against UTetris's geometric placement-opportunity set.
-- Added unit tests for the top no-HOLD and HOLD smoke paths. The no-HOLD path was previously verified in PR #14; the HOLD-aware helper and updated real-solver comparison workflow are authored but still need exact-head CI validation.
-- Next: validate both top suggestions, inspect all returned alternatives and report reproduced/rejected paths. This remains a synthetic smoke position, not the 30-position benchmark or human replay evaluation.
+- Added `packages/sim-core/src/blockfish-interop.ts` to replay Blockfish first-placement inputs through canonical UTetris SRS, lock and garbage-provenance logic. It handles one HOLD, tracks hold/preview transitions, and treats Blockfish `SD` as a sonic drop to landing rather than a one-cell soft drop.
+- Added `scripts/blockfish-compare.mjs` to replay every returned suggestion and report placement-opportunity matching, blocked inputs, original-garbage clears and whether a move is comparable to the current route-search model.
+- Real-solver comparison smoke [#14](https://github.com/sixtoast/Utetris-clean/actions/runs/51965924116) succeeded: 32/32 suggestions reproduced, 32/32 matched UTetris's geometric placement-opportunity set, zero rejected and zero blocked input paths. There were 19 HOLD and 13 no-HOLD suggestions. The top HOLD (rank 1) and top no-HOLD (rank 4) both cleared the original bottom garbage row.
+- The solver still reached its 50,000 queued-node cap (1,225 iterations, 77 ms). This is one synthetic position and a compatibility result, not a representative benchmark or proof of move quality.
+- PR #15 exact-head main CI is pending. The smoke workflow passed; do not merge until simulation tests, build and Chromium E2E pass on the exact head.
+- Next: review the full suggestion set, run at least 30 queue/rules-aligned 100L positions across three deterministic seeds, then add real-player Cheese replays and human review. Downstack is not complete.
 
+---
 ## 2026-12-26 — Blockfish offline benchmark adapter
 
 **Repository:** `sixtoast/Utetris-clean`  
