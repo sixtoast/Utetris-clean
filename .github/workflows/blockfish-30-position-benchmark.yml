@@ -7,6 +7,7 @@ on:
       - "scripts/blockfish-corpus.mjs"
       - "scripts/blockfish-benchmark-batch.mjs"
       - "scripts/blockfish-benchmark.mjs"
+      - "scripts/blockfish-benchmark.test.mjs"
       - "packages/sim-core/src/blockfish-interop.ts"
       - "packages/sim-core/src/blockfish-route-comparison.ts"
       - "packages/sim-core/test/blockfish-route-comparison.test.ts"
