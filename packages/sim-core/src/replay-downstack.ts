@@ -788,22 +788,23 @@ export function inspectMultiPieceDownstackRoute(
         }
       }
     }
-    const openingProgress = (candidate: typeof candidates[number]): number =>
-      candidate.landingCells.reduce((count, cell) => {
+    const openingProgress = (candidate: typeof candidates[number]): number => {
+      let targetProgress = 0;
+      let anyGarbageProgress = 0;
+      for (const cell of candidate.landingCells) {
         const index = cell.y * BOARD_WIDTH + cell.x;
-        const objectiveRow = objective === "initial-bottom-garbage-row-clear"
-          ? node.targetGarbageRow
-          : cell.y;
-        return count + (
-          objectiveRow !== null &&
-          cell.y === objectiveRow &&
-          rowsWithOriginalGarbage[cell.y] === 1 &&
-          node.board[index] === 0 &&
-          node.garbageMask[index] === 0
-            ? 1
-            : 0
-        );
-      }, 0);
+        if (node.board[index] !== 0 || node.garbageMask[index] !== 0 ||
+            rowsWithOriginalGarbage[cell.y] !== 1) continue;
+        anyGarbageProgress += 1;
+        if (node.targetGarbageRow !== null && cell.y === node.targetGarbageRow) {
+          targetProgress += 1;
+        }
+      }
+      // Prefer direct progress on the target when it is reachable. If an
+      // upper garbage row blocks access, retain the normal opening heuristic
+      // so the search can clear that row and continue towards the target.
+      return targetProgress > 0 ? targetProgress : anyGarbageProgress;
+    };
     candidates.sort((left, right) => openingProgress(right) - openingProgress(left));
 
     for (const candidate of candidates) {
