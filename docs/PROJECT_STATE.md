@@ -1,3 +1,16 @@
+## Authoritative current status — 2026-12-27 (mobile post-run fix merged; Cloudflare release triggered)
+
+- **Repository:** `sixtoast/Utetris-clean`; `main` includes merge commit `55c5ded13a0366823ce54004fa3c416ec0ba71e0` (PR #21).
+- **PR #21:** [Keep post-run actions visible on mobile](https://github.com/sixtoast/Utetris-clean/pull/21) merged after explicit owner approval. Exact PR head `c190ab20f39202aa29f9132c5baa118697399141`; GitHub Actions [run #180](https://github.com/sixtoast/Utetris-clean/actions/runs/52021234869) passed simulation/web-input tests, production browser build and Chromium E2E, including 390px viewport checks for failed Sprint and terminal Cheese.
+- **Player-facing change:** terminal Sprint/Cheese screens use a compact mobile layout, scroll the result panel into view, and show **Run It Back** plus **Export Replay** when replay capture verifies. Run It Back starts a new run; it does not resume the ended run.
+- **Cloudflare Pages:** existing project `utetris` now connects to `sixtoast/Utetris-clean`, production branch `main`; existing build settings preserved (`npm run build`, output `dist/web`, root `/`). Production auto-deploy is enabled. Site address: https://utetris.pages.dev.
+- **Release trigger:** a documentation-only commit is being pushed to `main` to trigger Cloudflare's Git-connected production build because the merge commit predates the repository reconnection. Deployment result must be recorded after Cloudflare reports its stages.
+- **Vercel:** remains blocked by its free build-rate limit; no paid upgrade used.
+- **Validation limits:** Chromium mobile viewport E2E passed; physical iPhone/mobile Safari testing has not been performed. Re-test the loss screen on the user's iPhone after deployment.
+- **Downstack:** real-player Cheese replay collection and human review across 10L/18L/100L remain outstanding. Downstack coaching is not complete; do not move to finesse.
+
+---
+
 ## Authoritative current status — 2026-12-27 (mobile post-run actions in progress)
 
 - **Repository:** `sixtoast/Utetris-clean`; `main` is `2123f878c3338ef373865c0a97792c380ceb9fc4`.

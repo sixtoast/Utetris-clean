@@ -1,3 +1,21 @@
+## 2026-12-27 — PR #21 merged; Cloudflare Pages production release triggered
+
+**Repository:** `sixtoast/Utetris-clean`  
+**PR:** [#21](https://github.com/sixtoast/Utetris-clean/pull/21)  
+**Merge commit:** `55c5ded13a0366823ce54004fa3c416ec0ba71e0`  
+**Validated PR head:** `c190ab20f39202aa29f9132c5baa118697399141`
+
+- Owner explicitly approved merge and deployment. PR #21 was squash-merged.
+- Exact PR-head GitHub Actions [run #180](https://github.com/sixtoast/Utetris-clean/actions/runs/52021234869) passed simulation/web-input tests, browser production build and Chromium E2E. Mobile-width E2E assertions cover failed Sprint and terminal Cheese result actions at 390px.
+- The fix keeps the terminal result overlay visible in the mobile layout and adds **Export Replay** beside **Run It Back**, using the existing verified replay download handler. Export is shown only after replay capture verifies.
+- Cloudflare Pages project `utetris` was reconnected from the legacy repository to `sixtoast/Utetris-clean`, production branch `main`. Existing build settings were preserved: `npm run build`, output `dist/web`, root `/`. Production auto-deploy is enabled. Public site: https://utetris.pages.dev.
+- The merge commit predated reconnection, so a documentation-only main commit is being created to trigger the Git-integrated production deployment. Record deployment stages and production URL verification after completion.
+- Vercel reports `Deployment rate limited — retry in 24 hours`; Cloudflare is the fallback. No paid upgrade.
+- No physical iPhone/mobile Safari testing has been performed. Automated Chromium viewport checks do not establish device behaviour.
+- Downstack remains incomplete; real-player replay collection and human review remain the next substantive product priority.
+
+---
+
 ## 2026-12-26 — PR #20 exact-head validation passed
 
 **Repository:** `sixtoast/Utetris-clean`  

@@ -1,3 +1,15 @@
+## 2026-12-27 — mobile post-run fix merged; Cloudflare deployment triggered
+
+- [x] Merge PR [#21](https://github.com/sixtoast/Utetris-clean/pull/21) after explicit owner approval; merge commit `55c5ded13a0366823ce54004fa3c416ec0ba71e0`.
+- [x] Exact PR-head GitHub Actions [run #180](https://github.com/sixtoast/Utetris-clean/actions/runs/52021234869) passed simulation/web-input tests, production browser build and Chromium E2E, including 390px mobile viewport assertions for Sprint and Cheese terminal actions.
+- [x] Reconnect Cloudflare Pages project `utetris` from the legacy `sixtoast/UTetris` repository to `sixtoast/Utetris-clean`, production branch `main`; preserve `npm run build` and `dist/web` settings.
+- [x] Enable Cloudflare production Git deployments; Vercel's free build-rate limit remains the reason for using the Cloudflare fallback.
+- [ ] Confirm Cloudflare production build/deployment succeeds and verify the production URL serves the merged fix.
+- [ ] User to re-test the loss screen on a physical iPhone/mobile Safari; automated 390px Chromium checks are not device validation.
+- [ ] Continue collecting consented real-player Cheese replays and human-review downstack explanations. Downstack remains incomplete; do not start finesse yet.
+
+---
+
 ## 2026-12-27 — mobile post-run actions fix (implementation awaiting CI)
 
 - [x] Put a dedicated **Export Replay** action on the result overlay after replay verification succeeds, using the same existing replay download handler.
