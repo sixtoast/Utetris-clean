@@ -23,9 +23,9 @@ const HEIGHT = 40;
 // Offline comparison uses a higher, still bounded budget than production
 // coaching while keeping the 30-position run practical.
 const UTETRIS_ROUTE_CONFIG = {
-  maxNodes: 256,
-  maxCandidatesPerNode: 32,
-  maxRoutes: 16,
+  maxNodes: 512,
+  maxCandidatesPerNode: 64,
+  maxRoutes: 32,
   objective: "initial-bottom-garbage-row-clear",
 };
 
