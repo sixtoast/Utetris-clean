@@ -76,6 +76,7 @@ jobs:
               engine: result.engine,
               position: result.position,
               topSuggestion: result.suggestions[0],
+              firstPlacementUsesHold: result.suggestions[0].firstPlacementUsesHold,
               suggestionCount: result.suggestions.length,
               stats: result.stats,
               frontierLimitReached: result.frontierLimitReached
