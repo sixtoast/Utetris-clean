@@ -85,6 +85,18 @@ jobs:
             if (!result.suggestions[0].firstPlacementInputs.includes("hd")) {
               throw new Error("Top suggestion did not contain a complete first placement");
             }
+            const allSuggestionsReproduced = comparison.comparisons.every(entry =>
+              entry.status === "reproduced" &&
+              entry.inputPathFullyApplied &&
+              entry.holdClassificationMatches &&
+              entry.matchedPlacementOpportunity
+            );
+            if (comparison.summary.reproduced !== result.suggestions.length ||
+                comparison.summary.rejected !== 0 ||
+                comparison.summary.fullyAppliedInputPaths !== result.suggestions.length ||
+                !allSuggestionsReproduced) {
+              throw new Error("Not every Blockfish suggestion reproduced as a fully applied canonical placement opportunity");
+            }
             if (comparison.topNoHoldSuggestion?.status !== "reproduced" ||
                 !comparison.topNoHoldSuggestion.inputPathFullyApplied ||
                 !comparison.topNoHoldSuggestion.holdClassificationMatches ||
