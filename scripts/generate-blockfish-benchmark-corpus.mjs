@@ -173,19 +173,19 @@ function chooseAndApplyPlacement(state) {
 
   for (const entry of ranked) {
     if (entry.predicted.topOut) continue;
-    try {
-      const applied = applyPlacementPath(state, entry.candidate.inputPath);
-      if (!samePose(applied.lockTransition.piece, entry.candidate.landing)) continue;
-      if (applied.state.status !== "active") continue;
-      if (!applied.state.garbageMask ||
-          !applied.state.board.every((cell, index) => cell === entry.predicted.board[index]) ||
-          !applied.state.garbageMask.every((cell, index) => cell === entry.predicted.garbageMask[index])) {
-        throw new Error("Canonical simulation outcome differed from the predicted lock, clear and refill result");
-      }
-      return { state: applied.state, candidate: entry.candidate, predicted: entry.predicted };
-    } catch (error) {
-      if (error instanceof Error && error.message.startsWith("Canonical simulation outcome differed")) throw error;
+    const applied = applyPlacementPath(state, entry.candidate.inputPath);
+    if (!samePose(applied.lockTransition.piece, entry.candidate.landing)) {
+      throw new Error("Canonical input path did not reproduce its selected placement opportunity");
     }
+    if (applied.state.status !== "active") {
+      throw new Error("A predicted safe benchmark placement caused a canonical simulation top-out");
+    }
+    if (!applied.state.garbageMask ||
+        !applied.state.board.every((cell, index) => cell === entry.predicted.board[index]) ||
+        !applied.state.garbageMask.every((cell, index) => cell === entry.predicted.garbageMask[index])) {
+      throw new Error("Canonical simulation outcome differed from the predicted lock, clear and refill result");
+    }
+    return { state: applied.state, candidate: entry.candidate, predicted: entry.predicted };
   }
 
   throw new Error("No safe deterministic placement survived canonical simulation and 100L refill");
