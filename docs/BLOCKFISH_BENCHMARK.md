@@ -1,6 +1,6 @@
 # Blockfish downstack benchmark
 
-**Status:** optional offline adapter and canonical first-placement comparison are merged. A three-seed synthetic corpus generator, batch runner and manual benchmark workflow are authored on PR #16; the 30-position run has not yet been executed. Human replay evaluation remains outstanding.  
+**Status:** optional offline adapter and canonical first-placement replay are merged. PR #16 adds exact 100L refill metadata, a deterministic 30-position corpus, and no-HOLD first-placement comparison against UTetris route witnesses. An initial 30-position baseline and three-seed smoke have run; a higher-budget 30-position rerun is in progress. Human replay evaluation remains outstanding.  
 **Pinned source reference:** [blockfish/blockfish commit 739953f9331b7648f269fc52cff5aae330108ccd](https://github.com/blockfish/blockfish/commit/739953f9331b7648f269fc52cff5aae330108ccd), last updated 13 July 2025.  
 **Licence:** Blockfish declares LGPL-2.1. UTetris does not copy, vendor, link or bundle its source or executable.
 
@@ -82,9 +82,9 @@ node --experimental-strip-types scripts/blockfish-corpus.mjs --output corpus.jso
 BLOCKFISH_BIN=/path/to/blockfish BLOCKFISH_REVISION=739953f9331b7648f269fc52cff5aae330108ccd node --experimental-strip-types scripts/blockfish-benchmark-batch.mjs --input corpus.json --output report.json
 ```
 
-The path-filtered GitHub Actions workflow with manual reruns `Blockfish 30-position benchmark` builds the pinned executable, generates the corpus, replays every returned suggestion through UTetris's canonical first-placement helper, and uploads the corpus and report. It runs only when benchmark-related files change on main, or when manually dispatched; it is not part of gameplay or the normal production build.
+The path-filtered GitHub Actions workflow `Blockfish 30-position benchmark` runs on relevant pull requests and supports manual reruns. It builds the pinned executable, generates the corpus, replays every returned suggestion through UTetris's canonical first-placement helper, compares no-HOLD first moves against retained UTetris route witnesses using the exact refill cursor, and uploads the corpus/report. It is not part of gameplay or the production build.
 
-The batch report records per-position solver version/configuration, reported search counters and frontier-cap status, HOLD/no-HOLD suggestions, canonical input-path reproduction, geometric opportunity matches, blocked inputs and immediate original-bottom-row clears. It does **not yet** compare the bounded UTetris multi-piece route search against Blockfish. That comparison, plus varied real-player replays and human review, remains a separate gate.
+The batch report records per-position solver version/configuration, search counters and frontier-cap status, HOLD/no-HOLD suggestions, canonical input-path reproduction, geometric opportunity matches, blocked inputs, immediate original-bottom-row clears, and UTetris route-search limits. It compares only no-HOLD Blockfish first placements with the first step of retained UTetris multi-piece route witnesses, applying the exact 100L refill sequence before comparing the resulting board and provenance mask. A match is positive evidence that the first move belongs to a retained UTetris route; a missing match is inconclusive when node, candidate or route limits are reached. HOLD placements are not comparable with the current route-search model. Full Blockfish multi-placement line replay, varied real-player replays and human review remain outstanding.
 
 ## Canonical first-placement replay
 
@@ -114,6 +114,14 @@ None of the 45 first placements immediately cleared the bottom garbage row. That
 
 This is a three-position integration smoke, not the 30-position benchmark. The generated positions are synthetic and do not represent human play.
 
+## 30-position baseline and current rerun
+
+The first full run, [#1](https://github.com/sixtoast/Utetris-clean/actions/runs/51970294182), processed 30 synthetic positions and 537 Blockfish suggestions. All 537 reproduced through UTetris and matched the geometric placement-opportunity set; there were zero rejected or blocked paths and zero immediate bottom-garbage clears. The suggestions comprised 269 HOLD and 268 no-HOLD. With the initial UTetris route budget (96 nodes, 12 candidates per node, eight retained routes), six positions had a retained route and two no-HOLD suggestions matched a route witness; no top-ranked no-HOLD suggestion matched. All 30 route searches reached the node budget and candidate-sampling limit, so this baseline cannot support negative move-quality conclusions.
+
+The three-seed smoke [#52](https://github.com/sixtoast/Utetris-clean/actions/runs/51971334883) processed one position per seed. All 45 suggestions reproduced, fully applied and matched geometric opportunities; zero were rejected, blocked or had HOLD-classification mismatches. Four of 18 no-HOLD suggestions matched retained route witnesses, including one top-ranked no-HOLD suggestion. All three route searches still reached the 256-node, 32-candidate and 16-route limits. No first placement immediately cleared bottom garbage.
+
+The current full 30-position rerun [#17](https://github.com/sixtoast/Utetris-clean/actions/runs/51971334887) uses the higher offline route budget of 256 nodes, 32 candidates per node and 16 retained routes. Its report must be inspected before drawing conclusions. These positions are synthetic and not representative human play.
+
 ## Turning it into Chess.com-style move analysis
 
 The benchmark comes first. After the comparison is validated, the coach can use Blockfish's preferred first placement as an independent reference and explain it with UTetris's canonical engine:
@@ -133,5 +141,5 @@ If Blockfish and UTetris disagree, the interface should show the evidence and di
 - The dedicated Blockfish smoke workflow builds the pinned external solver, runs the adapter and compares every returned first placement through the canonical UTetris engine. The current synthetic run validated all 32 suggestions, but not benchmark quality.
 - The adapter and canonical comparator are merged in PRs [#14](https://github.com/sixtoast/Utetris-clean/pull/14) and [#15](https://github.com/sixtoast/Utetris-clean/pull/15); exact-head and post-merge CI passed.
 - No Blockfish binary is bundled or run by the web client.
-- The 30-position corpus generator, batch runner and path-filtered/manual workflow are authored. The three-position real-solver smoke passed, but the full 30-position benchmark has not yet been executed. No 30-position benchmark result is claimed. The generated corpus is synthetic; real-player replay evaluation and human review are still required.
+- The first 30-position synthetic benchmark and three-seed smoke have completed; a higher-budget 30-position rerun is in progress. The batch now compares no-HOLD first placements against retained UTetris route witnesses, but it does not yet replay the complete Blockfish multi-placement line. The generated corpus is synthetic; real-player replay evaluation and human review are still required.
 - No player-facing move-grade UI is included in this increment.
