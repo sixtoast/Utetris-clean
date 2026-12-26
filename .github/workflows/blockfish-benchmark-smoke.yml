@@ -6,11 +6,15 @@ on:
       - main
     paths:
       - "scripts/blockfish-benchmark.mjs"
+      - "scripts/blockfish-benchmark-batch.mjs"
+      - "scripts/blockfish-corpus.mjs"
+      - "scripts/blockfish-corpus.test.mjs"
       - "scripts/blockfish-compare.mjs"
       - "packages/sim-core/src/blockfish-interop.ts"
       - "packages/sim-core/test/blockfish-interop.test.ts"
       - "scripts/fixtures/blockfish-100l-smoke.json"
       - ".github/workflows/blockfish-benchmark-smoke.yml"
+      - ".github/workflows/blockfish-30-position-benchmark.yml"
   workflow_dispatch:
 
 permissions:
@@ -123,5 +127,45 @@ jobs:
               canonicalComparison: comparison.summary,
               topHoldReplay: comparison.topHoldSuggestion,
               topNoHoldReplay: comparison.topNoHoldSuggestion
+            }, null, 2));
+          '
+      - name: Generate one comparable position from each deterministic seed
+        run: |
+          node --experimental-strip-types scripts/blockfish-corpus.mjs \
+            --positions-per-seed 1 \
+            --output "$RUNNER_TEMP/blockfish-three-seed-corpus.json"
+
+      - name: Run batch Blockfish and canonical UTetris comparison
+        env:
+          BLOCKFISH_BIN: .blockfish/target/release/blockfish
+          BLOCKFISH_REVISION: 739953f9331b7648f269fc52cff5aae330108ccd
+        run: |
+          node --experimental-strip-types scripts/blockfish-benchmark-batch.mjs \
+            --input "$RUNNER_TEMP/blockfish-three-seed-corpus.json" \
+            --output "$RUNNER_TEMP/blockfish-three-seed-report.json"
+
+      - name: Verify the three-seed real-solver batch smoke
+        env:
+          CORPUS_FILE: ${{ runner.temp }}/blockfish-three-seed-corpus.json
+          REPORT_FILE: ${{ runner.temp }}/blockfish-three-seed-report.json
+        run: |
+          node --input-type=module -e '
+            import { readFile } from "node:fs/promises";
+            const corpus = JSON.parse(await readFile(process.env.CORPUS_FILE, "utf8"));
+            const report = JSON.parse(await readFile(process.env.REPORT_FILE, "utf8"));
+            if (corpus.seedRuns.length !== 3 || corpus.positions.length !== 3) {
+              throw new Error("Expected one comparable position from each of three seeds");
+            }
+            if (report.summary.positions !== 3 || report.positions.length !== 3) {
+              throw new Error("Batch comparator did not process all three seed positions");
+            }
+            if (report.summary.suggestions === 0) {
+              throw new Error("Blockfish returned no suggestions across the three seed positions");
+            }
+            console.log(JSON.stringify({
+              seedRuns: corpus.seedRuns,
+              engine: report.engine,
+              configuration: report.configuration,
+              summary: report.summary
             }, null, 2));
           '
