@@ -151,6 +151,9 @@ test("keeps failed Sprint runs out of personal-best and Foundations records", as
   await expect(page.locator("#overlay-title")).toContainText("Run over");
   await expect(page.locator("#overlay-copy")).toContainText("The stack topped out");
   await expect(page.locator("#start-button")).toHaveText(/RUN IT BACK/);
+  await expect(page.locator("#start-button")).toBeInViewport();
+  await expect(page.locator("#overlay-export-replay-button")).toBeVisible();
+  await expect(page.locator("#overlay-export-replay-button")).toBeInViewport();
   await expect(page.locator("#pieces-locked")).not.toHaveText("0");
 
   // Failed runs count as starts and recent history, but never replace a PB
@@ -1757,6 +1760,9 @@ test("offers a fresh seeded Cheese challenge after a terminal run", async ({ pag
   await page.locator("#start-button").click();
   await expect(page.locator("#run-status")).toHaveText("TOP OUT");
   await expect(page.locator("#new-challenge-button")).toBeVisible();
+  await expect(page.locator("#start-button")).toBeInViewport();
+  await expect(page.locator("#overlay-export-replay-button")).toBeVisible();
+  await expect(page.locator("#overlay-export-replay-button")).toBeInViewport();
   const originalSeed = await page.evaluate(() => {
     const api = (window as Window & {
       __UTETRIS_E2E__?: { getCurrentSeed(): string[] };
