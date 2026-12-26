@@ -20,9 +20,9 @@ const HEIGHT = 40;
 // Offline comparison uses the route engine's maximum supported bounds rather
 // than its smaller production coaching budget. Results remain explicitly bounded.
 const UTETRIS_ROUTE_LIMITS = {
-  maxNodes: 512,
-  maxCandidatesPerNode: 128,
-  maxRoutes: 32,
+  maxNodes: 256,
+  maxCandidatesPerNode: 32,
+  maxRoutes: 16,
 };
 
 function toBoard(position) {
