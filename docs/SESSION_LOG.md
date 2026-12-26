@@ -1,3 +1,26 @@
+## 2026-12-26 — Blockfish offline benchmark adapter
+
+**Repository:** `sixtoast/Utetris-clean`  
+**Base:** `549ceed4258234122b300fb1cb531b3f795f9b32`  
+**Branch:** `feat/blockfish-benchmark-harness`
+
+- Re-audited the existing downstack implementation before adding work. The main branch already has bounded multi-piece routes, same-position first-placement opening comparisons and per-hole residue traces; no duplicate search feature was added.
+- Inspected Blockfish's public protobuf service and search implementation. Its returned rating is an abstract lower-is-preferred value within one analysis. The search objective is clearing the current bottom row, and the AI snapshot does not carry UTetris's future 100L refill sequence.
+- Added `scripts/blockfish-benchmark.mjs`, an optional offline adapter using Node built-ins only. It serializes a post-lock 100L board, active piece, four previews and hold state; records engine version, suggestions, first-placement inputs and search statistics.
+- Added strict exclusions for hold-used positions, invalid garbage provenance, a non-garbage bottom row, full rows and empty rows inside the occupied stack. Blockfish rows are encoded bottom-up.
+- Added deterministic mock-protocol and position-validation tests to the standard `npm test` command. These verify the adapter contract, not the external solver itself.
+- Added `docs/BLOCKFISH_BENCHMARK.md` with the fair-comparison procedure and the later chess-style coach direction. Blockfish is not bundled, linked or made a runtime dependency; its declared LGPL-2.1 licence is recorded.
+- No Blockfish binary was available in this environment, no real solver benchmark was run, and no solver results or move recommendations are claimed. No gameplay or UI code changed.
+- Exact-head CI, real 100L benchmark positions, canonical first-placement replay comparison and human review remain outstanding. Downstack is not complete.
+
+## 2026-12-26 — PR #13 merged; Sprint record integrity confirmed
+
+- PR [#13](https://github.com/sixtoast/Utetris-clean/pull/13) was squash-merged at `549ceed4258234122b300fb1cb531b3f795f9b32`.
+- Exact final-head GitHub Actions run [#48](https://github.com/sixtoast/Utetris-clean/actions/runs/51937981874) passed 537 simulation tests, 83 web-input tests, production Vite build and 56/56 Chromium E2E.
+- The Vercel production deployment `dpl_Bs2hAnpAkDqrpXmWiTjLKVAC7MpY` for the merge commit reached READY at https://utetris-clean.vercel.app.
+- The test-only regression confirms a valid slower 40-line completion is retained without replacing the faster PB or verified Sprint Foundations baseline.
+- No local test execution or physical iPhone/mobile Safari testing is claimed.
+
 ## 2026-12-26 — PR #13 CI failure isolated and timer assertion corrected
 
 - Initial run [#45](https://github.com/sixtoast/Utetris-clean/actions/runs/51937199149) passed 537 simulation tests, 83 web-input tests and the production Vite build. The new slower-success Sprint regression passed.
