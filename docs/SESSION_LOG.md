@@ -1,3 +1,22 @@
+## 2026-12-26 — bottom-row objective benchmark and exact-head validation completed
+
+**Repository:** `sixtoast/Utetris-clean`  
+**Base:** `f30678ce7c18df01c50627f60a76efca27cbe23d`  
+**Branch:** `feat/blockfish-30-position-benchmark`  
+**PR:** [#16](https://github.com/sixtoast/Utetris-clean/pull/16)  
+**Validated code head:** `296ea51a071fa2d2cec5aa8e48669a865a7c035e`
+
+- Read the repository Agent Working Agreement and checked the live PR/branch state before continuing. The root `AGENTS.md` is authoritative; no package-specific AGENTS files exist.
+- Added an opt-in `initial-bottom-garbage-row-clear` route objective that follows the identity of the initial bottom-most garbage row through line clears and exact 100L refill. The existing default `first-original-garbage-clear` objective is unchanged.
+- Added a regression for the upper-row-then-bottom-row recovery sequence, exact successive refill-hole cursor advancement and rejection of a target clear that immediately tops out.
+- Exact-head UTetris CI [run #144](https://github.com/sixtoast/Utetris-clean/actions/runs/51974050626) passed 555 simulation tests, 83 web-input tests, 12 Blockfish adapter/corpus tests, production build and 56/56 Chromium E2E.
+- Pinned Blockfish 30-position benchmark [run #44](https://github.com/sixtoast/Utetris-clean/actions/runs/51974050613) processed 30 synthetic positions and 537 suggestions. All 537 suggestions reproduced and were fully applied; zero blocked input paths. The bottom-row route search ran for all positions but exhausted the 512-node budget in all 30, found no retained route and completed exhaustively in none. This is not proof that no route exists.
+- Real pinned-solver smoke [run #79](https://github.com/sixtoast/Utetris-clean/actions/runs/51974050579) passed its three-seed batch: 45/45 suggestions reproduced and were fully applied; all three route searches exhausted their node budgets.
+- No player-facing coaching UI was added. No deployment was initiated. The Vercel check is separately rate-limited by its free daily build quota.
+- Remaining work: full Blockfish multi-placement replay with exact queue/HOLD/refill state; varied real-player 10L/18L/100L replay evaluation; coverage reporting and human review. Downstack remains incomplete.
+
+---
+
 ## 2026-12-26 — Blockfish benchmark aligned to the current bottom-row objective
 
 **Repository:** `sixtoast/Utetris-clean`  
