@@ -11,7 +11,7 @@ import { pathToFileURL } from "node:url";
 
 const PIECES = new Set(["I", "J", "L", "O", "S", "T", "Z"]);
 const INPUTS = ["left", "right", "cw", "ccw", "hold", "sd", "hd"];
-const DEFAULTS = { nodeLimit: 50_000, suggestionLimit: 8, maxPlacements: 5, timeoutMs: 120_000 };
+const DEFAULTS = { nodeLimit: 50_000, suggestionLimit: 32, maxPlacements: 5, timeoutMs: 120_000 };
 
 function varint(value) {
   let n = BigInt(value);
@@ -222,6 +222,7 @@ function decodeSuggestion(buffer) {
     rating: rating.toString(),
     inputs,
     firstPlacementInputs: firstPlacementInputs(inputs),
+    firstPlacementUsesHold: firstPlacementInputs(inputs).includes("hold"),
     placements: splitPlacements(inputs),
   };
 }
