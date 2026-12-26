@@ -1,20 +1,19 @@
-## 2026-12-26 — Blockfish comparator merged; deterministic benchmark pipeline
+## 2026-12-26 — Blockfish benchmark and first-move route comparison (PR #16)
 
-Earlier dated checklists below preserve the state recorded at the time; this section is the current task status.
+Earlier dated checklists below preserve the state recorded at the time; this section is current.
 
-- [x] PR [#15](https://github.com/sixtoast/Utetris-clean/pull/15) squash-merged at `f30678ce7c18df01c50627f60a76efca27cbe23d`.
-- [x] Exact-head run [#78](https://github.com/sixtoast/Utetris-clean/actions/runs/51967147798) passed 538 simulation tests, 83 web-input tests, seven Blockfish adapter tests, production build and 56/56 Chromium E2E.
-- [x] Post-merge main run [#79](https://github.com/sixtoast/Utetris-clean/actions/runs/51967764082) passed the same checks on the merge commit.
-- [x] Real Blockfish smoke [#21](https://github.com/sixtoast/Utetris-clean/actions/runs/51967147789) replayed all 32 suggestions through UTetris: 32/32 reproduced, 32/32 matched the placement-opportunity set, zero rejected and zero blocked paths.
-- [x] Added `scripts/blockfish-corpus.mjs` to create controlled post-lock 100L positions from three deterministic seeds, then reconstruct each generated replay through canonical playback before export.
-- [x] Added `scripts/blockfish-benchmark-batch.mjs` to run the solver across a corpus and replay every suggestion through the canonical UTetris first-placement adapter.
-- [x] Added a path-filtered GitHub Actions workflow with manual reruns that builds the pinned Blockfish source and uploads the corpus plus per-position report. It does not run in gameplay or add a runtime dependency.
-- [x] Authored tests for deterministic three-seed corpus generation, including the full 30-position target. These tests are not yet validated on CI.
-- [x] PR smoke run [#24](https://github.com/sixtoast/Utetris-clean/actions/runs/51969297688) built the pinned solver and processed one position from each seed: 45/45 suggestions reproduced, 45/45 matched geometric opportunities, zero blocked/rejected paths. All three searches reached the 50,000-node frontier cap; no first placement immediately cleared bottom garbage.
-- [ ] Validate the exact PR #16 head with simulation/web-input tests, adapter/corpus tests, production build and Chromium E2E.
-- [ ] Run the manual 30-position benchmark and inspect the report, frontier caps, invalid paths and per-position outcomes.
-- [ ] Add direct comparison with UTetris multi-piece route-search results under matching assumptions.
-- [ ] Add varied real-player 10L/18L/100L Cheese replays and human review; downstack remains incomplete.
+- [x] PR [#15](https://github.com/sixtoast/Utetris-clean/pull/15) merged at `f30678ce7c18df01c50627f60a76efca27cbe23d`; exact-head and post-merge CI passed.
+- [x] Added deterministic 100L Cheese corpus generation from three fixed seeds, with canonical replay reconstruction and exact UTetris refill-hole metadata/cursor attached to every position.
+- [x] Added Blockfish batch execution, fingerprint validation and canonical replay of every returned first placement.
+- [x] Added a no-HOLD first-placement comparison against the first step of retained UTetris multi-piece route witnesses. It compares landing, post-refill board/mask, line/garbage rows cleared, rows fed, objective completion and top-out.
+- [x] HOLD suggestions remain separately replayed and reported, but are not compared with the current route search. Blocked input paths and HOLD-classification mismatches are excluded from route matches.
+- [x] Initial 30-position run [#1](https://github.com/sixtoast/Utetris-clean/actions/runs/51970294182): 537/537 suggestions reproduced and matched geometric opportunities; zero blocked/rejected; 2/268 no-HOLD suggestions matched retained route witnesses. All 30 route searches hit their initial 96-node/12-candidate limits, so this was only a baseline.
+- [x] Three-seed real-solver smoke [#52](https://github.com/sixtoast/Utetris-clean/actions/runs/51971334883): 45/45 suggestions reproduced and matched; 4/18 no-HOLD suggestions matched retained route witnesses, including one top no-HOLD suggestion. All three route searches remained bounded by node, candidate and route caps.
+- [x] Increased the offline route-comparison budget to 256 nodes, 32 candidates per node and 16 retained routes, while keeping the production coaching budget unchanged.
+- [ ] Inspect the full 30-position rerun [#17](https://github.com/sixtoast/Utetris-clean/actions/runs/51971334887), currently running, and interpret its per-position search limits and route matches.
+- [ ] Validate the latest exact PR #16 head with simulation/web-input tests, adapter/corpus/route-comparison tests, production build and Chromium E2E.
+- [ ] Replay complete Blockfish multi-placement lines through UTetris with exact queue/HOLD/refill handling; current comparison checks only the first Blockfish placement.
+- [ ] Add varied real-player 10L/18L/100L Cheese replays and human review. Downstack remains incomplete.
 
 
 ## 2026-12-26 — slower successful Sprint record integrity
