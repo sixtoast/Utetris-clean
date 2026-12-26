@@ -261,28 +261,29 @@ export type BlockfishPlacementSequenceReplayInput = Omit<
   };
 };
 
-export type BlockfishPlacementSequenceReplay = {
-  status: "reproduced";
+type BlockfishPlacementSequenceReplayStep = {
+  placementIndex: number;
+  pieceUsed: Piece;
+  usedHold: boolean;
+  landing: PieceState;
+  landingCells: Array<{ x: number; y: number }>;
+  inputPathFullyApplied: boolean;
+  blockedActions: Array<{ index: number; action: BlockfishInput }>;
+  linesCleared: number;
+  garbageRowsCleared: number;
+  garbageCellsCleared: number;
+  garbageRowsFed: number;
+  resultingBoard: Board;
+  resultingGarbageMask: Uint8Array;
+};
+
+type BlockfishPlacementSequenceReplayDetails = {
   placementsRequested: number;
   placementsReplayed: number;
   completedAllPlacements: boolean;
   allInputPathsFullyApplied: boolean;
-  terminalStatus: "placements-complete" | "top-out" | "100l-complete";
-  steps: Array<{
-    placementIndex: number;
-    pieceUsed: Piece;
-    usedHold: boolean;
-    landing: PieceState;
-    landingCells: Array<{ x: number; y: number }>;
-    inputPathFullyApplied: boolean;
-    blockedActions: Array<{ index: number; action: BlockfishInput }>;
-    linesCleared: number;
-    garbageRowsCleared: number;
-    garbageCellsCleared: number;
-    garbageRowsFed: number;
-    resultingBoard: Board;
-    resultingGarbageMask: Uint8Array;
-  }>;
+  terminalStatus: "placements-complete" | "top-out" | "100l-complete" | "input-rejected" | "queue-exhausted";
+  steps: BlockfishPlacementSequenceReplayStep[];
   finalBoard: Board;
   finalGarbageMask: Uint8Array;
   holdPiece: Piece | null;
@@ -297,10 +298,15 @@ export type BlockfishPlacementSequenceReplay = {
   totalGarbageRowsCleared: number;
   totalGarbageCellsCleared: number;
   totalGarbageRowsFed: number;
-} | {
-  status: "rejected";
-  reason: string;
 };
+
+export type BlockfishPlacementSequenceReplay =
+  | ({ status: "reproduced" } & BlockfishPlacementSequenceReplayDetails)
+  | ({ status: "partial"; reason: string } & BlockfishPlacementSequenceReplayDetails)
+  | {
+      status: "rejected";
+      reason: string;
+    };
 
 function hasHiddenRowOccupancy(board: Board): boolean {
   for (let index = 0; index < 20 * BOARD_WIDTH; index += 1) {
@@ -366,16 +372,50 @@ export function replayBlockfishPlacementSequence(
   let holdPiece = initialHoldPiece;
   let rowsGenerated = initialRefill?.rowsGenerated ?? 0;
   let rowsCleared = initialRefill?.rowsCleared ?? 0;
-  let terminalStatus: "placements-complete" | "top-out" | "100l-complete" = "placements-complete";
-  const steps: Extract<BlockfishPlacementSequenceReplay, { status: "reproduced" }>["steps"] = [];
+  let terminalStatus: BlockfishPlacementSequenceReplayDetails["terminalStatus"] = "placements-complete";
+  const steps: BlockfishPlacementSequenceReplayStep[] = [];
   let totalLinesCleared = 0;
   let totalGarbageRowsCleared = 0;
   let totalGarbageCellsCleared = 0;
   let totalGarbageRowsFed = 0;
 
+  const finish = (
+    status: "reproduced" | "partial",
+    reason?: string,
+  ): BlockfishPlacementSequenceReplay => {
+    const allPlacementsReplayed = steps.length === placements.length;
+    const completedAllPlacements = allPlacementsReplayed &&
+      terminalStatus !== "top-out" &&
+      terminalStatus !== "input-rejected" &&
+      terminalStatus !== "queue-exhausted";
+    const details: BlockfishPlacementSequenceReplayDetails = {
+      placementsRequested: placements.length,
+      placementsReplayed: steps.length,
+      completedAllPlacements,
+      allInputPathsFullyApplied: allPlacementsReplayed &&
+        steps.every((step) => step.inputPathFullyApplied),
+      terminalStatus,
+      steps,
+      finalBoard: board.slice(),
+      finalGarbageMask: garbageMask.slice(),
+      holdPiece,
+      nextActivePiece: activePiece,
+      previewPieces,
+      refillState: initialRefill ? { rowsGenerated, rowsCleared, rowsTarget: initialRefill.rowsTarget } : null,
+      totalLinesCleared,
+      totalGarbageRowsCleared,
+      totalGarbageCellsCleared,
+      totalGarbageRowsFed,
+    };
+    return status === "partial"
+      ? { status, reason: reason ?? "incomplete-placement-sequence", ...details }
+      : { status, ...details };
+  };
+
   for (let index = 0; index < placements.length; index += 1) {
     if (activePiece === null) {
-      return { status: "rejected", reason: "placement-sequence-exceeds-known-piece-queue" };
+      terminalStatus = "queue-exhausted";
+      return finish("partial", "placement-sequence-exceeds-known-piece-queue");
     }
     const replay = replayBlockfishPlacement({
       board,
@@ -387,10 +427,10 @@ export function replayBlockfishPlacementSequence(
       inputs: placements[index]!,
     }, false);
     if (replay.status !== "reproduced") {
-      return {
-        status: "rejected",
-        reason: "placement-" + (index + 1) + "-" + replay.reason,
-      };
+      const reason = "placement-" + (index + 1) + "-" + replay.reason;
+      if (index === 0) return { status: "rejected", reason };
+      terminalStatus = "input-rejected";
+      return finish("partial", reason);
     }
 
     board = replay.resultingBoard;
@@ -458,25 +498,5 @@ export function replayBlockfishPlacementSequence(
     previewPieces = replay.previewPiecesAfterLock;
   }
 
-  const allPlacementsReplayed = steps.length === placements.length;
-  const completedAllPlacements = allPlacementsReplayed && terminalStatus !== "top-out";
-  return {
-    status: "reproduced",
-    placementsRequested: placements.length,
-    placementsReplayed: steps.length,
-    completedAllPlacements,
-    allInputPathsFullyApplied: allPlacementsReplayed && steps.every((step) => step.inputPathFullyApplied),
-    terminalStatus,
-    steps,
-    finalBoard: board.slice(),
-    finalGarbageMask: garbageMask.slice(),
-    holdPiece,
-    nextActivePiece: activePiece,
-    previewPieces,
-    refillState: initialRefill ? { rowsGenerated, rowsCleared, rowsTarget: initialRefill.rowsTarget } : null,
-    totalLinesCleared,
-    totalGarbageRowsCleared,
-    totalGarbageCellsCleared,
-    totalGarbageRowsFed,
-  };
+  return finish("reproduced");
 }
