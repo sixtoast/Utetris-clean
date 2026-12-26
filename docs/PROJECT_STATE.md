@@ -1,3 +1,15 @@
+## Authoritative current status — 2026-12-26 (local coaching review implementation in progress)
+
+- **Repository:** `sixtoast/Utetris-clean`; current feature branch: `feat/local-coaching-feedback`, based on `main` at `ae2520d3c22fd0fbb0dee85bb6dc8e13befe0b00`.
+- **PR #19:** merged at `ae2520d3c22fd0fbb0dee85bb6dc8e13befe0b00`. Its post-merge workflow [#51985002509](https://github.com/sixtoast/Utetris-clean/actions/runs/51985002509) has passed simulation/web-input tests and browser build; Chromium E2E was still running at the last check.
+- **Current change:** adds a local-only human review panel to the existing Replay Inspector. Reviewers can mark the selected coaching explanation accurate, unclear, misleading or unsupported, add an optional note, and export versioned JSON. Feedback remains in memory until export; no network request or persistent storage is added.
+- **Export privacy:** the schema uses an explicit allow-list and excludes replay payloads, board/queue state, seeds and generated player/profile identifiers. Tick, move number and the coaching text are retained to identify the reviewed explanation. User-written notes are exported verbatim; the UI warns reviewers not to include names or personal details. The export is not a guarantee that arbitrary user-written notes are anonymous.
+- **Validation status:** implementation and tests are authored on the feature branch. Exact-head CI and browser E2E have not yet run for this change. Do not claim the feature is validated or merged.
+- **Evidence limits:** feedback exports are human-review annotations, not a replay corpus. A reviewer still needs the corresponding consented replay separately to verify a coaching claim against the exact board/queue. No real-player corpus or completed human review exists yet. **Downstack coaching is not complete.**
+- **Next:** complete exact-head tests, inspect the diff and CI, then request owner approval before merge. Continue to obtain consented 10L/18L/100L Cheese replays and review route fidelity, placement counts, counterfactual claims and clarity. Do not move to finesse until the downstack completion standard is met.
+
+---
+
 ## Authoritative current status — 2026-12-26 (post-PR #18)
 
 - **Repository:** `sixtoast/Utetris-clean`; PRs #10–#18 are merged into `main`. PR #18 merge commit: `6445eea003d6b1f964822ae08aa74cbf51549ae5`.
