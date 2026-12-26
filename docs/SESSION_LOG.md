@@ -1,3 +1,12 @@
+## 2026-12-26 — replay-inspector visibility root cause fixed and exact-head CI passed
+
+- Traced the replay-export visibility regression to the CSS rule hiding the whole Replay Inspector whenever `#run-status.status-running` was present. Replay-derived practice also has a running status, so the export button could be enabled in JavaScript while its parent inspector remained hidden.
+- Fixed the narrow cause by keeping the inspector visible during active status only when it has a verified source replay (`.has-source-replay`). Ordinary active gameplay still hides it. The class is set for replay-derived Cheese practice and cleared when starting ordinary runs or unrelated HOLD/Rotation practice.
+- Exact-head GitHub Actions run [#36](https://github.com/sixtoast/Utetris-clean/actions/runs/51933561534) passed on `c6eff8e1bdae7ba8edc58b555cf3fada567712d8`: 537 simulation tests, 83 web-input tests, production build and 54/54 Chromium E2E tests.
+- The previously recurring Sprint keyboard start/pause/resume focus test passed. The replay-derived Cheese practice/export visibility journey also passed.
+- Validation is CI-only; no local execution or physical iPhone/mobile Safari test is claimed. No deployment or merge occurred.
+- Downstack remains incomplete pending varied real-player replay evaluation, representative corpus coverage, human review and fair optional Blockfish comparison. Blockfish remains an offline benchmark candidate, not a runtime dependency; Cold Clear 2 remains a separate future bot reference.
+
 ## 2026-12-25 — bounded depth-first downstack route search
 
 - Replaced the actual breadth-first frontier loop (which had been incorrectly described as depth-first) with a recursive depth-first traversal bounded by the existing node budget. Equivalent states are deduplicated per depth; candidate sampling and node/route limits remain explicit.
