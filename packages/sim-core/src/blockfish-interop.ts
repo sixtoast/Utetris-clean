@@ -281,6 +281,7 @@ type BlockfishPlacementSequenceReplayDetails = {
   placementsRequested: number;
   placementsReplayed: number;
   completedAllPlacements: boolean;
+  replayedPrefixFullyApplied: boolean;
   allInputPathsFullyApplied: boolean;
   terminalStatus: "placements-complete" | "top-out" | "100l-complete" | "input-rejected" | "queue-exhausted";
   steps: BlockfishPlacementSequenceReplayStep[];
@@ -393,6 +394,7 @@ export function replayBlockfishPlacementSequence(
       placementsRequested: placements.length,
       placementsReplayed: steps.length,
       completedAllPlacements,
+      replayedPrefixFullyApplied: steps.length > 0 && steps.every((step) => step.inputPathFullyApplied),
       allInputPathsFullyApplied: allPlacementsReplayed &&
         steps.every((step) => step.inputPathFullyApplied),
       terminalStatus,
