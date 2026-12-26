@@ -1,3 +1,15 @@
+## 2026-12-27 — mobile post-run actions fix (implementation awaiting CI)
+
+- [x] Put a dedicated **Export Replay** action on the result overlay after replay verification succeeds, using the same existing replay download handler.
+- [x] Keep the result overlay in a compact single-column mobile layout after Sprint or Cheese ends; bring it into view and preserve a scrollable result card on narrow screens.
+- [x] Add Chromium E2E assertions at a 390px viewport for the retry and replay-export actions on failed Sprint and terminal 100L Cheese runs.
+- [ ] Run exact-PR-head simulation/web-input tests, production build and Chromium E2E.
+- [ ] Review the diff and await explicit owner approval before merge. No deployment without approval.
+- **Previous merge:** PR #20 is merged at `2123f878c3338ef373865c0a97792c380ceb9fc4`; post-merge workflow [#178](https://github.com/sixtoast/Utetris-clean/actions/runs/52020441301) passed all three CI stages.
+- **Still outstanding:** real-player Cheese replay coverage and human review for downstack coaching; no physical iPhone/mobile Safari validation.
+
+---
+
 ## 2026-12-26 — local human review for replay coaching (CI passed; awaiting merge approval)
 
 - [x] Add a local-only assessment panel to the selected Replay Inspector explanation: accurate, unclear, misleading or unsupported, plus an optional bounded note.
