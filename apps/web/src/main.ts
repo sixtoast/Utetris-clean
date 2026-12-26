@@ -165,6 +165,7 @@ ROOT.innerHTML = `
                 <h2 id="overlay-title">Ready when<br />you are.</h2>
                 <p id="overlay-copy">Clear 40 lines as quickly as you can. Every run is local and deterministic.</p>
                 <button id="start-button" class="primary-button">START SPRINT <span>→</span></button>
+                <button id="overlay-export-replay-button" class="secondary-button" type="button" hidden>EXPORT REPLAY ↓</button>
                 <button id="new-challenge-button" class="secondary-button" type="button" hidden>NEW CHALLENGE ↻</button>
                 <button id="view-analysis-button" class="secondary-button" type="button" hidden>VIEW RUN ANALYSIS ↓</button>
                 <div class="overlay-controls" aria-label="Keyboard controls">← → MOVE · ↓ SOFT DROP<br />Z ↶ · X / ↑ ↷ ROTATE<br />SPACE HARD DROP · C HOLD · ESC PAUSE</div>
@@ -406,6 +407,7 @@ ROOT.innerHTML = `
 `;
 
 const boardElement = getElement<HTMLDivElement>("board");
+const gameLayoutElement = getElement<HTMLElement>("game-layout");
 const liveDownstackCoach = getElement<HTMLElement>("downstack-live-coach");
 const liveDownstackTitle = getElement<HTMLElement>("downstack-live-title");
 const liveDownstackCount = getElement<HTMLElement>("downstack-live-count");
@@ -415,6 +417,7 @@ const liveDownstackSetup = getElement<HTMLElement>("downstack-live-setup");
 const liveDownstackExample = getElement<HTMLElement>("downstack-live-example");
 const overlay = getElement<HTMLDivElement>("game-overlay");
 const startButton = getElement<HTMLButtonElement>("start-button");
+const overlayExportReplayButton = getElement<HTMLButtonElement>("overlay-export-replay-button");
 const newChallengeButton = getElement<HTMLButtonElement>("new-challenge-button");
 const sprintModeButton = getElement<HTMLButtonElement>("mode-sprint-button");
 const cheeseModeButton = getElement<HTMLButtonElement>("mode-cheese-button");
@@ -2435,6 +2438,8 @@ function startRun(mode: GameMode = currentMode, seedOverride: SeedWordsHex | nul
   replayPlaybackAccumulator = 0;
   replayPlaybackPreviousFrameTime = null;
   exportReplayButton.hidden = true;
+  overlayExportReplayButton.hidden = true;
+  gameLayoutElement.classList.remove("is-run-finished");
   newChallengeButton.hidden = true;
   viewAnalysisButton.hidden = true;
   replayImportResult.hidden = true;
@@ -2528,8 +2533,14 @@ function finishCheeseRun(result: NonNullable<ReturnType<typeof getSimulationResu
     : "You removed " + rowsCleared + " of " + rowsTarget + " original garbage rows before the stack topped out. " + cellsCleared + " original garbage cells cleared. Review the run and try a different route.";
   startButton.innerHTML = "RUN IT BACK <span>→</span>";
   newChallengeButton.hidden = false;
+  gameLayoutElement.classList.add("is-run-finished");
   overlay.classList.remove("is-hidden");
-  requestAnimationFrame(() => { if (simulation && simulation.status !== "active") startButton.focus(); });
+  requestAnimationFrame(() => {
+    if (window.matchMedia("(max-width: 680px)").matches) {
+      overlay.scrollIntoView({ block: "center", behavior: "auto" });
+    }
+    if (simulation && simulation.status !== "active") startButton.focus({ preventScroll: true });
+  });
   statusElement.textContent = complete ? "CHEESE CLEARED" : "TOP OUT";
   statusElement.className = complete ? "status-complete" : "status-failed";
   try {
@@ -2569,10 +2580,12 @@ function finishCheeseRun(result: NonNullable<ReturnType<typeof getSimulationResu
     renderCheeseDownstackCoaching(downstackObservations, replay);
     renderPlacementContinuation(placementContinuation);
     exportReplayButton.hidden = false;
+    overlayExportReplayButton.hidden = false;
     viewAnalysisButton.hidden = false;
   } catch (error) {
     lastReplay = null;
     exportReplayButton.hidden = true;
+    overlayExportReplayButton.hidden = true;
     console.error("UTetris Cheese replay capture verification failed", error);
     overlayCopy.textContent += " Replay export could not be verified for this run.";
   }
@@ -2658,11 +2671,15 @@ function finishRun(): void {
     ? `You cleared 40 lines in ${formatTime(result.elapsedTicks)} with ${result.piecesLocked} pieces. ${isNewPersonalBest ? "That is a new Sprint personal best." : `Your Sprint personal best remains ${formatTime(lastSavedBest ?? result.elapsedTicks)}.`}`
     : `The stack topped out after ${result.linesCleared} lines and ${result.piecesLocked} pieces. Take a breath and go again.`;
   startButton.innerHTML = 'RUN IT BACK <span>→</span>';
+  gameLayoutElement.classList.add("is-run-finished");
   overlay.classList.remove("is-hidden");
-  // Move focus after the current browser event/frame so click default handling
-  // cannot steal it back from the result overlay.
+  // Keep the terminal actions in view on narrow screens; focus must not undo
+  // the deliberate scroll on mobile Safari.
   requestAnimationFrame(() => {
-    if (simulation && simulation.status !== "active") startButton.focus();
+    if (window.matchMedia("(max-width: 680px)").matches) {
+      overlay.scrollIntoView({ block: "center", behavior: "auto" });
+    }
+    if (simulation && simulation.status !== "active") startButton.focus({ preventScroll: true });
   });
   statusElement.textContent = complete ? "COMPLETE" : "TOP OUT";
   statusElement.className = complete ? "status-complete" : "status-failed";
@@ -2756,9 +2773,11 @@ function finishRun(): void {
     renderSprintFoundations();
     lastReplay = replay;
     exportReplayButton.hidden = false;
+    overlayExportReplayButton.hidden = false;
   } catch (error) {
     lastReplay = null;
     exportReplayButton.hidden = true;
+    overlayExportReplayButton.hidden = true;
     console.error("UTetris replay capture verification failed", error);
     overlayCopy.textContent += " Replay export could not be verified for this run.";
   }
@@ -3416,6 +3435,7 @@ function downloadReplay(): void {
   }
 }
 exportReplayButton.addEventListener("click", downloadReplay);
+overlayExportReplayButton.addEventListener("click", downloadReplay);
 viewAnalysisButton.addEventListener("click", () => {
   replayInspector.scrollIntoView({ behavior: "smooth", block: "start" });
 });
