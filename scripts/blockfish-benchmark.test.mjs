@@ -223,3 +223,38 @@ test("fingerprints the exact normalized board, garbage provenance, queue and hol
     fingerprintBenchmarkPosition(validateBenchmarkPosition(changedPosition)),
   );
 });
+
+
+test("decodes all hard-drop-delimited placements from a Blockfish suggestion", () => {
+  const suggestion = Buffer.concat([
+    encodeVarintField(1, zigzag(5)),
+    encodeBytesField(2, Buffer.from([2, 6, 0, 6])),
+  ]);
+  const analysis = Buffer.concat([
+    encodeVarintField(1, 2),
+    encodeBytesField(2, Buffer.alloc(0)),
+    encodeBytesField(3, suggestion),
+  ]);
+  const decoded = decodeBlockfishResponse(encodeBytesField(2, analysis));
+  assert.deepEqual(decoded.suggestions[0].placements, [
+    ["cw", "hd"],
+    ["left", "hd"],
+  ]);
+});
+
+test("preserves an incomplete trailing placement so the sequence replay can reject it", () => {
+  const suggestion = Buffer.concat([
+    encodeVarintField(1, zigzag(5)),
+    encodeBytesField(2, Buffer.from([2, 6, 0])),
+  ]);
+  const analysis = Buffer.concat([
+    encodeVarintField(1, 3),
+    encodeBytesField(2, Buffer.alloc(0)),
+    encodeBytesField(3, suggestion),
+  ]);
+  const decoded = decodeBlockfishResponse(encodeBytesField(2, analysis));
+  assert.deepEqual(decoded.suggestions[0].placements, [
+    ["cw", "hd"],
+    ["left"],
+  ]);
+});
