@@ -11,6 +11,8 @@ on:
       - "scripts/blockfish-corpus.test.mjs"
       - "scripts/blockfish-compare.mjs"
       - "packages/sim-core/src/blockfish-interop.ts"
+      - "packages/sim-core/src/blockfish-route-comparison.ts"
+      - "packages/sim-core/test/blockfish-route-comparison.test.ts"
       - "packages/sim-core/src/placement-opportunity.ts"
       - "packages/sim-core/src/replay-stacking.ts"
       - "packages/sim-core/src/simulation.ts"
