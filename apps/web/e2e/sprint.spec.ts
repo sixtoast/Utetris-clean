@@ -283,14 +283,23 @@ test("starts, pauses and resumes the Sprint from visible controls and the keyboa
 
   await expect(pause).toBeDisabled();
   await expect(page.locator("#downstack-live-coach")).toBeHidden();
-  await start.click();
+  await start.focus();
+  await page.keyboard.press("Enter");
   await expect(status).toHaveText("RUNNING");
   await expect(page.locator("#downstack-live-coach")).toBeHidden();
-  await expect(start).toBeFocused();
+  // The Start button lives inside the now-hidden overlay. Focus should move
+  // to the visible pause control so keyboard users are not left on hidden UI.
+  await expect(pause).toBeFocused();
   await expect(pause).toBeEnabled();
   await expect(pause).toHaveText("PAUSE RUN");
 
-  await pause.click();
+  const piecesBeforeSpace = Number(await page.locator("#pieces-locked").innerText());
+  // Space remains the active game's hard-drop shortcut while focus is on Pause.
+  await page.keyboard.press("Space");
+  await expect(page.locator("#pieces-locked")).toHaveText(String(piecesBeforeSpace + 1));
+
+  // Enter activates the focused native Pause button.
+  await page.keyboard.press("Enter");
   await expect(status).toHaveText("PAUSED");
   await expect(pause).toHaveText("RESUME RUN");
   await expect(pause).toHaveAttribute("aria-pressed", "true");
@@ -299,11 +308,14 @@ test("starts, pauses and resumes the Sprint from visible controls and the keyboa
   await page.waitForTimeout(250);
   await expect(page.locator("#timer")).toHaveText(pausedTimer);
 
-  await start.focus();
-  await page.keyboard.press("Enter");
+  // Space activates Resume when paused; it must not also hard-drop the piece.
+  const piecesBeforeResume = Number(await page.locator("#pieces-locked").innerText());
+  await page.keyboard.press("Space");
   await expect(status).toHaveText("RUNNING");
+  await expect(page.locator("#pieces-locked")).toHaveText(String(piecesBeforeResume));
   await expect(pause).toHaveText("PAUSE RUN");
   await expect(pause).toHaveAttribute("aria-pressed", "false");
+  await expect(pause).toBeFocused();
 
   await page.keyboard.press("Escape");
   await expect(status).toHaveText("PAUSED");
@@ -872,6 +884,35 @@ test("completes a live seeded 40-line Sprint through replay capture and baseline
   await expect(page.locator("#replay-tick-position")).toContainText("TICK 0 /");
   await expect(page.locator("#replay-result-summary")).toContainText("VERIFIED LIVE SPRINT");
   await expect(page.locator("#replay-analytics")).toContainText("LINES CLEARED");
+  await expect(page.locator("#replay-move-review")).toBeVisible();
+  const moveReviewEntries = page.locator("#replay-move-review-list .replay-move-review-entry");
+  await expect(moveReviewEntries.first()).toBeVisible();
+  const firstReviewTick = await moveReviewEntries.first().getAttribute("data-review-tick");
+  await moveReviewEntries.first().click();
+  await expect(moveReviewEntries.first()).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("#replay-tick-position")).toContainText("TICK " + (Number(firstReviewTick) + 1));
+  await expect(page.locator("#replay-move-review-headline")).not.toHaveText("Choose a move to inspect its board state.");
+  await expect(page.locator("#replay-key-moment-nav")).toBeVisible();
+  const keyMomentNext = page.locator("#replay-key-moment-next");
+  await expect(keyMomentNext).toBeEnabled();
+  await keyMomentNext.click();
+  const selectedKeyMoment = page.locator('#replay-move-review-list .replay-move-review-entry[data-key-moment="true"][aria-pressed="true"]');
+  await expect(selectedKeyMoment).toHaveCount(1);
+  await expect(page.locator("#replay-key-moment-status")).toContainText("KEY MOMENT");
+  const firstNavigatedMomentTick = Number(await selectedKeyMoment.getAttribute("data-review-tick"));
+  await expect(page.locator("#replay-tick-position")).toContainText("TICK " + (firstNavigatedMomentTick + 1));
+  await keyMomentNext.click();
+  const secondNavigatedMoment = page.locator('#replay-move-review-list .replay-move-review-entry[data-key-moment="true"][aria-pressed="true"]');
+  await expect(secondNavigatedMoment).toHaveCount(1);
+  const secondNavigatedMomentTick = Number(await secondNavigatedMoment.getAttribute("data-review-tick"));
+  expect(secondNavigatedMomentTick).toBeGreaterThan(firstNavigatedMomentTick);
+  await expect(page.locator("#replay-key-moment-status")).toContainText("KEY MOMENT");
+  await page.locator("#replay-key-moment-previous").click();
+  await expect(page.locator('#replay-move-review-list .replay-move-review-entry[data-key-moment="true"][aria-pressed="true"]')).toHaveAttribute("data-review-tick", String(firstNavigatedMomentTick));
+  // Alternative comparisons are intentionally sampled at only 12 positions;
+  // the dedicated comparison E2E below verifies the detailed board rendering.
+  await expect(page.locator("#replay-move-review-alternatives")).toBeVisible();
+  await expect(page.locator("#replay-move-review-alternatives-title")).not.toBeEmpty();
   await expect(page.locator("#line-clear-drill")).toBeVisible();
   await expect(page.locator("#line-clear-drill-status")).toHaveText("PASSED · 1 / 1 CONFIRMED LINE CLEARS");
   await expect(page.locator("#line-clear-drill-feedback")).toContainText("line(s)");
@@ -936,6 +977,33 @@ test("completes a live seeded 40-line Sprint through replay capture and baseline
     linesCleared: fixture.expected_result.lines_cleared,
     piecesLocked: fixture.expected_result.pieces_locked,
   });
+
+  // Retry the first replay lock from its exact pre-lock board, active piece and queue.
+  await page.locator("#replay-move-review-list .replay-move-review-entry").first().click();
+  await expect(page.locator("#replay-move-review-retry")).toBeEnabled();
+  await page.locator("#replay-move-review-retry").click();
+  await expect(page.locator("#topbar-mode-label")).toHaveText("REPLAY PLACEMENT RETRY");
+  await expect(page.locator("#complete-line-status")).toHaveText("IN PROGRESS · 0 / 1 PLACEMENTS LOCKED");
+  await page.keyboard.press("Space");
+  await expect(page.locator("#complete-line-status")).toHaveText(/MATCHED ORIGINAL LANDING|ALTERNATIVE LANDING · REVIEW THE RESULT/);
+  await expect(page.locator("#complete-line-feedback")).toContainText("Original:");
+  await expect(page.locator("#complete-line-feedback")).toContainText("Your retry:");
+  await expect(page.locator("#restart-button")).toHaveText("↻ RETRY PLACEMENT");
+  await expect(page.locator("#restart-button")).toBeEnabled();
+  const afterRetry = await page.evaluate(() => ({
+    progress: JSON.parse(localStorage.getItem("utetris.sprint-foundations.v1") ?? "null"),
+    localProgress: JSON.parse(localStorage.getItem("utetris.local-progress.v1") ?? "null"),
+    personalBest: localStorage.getItem("utetris.sprint40.personal-best.v1"),
+  }));
+  expect(afterRetry.progress.completedAttempts).toBe(2);
+  expect(afterRetry.localProgress.runsStarted).toBe(2);
+  expect(afterRetry.localProgress.runsCompleted).toBe(2);
+  expect(afterRetry.personalBest).toBe(String(fixture.expected_result.elapsed_ticks));
+  await page.locator("#complete-line-return").click();
+  await expect(page.locator("#topbar-mode-label")).toHaveText("SPRINT 40L");
+  await expect(page.locator("#replay-move-review")).toBeVisible();
+  await expect(page.locator("#replay-move-review-retry")).toBeEnabled();
+  await expect(page.locator("#replay-tick-position")).toContainText("TICK " + (Number(firstReviewTick) + 1));
 });
 
 
@@ -1651,6 +1719,11 @@ test("offers a fresh seeded Cheese challenge after a terminal run", async ({ pag
 });
 
 test("captures and verifies a terminal 100L Cheese replay with the queued challenge descriptor", async ({ page }) => {
+  const browserErrors: string[] = [];
+  page.on("console", message => {
+    if (message.type() === "error") browserErrors.push(message.text());
+  });
+  page.on("pageerror", error => browserErrors.push(error.stack ?? error.message));
   const fixture = JSON.parse(readFileSync(
     new URL("../../../docs/fixtures/replay-40line-sprint40-v0.1.json", import.meta.url),
     "utf8",
@@ -1678,7 +1751,22 @@ test("captures and verifies a terminal 100L Cheese replay with the queued challe
   await expect(page.locator("#overlay-copy")).toContainText("of 100 original garbage rows");
   await expect(page.locator("#replay-import-status")).toContainText("Live Cheese replay verified");
   await expect(page.locator("#replay-result-summary")).toContainText("VERIFIED CHEESE RUN");
-  await expect(page.locator("#export-replay-button")).toBeVisible();
+  const exportReplayButton = page.locator("#export-replay-button");
+  if (!(await exportReplayButton.isVisible())) {
+    throw new Error("Verified Cheese replay was not exportable. Browser errors: " + browserErrors.join(" | "));
+  }
+  await expect(page.locator("#replay-move-review")).toBeVisible();
+  await expect(page.locator("#replay-key-moment-nav")).toBeVisible();
+  await expect(page.locator("#replay-key-moment-detail")).not.toBeEmpty();
+  const cheeseReviewEntries = page.locator("#replay-move-review-list .replay-move-review-entry");
+  await expect(cheeseReviewEntries.first()).toBeVisible();
+  const cheeseReviewTick = Number(await cheeseReviewEntries.first().getAttribute("data-review-tick"));
+  await cheeseReviewEntries.first().click();
+  await expect(cheeseReviewEntries.first()).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("#replay-tick-position")).toContainText("TICK " + (cheeseReviewTick + 1));
+  await expect(page.locator("#replay-move-review-alternatives")).toBeVisible();
+  await expect(page.locator("#replay-move-review-alternatives-title")).toContainText("Your landing vs alternative landings");
+  await expect(page.locator("#replay-move-review-alternatives-boards .replay-move-review-alternative").first()).toContainText("YOUR PLACEMENT");
 
   const runSummary = page.locator("[data-downstack-run-summary]");
   await expect(runSummary).toBeVisible();
@@ -1751,6 +1839,25 @@ test("captures and verifies a terminal 100L Cheese replay with the queued challe
   );
   await expect(windowHistory).toContainText("NO COMPLETED ATTEMPTS");
   await expect(windowHistory).toContainText("1 ABANDONED");
+
+  // A repeated retry must not change the earliest completed result per position.
+  const otherIdentity = { ...scenarioIdentity, seed: ["abcdef01", ...scenarioIdentity.seed.slice(1)] };
+  await page.evaluate(({ firstKey, secondKey }) => {
+    const attempts = [
+      { exercise: "downstack", outcome: "passed", scenarioId: "replay-downstack", scenarioVersion: 1, scenarioKey: secondKey, elapsedTicks: 20, finishedAt: 300, placementsUsed: 1, garbageRowsCleared: 1 },
+      { exercise: "downstack", outcome: "passed", scenarioId: "replay-downstack", scenarioVersion: 1, scenarioKey: firstKey, elapsedTicks: 20, finishedAt: 200, placementsUsed: 1, garbageRowsCleared: 1 },
+      { exercise: "downstack", outcome: "failed", scenarioId: "replay-downstack", scenarioVersion: 1, scenarioKey: firstKey, elapsedTicks: 20, finishedAt: 100, placementsUsed: 2, garbageRowsCleared: 0 },
+      { exercise: "downstack", outcome: "abandoned", scenarioId: "replay-downstack", scenarioVersion: 1, scenarioKey: firstKey, elapsedTicks: 0, finishedAt: 50, placementsUsed: 0, garbageRowsCleared: 0 },
+    ];
+    localStorage.setItem("utetris.practice-progress.v1", JSON.stringify({ attempts }));
+  }, { firstKey: scenarioKey, secondKey: JSON.stringify(otherIdentity) });
+  await page.reload();
+  await page.locator("#profile-menu > summary").click();
+  const crossRunRow = page.locator(
+    `[data-downstack-window-history="${witnessWindow}"][data-downstack-generator-version="${garbageGeneratorVersion}"][data-downstack-target-rows="100"]`,
+  );
+  await expect(crossRunRow).toContainText("2/3 PASSED · 67%");
+  await expect(crossRunRow).toContainText("EARLIEST RETAINED COMPLETED PER POSITION 1/2");
 });
 
 

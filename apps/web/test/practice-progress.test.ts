@@ -432,6 +432,10 @@ describe("downstack evidence across varied replay positions", () => {
       distinctSeeds: 2,
       distinctPositions: 2,
       passRatePercent: 50,
+      positionFirstCompletedAttempts: 2,
+      positionFirstPasses: 1,
+      positionFirstFailures: 1,
+      positionFirstPassRatePercent: 50,
     });
     assert.deepEqual(summariseDownstackPracticeWindow(progress, 2, context), {
       witnessWindow: 2,
@@ -444,6 +448,10 @@ describe("downstack evidence across varied replay positions", () => {
       distinctSeeds: 1,
       distinctPositions: 1,
       passRatePercent: 100,
+      positionFirstCompletedAttempts: 1,
+      positionFirstPasses: 1,
+      positionFirstFailures: 0,
+      positionFirstPassRatePercent: 100,
     });
     assert.equal(
       summariseDownstackPracticeWindow(progress, 1, {
@@ -462,6 +470,43 @@ describe("downstack evidence across varied replay positions", () => {
       1,
       "100L queued garbage is kept separate from standard Cheese",
     );
+  });
+
+  it("reports the earliest retained completed outcome per position separately from retry-weighted results", () => {
+    let progress = parsePracticeProgress(null);
+    const firstPosition = scenarioKey("12345678", 1, 1);
+    const secondPosition = scenarioKey("22345678", 2, 1);
+    const add = (key: string, outcome: "passed" | "failed" | "abandoned" | "unverified", finishedAt: number) => {
+      progress = recordPracticeAttempt(progress, {
+        exercise: "downstack",
+        outcome,
+        scenarioId: "replay-downstack",
+        scenarioVersion: 1,
+        scenarioKey: key,
+        elapsedTicks: 20,
+        finishedAt,
+        placementsUsed: outcome === "passed" ? 1 : 2,
+        garbageRowsCleared: outcome === "passed" ? 1 : 0,
+      });
+    };
+
+    // Simulate a device-clock adjustment: insertion order, not timestamps,
+    // still identifies the earliest retained completed outcome.
+    add(firstPosition, "failed", 300);
+    add(firstPosition, "passed", 200);
+    add(secondPosition, "passed", 400);
+    add(secondPosition, "abandoned", 500);
+
+    const summary = summariseDownstackPracticeWindow(progress, 1, context);
+    assert.equal(summary.completedAttempts, 3);
+    assert.equal(summary.passes, 2);
+    assert.equal(summary.failures, 1);
+    assert.equal(summary.passRatePercent, (2 / 3) * 100);
+    assert.equal(summary.distinctPositions, 2);
+    assert.equal(summary.positionFirstCompletedAttempts, 2);
+    assert.equal(summary.positionFirstPasses, 1);
+    assert.equal(summary.positionFirstFailures, 1);
+    assert.equal(summary.positionFirstPassRatePercent, 50);
   });
 
   it("ignores malformed or obsolete challenge identities in cross-run summaries", () => {

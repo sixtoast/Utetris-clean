@@ -1,6 +1,8 @@
 import { BOARD_HEIGHT, BOARD_WIDTH, lockPiece, type Board } from "./board.ts";
 import { clearFullLinesWithGarbage } from "./garbage-provenance.ts";
+import { pushCheeseGarbageRow } from "./cheese-garbage.ts";
 import { enumeratePlacementOpportunities, PLACEMENT_OPPORTUNITY_METHOD, type PlacementInputAction } from "./placement-opportunity.ts";
+import { measureStackingBoard } from "./replay-stacking.ts";
 import type { ReplayPlaybackSession, ReplayRecord } from "./replay.ts";
 import type { PieceState } from "./pieces.ts";
 import type { Piece } from "./randomiser.ts";
@@ -117,6 +119,8 @@ export type ReplayDownstackOpportunity = {
   twoPieceSetup: TwoPieceSetupOpportunity | null;
   placementImpact: ReplayPlacementImpact | null;
   threePieceRecovery: ThreePieceRecoveryOpportunity | null;
+  /** Four-/five-piece fallback witness, searched only when shorter routes were not found. */
+  multiPieceRoute: MultiPieceDownstackRouteResult | null;
   /** Exact post-lock state from this replay, offered only when a bounded geometric clear witness exists. */
   practiceState: SimulationState | null;
   /** Maximum piece placements needed by the observed one-, two- or three-piece witness. */
@@ -490,6 +494,600 @@ export function inspectThreePieceRecoveryRoute(
   };
 }
 
+
+export const MAX_DOWNSTACK_ROUTE_HORIZON = 5;
+export const DEFAULT_DOWNSTACK_ROUTE_NODE_BUDGET = 96;
+export const DEFAULT_DOWNSTACK_ROUTE_CANDIDATES_PER_NODE = 12;
+export const DEFAULT_DOWNSTACK_ROUTE_LIMIT = 8;
+
+export type DownstackRouteRefill = {
+  /** Full deterministic 100L hole sequence from the replay's exact position. */
+  holes: readonly number[];
+  /** Number of garbage rows already generated, used as the next hole index. */
+  rowsGenerated: number;
+  /** Number of original-garbage rows already cleared in the replay position. */
+  rowsCleared: number;
+  /** Total original-garbage target (normally 100). */
+  rowsTarget: number;
+};
+
+export type DownstackRouteStep = {
+  piece: Piece;
+  landing: PieceState;
+  landingCells: Array<{ x: number; y: number }>;
+  inputPath: PlacementInputAction[];
+  board: number[];
+  garbageMask: number[];
+  linesCleared: number;
+  /** Exact row indices removed before compaction, from the pre-clear board. */
+  clearedRows: number[];
+  garbageRowsCleared: number;
+  garbageRowsFed: number;
+  remainingGarbageRows: number;
+  objectiveComplete: boolean;
+  topOut: boolean;
+};
+
+export type DownstackResidueObservation = {
+  placement: number;
+  garbageRow: number;
+  playerCellsAboveHole: number;
+  holeStillOpen: boolean;
+  /** Whether this placement cleared at least one row above the tracked garbage row. */
+  clearedRowsAbove: boolean;
+};
+
+export type DownstackResidueTrace = {
+  initialGarbageRow: number;
+  holeColumn: number;
+  initialHoleOpen: boolean;
+  initialPlayerCellsAboveHole: number;
+  observations: DownstackResidueObservation[];
+  finalGarbageRow: number | null;
+  finalPlayerCellsAboveHole: number | null;
+  finalHoleStillOpen: boolean | null;
+  residueClearedAtPlacement: number | null;
+  residueClearedByLineClear: boolean;
+  garbageRowClearedAtPlacement: number | null;
+  status: "garbage-row-cleared" | "residue-cleared-before-garbage" | "residue-remains" | "no-player-residue-observed" | "row-shifted-out";
+};
+
+export type DownstackFirstPlacementOpeningAccess = {
+  garbageRow: number;
+  holeColumn: number;
+  status: "initially-covered" | "still-open" | "covered-by-first-placement" | "garbage-row-cleared" | "not-observed";
+};
+
+export type DownstackRouteComparison = {
+  /** Number of placements from the shared starting position to the first garbage clear. */
+  placementsToFirstGarbageClear: number;
+  /** State of each original garbage hole after this route's first placement. */
+  firstPlacementOpeningAccess: DownstackFirstPlacementOpeningAccess[];
+  totalLinesCleared: number;
+  originalGarbageRowsCleared: number;
+  /** Rows cleared that contained no original-garbage cells; descriptive, not a residue verdict. */
+  nonGarbageRowsCleared: number;
+  finalRemainingGarbageRows: number;
+  finalOpenings: GarbageOpening[];
+  /** Occupied cells vertically above each still-open garbage-row hole, summed across openings. */
+  occupiedCellsAboveFinalOpenings: number;
+  /** Per-original-hole residue history for this exact route; observations follow row compaction/refill. */
+  residueTraces: DownstackResidueTrace[];
+  initialAggregateHeight: number;
+  peakAggregateHeight: number;
+  peakAggregateHeightIncrease: number;
+  finalAggregateHeight: number;
+  finalAggregateHeightDelta: number;
+  initialMaxHeight: number;
+  peakMaxHeight: number;
+  peakMaxHeightIncrease: number;
+  finalMaxHeight: number;
+  finalMaxHeightDelta: number;
+  initialHoles: number;
+  finalHoles: number;
+};
+
+export type MultiPieceDownstackRouteResult = {
+  status: "found" | "not-found-within-search";
+  pieces: Piece[];
+  /** First route found, retained for compatibility with the original prototype. */
+  route: DownstackRouteStep[] | null;
+  /** Distinct terminal board/provenance witnesses, ordered by piece depth then discovery. */
+  routes: DownstackRouteStep[][];
+  /** Side-by-side factual metrics for each returned route. */
+  comparisons: DownstackRouteComparison[];
+  /** Expanded board/queue states, not individual geometric movement states. */
+  nodesExpanded: number;
+  /** Total unique states discovered, including the initial position and queued frontier. */
+  nodesDiscovered: number;
+  /** Landing candidates actually simulated. */
+  candidatesExamined: number;
+  /** True only when every candidate in every retained state was inspected within budget; equivalent histories may be deduplicated. */
+  searchComplete: boolean;
+  nodeBudget: number;
+  candidatesPerNode: number;
+  /** True when one or more states had more candidates than the per-node sample cap. */
+  candidateSamplingLimited: boolean;
+  routeLimit: number;
+  routeLimitReached: boolean;
+  /** A route is a reproducible geometric witness, not a timed or optimal recommendation. */
+  limitations: readonly string[];
+};
+
+const MULTI_PIECE_ROUTE_LIMITATIONS = [
+  "Uses untimed one-cell movement and SRS geometric reachability; gravity, DAS/ARR, lock delay and per-tick input ordering are not simulated.",
+  "Treats the supplied pieces as the exact known sequence. HOLD is not searched or substituted; provide the replay's actual post-HOLD sequence.",
+  "Searches only the supplied preview (maximum five pieces); each returned route stops at its first demonstrated original-garbage clear.",
+  "Route comparisons describe the sampled witnesses only. Non-garbage rows cleared are not automatically identified as residue above a particular hole.",
+  "Equivalent board/provenance states with matching line-clear and peak-height metrics are merged; alternate input histories with the same signature may be omitted.",
+  "Candidate sampling and node budgets can omit routes. A missing route is not proof that no route exists.",
+  "A found route is an inspectable witness, not a fastest, safest, best or optimal route.",
+] as const;
+
+function countRemainingOriginalGarbageRows(garbageMask: Uint8Array): number {
+  let count = 0;
+  for (let row = 0; row < BOARD_HEIGHT; row += 1) {
+    const start = row * BOARD_WIDTH;
+    let containsGarbage = false;
+    for (let column = 0; column < BOARD_WIDTH; column += 1) {
+      if (garbageMask[start + column] === 1) {
+        containsGarbage = true;
+        break;
+      }
+    }
+    if (containsGarbage) count += 1;
+  }
+  return count;
+}
+
+function downstackSearchStateKey(board: Board, garbageMask: Uint8Array): string {
+  let key = "";
+  for (let index = 0; index < board.length; index += 1) {
+    key += board[index] === 1 ? "1" : "0";
+    key += garbageMask[index] === 1 ? "1" : "0";
+  }
+  return key;
+}
+
+/**
+ * Search a deterministic, bounded tree of up to five known pieces for the first
+ * reproducible original-garbage clear. Each branch uses the canonical board,
+ * SRS placement enumeration and garbage-provenance line-clear functions.
+ *
+ * For 100L replay positions, pass the exact refill holes and generated-row
+ * cursor. The helper never generates or guesses future pieces or garbage holes.
+ */
+export function inspectMultiPieceDownstackRoute(
+  board: Board,
+  garbageMask: Uint8Array,
+  pieces: readonly Piece[],
+  options: {
+    initialPieceState?: PieceState;
+    maxNodes?: number;
+    maxCandidatesPerNode?: number;
+    maxRoutes?: number;
+    refill?: DownstackRouteRefill;
+  } = {},
+): MultiPieceDownstackRouteResult {
+  if (!Array.isArray(pieces) || pieces.length < 1 || pieces.length > MAX_DOWNSTACK_ROUTE_HORIZON) {
+    throw new RangeError("Downstack route search requires one to five known pieces");
+  }
+  if (!(board instanceof Uint8Array) || board.length !== BOARD_WIDTH * BOARD_HEIGHT) {
+    throw new TypeError("Board must be a 10×40 Uint8Array");
+  }
+  if (!(garbageMask instanceof Uint8Array) || garbageMask.length !== board.length) {
+    throw new TypeError("Garbage mask must be a 10×40 Uint8Array");
+  }
+  for (let index = 0; index < board.length; index += 1) {
+    if ((board[index] !== 0 && board[index] !== 1) ||
+        (garbageMask[index] !== 0 && garbageMask[index] !== 1) ||
+        (garbageMask[index] === 1 && board[index] !== 1)) {
+      throw new RangeError("Board and original-garbage mask must contain consistent binary cells");
+    }
+  }
+  const maxNodes = options.maxNodes ?? DEFAULT_DOWNSTACK_ROUTE_NODE_BUDGET;
+  const maxCandidatesPerNode = options.maxCandidatesPerNode ?? DEFAULT_DOWNSTACK_ROUTE_CANDIDATES_PER_NODE;
+  if (!Number.isSafeInteger(maxNodes) || maxNodes < 1 || maxNodes > 512) {
+    throw new RangeError("Downstack route node budget must be an integer from 1 to 512");
+  }
+  if (!Number.isSafeInteger(maxCandidatesPerNode) || maxCandidatesPerNode < 1 || maxCandidatesPerNode > 128) {
+    throw new RangeError("Downstack route candidate cap must be an integer from 1 to 128");
+  }
+  const maxRoutes = options.maxRoutes ?? DEFAULT_DOWNSTACK_ROUTE_LIMIT;
+  if (!Number.isSafeInteger(maxRoutes) || maxRoutes < 1 || maxRoutes > 32) {
+    throw new RangeError("Downstack route limit must be an integer from 1 to 32");
+  }
+  if (options.initialPieceState && options.initialPieceState.type !== pieces[0]) {
+    throw new TypeError("Initial state piece must match the first known piece");
+  }
+  if (options.refill) {
+    const refill = options.refill;
+    if (!Array.isArray(refill.holes) || !Number.isSafeInteger(refill.rowsTarget) ||
+        refill.rowsTarget < 1 || refill.rowsTarget > refill.holes.length ||
+        !Number.isSafeInteger(refill.rowsGenerated) || refill.rowsGenerated < 0 ||
+        refill.rowsGenerated > refill.rowsTarget ||
+        !Number.isSafeInteger(refill.rowsCleared) || refill.rowsCleared < 0 ||
+        refill.rowsCleared > refill.rowsTarget ||
+        refill.rowsGenerated < refill.rowsCleared ||
+        refill.holes.some((hole) => !Number.isInteger(hole) || hole < 0 || hole >= BOARD_WIDTH)) {
+      throw new RangeError("100L refill state must contain a valid hole sequence and generated-row cursor");
+    }
+  }
+
+  const initialMetrics = measureStackingBoard(board);
+  type SearchNode = {
+    board: Board;
+    garbageMask: Uint8Array;
+    route: DownstackRouteStep[];
+    totalLinesCleared: number;
+    peakAggregateHeight: number;
+    peakMaxHeight: number;
+  };
+  // Depth-first expansion reaches longer known-piece witnesses within the
+  // bounded node budget. Candidate ordering is a search heuristic only; routes
+  // are never ranked or described as optimal.
+  let nodesExpanded = 0;
+  let nodesDiscovered = 1;
+  let candidatesExamined = 0;
+  let candidateSamplingLimited = false;
+  let budgetExhausted = false;
+  let routeLimitReached = false;
+  const routes: DownstackRouteStep[][] = [];
+  const seenRouteEnds = new Set<string>();
+  const seenByDepth = Array.from({ length: pieces.length + 1 }, () => new Set<string>());
+
+  const search = (node: SearchNode, depth: number): void => {
+    if (budgetExhausted || depth >= pieces.length) return;
+    if (nodesExpanded >= maxNodes) {
+      budgetExhausted = true;
+      return;
+    }
+    nodesExpanded += 1;
+
+    const piece = pieces[depth];
+    const opportunities = enumeratePlacementOpportunities(
+      node.board,
+      piece,
+      depth === 0 ? options.initialPieceState : undefined,
+    );
+    if (opportunities.status !== "available") return;
+    if (opportunities.candidates.length > maxCandidatesPerNode) candidateSamplingLimited = true;
+    const candidates = samplePlacementCandidates(opportunities.candidates, maxCandidatesPerNode);
+
+    const rowsWithOriginalGarbage = new Uint8Array(BOARD_HEIGHT);
+    for (let row = 0; row < BOARD_HEIGHT; row += 1) {
+      const rowStart = row * BOARD_WIDTH;
+      for (let column = 0; column < BOARD_WIDTH; column += 1) {
+        if (node.garbageMask[rowStart + column] === 1) {
+          rowsWithOriginalGarbage[row] = 1;
+          break;
+        }
+      }
+    }
+    const openingProgress = (candidate: typeof candidates[number]): number =>
+      candidate.landingCells.reduce((count, cell) => {
+        const index = cell.y * BOARD_WIDTH + cell.x;
+        return count + (
+          rowsWithOriginalGarbage[cell.y] === 1 &&
+          node.board[index] === 0 &&
+          node.garbageMask[index] === 0
+            ? 1
+            : 0
+        );
+      }, 0);
+    candidates.sort((left, right) => openingProgress(right) - openingProgress(left));
+
+    for (const candidate of candidates) {
+      if (budgetExhausted) return;
+      candidatesExamined += 1;
+      const lockedBoard = lockPiece(node.board, candidate.landing);
+      const cleared = clearFullLinesWithGarbage(lockedBoard, node.garbageMask);
+      let nextBoard = cleared.board;
+      let nextGarbageMask = cleared.garbageMask;
+      let garbageRowsFed = 0;
+      const objectiveComplete = Boolean(options.refill &&
+        options.refill.rowsCleared + cleared.garbageRowsCleared >= options.refill.rowsTarget);
+      // The canonical engine completes the target before checking top-out or feeding refill rows.
+      let topOut = !objectiveComplete && hasHiddenRowOccupancy(nextBoard);
+      if (options.refill && !objectiveComplete && !topOut && cleared.garbageRowsCleared > 0) {
+        const remainingToGenerate = options.refill.rowsTarget - options.refill.rowsGenerated;
+        const rowsToFeed = Math.min(cleared.garbageRowsCleared, remainingToGenerate);
+        for (let index = 0; index < rowsToFeed; index += 1) {
+          const hole = options.refill.holes[options.refill.rowsGenerated + index];
+          if (hole === undefined) throw new Error("100L refill sequence is incomplete");
+          const fed = pushCheeseGarbageRow(nextBoard, nextGarbageMask, hole);
+          nextBoard = fed.board;
+          nextGarbageMask = fed.garbageMask;
+          garbageRowsFed += 1;
+          if (hasHiddenRowOccupancy(nextBoard)) {
+            topOut = true;
+            break;
+          }
+        }
+      }
+      const nextMetrics = measureStackingBoard(nextBoard);
+      const totalLinesCleared = node.totalLinesCleared + cleared.linesCleared;
+      const peakAggregateHeight = Math.max(node.peakAggregateHeight, nextMetrics.aggregateHeight);
+      const peakMaxHeight = Math.max(node.peakMaxHeight, nextMetrics.maxHeight);
+      const step: DownstackRouteStep = {
+        piece,
+        landing: { ...candidate.landing },
+        landingCells: candidate.landingCells.map((cell) => ({ ...cell })),
+        inputPath: [...candidate.inputPath],
+        board: Array.from(nextBoard),
+        garbageMask: Array.from(nextGarbageMask),
+        linesCleared: cleared.linesCleared,
+        clearedRows: [...cleared.clearedRows],
+        garbageRowsCleared: cleared.garbageRowsCleared,
+        garbageRowsFed,
+        remainingGarbageRows: countRemainingOriginalGarbageRows(nextGarbageMask),
+        objectiveComplete,
+        topOut,
+      };
+      const route = [...node.route, step];
+      if (cleared.garbageRowsCleared > 0) {
+        const routeEndKey = `${route.length}:${downstackSearchStateKey(nextBoard, nextGarbageMask)}:${totalLinesCleared}:${peakAggregateHeight}:${peakMaxHeight}`;
+        if (!seenRouteEnds.has(routeEndKey)) {
+          if (routes.length >= maxRoutes) {
+            routeLimitReached = true;
+          } else {
+            seenRouteEnds.add(routeEndKey);
+            routes.push(route);
+          }
+        }
+        continue;
+      }
+      if (topOut || depth === pieces.length - 1) continue;
+      const key = `${downstackSearchStateKey(nextBoard, nextGarbageMask)}:${totalLinesCleared}:${peakAggregateHeight}:${peakMaxHeight}`;
+      if (seenByDepth[depth + 1]!.has(key)) continue;
+      if (nodesDiscovered >= maxNodes) {
+        budgetExhausted = true;
+        return;
+      }
+      seenByDepth[depth + 1]!.add(key);
+      nodesDiscovered += 1;
+      search({
+        board: nextBoard,
+        garbageMask: nextGarbageMask,
+        route,
+        totalLinesCleared,
+        peakAggregateHeight,
+        peakMaxHeight,
+      }, depth + 1);
+    }
+  };
+
+  search({
+    board: board.slice(),
+    garbageMask: garbageMask.slice(),
+    route: [],
+    totalLinesCleared: 0,
+    peakAggregateHeight: initialMetrics.aggregateHeight,
+    peakMaxHeight: initialMetrics.maxHeight,
+  }, 0);
+
+  const searchComplete = !budgetExhausted && !candidateSamplingLimited && !routeLimitReached;
+  const comparisons = routes.map((route): DownstackRouteComparison => {
+    const finalStep = route[route.length - 1];
+    const finalBoard = Uint8Array.from(finalStep.board);
+    const finalMask = Uint8Array.from(finalStep.garbageMask);
+    const finalMetrics = measureStackingBoard(finalBoard);
+    const finalOpenings = inspectGarbageOpenings(finalBoard, finalMask);
+    const occupiedCellsAboveFinalOpenings = finalOpenings.reduce((total, opening) => {
+      let occupied = 0;
+      for (const column of opening.columns) {
+        for (let row = 0; row < opening.row; row += 1) {
+          if (finalBoard[row * BOARD_WIDTH + column] === 1) occupied += 1;
+        }
+      }
+      return total + occupied;
+    }, 0);
+    let peakMaxHeight = initialMetrics.maxHeight;
+    let peakAggregateHeight = initialMetrics.aggregateHeight;
+    for (const step of route) {
+      const stepMetrics = measureStackingBoard(Uint8Array.from(step.board));
+      peakMaxHeight = Math.max(peakMaxHeight, stepMetrics.maxHeight);
+      peakAggregateHeight = Math.max(peakAggregateHeight, stepMetrics.aggregateHeight);
+    }
+    const residueTraces = inspectDownstackRouteResidue(board, garbageMask, route);
+    const firstPlacementOpeningAccess: DownstackFirstPlacementOpeningAccess[] = residueTraces.map((trace) => {
+      if (!trace.initialHoleOpen) {
+        return { garbageRow: trace.initialGarbageRow, holeColumn: trace.holeColumn, status: "initially-covered" };
+      }
+      if (trace.garbageRowClearedAtPlacement === 1) {
+        return { garbageRow: trace.initialGarbageRow, holeColumn: trace.holeColumn, status: "garbage-row-cleared" };
+      }
+      const firstObservation = trace.observations[0];
+      if (!firstObservation) {
+        return { garbageRow: trace.initialGarbageRow, holeColumn: trace.holeColumn, status: "not-observed" };
+      }
+      return {
+        garbageRow: trace.initialGarbageRow,
+        holeColumn: trace.holeColumn,
+        status: firstObservation.holeStillOpen ? "still-open" : "covered-by-first-placement",
+      };
+    });
+    return {
+      placementsToFirstGarbageClear: route.length,
+      firstPlacementOpeningAccess,
+      totalLinesCleared: route.reduce((sum, step) => sum + step.linesCleared, 0),
+      originalGarbageRowsCleared: route.reduce((sum, step) => sum + step.garbageRowsCleared, 0),
+      nonGarbageRowsCleared: route.reduce((sum, step) => sum + step.linesCleared - step.garbageRowsCleared, 0),
+      finalRemainingGarbageRows: finalStep.remainingGarbageRows,
+      finalOpenings,
+      occupiedCellsAboveFinalOpenings,
+      residueTraces,
+      initialAggregateHeight: initialMetrics.aggregateHeight,
+      peakAggregateHeight,
+      peakAggregateHeightIncrease: Math.max(0, peakAggregateHeight - initialMetrics.aggregateHeight),
+      finalAggregateHeight: finalMetrics.aggregateHeight,
+      finalAggregateHeightDelta: finalMetrics.aggregateHeight - initialMetrics.aggregateHeight,
+      initialMaxHeight: initialMetrics.maxHeight,
+      peakMaxHeight,
+      peakMaxHeightIncrease: Math.max(0, peakMaxHeight - initialMetrics.maxHeight),
+      finalMaxHeight: finalMetrics.maxHeight,
+      finalMaxHeightDelta: finalMetrics.maxHeight - initialMetrics.maxHeight,
+      initialHoles: initialMetrics.holes,
+      finalHoles: finalMetrics.holes,
+    };
+  });
+  return {
+    status: routes.length > 0 ? "found" : "not-found-within-search",
+    pieces: [...pieces],
+    route: routes[0] ?? null,
+    routes,
+    comparisons,
+    nodesExpanded,
+    nodesDiscovered,
+    candidatesExamined,
+    searchComplete,
+    nodeBudget: maxNodes,
+    candidatesPerNode: maxCandidatesPerNode,
+    candidateSamplingLimited,
+    routeLimit: maxRoutes,
+    routeLimitReached,
+    limitations: MULTI_PIECE_ROUTE_LIMITATIONS,
+  };
+}
+
+/**
+ * Trace player-built cells above each original garbage opening through a
+ * demonstrated route. Row indices follow line-clear compaction and 100L refill.
+ * This reports when observed residue disappears; it does not infer an optimal
+ * placement count or claim that residue necessarily costs an extra piece.
+ */
+export function inspectDownstackRouteResidue(
+  initialBoard: Board,
+  initialGarbageMask: Uint8Array,
+  route: readonly DownstackRouteStep[],
+): DownstackResidueTrace[] {
+  const validateBoardAndMask = (board: Uint8Array, mask: Uint8Array, label: string): void => {
+    if (!(board instanceof Uint8Array) || board.length !== BOARD_WIDTH * BOARD_HEIGHT ||
+        !(mask instanceof Uint8Array) || mask.length !== board.length) {
+      throw new TypeError(`${label} board and garbage mask must be 10×40 Uint8Arrays`);
+    }
+    for (let index = 0; index < board.length; index += 1) {
+      if ((board[index] !== 0 && board[index] !== 1) ||
+          (mask[index] !== 0 && mask[index] !== 1) ||
+          (mask[index] === 1 && board[index] !== 1)) {
+        throw new RangeError(`${label} board and garbage mask contain inconsistent cells`);
+      }
+    }
+  };
+  validateBoardAndMask(initialBoard, initialGarbageMask, "Initial");
+  if (!Array.isArray(route)) throw new TypeError("Downstack route must be an array");
+
+  // Trace every original hole column from the provenance mask, even when a
+  // player placement currently covers it. Looking only at empty cells would
+  // silently omit the exact dirty-cover cases this analysis is meant to explain.
+  const initialGarbageRows: Array<{ row: number; holeColumns: number[] }> = [];
+  for (let row = 0; row < BOARD_HEIGHT; row += 1) {
+    const start = row * BOARD_WIDTH;
+    const hasOriginalGarbage = initialGarbageMask.subarray(start, start + BOARD_WIDTH).some((cell) => cell === 1);
+    if (!hasOriginalGarbage) continue;
+    const holeColumns: number[] = [];
+    for (let column = 0; column < BOARD_WIDTH; column += 1) {
+      if (initialGarbageMask[start + column] === 0) holeColumns.push(column);
+    }
+    if (holeColumns.length > 0) initialGarbageRows.push({ row, holeColumns });
+  }
+  return initialGarbageRows.flatMap((opening) => opening.holeColumns.map((holeColumn) => {
+    let currentRow = opening.row;
+    let lastPlayerCellsAbove = 0;
+    for (let row = 0; row < currentRow; row += 1) {
+      const index = row * BOARD_WIDTH + holeColumn;
+      if (initialBoard[index] === 1 && initialGarbageMask[index] === 0) lastPlayerCellsAbove += 1;
+    }
+    const initialPlayerCellsAboveHole = lastPlayerCellsAbove;
+    const initialHoleOpen = initialBoard[currentRow * BOARD_WIDTH + holeColumn] === 0;
+    const observations: DownstackResidueObservation[] = [];
+    let residueClearedAtPlacement: number | null = null;
+    let residueClearedByLineClear = false;
+    let garbageRowClearedAtPlacement: number | null = null;
+    let finalHoleStillOpen: boolean | null = initialHoleOpen;
+    let status: DownstackResidueTrace["status"] =
+      initialPlayerCellsAboveHole > 0 ? "residue-remains" : "no-player-residue-observed";
+
+    for (let index = 0; index < route.length; index += 1) {
+      const step = route[index];
+      if (!Array.isArray(step.clearedRows) ||
+          step.clearedRows.some((row) => !Number.isSafeInteger(row) || row < 0 || row >= BOARD_HEIGHT) ||
+          new Set(step.clearedRows).size !== step.clearedRows.length ||
+          !Number.isSafeInteger(step.garbageRowsFed) || step.garbageRowsFed < 0 ||
+          step.garbageRowsFed > BOARD_HEIGHT) {
+        throw new RangeError("Route steps must contain valid cleared rows and refill counts");
+      }
+      const stepBoard = Uint8Array.from(step.board);
+      const stepMask = Uint8Array.from(step.garbageMask);
+      validateBoardAndMask(stepBoard, stepMask, `Route step ${index + 1}`);
+
+      if (step.clearedRows.includes(currentRow)) {
+        garbageRowClearedAtPlacement = index + 1;
+        status = "garbage-row-cleared";
+        currentRow = -1;
+        finalHoleStillOpen = null;
+        break;
+      }
+
+      const clearedBelow = step.clearedRows.filter((row) => row > currentRow).length;
+      const nextRow = currentRow + clearedBelow - step.garbageRowsFed;
+      if (nextRow < 0 || nextRow >= BOARD_HEIGHT) {
+        status = "row-shifted-out";
+        currentRow = -1;
+        finalHoleStillOpen = null;
+        break;
+      }
+
+      let playerCellsAboveHole = 0;
+      for (let row = 0; row < nextRow; row += 1) {
+        const cell = row * BOARD_WIDTH + holeColumn;
+        if (stepBoard[cell] === 1 && stepMask[cell] === 0) playerCellsAboveHole += 1;
+      }
+      const clearedRowsAbove = step.clearedRows.some((row) => row < currentRow);
+      const holeStillOpen = stepBoard[nextRow * BOARD_WIDTH + holeColumn] === 0;
+      observations.push({
+        placement: index + 1,
+        garbageRow: nextRow,
+        playerCellsAboveHole,
+        holeStillOpen,
+        clearedRowsAbove,
+      });
+
+      if (lastPlayerCellsAbove > 0 && playerCellsAboveHole === 0 && residueClearedAtPlacement === null) {
+        residueClearedAtPlacement = index + 1;
+        residueClearedByLineClear = clearedRowsAbove;
+      }
+      // Status describes the latest board; the placement field preserves the first historical clear event.
+      // Later placements can rebuild residue above the same opening.
+      if (playerCellsAboveHole > 0) {
+        status = "residue-remains";
+      } else if (initialPlayerCellsAboveHole > 0 && residueClearedAtPlacement !== null) {
+        status = "residue-cleared-before-garbage";
+      } else {
+        status = "no-player-residue-observed";
+      }
+      lastPlayerCellsAbove = playerCellsAboveHole;
+      currentRow = nextRow;
+      finalHoleStillOpen = holeStillOpen;
+    }
+
+    return {
+      initialGarbageRow: opening.row,
+      holeColumn,
+      initialHoleOpen,
+      initialPlayerCellsAboveHole,
+      observations,
+      finalGarbageRow: currentRow >= 0 ? currentRow : null,
+      finalPlayerCellsAboveHole: currentRow >= 0 ? lastPlayerCellsAbove : null,
+      finalHoleStillOpen: currentRow >= 0 ? finalHoleStillOpen : null,
+      residueClearedAtPlacement,
+      residueClearedByLineClear,
+      garbageRowClearedAtPlacement,
+      status,
+    };
+  }));
+}
+
 export function inspectGarbageOpenings(board: Board, garbageMask: Uint8Array): GarbageOpening[] {
   const openings: GarbageOpening[] = [];
   for (let row = 0; row < BOARD_HEIGHT; row += 1) {
@@ -564,6 +1162,66 @@ export function inspectGarbageOpeningChanges(
       ? [{ row: opening.row, afterRow, blockedColumns, remainingColumns: [...remainingColumns] }]
       : [];
   });
+}
+
+/**
+ * Return the exact refill cursor required by 100L route search.
+ * Non-100L Cheese runs intentionally return null rather than synthesising a queue.
+ */
+export function getDownstackRouteRefill(
+  state: Pick<SimulationState, "garbageHoles" | "garbageRowsGenerated" | "garbageRowsCleared" | "garbageRowsTarget">,
+): DownstackRouteRefill | null {
+  if (
+    state.garbageHoles === undefined ||
+    state.garbageRowsGenerated === undefined ||
+    state.garbageRowsCleared === undefined ||
+    state.garbageRowsTarget === undefined
+  ) return null;
+
+  return {
+    holes: [...state.garbageHoles],
+    rowsGenerated: state.garbageRowsGenerated,
+    rowsCleared: state.garbageRowsCleared,
+    rowsTarget: state.garbageRowsTarget,
+  };
+}
+
+/**
+ * Search from one exact post-lock replay state. The active piece and preview
+ * are copied from that state; 100L refill is enabled only when its full cursor
+ * is present. This seam is exported so replay-to-solver fidelity can be tested
+ * without depending on a lucky random Cheese seed.
+ */
+export function inspectReplayPositionMultiPieceDownstackRoute(
+  state: SimulationState,
+  searchOptions: {
+    maxNodes?: number;
+    maxCandidatesPerNode?: number;
+    maxRoutes?: number;
+  } = {},
+): MultiPieceDownstackRouteResult | null {
+  if (state.status !== "active" || !state.garbageMask) return null;
+  const pieces = [
+    state.activePiece.type,
+    ...state.queue.pending.slice(0, MAX_DOWNSTACK_ROUTE_HORIZON - 1),
+  ];
+  if (pieces.length < 4) return null;
+
+  const refill = getDownstackRouteRefill(state);
+  if (state.garbageHoles !== undefined && refill === null) return null;
+
+  return inspectMultiPieceDownstackRoute(
+    state.board,
+    state.garbageMask,
+    pieces,
+    {
+      initialPieceState: state.activePiece,
+      maxNodes: searchOptions.maxNodes ?? DEFAULT_DOWNSTACK_ROUTE_NODE_BUDGET,
+      maxCandidatesPerNode: searchOptions.maxCandidatesPerNode ?? DEFAULT_DOWNSTACK_ROUTE_CANDIDATES_PER_NODE,
+      maxRoutes: searchOptions.maxRoutes ?? DEFAULT_DOWNSTACK_ROUTE_LIMIT,
+      ...(refill ? { refill } : {}),
+    },
+  );
 }
 
 function hasCheeseLock(before: SimulationState, after: SimulationState): boolean {
@@ -675,6 +1333,12 @@ export function inspectReplayDownstackOpportunities(
               : threePieceRecovery?.example
                 ? 3
                 : null;
+        const multiPieceRoute = after.state.status === "active" &&
+          (nextPiece?.placementsClearingGarbage ?? 0) === 0 &&
+          (twoPieceSetup?.setupRoutes ?? 0) === 0 &&
+          !threePieceRecovery?.example
+          ? inspectReplayPositionMultiPieceDownstackRoute(after.state)
+          : null;
         observations.push({
           tick,
           lockedPiece: { ...after.lockTransition!.piece },
@@ -688,6 +1352,7 @@ export function inspectReplayDownstackOpportunities(
           twoPieceSetup,
           placementImpact,
           threePieceRecovery,
+          multiPieceRoute,
           practiceState: practicePlacements === null ? null : after.state,
           practicePlacements,
           status: nextPiece ? "available" : "run-ended",

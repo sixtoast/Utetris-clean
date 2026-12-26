@@ -1,0 +1,336 @@
+import type { ReplayStackingObservation } from "../../../packages/sim-core/src/replay-stacking.ts";
+import type { Piece } from "../../../packages/sim-core/src/randomiser.ts";
+
+export type ReplayMoveReviewSource = Pick<
+  ReplayStackingObservation,
+  | "tick"
+  | "linesCleared"
+  | "lockedPiece"
+  | "holesDelta"
+  | "maxHeightDelta"
+  | "aggregateHeightDelta"
+  | "bumpinessDelta"
+  | "geometryComparable"
+>;
+
+export type ReplayMoveInsight = {
+  label: string;
+  headline: string;
+  explanation: string;
+  holesText: string;
+  heightText: string;
+};
+
+export type ReplayMoveReview = ReplayMoveReviewSource & {
+  moveNumber: number;
+  insight: ReplayMoveInsight;
+};
+
+/**
+ * Translate replay-measured placement facts into concise coaching language.
+ * This intentionally avoids move grades or claims of strategic optimality.
+ */
+export function describeReplayPlacement(
+  observation: ReplayMoveReviewSource,
+): ReplayMoveInsight {
+  if (observation.linesCleared > 0) {
+    return {
+      label: "LINE CLEAR",
+      headline: observation.linesCleared + " line" + (observation.linesCleared === 1 ? "" : "s") + " cleared",
+      explanation:
+        "This placement cleared " + observation.linesCleared +
+        " line" + (observation.linesCleared === 1 ? "" : "s") +
+        ". Row compaction changes the board geometry, so hole and height changes are not attributed to this lock.",
+      holesText: "Not compared after row compaction",
+      heightText: "Not compared after row compaction",
+    };
+  }
+
+  const holes = observation.geometryComparable ? observation.holesDelta : null;
+  const height = observation.geometryComparable ? observation.maxHeightDelta : null;
+  let label = "NO LINE CLEAR";
+  let headline = "No line cleared";
+  let explanation =
+    "This lock did not clear a line. Inspect the resulting surface and the next pieces before deciding what the placement achieved.";
+
+  if (holes !== null && holes > 0) {
+    label = "HOLES INCREASED";
+    headline = holes + " more buried hole" + (holes === 1 ? "" : "s");
+    explanation =
+      "The measured hole count increased by " + holes +
+      " after this lock. Review the board and upcoming queue; this is a factual cue, not a mistake verdict.";
+  } else if (holes !== null && holes < 0) {
+    label = "HOLES REDUCED";
+    headline = Math.abs(holes) + " fewer buried holes";
+    explanation =
+      "The measured hole count decreased by " + Math.abs(holes) +
+      " after this lock. Check whether the resulting surface still gives the next pieces useful access.";
+  } else if (height !== null && height > 0) {
+    label = "STACK HEIGHT ROSE";
+    headline = "Highest column +" + height;
+    explanation =
+      "The highest column increased by " + height +
+      " cell" + (height === 1 ? "" : "s") +
+      ". Inspect how the next pieces fit this surface; height alone does not determine placement quality.";
+  }
+
+  return {
+    label,
+    headline,
+    explanation,
+    holesText: holes === null ? "Not comparable" : holes > 0 ? "+" + holes : String(holes),
+    heightText: height === null ? "Not comparable" : height > 0 ? "+" + height : String(height),
+  };
+}
+
+/** Bound the number of review controls while spreading them across the full run. */
+export function sampleReplayMoveReview(
+  observations: readonly ReplayMoveReviewSource[],
+  maximum = 200,
+  requiredTicks: readonly number[] = [],
+): ReplayMoveReview[] {
+  if (!Number.isSafeInteger(maximum) || maximum < 1 || maximum > 500) {
+    throw new RangeError("Replay review sample size must be an integer from 1 to 500");
+  }
+  let selectedIndices: number[];
+  if (observations.length <= maximum) {
+    selectedIndices = Array.from({ length: observations.length }, (_, index) => index);
+  } else {
+    const required = [...new Set(requiredTicks)]
+      .map(tick => observations.findIndex(observation => observation.tick === tick))
+      .filter(index => index >= 0)
+      .slice(0, maximum);
+    const selected = new Set(required);
+    const remaining = Array.from({ length: observations.length }, (_, index) => index)
+      .filter(index => !selected.has(index));
+    const slots = maximum - selected.size;
+    const sampledRemaining = slots >= remaining.length
+      ? remaining
+      : slots === 1
+        ? [remaining[Math.floor((remaining.length - 1) / 2)]]
+        : Array.from({ length: slots }, (_, index) =>
+            remaining[Math.round(index * (remaining.length - 1) / (slots - 1))],
+          );
+    for (const index of sampledRemaining) selected.add(index);
+    selectedIndices = [...selected].sort((a, b) => a - b);
+  }
+
+  return selectedIndices.flatMap(index => {
+    const observation = observations[index];
+    return observation
+      ? [{
+          ...observation,
+          moveNumber: index + 1,
+          insight: describeReplayPlacement(observation),
+        }]
+      : [];
+  });
+}
+
+
+export type ReplayKeyMomentKind =
+  | "line-clear"
+  | "hole-change"
+  | "height-change"
+  | "direct-garbage-clear"
+  | "two-piece-setup"
+  | "three-piece-recovery"
+  | "multi-piece-recovery"
+  | "garbage-opening-blocked"
+  | "garbage-opening-narrowed";
+
+export type ReplayDownstackKeyMomentEvidence = {
+  tick: number;
+  nextPiece: {
+    piece: Piece;
+    placementsClearingGarbage: number;
+    example: { garbageRowsCleared: number } | null;
+  } | null;
+  twoPieceSetup: {
+    firstPiece: Piece;
+    secondPiece: Piece;
+    setupRoutes: number;
+    example: { garbageRowsClearedBySecond: number } | null;
+  } | null;
+  threePieceRecovery: {
+    firstPiece: Piece;
+    secondPiece: Piece;
+    thirdPiece: Piece;
+    example: { garbageRowsClearedByThird: number } | null;
+  } | null;
+  multiPieceRoute?: {
+    status: "found" | "not-found-within-search";
+    pieces: readonly Piece[];
+    route: readonly { piece: Piece }[] | null;
+    nodesExpanded: number;
+    candidatesExamined: number;
+    searchComplete: boolean;
+  } | null;
+  openingChanges: readonly {
+    blockedColumns: readonly number[];
+    remainingColumns: readonly number[];
+  }[];
+};
+
+export type ReplayKeyMoment = {
+  tick: number;
+  moveNumber: number;
+  kind: ReplayKeyMomentKind;
+  label: string;
+  detail: string;
+};
+
+/**
+ * Identify replay moments using only explicit, measured placement outcomes.
+ * No arbitrary quality thresholds or move grades are applied.
+ */
+export function identifyReplayKeyMoments(
+  observations: readonly (ReplayMoveReviewSource & { moveNumber?: number })[],
+  downstackEvidence: readonly ReplayDownstackKeyMomentEvidence[] = [],
+): ReplayKeyMoment[] {
+  const momentsByTick = new Map<number, ReplayKeyMoment>();
+  observations.forEach((observation, index) => {
+    if (observation.linesCleared > 0) {
+      momentsByTick.set(observation.tick, {
+        tick: observation.tick,
+        moveNumber: observation.moveNumber ?? index + 1,
+        kind: "line-clear",
+        label: observation.linesCleared + "-LINE CLEAR",
+        detail: "This placement cleared " + observation.linesCleared +
+          " line" + (observation.linesCleared === 1 ? "" : "s") + ".",
+      });
+      return;
+    }
+
+    if (!observation.geometryComparable) return;
+    if (observation.holesDelta !== 0) {
+      const increased = observation.holesDelta > 0;
+      const amount = Math.abs(observation.holesDelta);
+      momentsByTick.set(observation.tick, {
+        tick: observation.tick,
+        moveNumber: observation.moveNumber ?? index + 1,
+        kind: "hole-change",
+        label: increased ? "HOLES INCREASED" : "HOLES REDUCED",
+        detail: amount + " " + (increased ? "more" : "fewer") +
+          " buried hole" + (amount === 1 ? "" : "s") + " after this lock.",
+      });
+      return;
+    }
+
+    if (observation.maxHeightDelta !== 0) {
+      const increased = observation.maxHeightDelta > 0;
+      const amount = Math.abs(observation.maxHeightDelta);
+      momentsByTick.set(observation.tick, {
+        tick: observation.tick,
+        moveNumber: observation.moveNumber ?? index + 1,
+        kind: "height-change",
+        label: increased ? "STACK HEIGHT ROSE" : "STACK HEIGHT FELL",
+        detail: "The tallest column " + (increased ? "rose" : "fell") +
+          " by " + amount + " cell" + (amount === 1 ? "" : "s") + ".",
+      });
+    }
+  });
+
+  const moveNumbers = new Map(observations.map((observation, index) => [
+    observation.tick,
+    observation.moveNumber ?? index + 1,
+  ]));
+  for (const evidence of downstackEvidence) {
+    const moveNumber = moveNumbers.get(evidence.tick);
+    if (moveNumber === undefined) continue;
+    let moment: ReplayKeyMoment | null = null;
+
+    if (evidence.nextPiece?.example && evidence.nextPiece.placementsClearingGarbage > 0) {
+      moment = {
+        tick: evidence.tick,
+        moveNumber,
+        kind: "direct-garbage-clear",
+        label: "DIRECT GARBAGE CLEAR",
+        detail: "The next " + evidence.nextPiece.piece + " has " +
+          evidence.nextPiece.placementsClearingGarbage + " untimed landing option(s) that clear original garbage. " +
+          "One reproducible example clears " + evidence.nextPiece.example.garbageRowsCleared + " row(s).",
+      };
+    } else if (evidence.twoPieceSetup?.example && evidence.twoPieceSetup.setupRoutes > 0) {
+      moment = {
+        tick: evidence.tick,
+        moveNumber,
+        kind: "two-piece-setup",
+        label: "TWO-PIECE SETUP",
+        detail: "A bounded search found " + evidence.twoPieceSetup.setupRoutes +
+          " " + evidence.twoPieceSetup.firstPiece + " → " + evidence.twoPieceSetup.secondPiece +
+          " setup route(s). The recorded example clears " +
+          evidence.twoPieceSetup.example.garbageRowsClearedBySecond +
+          " original-garbage row(s) with the second piece.",
+      };
+    } else if (evidence.threePieceRecovery?.example) {
+      moment = {
+        tick: evidence.tick,
+        moveNumber,
+        kind: "three-piece-recovery",
+        label: "THREE-PIECE RECOVERY",
+        detail: "A bounded search found a " + evidence.threePieceRecovery.firstPiece + " → " +
+          evidence.threePieceRecovery.secondPiece + " → " + evidence.threePieceRecovery.thirdPiece +
+          " recovery witness. The example clears " +
+          evidence.threePieceRecovery.example.garbageRowsClearedByThird +
+          " original-garbage row(s) with the third piece.",
+      };
+    } else if (
+      evidence.multiPieceRoute?.status === "found" &&
+      evidence.multiPieceRoute.route &&
+      evidence.multiPieceRoute.route.length >= 4
+    ) {
+      const routeLength = evidence.multiPieceRoute.route.length;
+      moment = {
+        tick: evidence.tick,
+        moveNumber,
+        kind: "multi-piece-recovery",
+        label: routeLength + "-PIECE RECOVERY ROUTE",
+        detail: "A bounded search found a reproducible " +
+          evidence.multiPieceRoute.pieces.slice(0, routeLength).join(" → ") +
+          " route that clears original garbage after " + routeLength + " placements. It examined " +
+          evidence.multiPieceRoute.nodesExpanded + " board states and " +
+          evidence.multiPieceRoute.candidatesExamined + " landing candidates. " +
+          (evidence.multiPieceRoute.searchComplete
+            ? "The retained deduplicated search completed within its limits; this is still not a timed or optimal recommendation."
+            : "The search hit candidate-sampling, node-budget or route-count limits; this is a witness, not proof that this is the only or best route."),
+      };
+    } else {
+      const changedOpenings = evidence.openingChanges.filter(change => change.blockedColumns.length > 0);
+      if (changedOpenings.length > 0) {
+        const fullyBlocked = changedOpenings.filter(change => change.remainingColumns.length === 0).length;
+        moment = {
+          tick: evidence.tick,
+          moveNumber,
+          kind: fullyBlocked > 0 ? "garbage-opening-blocked" : "garbage-opening-narrowed",
+          label: fullyBlocked > 0 ? "GARBAGE OPENING BLOCKED" : "GARBAGE OPENING NARROWED",
+          detail: "This lock filled previously empty cells in " + changedOpenings.length +
+            " surviving original-garbage opening(s) at column(s) " +
+            [...new Set(changedOpenings.flatMap(change => change.blockedColumns))]
+              .sort((left, right) => left - right)
+              .map(column => column + 1).join(", ") + "; " + fullyBlocked +
+            " now have no empty cells. Covering a route can leave extra upstack to clear before reaching the garbage. The bounded search found no immediate or setup witness here.",
+        };
+      }
+    }
+
+    if (moment) momentsByTick.set(evidence.tick, moment);
+  }
+
+  return [...momentsByTick.values()].sort((left, right) => left.tick - right.tick);
+}
+
+/** Return the closest key moment strictly before or at/after the current replay cursor. */
+export function findAdjacentReplayKeyMoment(
+  moments: readonly ReplayKeyMoment[],
+  processedTicks: number,
+  direction: "previous" | "next",
+): ReplayKeyMoment | null {
+  if (direction === "next") {
+    return moments.find(moment => moment.tick >= processedTicks) ?? null;
+  }
+  for (let index = moments.length - 1; index >= 0; index -= 1) {
+    const moment = moments[index];
+    if (moment && moment.tick < processedTicks - 1) return moment;
+  }
+  return null;
+}

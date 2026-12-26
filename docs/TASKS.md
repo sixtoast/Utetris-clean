@@ -1,3 +1,265 @@
+## 2026-12-26 — exact-head validation after replay-inspector visibility fix
+
+- [x] Confirmed replay-derived downstack practice retains the Replay Inspector only when a verified source replay exists; ordinary active gameplay still hides it.
+- [x] Exact PR-head GitHub Actions run [#36](https://github.com/sixtoast/Utetris-clean/actions/runs/51933561534) passed on `c6eff8e1bdae7ba8edc58b555cf3fada567712d8`.
+- [x] Simulation tests: 537 passed; web-input tests: 83 passed; production build passed; Chromium E2E: 54/54 passed.
+- [x] Confirmed the Sprint keyboard start/pause/resume journey, including focus transfer, and replay-derived Cheese practice/export visibility both pass in Chromium.
+- [ ] Update the final project-state, task, session and analysis/review documentation; validate the resulting documentation commit on exact head.
+- [ ] Complete final PR diff/history/review-thread inspection and merge only after the final documentation commit is green.
+- [ ] Physical iPhone/mobile Safari testing remains outstanding.
+- [ ] Downstack completion remains blocked on varied real-player replay evaluation, representative corpus coverage, human review and fair optional Blockfish comparison.
+
+## 2026-12-25 — bounded downstack route-search correction
+
+- [x] Replace the accidental breadth-first frontier traversal with actual bounded depth-first traversal.
+- [x] Order sampled candidates by how many original-garbage openings they fill; this affects search order only and is not a move-quality score.
+- [x] Correct the two O-piece route-comparison fixtures to contain two separate, individually clearable two-cell openings.
+- [x] Update the node-budget regression to describe and assert depth-first discovery behaviour.
+- [ ] Validate simulation/web-input tests, production build and Chromium E2E on exact head `f98bffe77d15b68e7037948ccc68fb5aa36b4779` (Actions run [#17](https://github.com/sixtoast/Utetris-clean/actions/runs/51771880384)).
+- [ ] Recheck Sprint keyboard E2E and physical iPhone separately.
+
+## 2026-12-25 — Sprint Space resume isolation
+
+- [x] Assert that Space resumes a paused run without also hard-dropping or locking the active piece.
+- [ ] Execute the focused Sprint keyboard journey on the exact PR head; then run the wider checks.
+
+
+## 2026-12-25 — PR diff documentation integrity
+
+- [x] Review the complete PR diff and identify the accidental replacement of the 1,009-line project-state history with only the recent update log.
+- [x] Restore the original project-state history and retain the recent branch updates, with a new authoritative status section at the top.
+- [ ] Recheck the final PR diff and exact-head validation before merge.
+
+
+## 2026-12-25 — Sprint native keyboard control activation
+
+- [x] Preserve native Enter activation for focused buttons rather than consuming it as a game key.
+- [x] Preserve native Space activation for focused buttons, with the deliberate active-play exception that Space on the focused Pause button remains hard drop; when paused, Space activates Resume.
+- [x] Extend the Sprint controls journey regression to cover Space hard drop while active, Enter pause, Space resume, Escape pause and visible-control resume.
+- [ ] Execute the focused Sprint E2E and broader exact-head suite; inspect narrow viewport and physical iPhone separately.
+
+
+## 2026-12-24 — Sprint keyboard-start focus coverage
+
+- [x] Extend the Sprint start/pause/resume browser test to start from the visible overlay using Enter, then assert focus transfers to the visible pause control.
+- [ ] Execute the focused browser test and broader suite on the exact PR head; physical iPhone validation remains separate.
+
+## 2026-12-24 — balanced Sprint and downstack workstreams
+
+- [ ] Audit the complete Sprint player journey against the v0.1 ruleset and existing tests: start/restart/pause/resume, timer/result semantics, input/focus, replay capture/review, local records and responsive controls.
+- [x] Fix the evidenced focus loss when the start overlay is hidden; transfer focus to the visible pause control and update its E2E expectation.
+- [ ] Run the focused Sprint E2E and broader exact-head suite when a free runner is available; verify on a physical iPhone separately.
+- [ ] Close downstack's existing real-run/human-review and validation gaps without adding solver depth or synthetic-only work unless a concrete blocker requires it.
+- [ ] After Sprint audit, select the next highest-value solo-play milestone from the roadmap; do not wait for downstack completion to make unrelated player-facing improvements.
+
+## 2026-12-24 — Sprint start focus hand-off
+
+- [x] When starting from the visible run overlay, move keyboard focus to the visible pause control after the overlay is hidden.
+- [x] Update the Sprint start/pause/resume E2E expectation to verify focus remains on visible, actionable UI.
+- [ ] Execute the focused Sprint E2E and the full suite on the exact branch head; inspect desktop and narrow-screen behaviour.
+- [ ] Continue the wider Sprint completion review rather than treating this accessibility fix as Sprint completion.
+
+## 2026-12-24 — synthetic route depth and outcome reporting
+
+- [x] Report each found witness's placement depth.
+- [x] Report each run's Cheese target, confirmed lock count, original garbage rows cleared and terminal status.
+- [ ] Execute and inspect the diagnostic output; distinguish route discovery from actual garbage-clearing outcomes.
+- [ ] Add varied real player replays and human review.
+
+## 2026-12-24 — measurable solver-guided trace coverage
+
+- [x] Count route-guided, direct-clear-guided and fallback placements in the synthetic corpus.
+- [x] Emit the coverage distribution as a test diagnostic and ensure every replay lock is accounted for.
+- [x] Set each replay's validation duration ceiling from its actual deterministic duration.
+- [ ] Execute focused tests and inspect the reported distribution; still blocked by unavailable free runner/local checkout.
+- [ ] Add real player replays and human review before completion.
+
+## 2026-12-24 — solver-guided Cheese trace coverage
+
+- [x] Add deterministic solver-guided synthetic replay traces across 10L, 18L and 100L Cheese.
+- [x] Execute chosen route/direct-clear input paths through the canonical tick engine and reconstruct the same run from replay events.
+- [x] Check deterministic replay-derived coaching observations and one lock per selected placement.
+- [ ] Execute the focused simulation tests and inspect the trace distribution; the new test is authored but unexecuted.
+- [ ] Add real player replay evaluation and human review before making downstack completion claims.
+
+## 2026-12-24 — alternative route outcome context
+
+- [x] Show each retained alternative's first-placement board together with its complete bounded witness outcome (garbage rows, placements, lines, peak maximum-height increase and remaining holes).
+- [ ] Browser-verify the route panel at desktop and narrow widths; then expand garbage-directed trace coverage and human review.
+- [ ] Run exact-head unit tests, production build and E2E when a free runner is available.
+
+## 2026-12-24 — primary route excluded from alternative board strip
+
+- Corrected the alternative first-placement strip to exclude the primary displayed route before collecting alternatives. It now shows up to three genuinely different first landings, including a single alternative when only one is retained.
+- This prevents the primary route from being misleadingly labelled as its own alternative. Tests/build/E2E remain unexecuted.
+
+## 2026-12-24 — alternative first-placement boards added to replay review
+
+- The longer-route replay review now displays up to three distinct retained first-placement alternatives from the same sampled search, alongside the existing board-by-board snapshots for the first demonstrated route.
+- Each alternative shows the piece, landing column/orientation and resulting post-lock board, with counts of original holes still open and holes covered by that first placement. The heading explicitly identifies these as alternatives from the same starting board and preview.
+- The display is limited to three retained witnesses and inherits the search's candidate/node/route limits. It does not show every legal first move, routes that failed to reach a garbage clear, or a best/optimal choice. These are static board snapshots; no route is claimed to be timed or executable at the shown speed.
+- Added responsive layout grouping for the alternatives heading and a guard against missing comparison records.
+- Tests/build/E2E remain **not run**. Desktop, narrow viewport and physical iPhone visual checks remain unverified. Next: inspect the actual rendered replay-review panel when an execution environment is available, then expand varied garbage-directed replay evaluation and human review.
+
+## 2026-12-24 — same-position first-placement access comparisons added
+
+- Each retained multi-piece route comparison now records the status of every original garbage hole after that route's first placement: initially covered, still open, covered by the first placement, cleared with its garbage row on that placement, or not observed.
+- The replay review groups retained route witnesses by distinct first landing and, when more than one exists, reports the observed range of initially open holes left accessible/covered and the placement range to the first garbage clear. Every route uses the same replay starting board and exact known preview; 100L still uses the exact recorded refill sequence.
+- This is a bounded, same-position comparison of retained geometric witnesses, not an exhaustive counterfactual. It does not infer that fewer covered holes are always better, that a route is optimal, or that one move caused a measurable extra-piece cost. Candidate sampling, node and route limits still apply.
+- Regression coverage extends the two-O setup fixture: the first O temporarily covers some opening columns while others remain open, and the second O clears the original garbage row. The direct-clear comparison fixture also verifies holes cleared on the first placement are reported distinctly.
+- Tests are authored but **not executed**. Build, browser E2E, responsive/mobile review and physical iPhone testing remain unverified. Next: evaluate these comparisons on varied garbage-directed traces and real player replays; review route trade-offs and false/misleading coaching examples before completion.
+
+## 2026-12-24 — per-hole residue evidence connected to route comparison and replay review
+
+- Every bounded multi-piece route comparison now includes `residueTraces`, generated from that exact route's post-lock boards and original-garbage provenance. Each trace follows its original hole through line-clear compaction and 100L refill and records initial cover, residue observations, first observed residue removal, whether a line clear caused it, and whether the garbage row itself was cleared.
+- The replay review's four-/five-piece route explanation now reads the first displayed route's residue traces and reports only supported facts: a line clear removed observed residue; residue remains above the hole; residue disappeared but its cause is not established; or the original garbage row itself was cleared. It explicitly avoids calling an earlier cover efficient or inefficient based on residue alone.
+- The route-comparison regression now checks that all six original hole columns in its one-row fixture have trace records and that the route clears each tracked garbage row on its first placement.
+- This is **per-hole evidence**, not a counterfactual estimate of how many extra placements a cover caused. It does not rank routes or prove a temporary cover was beneficial. A route can only trace holes present in its exact starting position.
+- Tests are authored but **not executed**. UI rendering, build, E2E, and mobile layout remain unverified. The next step is a counterfactual same-position/same-queue comparison for covered versus uncovered holes, with no opaque weighted score, followed by varied garbage-directed replay evaluation and human review.
+
+## 2026-12-24 — deterministic multi-lock Cheese replay fixtures added
+
+- Added nine versioned replay fixtures in `packages/sim-core/test/replay-downstack.test.ts`: three fixed seeds each for 10L Cheese, 18L Cheese and 100L Cheese Race. Each replay executes three canonical lock ticks with alternating one-cell horizontal inputs and hard drops, then runs the existing replay downstack analysis over all three confirmed locks.
+- The test checks 27 lock observations, exact lock ticks, opening counts, placement-impact evidence, deterministic repeated analysis and the 100L replay's preserved hole sequence/refill progress.
+- These are **controlled deterministic input traces**, not human-played runs, a skill benchmark, or a representative player corpus. The simple left/right + hard-drop policy is only a repeatable way to exercise the multi-lock replay path. It does not validate that the coach's recommendations improve player decisions.
+- The test is authored but **not executed**. Still required: varied multi-lock traces with deliberate garbage-directed placements, realistic player replay corpus, outcome/route coverage reporting, route-cost human review and exact-head test/build/E2E validation.
+- No Blockfish integration was added. It remains a possible external benchmark after matching UTetris and Blockfish rules/queue assumptions.
+
+## 2026-12-24 — deterministic seeded Cheese position corpus added
+
+- Added a 12-case deterministic position corpus in `packages/sim-core/test/replay-downstack.test.ts`: four fixed seeds each initialise 10L Cheese, 18L Cheese and 100L Cheese Race states through the canonical simulation factories.
+- Each position is analysed twice through the same replay-position route-search entry point. The fixture compares route status, known-piece horizon, route witnesses, route comparisons and search counters for deterministic repeatability; it also checks node/candidate bounds and that 100L positions carry the exact 100-hole sequence and generated-row cursor.
+- This is a reproducible **seeded starting-position corpus**, not a corpus of played replays. It does not yet measure player decisions, route quality after locks, successful clears, upstack choices or outcome diversity. It is not evidence that downstack coaching is complete.
+- The test is authored but **not executed**. The next evaluation layer must add deterministic multi-lock player replays across 10L/18L/100L and report outcome/coverage distributions before any Blockfish comparison.
+- Blockfish remains **not implemented**: no binary, copied code, runtime package or adapter has been added. Its role remains a future optional 100L benchmark after UTetris can export reproducible, rules-aligned positions.
+
+## 2026-12-24 — exact replay-position route adapter extracted
+
+- Extracted `inspectReplayPositionMultiPieceDownstackRoute` as the shared seam used by sampled replay analysis. It reads the active piece and up to four exact queued pieces from one post-lock `SimulationState`, passes the active pose to canonical placement enumeration, and passes the exact 100L hole sequence plus generated/cleared cursor when present. Incomplete 100L state returns no route rather than receiving synthetic refill data.
+- The sampled replay adapter now calls this helper after the existing one-/two-/three-piece checks; its production search limits remain 96 discovered nodes, 12 candidates per node and eight route witnesses.
+- Added a deterministic adapter-level test that starts from a replay-reconstructed Cheese Race state, supplies a controlled but realistic Cheese row (nine original-garbage cells and one hole), and checks the active I piece clears it and feeds the exact next generated hole (`garbageHoles[10]`) into the bottom row. This validates the replay-state-to-search-to-refill seam on a realistic one-row shape; it is still a controlled fixture, not a varied-run evaluation.
+- The test is authored but **not executed**. Type-checking, test execution, realistic 10L/18L/100L corpus evaluation, residue-cost comparisons and human review remain outstanding. Blockfish remains an external benchmark candidate only; no Blockfish binary, package or runtime integration was added.
+
+## 2026-12-24 — genuine five-placement route fixture added
+
+- Added a second synthetic route-depth fixture with one original-garbage cell and nine open cells in the target row. The known queue is four O pieces followed by an I: the four O placements fill eight open cells, then a vertical I fills the final cell and clears the original-garbage row.
+- The test asserts the exact five-piece sequence, that the first four placements do not clear the row, that the fifth does, and that search counters stay within the configured budget.
+- This proves only the intended synthetic route shape if the test passes; it is not yet executed and does not establish natural Cheese performance. The search may still truncate on more complex real boards.
+- Post-lock 100L replay refill-state coverage is also authored but unexecuted. End-to-end proof that a sampled replay route uses the next generated hole, varied-run evaluation and runtime validation remain outstanding.
+
+## 2026-12-24 — 100L replay refill-state seam covered
+
+- Extracted `getDownstackRouteRefill` as the single adapter helper that copies the exact 100L hole sequence and carries the generated-row cursor, already-cleared-row count and 100L target into bounded route search. It returns `null` when any required field is absent; it does not invent a refill queue.
+- The replay test now reconstructs a Cheese Race replay through `createReplayPlayback`, processes a real hard-drop lock, and asserts the post-lock state retains the exact 100-hole sequence and that the adapter helper copies the actual generated-row cursor, cleared-row count and target=100. It also checks non-100L state returns `null`.
+- This covers the post-lock replay refill-state adapter seam, but it does **not yet** prove that a multi-piece witness consumes the next generated hole or that a sampled replay opportunity invokes a found route with this cursor. That end-to-end route-witness assertion remains outstanding.
+- The four-placement synthetic witness and this new 100L state test are authored but **not executed**. No runtime result is claimed.
+
+## 2026-12-24 — genuine four-placement route fixture added
+
+- Added a deterministic simulation regression fixture with an original-garbage row containing eight consecutive empty cells and a known queue of four O pieces. Each O placement can fill two cells in that row, so a first-clear witness requires four placements; the test asserts the route length and per-placement garbage-clear sequence.
+- This closes the earlier gap where a five-piece preview fixture only demonstrated a two-placement route. It does not yet prove a genuine five-placement route.
+- The new test is authored but **not executed**. The fixture uses a deliberately constructed multi-opening row to isolate route depth; it is not a representative natural Cheese garbage row or evidence of general solver performance.
+- Exact 100L replay-adapter integration and varied real-run evaluation remain outstanding. No test/build/E2E, merge or deployment is claimed.
+
+## 2026-12-24 — coverage audit after longer-route integration
+
+- Re-read `AGENTS.md`, the current PR #10 state, project state, tasks, downstack plan, replay-review specification, simulation search and its tests.
+- Static review confirmed that the existing test named “five-piece known preview” uses five known pieces but finds a two-placement route (`O → O`). It therefore does not prove that the search can return a genuine four- or five-placement witness. Added this explicitly to the acceptance gap rather than treating preview length as route depth.
+- The replay adapter passes the active replay pose, exact pending pieces and the complete 100L refill state only when all refill fields exist. However, no dedicated end-to-end replay-position fixture currently proves that integration path; the lower-level helper's refill test is not a substitute.
+- Corrected stale status text in the downstack plan and replay-review documentation. Replay integration is now recorded as partial; exact 100L integration, true four-/five-placement fixtures, residue-cost coaching and varied-run evaluation remain outstanding.
+- At audit start, PR #10's source head was `e82ef8b8b32bdc809884b19a9aad48cb5ce621c7`; five documentation-only commits then updated the plan, review spec, project state, task list and session log. The latest documentation head is `1f6af65ab38249cd9cd661954d7c84eaf3f6fa40`. The PR remains open/unmerged; the latest PR API read returned `mergeable: null` / `mergeable_state: unknown` while GitHub recalculates. The branch is 282 commits ahead and zero behind `main`, with 19 changed files; the repository has 12 branches.
+- Exact-head tests/build/E2E remain **not run**. GitHub Actions reports no pull-request runs; the only commit status is Vercel's deployment daily-limit failure, not a test result. The previous GitLab validation pipeline was quota-blocked before runner startup. Connected TestMu has no jobs and no job-submission action. No deployment or merge.
+- Next: add a true four-/five-placement deterministic witness fixture and a dedicated exact 100L replay integration fixture; then evaluate real seeded Cheese replays across 10L/18L/100L. Do not declare downstack complete or move to finesse.
+## 2026-12-24 — connect bounded longer routes to replay review
+
+- Sampled Cheese replay positions now run the bounded four-/five-piece route search only when no direct, two-piece or three-piece witness was found and at least four exact upcoming pieces are available.
+- The first search piece starts from the replay's actual active pose; future HOLD is not searched. For 100L, the search receives the exact hole sequence and generated/cleared row cursors from replay state.
+- Replay review can identify a four-/five-piece recovery key moment and display the post-lock board after each placement in a horizontally scrollable five-stage sequence.
+- Search budgets remain bounded (96 nodes, 12 candidates per node, eight route witnesses; at most eight replay positions). It runs during replay analysis, not the live input loop.
+- Added tests for key-moment labelling and replay evidence exposure. Tests are authored but **not executed**; exact 100L replay integration still needs a dedicated fixture.
+
+## 2026-12-24 — correct covered-hole tracing and final-state reporting
+
+- Changed residue tracing to enumerate original hole columns from garbage provenance, including holes currently covered by player-built cells. Added `initialHoleOpen` to distinguish a covered hole from cells stacked above it.
+- Changed trace status to describe the latest board while preserving the first historical residue-clear placement separately. Later placements that rebuild residue now report `residue-remains`.
+- Added regression fixtures for a covered original hole and residue rebuilt after a natural clear. Tests are authored but **not executed**.
+
+## 2026-12-24 — trace residue above original garbage holes
+
+- Added `inspectDownstackRouteResidue` to follow each initial original-garbage row and open column through route snapshots, line-clear compaction and 100L refill.
+- Records player-built cells above each hole, whether the hole remains open, and whether residue disappears after a line clear above the tracked garbage row. It distinguishes garbage-row clear, residue-cleared-before-garbage, residue remaining, no observed residue and row shifted out.
+- Added fixtures for a reproducible T placement clearing a player-built row above a garbage hole and for an uncleared row tracked through a bottom-row clear plus refill. Tests are authored but **not executed**.
+- This is exact row/column observation, not yet proof of extra placements avoided/required; no counterfactual route comparison or replay UI integration yet.
+
+## 2026-12-24 — collect and compare bounded downstack route alternatives
+
+- Extended `inspectMultiPieceDownstackRoute` to retain up to eight distinct terminal board/provenance witnesses by default (hard cap 32), rather than returning immediately on the first original-garbage clear. Each witness stops at its first garbage clear and routes are discovered by piece depth.
+- Added factual per-route comparisons: placements to clear, total lines, original-garbage rows, rows without original-garbage provenance, remaining garbage openings, occupied cells above surviving openings, and initial/final/peak stack-height and hole metrics.
+- Equivalent terminal states with identical piece depth, line-clear total and peak-height history are deduplicated; distinct measured upstack histories are retained. Route-limit truncation is explicit and makes the search incomplete. Different input histories with the same signature can still be merged.
+- These are descriptive measurements, not route grades. Non-garbage rows cleared are not automatically labelled as residue, and occupied cells above a remaining opening are not asserted to require an extra placement.
+- Added regression fixtures for multiple distinct routes from the same position and route-cap truncation. Tests are authored but **not executed**. Replay UI integration, exact residue lineage, and real-run evaluation remain outstanding.
+
+## 2026-12-24 — implement first bounded multi-piece downstack search
+
+- Added `inspectMultiPieceDownstackRoute` to the simulation package. It searches one to five exact known pieces, deduplicates board/provenance states, and enforces configurable caps on total discovered states (including queued frontier states) and per-state candidate sampling, preventing the frontier from growing beyond the node budget.
+- Route witnesses preserve each landing/input path and post-resolution board + original-garbage mask. Optional 100L refill uses only the supplied deterministic hole sequence, generated-row cursor and already-cleared-row count; it preserves the canonical engine's clear-objective-before-top-out/refill ordering.
+- Search stops at the first original-garbage clear; it does not yet compare complete routes, measure residue cost, search HOLD or integrate with replay review. No route within a bounded search is not described as impossible.
+- Added unit tests for a multi-piece witness with a five-piece preview, exact refill, budget-limited no-route wording, queued-frontier state caps and the five-piece horizon. Tests are authored but **not executed**; no runtime or CI validation is claimed.
+- Continue on PR #10's existing branch. Next: validate this core increment, then add multi-route comparison and integrate it into selected replay positions.
+
+## 2026-12-24 — assess Blockfish maintenance and solver alternatives
+
+- Reviewed Blockfish's formal release history separately from repository activity. The release age is a valid maintenance concern, but GitHub's organisation listing reports later source activity (13 July 2025), so the source should not be described as untouched for five years.
+- Compared Cold Clear 2, Tetr Online, Zetris and ZetrisV2. None is established by the available evidence as a direct Cheese downstack replacement; their objectives and/or coaching outputs differ.
+- Added [DOWNSTACK_SOLVER_RESEARCH.md](DOWNSTACK_SOLVER_RESEARCH.md) with evidence, licensing notes, fit assessment and a fair benchmark approach.
+- Decision: implement bounded route analysis in UTetris's canonical simulation engine; retain Blockfish as an optional, ruleset-aligned external benchmark. No dependency, external code or service added.
+- Source review only: no candidate was executed or benchmarked. PR #10 remains open/unmerged; no exact-head test run is claimed.
+
+## 2026-12-24 — distinguish downstack clear objective from run survival
+
+- Preserved the existing training rule: clearing the target original-garbage row completes the clear objective, even if the same lock also tops out.
+- Improved objective and player-facing feedback so a same-lock top-out is explicitly disclosed as "objective complete, run topped out", rather than implying the player survived.
+- Corrected the regression fixture to use the simulation's real terminal status, `failed`, and assert the explanatory message.
+- This is a focused UX/test clarification; no simulation rules, replay format, or pass-history semantics changed.
+- Exact-head tests and browser E2E have not run. PR #10 remains open and unmerged.
+
+## 2026-12-24 — cover Cheese Race refill fidelity in downstack practice
+
+- Added a regression test for replay-derived downstack challenges created from the 100-line Cheese Race ruleset.
+- The test asserts preservation of the 100-row target, garbage generator version, complete future hole sequence and generated-row cursor. It also asserts that changing a future refill hole changes the canonical practice-position identity.
+- This closes a coverage gap: replay-placement retries already had a 100L refill-sequence test, but downstack challenges did not.
+- This is authored test coverage only; the current exact PR head has not been executed because available CI runners are quota-blocked and no confirmed free cloud runner is configured.
+
+## 2026-12-24 — verify replay downstack HOLD behaviour
+
+- Added a player-behaviour regression test: pressing HOLD in a replay-derived challenge whose source turn already used HOLD must leave the active piece, held piece and queue unchanged.
+- This supplements the earlier state-copy and position-identity assertions; it proves the canonical simulation engine enforces the preserved restriction during the retry.
+- Exact-head test execution remains blocked; this is authored coverage, not a passing test result.
+
+## 2026-12-24 — preserve HOLD availability in replay-derived downstack practice
+
+- Static review found that replay-derived downstack drills rebuilt the board, garbage field and queue but inherited the fresh-scenario default for `holdUsedThisPiece`. A position reached after using HOLD could therefore offer an extra HOLD during practice, and the position identity did not distinguish the two HOLD states.
+- The drill now carries the selected position's HOLD-used flag into its initial state and includes that flag in its canonical scenario key. Regression coverage asserts both exact state preservation and distinct identity for different HOLD availability.
+- Updated `docs/REPLAY_GAME_REVIEW.md` to record the preserved state.
+- Commit: `1f7e5585e08dc1926e0528e597f29ee4e3075b14`. Exact-head unit tests, browser E2E and build have **not** run. PR #10 remains unmerged; do not treat this static fix as validated.
+- Depot was checked as a possible validation route: no UTetris repository or CI runs are registered in the connected Depot organisation, and the usage endpoint did not expose an included allowance or plan status. No Depot job was started to avoid risking charges under the R0 constraint.
+
+## 2026-12-24 — community-informed garbage-opening coaching
+
+- Reviewed player downstack guidance from Tetris Concept, the TETRIS-FAQ Cheese guide and How to Tetris, plus community tools Blockfish, four-tris and Fumen.
+- Changed replay review focus priority so a recorded lock that covers previously empty cells in a surviving original-garbage row, with no immediate clear for the next piece, takes precedence over a generic sampled-alternative comparison.
+- The coach now names the affected columns and explains the potential extra upstack required before reaching the garbage. It remains a cue, not a mistake verdict.
+- Blockfish is retained as a future benchmark/reference only: it is a separate Rust Cheese solver under LGPL-2.1, not a drop-in dependency. No external code or dependency was added.
+- Added a regression assertion for exact affected-column coaching. Exact-head tests/build/E2E have not run; no runtime validation is claimed.
+
+## 2026-12-24 — specify next-stage community-informed downstack analysis
+
+- Added [docs/DOWNSTACK_ANALYSIS_PLAN.md](DOWNSTACK_ANALYSIS_PLAN.md) covering an explicitly bounded search over up to five known preview pieces, original-garbage row tracking, real residue cost, temporary-upstack and dirty/non-linear route comparisons, board-centred route review, and fair Blockfish benchmark criteria.
+- Grounded the scope in Tetris Concept, TETRIS-FAQ Cheese guidance, How to Tetris' advanced downstacking material, Blockfish's own README/licence, and Four-tris practice references.
+- Important correction to overly simple coaching: covering a hole is not automatically a mistake. Residue can clear naturally, and a temporary upstack or dirty placement can create a better continuation. Existing access warnings must remain cues, not grades.
+- This is a documented design/roadmap increment only. No five-piece search, route-cost engine, new dependency or solver integration has been implemented yet. Existing analysis remains bounded to direct, two-piece and three-piece witnesses.
+- Exact-head tests/build/E2E remain unrun; no runtime validation is claimed.
+
 # UTetris Active Tasks
 
 **Last updated:** 2026-12-24  
@@ -28,7 +290,13 @@ The source transfer itself is complete and verified: 152 files, including all se
 
 ## Current product priority — finish downstack coaching
 
-Continue UT-012 using sustained Cheese runs, varied piece sequences and garbage patterns, and replay evidence. Build coaching around what the player actually did, not predetermined permutations or generic stack advice. Replay-derived attempts are tracked locally against the exact board, garbage mask, active piece, queue and witness window; repeat guidance is limited to the same exact position. PR #4 added exact-position history, and PR #6 made its identity ruleset/randomiser-version-aware and showed that history during practice. PR #8 added descriptive cross-run sample summaries across distinct seeds, separated by witness window, Cheese target (10L, 18L or 100L), garbage generator and mechanics version. It was squash-merged at `cdf8e8c18dc17d551e2154ad4843e2c4b0943136`; source-matched GitLab Beta pipeline [3244187652](https://gitlab.com/six-group5701852/utetris/-/pipelines/3244187652) passed 519 simulation tests, 64 web tests, production build and 54/54 Chromium E2E tests. Pass rates are attempt-weighted and shown with distinct seed/position counts; they are not a skill rating. Validate the player journey across varied Cheese runs and define a defensible completion standard before moving on to finesse.
+Continue UT-012 using sustained Cheese runs, varied piece sequences and garbage patterns, and replay evidence. Build coaching around what the player actually did, not predetermined permutations or generic stack advice. Replay-derived attempts are tracked locally against the exact board, garbage mask, active piece, queue and witness window; repeat guidance is limited to the same exact position. PR #4 added exact-position history, and PR #6 made its identity ruleset/randomiser-version-aware and showed that history during practice. PR #8 added descriptive cross-run sample summaries across distinct seeds, separated by witness window, Cheese target (10L, 18L or 100L), garbage generator and mechanics version. It was squash-merged at `cdf8e8c18dc17d551e2154ad4843e2c4b0943136`; source-matched GitLab Beta pipeline [3244187652](https://gitlab.com/six-group5701852/utetris/-/pipelines/3244187652) passed 519 simulation tests, 64 web tests, production build and 54/54 Chromium E2E tests. Pass rates are attempt-weighted and shown with distinct seed/position counts; they are not a skill rating. The next increment adds an earliest-retained-completed result per exact position so repeated retries do not dominate every summary. PR #10 also introduces an interactive replay game review: a chronological lock list selects the corresponding post-lock board state, updates evidence-based coaching, and shows the observed landing beside bounded geometric alternatives. See [REPLAY_GAME_REVIEW.md](REPLAY_GAME_REVIEW.md) for the interaction design, evidence rules, limitations and next stages. The position-balanced evidence passed GitLab pipeline 3244391568. The first interactive-review snapshot passed pipeline [3244414388](https://gitlab.com/six-group5701852/utetris/-/pipelines/3244414388) with 519 simulation tests, 70 web tests, a production build and 54/54 Chromium E2E tests. Final exact-source pipeline [3244443066](https://gitlab.com/six-group5701852/utetris/-/pipelines/3244443066) passed 519 simulation tests, 70 web tests, production build and 54/54 Chromium E2E tests, including the live-Cheese alternative comparison. All 13 changed files matched between GitHub and GitLab. Validate the player journey across varied Cheese runs and define a defensible completion standard before moving on to finesse.
+
+## Replay review increment — PR #10
+
+The review now also has evidence-based **Previous / Next key moment** navigation across its sampled move list. In Cheese replays it promotes exact replay-derived direct-clear, two-piece setup, three-piece recovery and blocked/narrowed original-garbage opening witnesses ahead of generic line-clear/hole/height events at the same tick. Destinations must match a sampled move-list entry; detail text explains the bounded untimed witness. Every destination remains selectable in the move list. No severity threshold or strategic move grade is inferred. Unit and seeded Sprint browser E2E coverage were added; all 15 changed PR file contents match exactly in the GitLab validation mirror, including the three follow-up status-document updates; pipeline [3244554783](https://gitlab.com/six-group5701852/utetris/-/pipelines/3244554783) was rejected before runner startup with `ci_quota_exceeded`, so no tests ran.
+
+The review now supports move selection, post-lock board navigation, factual coaching, bounded alternative-board comparisons and a one-placement retry from the exact pre-lock replay state. The retry is verified by re-executing its inputs through the canonical tick engine, compares the original landing and full resulting board, preserves Cheese/100L state and HOLD availability, exposes a retry action after review, and returns to the original review. It is deliberately not a move grade and does not affect Sprint records or persistent practice history. Unit and seeded browser E2E coverage were added. Exact-source GitLab pipeline [3244499666](https://gitlab.com/six-group5701852/utetris/-/pipelines/3244499666) was rejected before runner startup due to exhausted CI quota; this is blocked validation, not a code-test failure. Subsequent HOLD-state and retry-action corrections are also unvalidated and require a fresh exact-head pipeline when quota is available. A fresh Vercel preview was blocked by the free daily deployment limit. The latest available preview is from an earlier commit and is not valid evidence for the retry feature.
 
 ## Next training priorities
 
@@ -48,3 +316,16 @@ Old-repository PRs #213–#217 and #268 were selectively consolidated into clean
 - Bots are approved as a future offline/solo feature.
 - R0 budget; no paid services or deployments without explicit approval.
 - Do not claim CI, build, browser, mobile or production validation that has not occurred.
+
+
+## Long-run replay key-moment alignment — PR #10
+
+The 200-placement move-list sampler now reserves the exact ticks used by the Cheese downstack key-moment analysis, then samples the remaining slots across the replay. This keeps every bounded downstack key moment selectable on long runs without increasing the list cap; original move numbers remain intact. A 401-placement unit test was added. Validation has not run locally or in CI; keep PR #10 open until exact-head checks pass.
+
+
+The latest documentation checkpoint is `e97be61d7601a9835181bc1137db8d26bf8e275c`; the long-run move-list fix itself is in implementation commit `f6f37e84055d4287210e13a841ab6807218bf846`. Exact-head tests/build/E2E remain pending. The Vercel check is a deployment-rate-limit failure, not a test result.
+
+
+## Progressive replay retry hints — PR #10
+
+The retry's fixed generic hint text has been replaced with a three-step sequence grounded in the selected replay lock: piece/stack observation, recorded orientation and column relative to the retry's starting orientation, then exact pose and line-clear outcome. The final hint explicitly avoids claiming optimality. A focused unit regression test verifies the evidence is reflected accurately. Exact-head CI remains blocked by GitLab's exhausted quota; do not merge until validation succeeds.

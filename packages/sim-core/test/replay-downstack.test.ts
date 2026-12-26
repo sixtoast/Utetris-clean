@@ -2,9 +2,10 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { BOARD_HEIGHT, BOARD_WIDTH, createEmptyBoard } from "../src/board.ts";
-import { inspectDownstackPlacementImpact, inspectGarbageOpeningChanges, inspectNextPieceGarbageOpportunities, inspectReplayDownstackOpportunities, inspectThreePieceRecoveryRoute, inspectTwoPieceSetupRoutes } from "../src/replay-downstack.ts";
+import { getDownstackRouteRefill, inspectReplayPositionMultiPieceDownstackRoute, inspectDownstackPlacementImpact, inspectDownstackRouteResidue, inspectGarbageOpeningChanges, inspectMultiPieceDownstackRoute, inspectNextPieceGarbageOpportunities, inspectReplayDownstackOpportunities, inspectThreePieceRecoveryRoute, inspectTwoPieceSetupRoutes } from "../src/replay-downstack.ts";
 import { createReplayPlayback, REPLAY_SCHEMA_VERSION, type ReplayRecord } from "../src/replay.ts";
-import { RANDOMISER_VERSION, RULESET_ID, RULESET_VERSION } from "../src/simulation.ts";
+import { CHEESE_RACE_GARBAGE_GENERATOR_VERSION, pushCheeseGarbageRow } from "../src/cheese-garbage.ts";
+import { advanceSimulationTickWithTransitions, createCheeseRaceSimulation, createCheeseSimulation, RANDOMISER_VERSION, RULESET_ID, RULESET_VERSION, type SimulationEvent, type SimulationState } from "../src/simulation.ts";
 import type { SeedWordsHex } from "../src/randomiser.ts";
 
 const seed = ["12345678", "9abcdef0", "0badf00d", "c001d00d"] as unknown as SeedWordsHex;
@@ -112,6 +113,12 @@ test("records actual Cheese board openings and the real next piece after a lock"
   assert.ok(observations[0].nextPiece!.candidatePlacements > 0);
   assert.ok(observations[0].placementImpact);
   assert.ok(observations[0].placementImpact!.candidateLandings > 0);
+  assert.ok("multiPieceRoute" in observations[0]);
+  if (observations[0].multiPieceRoute?.status === "found") {
+    assert.ok(observations[0].multiPieceRoute.route);
+    assert.ok(observations[0].multiPieceRoute.route!.length >= 1);
+    assert.ok(observations[0].multiPieceRoute.route!.length <= 5);
+  }
   assert.ok(
     observations[0].placementImpact!.sampledAlternativeLandings <= 6,
   );
@@ -132,6 +139,253 @@ test("records actual Cheese board openings and the real next piece after a lock"
     assert.ok(observations[0].nextPiece!.example);
     assert.equal(observations[0].nextPiece!.example!.landingCells.length, 4);
   }
+});
+
+// Scripted alternating one-cell movement + hard drops exercise the canonical replay path;
+// these controlled traces are not presented as human play or a skill-quality benchmark.
+test("analyses deterministic multi-lock Cheese replays across 10L, 18L and 100L", () => {
+  const seeds = [
+    seed,
+    ["87654321", "0fedcba9", "c3d2e1f0", "8796a5b4"] as unknown as SeedWordsHex,
+    ["a1b2c3d4", "10293847", "55667788", "90abcdef"] as unknown as SeedWordsHex,
+  ] as const;
+  const targets = [
+    {
+      label: "10L",
+      challenge: {
+        mode: "cheese" as const,
+        garbage_height: 10,
+        garbage_generator_version: "utetris.cheese-garbage-v1" as const,
+      },
+    },
+    {
+      label: "18L",
+      challenge: {
+        mode: "cheese" as const,
+        garbage_height: 18,
+        garbage_generator_version: "utetris.cheese-garbage-v1" as const,
+      },
+    },
+    {
+      label: "100L",
+      challenge: {
+        mode: "cheese" as const,
+        garbage_height: 10,
+        garbage_rows_target: 100 as const,
+        garbage_generator_version: CHEESE_RACE_GARBAGE_GENERATOR_VERSION,
+      },
+    },
+  ];
+
+  let replayCount = 0;
+  let observedLockCount = 0;
+  let simulatedLockCount = 0;
+  for (let seedIndex = 0; seedIndex < seeds.length; seedIndex += 1) {
+    for (const target of targets) {
+      let state = target.label === "100L"
+        ? createCheeseRaceSimulation(seeds[seedIndex], 10)
+        : createCheeseSimulation(seeds[seedIndex], target.label === "10L" ? 10 : 18);
+      const events: ReplayRecord["events"][number][] = [];
+      for (let tick = 0; tick < 3 && state.status === "active"; tick += 1) {
+        const control = (seedIndex + tick) % 2 === 0 ? "left" as const : "right" as const;
+        const seq = tick * 3;
+        const tickEvents: ReplayRecord["events"][number][] = [
+          { tick, seq, type: "key_down", control },
+          { tick, seq: seq + 1, type: "press", action: "hard_drop" },
+          { tick, seq: seq + 2, type: "key_up", control },
+        ];
+        events.push(...tickEvents);
+        state = advanceSimulationTickWithTransitions(state, tickEvents).state;
+      }
+      const durationTicks = state.elapsedTicks;
+      const replayOptions = { ...options, maxDurationTicks: Math.max(options.maxDurationTicks, durationTicks) };
+      const record: ReplayRecord = {
+        ...cheeseReplay(events, durationTicks),
+        seed: seeds[seedIndex],
+        challenge: target.challenge,
+      };
+      const playback = createReplayPlayback(record, replayOptions);
+      const final = playback.seek(durationTicks);
+      assert.equal(final.state.piecesLocked, state.piecesLocked, `${target.label} seed ${seedIndex + 1}`);
+      assert.ok(final.state.garbageMask, `${target.label} seed ${seedIndex + 1}`);
+
+      const observations = inspectReplayDownstackOpportunities(record, playback, 32);
+      const repeated = inspectReplayDownstackOpportunities(
+        record,
+        createReplayPlayback(record, replayOptions),
+        32,
+      );
+      assert.equal(observations.length, state.piecesLocked, `${target.label} seed ${seedIndex + 1}`);
+      assert.deepEqual(observations, repeated, `${target.label} seed ${seedIndex + 1} deterministic analysis`);
+      assert.deepEqual(observations.map((item) => item.tick), Array.from({ length: state.piecesLocked }, (_, index) => index));
+      for (const observation of observations) {
+        assert.ok(observation.lockedPiece, `${target.label} seed ${seedIndex + 1}`);
+        assert.ok(observation.garbageRowsRemaining >= 0, `${target.label} seed ${seedIndex + 1}`);
+        if (target.label === "100L") {
+          // Only generated rows exist on the board; future target rows are not yet present.
+          assert.ok(
+            observation.openings.length <= observation.garbageRowsRemaining,
+            `${target.label} seed ${seedIndex + 1}`,
+          );
+        } else {
+          // Covered holes remain original garbage rows but are not currently open.
+          assert.ok(
+            observation.openings.length <= observation.garbageRowsRemaining,
+            `${target.label} seed ${seedIndex + 1}`,
+          );
+        }
+        if (observation.placementImpact) {
+          assert.equal(observation.placementImpact.lockedPiece, observation.lockedPiece.type);
+          assert.ok(observation.placementImpact.candidateLandings > 0);
+        }
+      }
+      if (target.label === "100L") {
+        assert.equal(final.state.garbageRowsTarget, 100);
+        assert.equal(final.state.garbageHoles?.length, 100);
+        assert.ok((final.state.garbageRowsGenerated ?? 0) >= 10);
+        assert.ok((final.state.garbageRowsGenerated ?? 0) <= 100);
+      }
+      replayCount += 1;
+      observedLockCount += observations.length;
+      simulatedLockCount += state.piecesLocked;
+    }
+  }
+
+  assert.equal(replayCount, 9);
+  assert.equal(observedLockCount, simulatedLockCount);
+  assert.ok(observedLockCount >= 24, `expected at least 24 observed locks, received ${observedLockCount}`);
+});
+
+// A bounded route-search policy produces reproducible garbage-directed traces.
+// This is solver-guided synthetic play, not human behaviour or a skill benchmark.
+test("replays solver-guided garbage-directed placements through canonical Cheese ticks", (t) => {
+  const seeds = [
+    seed,
+    ["87654321", "0fedcba9", "c3d2e1f0", "8796a5b4"] as unknown as SeedWordsHex,
+    ["a1b2c3d4", "10293847", "55667788", "90abcdef"] as unknown as SeedWordsHex,
+  ] as const;
+  const targets = [
+    { label: "10L", create: (caseSeed: SeedWordsHex) => createCheeseSimulation(caseSeed, 10), challenge: { mode: "cheese" as const, garbage_height: 10, garbage_generator_version: "utetris.cheese-garbage-v1" as const } },
+    { label: "18L", create: (caseSeed: SeedWordsHex) => createCheeseSimulation(caseSeed, 18), challenge: { mode: "cheese" as const, garbage_height: 18, garbage_generator_version: "utetris.cheese-garbage-v1" as const } },
+    { label: "100L", create: (caseSeed: SeedWordsHex) => createCheeseRaceSimulation(caseSeed, 10), challenge: { mode: "cheese" as const, garbage_height: 10, garbage_rows_target: 100 as const, garbage_generator_version: CHEESE_RACE_GARBAGE_GENERATOR_VERSION } },
+  ];
+  let replayCount = 0;
+  let routeGuidedPlacements = 0;
+  let directClearPlacements = 0;
+  let fallbackPlacements = 0;
+  let lockObservations = 0;
+  const routeDepths: number[] = [];
+  const runOutcomes: Array<{ target: string; locks: number; garbageRowsCleared: number; status: SimulationState["status"] }> = [];
+
+  for (const caseSeed of seeds) {
+    for (const target of targets) {
+      let state = target.create(caseSeed);
+      const events: ReplayRecord["events"][number][] = [];
+      let nextSequence = 0;
+      for (let lock = 0; lock < 3 && state.status === "active"; lock += 1) {
+        // Run the expensive bounded route search once per replay. Later locks
+        // still exercise canonical direct-clear and fallback placement handling.
+        const route = lock === 0
+          ? inspectReplayPositionMultiPieceDownstackRoute(state, {
+              maxNodes: 48,
+              maxCandidatesPerNode: 8,
+              maxRoutes: 2,
+            })
+          : null;
+        const direct = state.garbageMask
+          ? inspectNextPieceGarbageOpportunities(
+              state.board,
+              state.garbageMask,
+              state.activePiece.type,
+              state.activePiece,
+            )
+          : null;
+        const path = route?.route?.[0]?.inputPath ??
+          direct?.example?.inputPath ??
+          ["hard_drop" as const];
+        if (route?.route?.[0]) {
+          routeGuidedPlacements += 1;
+          routeDepths.push(route.route.length);
+        } else if (direct?.example) directClearPlacements += 1;
+        else fallbackPlacements += 1;
+
+        const beforeLocks = state.piecesLocked;
+        for (const action of path) {
+          const tick = state.nextTick;
+          const seq = nextSequence;
+          if (action === "left" || action === "right") {
+            events.push(
+              { tick, seq, type: "key_down", control: action },
+              { tick, seq: seq + 1, type: "key_up", control: action },
+            );
+            nextSequence += 2;
+          } else if (action === "down") {
+            events.push(
+              { tick, seq, type: "key_down", control: "soft_drop" },
+              { tick, seq: seq + 1, type: "key_up", control: "soft_drop" },
+            );
+            nextSequence += 2;
+          } else if (action === "rotate_cw" || action === "rotate_ccw") {
+            events.push({ tick, seq, type: "press", action: action === "rotate_cw" ? "rotate_clockwise" : "rotate_counter_clockwise" });
+            nextSequence += 1;
+          } else {
+            events.push({ tick, seq, type: "press", action: "hard_drop" });
+            nextSequence += 1;
+          }
+          state = advanceSimulationTickWithTransitions(state, events.filter((event) => event.tick === tick)).state;
+          // The replay event list is assembled independently from the same deterministic state.
+          if (state.status !== "active" || state.piecesLocked > beforeLocks) break;
+        }
+        if (state.piecesLocked === beforeLocks) {
+          const tick = state.nextTick;
+          const drop = { tick, seq: nextSequence, type: "press" as const, action: "hard_drop" as const };
+          nextSequence += 1;
+          events.push(drop);
+          state = advanceSimulationTickWithTransitions(state, [drop]).state;
+        }
+        assert.equal(state.piecesLocked, beforeLocks + 1, target.label + " lock " + lock);
+      }
+
+      const record: ReplayRecord = {
+        ...cheeseReplay(events, state.elapsedTicks),
+        seed: caseSeed,
+        challenge: target.challenge,
+      };
+      const replayOptions = { ...options, maxDurationTicks: Math.max(options.maxDurationTicks, state.elapsedTicks) };
+      const playback = createReplayPlayback(record, replayOptions);
+      const final = playback.seek(state.elapsedTicks);
+      assert.equal(final.state.piecesLocked, state.piecesLocked, target.label);
+      const observations = inspectReplayDownstackOpportunities(record, playback, 32);
+      assert.equal(observations.length, state.piecesLocked, target.label);
+      assert.deepEqual(
+        observations,
+        inspectReplayDownstackOpportunities(record, createReplayPlayback(record, replayOptions), 32),
+        target.label + " deterministic replay-derived analysis",
+      );
+      lockObservations += observations.length;
+      replayCount += 1;
+      runOutcomes.push({
+        target: target.label,
+        locks: state.piecesLocked,
+        garbageRowsCleared: state.garbageRowsCleared ?? 0,
+        status: state.status,
+      });
+    }
+  }
+
+  assert.equal(replayCount, 9);
+  const selectedPlacements = routeGuidedPlacements + directClearPlacements + fallbackPlacements;
+  assert.equal(selectedPlacements, lockObservations);
+  assert.ok(routeGuidedPlacements + directClearPlacements > 0, "at least one placement should follow a discovered route or direct-clear witness");
+  t.diagnostic("Synthetic policy coverage: " + JSON.stringify({
+    replayCount,
+    lockObservations,
+    routeGuidedPlacements,
+    directClearPlacements,
+    fallbackPlacements,
+    routeDepths,
+    runOutcomes,
+  }));
 });
 
 test("rejects a garbage mask that marks an empty cell", () => {
@@ -205,6 +459,30 @@ test("finds a real two-piece setup route without claiming it is a timed or optim
   assert.ok(result.example!.openingChanges.length > 0);
   assert.ok(result.example!.openingChanges.some((change) =>
     change.beforeColumns.length > change.afterColumns.length,
+  ));
+
+  // Compare real route witnesses from the same starting board and exact O,O queue.
+  // The first O temporarily occupies two original opening columns; the second
+  // O completes the clear. This is a factual access trace, not an efficiency grade.
+  const routeSearch = inspectMultiPieceDownstackRoute(board, garbageMask, ["O", "O"], {
+    maxNodes: 96,
+    maxCandidatesPerNode: 128,
+    maxRoutes: 32,
+  });
+  assert.equal(routeSearch.status, "found");
+  assert.ok(routeSearch.comparisons.length > 0);
+  assert.ok(routeSearch.comparisons.some((comparison) =>
+    comparison.firstPlacementOpeningAccess.some((opening) =>
+      opening.status === "covered-by-first-placement",
+    ),
+  ));
+  assert.ok(routeSearch.comparisons.some((comparison) =>
+    comparison.firstPlacementOpeningAccess.some((opening) =>
+      opening.status === "still-open",
+    ),
+  ));
+  assert.ok(routeSearch.comparisons.every((comparison) =>
+    comparison.placementsToFirstGarbageClear === 2,
   ));
 });
 
@@ -418,4 +696,623 @@ test("rejects invalid row metadata and inconsistent garbage masks for opening ch
     () => inspectGarbageOpeningChanges(board, invalidMask, afterBoard, afterMask, []),
     /cannot mark an empty board cell/,
   );
+});
+
+
+test("finds a reproducible multi-piece route using a five-piece known preview", () => {
+  const board = createEmptyBoard();
+  const garbageMask = new Uint8Array(board.length);
+  const bottom = (BOARD_HEIGHT - 1) * BOARD_WIDTH;
+  for (const x of [0, 1, 2, 7, 8, 9]) {
+    board[bottom + x] = 1;
+    garbageMask[bottom + x] = 1;
+  }
+
+  const result = inspectMultiPieceDownstackRoute(
+    board,
+    garbageMask,
+    ["O", "O", "T", "I", "S"],
+    { maxNodes: 96, maxCandidatesPerNode: 64 },
+  );
+
+  assert.equal(result.status, "found");
+  assert.ok(result.route);
+  assert.ok(result.route!.length >= 2 && result.route!.length <= 5);
+  assert.deepEqual(
+    result.route!.map((step) => step.piece),
+    result.pieces.slice(0, result.route!.length),
+  );
+  assert.ok(result.route!.slice(0, -1).every((step) => step.garbageRowsCleared === 0));
+  assert.equal(result.route!.at(-1)!.garbageRowsCleared, 1);
+  assert.equal(result.route!.at(-1)!.remainingGarbageRows, 0);
+  assert.equal(result.route![0].inputPath.at(-1), "hard_drop");
+  assert.equal(result.route![1].inputPath.at(-1), "hard_drop");
+  assert.equal(result.route![1].board.length, BOARD_WIDTH * BOARD_HEIGHT);
+  assert.equal(result.route![1].garbageMask.length, BOARD_WIDTH * BOARD_HEIGHT);
+  assert.equal(typeof result.searchComplete, "boolean");
+  assert.ok(result.limitations.some((limitation) => limitation.includes("not a fastest, safest, best or optimal route")));
+  assert.ok(result.nodesExpanded <= result.nodeBudget);
+  assert.ok(result.nodesDiscovered <= result.nodeBudget);
+  assert.ok(result.nodesDiscovered >= result.nodesExpanded);
+  assert.ok(result.candidatesExamined > 0);
+});
+
+test("finds a genuine four-placement recovery route when four O pieces are required", () => {
+  const board = createEmptyBoard();
+  const garbageMask = new Uint8Array(board.length);
+  const bottom = (BOARD_HEIGHT - 1) * BOARD_WIDTH;
+
+  // Eight adjacent empty cells in one original-garbage row require four
+  // two-cell O placements. No earlier placement can complete the row.
+  for (const x of [8, 9]) {
+    board[bottom + x] = 1;
+    garbageMask[bottom + x] = 1;
+  }
+
+  const result = inspectMultiPieceDownstackRoute(
+    board,
+    garbageMask,
+    ["O", "O", "O", "O"],
+    { maxNodes: 512, maxCandidatesPerNode: 128, maxRoutes: 1 },
+  );
+
+  assert.equal(result.status, "found");
+  assert.ok(result.route);
+  assert.equal(result.route.length, 4);
+  assert.deepEqual(result.route.map(step => step.piece), ["O", "O", "O", "O"]);
+  assert.deepEqual(result.route.map(step => step.garbageRowsCleared), [0, 0, 0, 1]);
+  assert.equal(result.route[3]?.remainingGarbageRows, 0);
+  assert.equal(result.pieces.length, 4);
+  assert.ok(result.nodesExpanded <= result.nodeBudget);
+  assert.ok(result.nodesDiscovered <= result.nodeBudget);
+});
+
+test("finds a genuine five-placement recovery route across four O setups and a vertical I clear", () => {
+  const board = createEmptyBoard();
+  const garbageMask = new Uint8Array(board.length);
+  const bottom = (BOARD_HEIGHT - 1) * BOARD_WIDTH;
+
+  // One original-garbage cell remains in the row. Four O placements fill
+  // eight of the nine open cells; a vertical I fills the final cell.
+  board[bottom + 9] = 1;
+  garbageMask[bottom + 9] = 1;
+
+  const result = inspectMultiPieceDownstackRoute(
+    board,
+    garbageMask,
+    ["O", "O", "O", "O", "I"],
+    { maxNodes: 512, maxCandidatesPerNode: 128, maxRoutes: 1 },
+  );
+
+  assert.equal(result.status, "found");
+  assert.ok(result.route);
+  assert.equal(result.route.length, 5);
+  assert.deepEqual(result.route.map(step => step.piece), ["O", "O", "O", "O", "I"]);
+  assert.deepEqual(result.route.map(step => step.garbageRowsCleared), [0, 0, 0, 0, 1]);
+  assert.equal(result.route[4]?.remainingGarbageRows, 0);
+  assert.equal(result.pieces.length, 5);
+  assert.ok(result.nodesExpanded <= result.nodeBudget);
+  assert.ok(result.nodesDiscovered <= result.nodeBudget);
+});
+
+test("evaluates a deterministic seeded Cheese position corpus across 10L, 18L and 100L", () => {
+  const seeds = [
+    seed,
+    ["87654321", "0fedcba9", "c3d2e1f0", "8796a5b4"],
+    ["a1b2c3d4", "10293847", "55667788", "90abcdef"],
+    ["0f1e2d3c", "4b5a6978", "12345678", "9abcdef0"],
+  ] as const;
+  const cases = seeds.flatMap((caseSeed, seedIndex) => [
+    { label: `10L-seed-${seedIndex + 1}`, state: createCheeseSimulation(caseSeed, 10) },
+    { label: `18L-seed-${seedIndex + 1}`, state: createCheeseSimulation(caseSeed, 18) },
+    { label: `100L-seed-${seedIndex + 1}`, state: createCheeseRaceSimulation(caseSeed, 10) },
+  ]);
+
+  assert.equal(cases.length, 12);
+  for (const item of cases) {
+    assert.equal(item.state.status, "active", item.label);
+    assert.ok(item.state.garbageMask, item.label);
+    assert.ok(item.state.queue.pending.length >= 3, item.label);
+
+    const first = inspectReplayPositionMultiPieceDownstackRoute(item.state);
+    const second = inspectReplayPositionMultiPieceDownstackRoute(item.state);
+    assert.ok(first, item.label);
+    assert.ok(second, item.label);
+    assert.equal(first.status, second.status, item.label);
+    assert.deepEqual(first.pieces, second.pieces, item.label);
+    assert.deepEqual(first.route, second.route, item.label);
+    assert.deepEqual(first.comparisons, second.comparisons, item.label);
+    assert.equal(first.nodesDiscovered, second.nodesDiscovered, item.label);
+    assert.ok(first.nodesDiscovered <= first.nodeBudget, item.label);
+    assert.ok(first.nodesExpanded <= first.nodeBudget, item.label);
+    assert.ok(first.candidatesExamined <= first.nodeBudget * first.candidatesPerNode, item.label);
+    assert.equal(first.pieces.length, Math.min(5, item.state.queue.pending.length + 1), item.label);
+
+    if (item.label.startsWith("100L")) {
+      assert.equal(first.nodeBudget, 96, item.label);
+      assert.equal(item.state.garbageHoles?.length, 100, item.label);
+      assert.equal(item.state.garbageRowsGenerated, 10, item.label);
+    }
+  }
+});
+
+test("tracks an original garbage hole even when a player placement currently covers it", () => {
+  const board = createEmptyBoard();
+  const garbageMask = new Uint8Array(board.length);
+  const row = BOARD_HEIGHT - 1;
+  const start = row * BOARD_WIDTH;
+  for (let x = 0; x < BOARD_WIDTH; x += 1) {
+    if (x === 4) continue;
+    board[start + x] = 1;
+    garbageMask[start + x] = 1;
+  }
+  board[start + 4] = 1; // Player-built cover; the provenance mask still identifies the original hole.
+
+  const trace = inspectDownstackRouteResidue(board, garbageMask, []);
+  assert.equal(trace.length, 1);
+  assert.equal(trace[0].initialGarbageRow, row);
+  assert.equal(trace[0].holeColumn, 4);
+  assert.equal(trace[0].initialHoleOpen, false);
+  assert.equal(trace[0].initialPlayerCellsAboveHole, 0);
+  assert.equal(trace[0].finalHoleStillOpen, false);
+  assert.equal(trace[0].status, "no-player-residue-observed");
+});
+
+test("traces player residue naturally removed by a line clear above a garbage hole", () => {
+  const initialBoard = createEmptyBoard();
+  const initialMask = new Uint8Array(initialBoard.length);
+  const garbageRow = BOARD_HEIGHT - 1;
+  const garbageStart = garbageRow * BOARD_WIDTH;
+  for (let x = 0; x < BOARD_WIDTH; x += 1) {
+    if (x === 4) continue;
+    initialBoard[garbageStart + x] = 1;
+    initialMask[garbageStart + x] = 1;
+  }
+  const playerRow = (garbageRow - 1) * BOARD_WIDTH;
+  for (let x = 3; x < BOARD_WIDTH; x += 1) initialBoard[playerRow + x] = 1;
+
+  const afterBoard = createEmptyBoard();
+  const afterMask = new Uint8Array(afterBoard.length);
+  for (let x = 0; x < BOARD_WIDTH; x += 1) {
+    if (x === 4) continue;
+    afterBoard[garbageStart + x] = 1;
+    afterMask[garbageStart + x] = 1;
+  }
+  afterBoard[playerRow + 1] = 1; // The T's top cell compacts down after its row clears.
+
+  const trace = inspectDownstackRouteResidue(initialBoard, initialMask, [{
+    piece: "T",
+    landing: { type: "T", orientation: 0, x: 0, y: garbageRow - 2 },
+    landingCells: [{ x: 1, y: garbageRow - 2 }, { x: 0, y: garbageRow - 1 }, { x: 1, y: garbageRow - 1 }, { x: 2, y: garbageRow - 1 }],
+    inputPath: ["hard_drop"],
+    board: Array.from(afterBoard),
+    garbageMask: Array.from(afterMask),
+    linesCleared: 1,
+    clearedRows: [garbageRow - 1],
+    garbageRowsCleared: 0,
+    garbageRowsFed: 0,
+    remainingGarbageRows: 1,
+    objectiveComplete: false,
+    topOut: false,
+  }]);
+
+  assert.equal(trace.length, 1);
+  assert.equal(trace[0].initialGarbageRow, garbageRow);
+  assert.equal(trace[0].holeColumn, 4);
+  assert.equal(trace[0].initialPlayerCellsAboveHole, 1);
+  assert.equal(trace[0].residueClearedAtPlacement, 1);
+  assert.equal(trace[0].residueClearedByLineClear, true);
+  assert.equal(trace[0].finalPlayerCellsAboveHole, 0);
+  assert.equal(trace[0].finalHoleStillOpen, true);
+  assert.equal(trace[0].status, "residue-cleared-before-garbage");
+});
+
+test("reports rebuilt residue as the final state while retaining the earlier clear event", () => {
+  const initialBoard = createEmptyBoard();
+  const initialMask = new Uint8Array(initialBoard.length);
+  const garbageRow = BOARD_HEIGHT - 1;
+  const garbageStart = garbageRow * BOARD_WIDTH;
+  for (let x = 0; x < BOARD_WIDTH; x += 1) {
+    if (x === 4) continue;
+    initialBoard[garbageStart + x] = 1;
+    initialMask[garbageStart + x] = 1;
+  }
+  const playerRow = (garbageRow - 1) * BOARD_WIDTH;
+  for (let x = 3; x < BOARD_WIDTH; x += 1) initialBoard[playerRow + x] = 1;
+
+  const clearedBoard = createEmptyBoard();
+  const clearedMask = new Uint8Array(clearedBoard.length);
+  for (let x = 0; x < BOARD_WIDTH; x += 1) {
+    if (x === 4) continue;
+    clearedBoard[garbageStart + x] = 1;
+    clearedMask[garbageStart + x] = 1;
+  }
+  clearedBoard[playerRow + 1] = 1;
+
+  const rebuiltBoard = clearedBoard.slice();
+  for (let x = 3; x <= 6; x += 1) rebuiltBoard[(garbageRow - 2) * BOARD_WIDTH + x] = 1;
+
+  const trace = inspectDownstackRouteResidue(initialBoard, initialMask, [
+    {
+      piece: "T",
+      landing: { type: "T", orientation: 0, x: 0, y: garbageRow - 2 },
+      landingCells: [{ x: 1, y: garbageRow - 2 }, { x: 0, y: garbageRow - 1 }, { x: 1, y: garbageRow - 1 }, { x: 2, y: garbageRow - 1 }],
+      inputPath: ["hard_drop"],
+      board: Array.from(clearedBoard),
+      garbageMask: Array.from(clearedMask),
+      linesCleared: 1,
+      clearedRows: [garbageRow - 1],
+      garbageRowsCleared: 0,
+      garbageRowsFed: 0,
+      remainingGarbageRows: 1,
+      objectiveComplete: false,
+      topOut: false,
+    },
+    {
+      piece: "I",
+      landing: { type: "I", orientation: 0, x: 3, y: garbageRow - 2 },
+      landingCells: [{ x: 3, y: garbageRow - 2 }, { x: 4, y: garbageRow - 2 }, { x: 5, y: garbageRow - 2 }, { x: 6, y: garbageRow - 2 }],
+      inputPath: ["hard_drop"],
+      board: Array.from(rebuiltBoard),
+      garbageMask: Array.from(clearedMask),
+      linesCleared: 0,
+      clearedRows: [],
+      garbageRowsCleared: 0,
+      garbageRowsFed: 0,
+      remainingGarbageRows: 1,
+      objectiveComplete: false,
+      topOut: false,
+    },
+  ]);
+
+  assert.equal(trace.length, 1);
+  assert.equal(trace[0].residueClearedAtPlacement, 1);
+  assert.equal(trace[0].residueClearedByLineClear, true);
+  assert.equal(trace[0].finalPlayerCellsAboveHole, 1);
+  assert.equal(trace[0].finalHoleStillOpen, true);
+  assert.equal(trace[0].status, "residue-remains");
+});
+
+test("tracks uncleared garbage rows through clear compaction and 100L refill", () => {
+  const initialBoard = createEmptyBoard();
+  const initialMask = new Uint8Array(initialBoard.length);
+  const garbageRow = BOARD_HEIGHT - 3;
+  const garbageStart = garbageRow * BOARD_WIDTH;
+  const bottom = (BOARD_HEIGHT - 1) * BOARD_WIDTH;
+
+  for (let x = 0; x < BOARD_WIDTH; x += 1) {
+    if (x !== 4) {
+      initialBoard[garbageStart + x] = 1;
+      initialMask[garbageStart + x] = 1;
+    }
+    if (x < 1 || x > 3) {
+      initialBoard[bottom + x] = 1;
+      initialMask[bottom + x] = 1;
+    }
+  }
+
+  const afterBoard = createEmptyBoard();
+  const afterMask = new Uint8Array(afterBoard.length);
+  for (let x = 0; x < BOARD_WIDTH; x += 1) {
+    if (x !== 4) {
+      afterBoard[garbageStart + x] = 1;
+      afterMask[garbageStart + x] = 1;
+    }
+    if (x !== 5) {
+      afterBoard[bottom + x] = 1;
+      afterMask[bottom + x] = 1;
+    }
+  }
+  afterBoard[(BOARD_HEIGHT - 2) * BOARD_WIDTH + 2] = 1; // T top cell after the row clear and refill.
+
+  const trace = inspectDownstackRouteResidue(initialBoard, initialMask, [{
+    piece: "T",
+    landing: { type: "T", orientation: 0, x: 1, y: BOARD_HEIGHT - 2 },
+    landingCells: [
+      { x: 2, y: BOARD_HEIGHT - 2 },
+      { x: 1, y: BOARD_HEIGHT - 1 },
+      { x: 2, y: BOARD_HEIGHT - 1 },
+      { x: 3, y: BOARD_HEIGHT - 1 },
+    ],
+    inputPath: ["hard_drop"],
+    board: Array.from(afterBoard),
+    garbageMask: Array.from(afterMask),
+    linesCleared: 1,
+    clearedRows: [BOARD_HEIGHT - 1],
+    garbageRowsCleared: 1,
+    garbageRowsFed: 1,
+    remainingGarbageRows: 2,
+    objectiveComplete: false,
+    topOut: false,
+  }]);
+
+  const survivingRow = trace.find((item) => item.initialGarbageRow === garbageRow);
+  const clearedRow = trace.find((item) => item.initialGarbageRow === BOARD_HEIGHT - 1);
+  assert.ok(survivingRow);
+  assert.ok(clearedRow);
+  assert.equal(survivingRow.observations[0].garbageRow, garbageRow);
+  assert.equal(survivingRow.finalGarbageRow, garbageRow);
+  assert.equal(survivingRow.finalHoleStillOpen, true);
+  assert.equal(survivingRow.status, "no-player-residue-observed");
+  assert.equal(clearedRow.garbageRowClearedAtPlacement, 1);
+  assert.equal(clearedRow.status, "garbage-row-cleared");
+});
+
+test("returns distinct downstack routes with factual side-by-side comparisons", () => {
+  const board = createEmptyBoard();
+  const garbageMask = new Uint8Array(board.length);
+  const row = BOARD_HEIGHT - 1;
+  const holes = [2, 3, 4, 5, 6];
+
+  // A T can fill either three-cell end of the opening; the following O fills
+  // the remaining pair. The two first landings leave different post-clear boards.
+  const start = row * BOARD_WIDTH;
+  for (let x = 0; x < BOARD_WIDTH; x += 1) {
+    if (holes.includes(x)) continue;
+    board[start + x] = 1;
+    garbageMask[start + x] = 1;
+  }
+
+  const result = inspectMultiPieceDownstackRoute(board, garbageMask, ["T", "O"], {
+    maxNodes: 96,
+    maxCandidatesPerNode: 128,
+    maxRoutes: 32,
+  });
+
+  assert.equal(result.status, "found");
+  assert.ok(result.routes.length >= 2);
+  assert.equal(result.route, result.routes[0]);
+  assert.equal(result.comparisons.length, result.routes.length);
+  assert.equal(result.routeLimit, 32);
+  assert.equal(result.routeLimitReached, false);
+  for (const comparison of result.comparisons) {
+    assert.equal(comparison.placementsToFirstGarbageClear, 2);
+    assert.equal(comparison.originalGarbageRowsCleared, 1);
+    assert.equal(comparison.finalRemainingGarbageRows, 0);
+    assert.equal(comparison.totalLinesCleared, 1);
+    assert.ok(comparison.initialAggregateHeight > 0);
+    assert.ok(comparison.peakAggregateHeight >= comparison.initialAggregateHeight);
+    assert.ok(comparison.peakAggregateHeightIncrease >= 0);
+    assert.equal(comparison.peakAggregateHeightIncrease, Math.max(0, comparison.peakAggregateHeight - comparison.initialAggregateHeight));
+    assert.ok(comparison.peakMaxHeight >= comparison.initialMaxHeight);
+    assert.ok(comparison.peakMaxHeightIncrease >= 0);
+    assert.equal(comparison.finalAggregateHeightDelta, comparison.finalAggregateHeight - comparison.initialAggregateHeight);
+    assert.equal(comparison.finalMaxHeightDelta, comparison.finalMaxHeight - comparison.initialMaxHeight);
+    assert.ok(comparison.initialHoles >= 0);
+    assert.ok(comparison.finalMaxHeight >= 0);
+    assert.ok(comparison.finalHoles >= 0);
+    assert.equal(comparison.residueTraces.length, 5);
+    assert.equal(comparison.residueTraces.filter((trace) => trace.garbageRowClearedAtPlacement === 2).length, 5);
+    assert.equal(comparison.firstPlacementOpeningAccess.length, 5);
+    assert.equal(comparison.firstPlacementOpeningAccess.filter((opening) =>
+      opening.status === "covered-by-first-placement",
+    ).length, 3);
+    assert.equal(comparison.firstPlacementOpeningAccess.filter((opening) =>
+      opening.status === "still-open",
+    ).length, 2);
+  }
+  assert.notDeepEqual(result.routes[0][0].board, result.routes[1][0].board);
+});
+
+test("reports when the requested number of route witnesses truncates comparisons", () => {
+  const board = createEmptyBoard();
+  const garbageMask = new Uint8Array(board.length);
+  const row = BOARD_HEIGHT - 1;
+  const holes = [2, 3, 4, 5, 6];
+  const start = row * BOARD_WIDTH;
+  for (let x = 0; x < BOARD_WIDTH; x += 1) {
+    if (holes.includes(x)) continue;
+    board[start + x] = 1;
+    garbageMask[start + x] = 1;
+  }
+
+  const result = inspectMultiPieceDownstackRoute(board, garbageMask, ["T", "O"], {
+    maxNodes: 96,
+    maxCandidatesPerNode: 128,
+    maxRoutes: 1,
+  });
+
+  assert.equal(result.status, "found");
+  assert.equal(result.routes.length, 1);
+  assert.equal(result.routeLimit, 1);
+  assert.equal(result.routeLimitReached, true);
+  assert.equal(result.searchComplete, false);
+});
+
+test("reconstructs the exact 100L refill sequence and cursor for replay downstack search", () => {
+  const raceReplay: ReplayRecord = {
+    replay_schema_version: REPLAY_SCHEMA_VERSION,
+    ruleset_id: RULESET_ID,
+    ruleset_version: RULESET_VERSION,
+    randomiser_version: RANDOMISER_VERSION,
+    seed,
+    simulation_build_id: options.simulationBuildId,
+    duration_ticks: 1,
+    events: [{ tick: 0, seq: 0, type: "press", action: "hard_drop" }],
+    expected_result: null,
+    challenge: {
+      mode: "cheese",
+      garbage_height: 10,
+      garbage_rows_target: 100,
+      garbage_generator_version: CHEESE_RACE_GARBAGE_GENERATOR_VERSION,
+    },
+  };
+  const playback = createReplayPlayback(raceReplay, options);
+  const initialState = playback.snapshot().state;
+  const afterLock = playback.step().state;
+  assert.equal(afterLock.piecesLocked, 1);
+  const refill = getDownstackRouteRefill(afterLock);
+
+  assert.ok(initialState.garbageHoles);
+  assert.equal(initialState.garbageRowsTarget, 100);
+  assert.equal(initialState.garbageRowsGenerated, 10);
+  assert.equal(afterLock.garbageRowsTarget, 100);
+  assert.deepEqual(afterLock.garbageHoles, initialState.garbageHoles);
+  assert.deepEqual(refill, {
+    holes: afterLock.garbageHoles,
+    rowsGenerated: afterLock.garbageRowsGenerated,
+    rowsCleared: afterLock.garbageRowsCleared,
+    rowsTarget: 100,
+  });
+  assert.equal(refill!.holes.length, 100);
+  assert.deepEqual(getDownstackRouteRefill({
+    garbageHoles: undefined,
+    garbageRowsGenerated: undefined,
+    garbageRowsCleared: undefined,
+    garbageRowsTarget: 10,
+  }), null);
+});
+
+test("routes a post-lock replay position through a realistic 100L row and consumes its next hole", () => {
+  const raceReplay: ReplayRecord = {
+    replay_schema_version: REPLAY_SCHEMA_VERSION,
+    ruleset_id: RULESET_ID,
+    ruleset_version: RULESET_VERSION,
+    randomiser_version: RANDOMISER_VERSION,
+    seed,
+    simulation_build_id: options.simulationBuildId,
+    duration_ticks: 1,
+    events: [{ tick: 0, seq: 0, type: "press", action: "hard_drop" }],
+    expected_result: null,
+    challenge: {
+      mode: "cheese",
+      garbage_height: 10,
+      garbage_rows_target: 100,
+      garbage_generator_version: CHEESE_RACE_GARBAGE_GENERATOR_VERSION,
+    },
+  };
+  const playback = createReplayPlayback(raceReplay, options);
+  const afterLock = playback.step().state;
+  const board = createEmptyBoard();
+  const garbageMask = new Uint8Array(board.length);
+  const bottom = (BOARD_HEIGHT - 1) * BOARD_WIDTH;
+
+  // A normal Cheese row: nine original-garbage cells and one open hole.
+  for (let column = 0; column < BOARD_WIDTH; column += 1) {
+    if (column === 4) continue;
+    board[bottom + column] = 1;
+    garbageMask[bottom + column] = 1;
+  }
+  const holes = [...afterLock.garbageHoles!];
+  const position = {
+    ...afterLock,
+    board,
+    garbageMask,
+    activePiece: { type: "I" as const, orientation: 0 as const, x: 3, y: 0 },
+    queue: {
+      ...afterLock.queue,
+      pending: ["O", "T", "S", "Z"] as typeof afterLock.queue.pending,
+    },
+    garbageRowsTarget: 100,
+    garbageRowsGenerated: 10,
+    garbageRowsCleared: 0,
+    garbageHoles: holes,
+  };
+
+  const result = inspectReplayPositionMultiPieceDownstackRoute(position, { maxNodes: 512, maxCandidatesPerNode: 128, maxRoutes: 1 });
+
+  assert.equal(result?.status, "found");
+  assert.deepEqual(result?.pieces, ["I", "O", "T", "S", "Z"]);
+  assert.equal(result?.route?.length, 1);
+  const firstStep = result!.route![0];
+  assert.equal(firstStep.garbageRowsCleared, 1);
+  assert.equal(firstStep.garbageRowsFed, 1);
+  assert.equal(firstStep.board[bottom + holes[10]], 0);
+  assert.equal(firstStep.garbageMask[bottom + holes[10]], 0);
+  assert.equal(firstStep.board[bottom + ((holes[10] + 1) % BOARD_WIDTH)], 1);
+  assert.equal(firstStep.garbageMask[bottom + ((holes[10] + 1) % BOARD_WIDTH)], 1);
+});
+
+test("applies the exact supplied 100L refill hole after a route clears original garbage", () => {
+  const board = createEmptyBoard();
+  const garbageMask = new Uint8Array(board.length);
+  const bottom = (BOARD_HEIGHT - 1) * BOARD_WIDTH;
+  for (let x = 0; x < BOARD_WIDTH; x += 1) {
+    if (x >= 3 && x <= 6) continue;
+    board[bottom + x] = 1;
+    garbageMask[bottom + x] = 1;
+  }
+
+  const result = inspectMultiPieceDownstackRoute(board, garbageMask, ["I"], {
+    maxNodes: 1,
+    maxCandidatesPerNode: 128,
+    refill: { holes: [5, 2], rowsGenerated: 1, rowsCleared: 0, rowsTarget: 2 },
+  });
+
+  assert.equal(result.status, "found");
+  assert.equal(result.route!.length, 1);
+  assert.equal(result.route![0].garbageRowsCleared, 1);
+  assert.equal(result.route![0].garbageRowsFed, 1);
+  assert.equal(result.route![0].objectiveComplete, false);
+  assert.equal(result.route![0].remainingGarbageRows, 1);
+  const refilledBottom = (BOARD_HEIGHT - 1) * BOARD_WIDTH;
+  assert.equal(result.route![0].board[refilledBottom + 2], 0);
+  assert.equal(result.route![0].garbageMask[refilledBottom + 2], 0);
+  assert.equal(result.route![0].board[refilledBottom + 3], 1);
+  assert.equal(result.route![0].garbageMask[refilledBottom + 3], 1);
+});
+
+test("caps discovered downstack states within the total node budget", () => {
+  const board = createEmptyBoard();
+  const garbageMask = new Uint8Array(board.length);
+  const result = inspectMultiPieceDownstackRoute(
+    board,
+    garbageMask,
+    ["O", "T", "I", "S", "Z"],
+    { maxNodes: 2, maxCandidatesPerNode: 128 },
+  );
+
+  assert.equal(result.status, "not-found-within-search");
+  assert.equal(result.nodesDiscovered, 2);
+  assert.equal(result.nodesExpanded, 2);
+  assert.equal(result.nodeBudget, 2);
+  assert.equal(result.searchComplete, false);
+});
+
+test("reports a bounded no-route result without claiming that no route exists", () => {
+  const board = createEmptyBoard();
+  const garbageMask = new Uint8Array(board.length);
+  const result = inspectMultiPieceDownstackRoute(
+    board,
+    garbageMask,
+    ["O", "T", "I", "S", "Z"],
+    { maxNodes: 1, maxCandidatesPerNode: 1 },
+  );
+
+  assert.equal(result.status, "not-found-within-search");
+  assert.equal(result.route, null);
+  assert.equal(result.nodesExpanded, 1);
+  assert.equal(result.nodesDiscovered, 1);
+  assert.equal(result.searchComplete, false);
+  assert.equal(result.candidateSamplingLimited, true);
+  assert.ok(result.limitations.some((limitation) => limitation.includes("not proof that no route exists")));
+  assert.throws(
+    () => inspectMultiPieceDownstackRoute(board, garbageMask, ["I", "O", "T", "S", "Z", "J"]),
+    /one to five known pieces/,
+  );
+});
+
+
+test("honours the 100L clear-objective completion before refill and top-out checks", () => {
+  const board = createEmptyBoard();
+  const garbageMask = new Uint8Array(board.length);
+  board[0] = 1; // Hidden-row occupancy would top out unless the 100L objective completes first.
+  const bottom = (BOARD_HEIGHT - 1) * BOARD_WIDTH;
+  for (let x = 0; x < BOARD_WIDTH; x += 1) {
+    if (x >= 3 && x <= 6) continue;
+    board[bottom + x] = 1;
+    garbageMask[bottom + x] = 1;
+  }
+
+  const result = inspectMultiPieceDownstackRoute(board, garbageMask, ["I"], {
+    maxNodes: 1,
+    maxCandidatesPerNode: 128,
+    refill: { holes: [2], rowsGenerated: 1, rowsCleared: 0, rowsTarget: 1 },
+  });
+
+  assert.equal(result.status, "found");
+  assert.equal(result.route![0].objectiveComplete, true);
+  assert.equal(result.route![0].garbageRowsFed, 0);
+  assert.equal(result.route![0].topOut, false);
+  assert.equal(result.route![0].remainingGarbageRows, 0);
 });
