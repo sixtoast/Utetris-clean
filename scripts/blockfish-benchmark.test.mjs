@@ -143,8 +143,10 @@ test("runs the protobuf service protocol against a deterministic mock process", 
     binary: process.execPath,
     args: ["-e", source],
     timeoutMs: 5_000,
+    sourceRevision: "mock-blockfish-commit",
   });
   assert.equal(result.engine.version, "blockfish-test");
+  assert.equal(result.engine.sourceRevision, "mock-blockfish-commit");
   assert.equal(result.position.bottomGarbageHoleColumn, 4);
   assert.equal(result.stats.reportedNodes, 1234);
   assert.equal(result.stats.reportedIterations, 56);
