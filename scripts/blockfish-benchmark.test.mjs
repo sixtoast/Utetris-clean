@@ -85,8 +85,7 @@ process.stdin.on("data", chunk => {
     pending = pending.subarray(length.offset + length.value);
     count += 1;
     if (count === 2) {
-      process.stdout.write(frame(result));
-      process.exit(0);
+      process.stdout.write(frame(result), () => process.exit(0));
     }
   }
 });
