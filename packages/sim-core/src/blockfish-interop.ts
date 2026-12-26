@@ -360,7 +360,8 @@ export function replayBlockfishPlacementSequence(
         refill.rowsCleared < 0 ||
         refill.rowsCleared > refill.rowsTarget ||
         refill.rowsGenerated < refill.rowsCleared ||
-        refill.holes.some((hole) => !Number.isInteger(hole) || hole < 0 || hole >= BOARD_WIDTH)) {
+        Array.from({ length: refill.holes.length }, (_, index) => refill.holes[index])
+          .some((hole) => !Number.isInteger(hole) || hole! < 0 || hole! >= BOARD_WIDTH)) {
       return { status: "rejected", reason: "invalid-100l-refill-state" };
     }
   }
