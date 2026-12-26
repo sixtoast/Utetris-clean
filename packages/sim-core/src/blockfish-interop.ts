@@ -67,6 +67,7 @@ export type BlockfishFirstPlacementReplay =
 
 const LIMITATIONS = [
   "Replays discrete geometric inputs only; gravity timing, lock delay and DAS/ARR are not simulated.",
+  "Blockfish SD is a sonic-drop-to-landing action, not a one-cell soft drop; it is replayed as an instant non-locking drop.",
   "A blocked movement or rotation is treated as a no-op, matching ordinary game input handling, and is reported in blockedActions.",
   "HOLD is replayed for this first placement, but the current multi-piece downstack route search does not model future HOLD. Hold-using results are therefore not directly comparable to that search.",
   "Placement-opportunity matching uses the current untimed SRS reachability set, not proof of timed-control reachability.",
@@ -165,10 +166,14 @@ export function replayBlockfishFirstPlacement(
       continue;
     }
 
-    if (action === "left" || action === "right" || action === "sd") {
-      const dx = action === "left" ? -1 : action === "right" ? 1 : 0;
-      const dy = action === "sd" ? 1 : 0;
-      const moved = movePiece(board, state, dx, dy);
+    if (action === "sd") {
+      state = hardDrop(board, state);
+      continue;
+    }
+
+    if (action === "left" || action === "right") {
+      const dx = action === "left" ? -1 : 1;
+      const moved = movePiece(board, state, dx, 0);
       if (moved) state = moved;
       else blockedActions.push({ index, action });
       continue;
