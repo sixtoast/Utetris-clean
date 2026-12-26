@@ -1,17 +1,18 @@
-## 2026-12-26 — Blockfish canonical first-placement comparison
+## 2026-12-26 — Blockfish bottom-row objective benchmark (PR #16)
 
-Earlier dated checklists below preserve the state recorded at the time; the latest status and outstanding work are listed first.
+Earlier dated checklists below preserve the state recorded at the time; this section is current.
 
-- [x] PR [#14](https://github.com/sixtoast/Utetris-clean/pull/14) squash-merged at `3cf3d3f4af284203f5a62cb85596a5f671c9f757`; exact-head run [#68](https://github.com/sixtoast/Utetris-clean/actions/runs/51964631778) passed 538 simulation tests, 83 web-input tests, six Blockfish adapter tests, production build and 56/56 Chromium E2E; post-merge run [#69](https://github.com/sixtoast/Utetris-clean/actions/runs/51965202678) passed.
-- [x] Automatic Vercel production deployment `dpl_4LXW1zpD13ntjTBg3HfixZDAGVrB` reached READY.
-- [x] Added an optional offline Blockfish protobuf adapter, pinned-source CI smoke workflow and strict 100L post-lock position guards.
-- [x] Real solver comparison smoke [#14](https://github.com/sixtoast/Utetris-clean/actions/runs/51965924116) built the pinned executable and replayed all 32 suggestions through UTetris: 32/32 reproduced, 32/32 matched the placement-opportunity set, zero rejected and zero blocked input paths.
-- [x] The smoke position returned 19 HOLD and 13 no-HOLD suggestions. The top HOLD (rank 1) and top no-HOLD (rank 4) both cleared the original bottom garbage row. Search reached the 50,000 queued-node cap, so this is not exhaustive.
-- [x] Added `replayBlockfishFirstPlacement` to simulate HOLD, queue transitions, SRS movement/rotation, sonic drop, hard drop, lock and garbage provenance.
-- [x] Added `scripts/blockfish-compare.mjs` to report per-suggestion canonical replay, opportunity matching, hold compatibility and original-garbage outcomes.
-- [ ] Exact-head main CI for PR [#15](https://github.com/sixtoast/Utetris-clean/pull/15) must pass simulation tests, build and Chromium E2E before merge.
-- [ ] Run the representative Blockfish benchmark on at least 30 comparable positions from three deterministic 100L seeds.
-- [ ] Add representative human Cheese replays and human review; downstack remains incomplete.
+- [x] PR [#15](https://github.com/sixtoast/Utetris-clean/pull/15) merged at `f30678ce7c18df01c50627f60a76efca27cbe23d`; exact-head and post-merge CI passed.
+- [x] Generate deterministic 100L Cheese positions from three fixed seeds, reconstructed through the canonical engine, preserving and fingerprinting the exact refill-hole sequence and cursor.
+- [x] Run pinned Blockfish offline and replay every first-placement suggestion through UTetris's canonical SRS/lock/provenance logic.
+- [x] Compare no-HOLD first placements with retained UTetris route witnesses, requiring the route's residue trace to clear the initial bottom-most garbage row. Blocked paths and HOLD-classification mismatches are excluded.
+- [x] Three-seed smoke [#61](https://github.com/sixtoast/Utetris-clean/actions/runs/51972305305): 45/45 suggestions reproduced and matched geometric opportunities; zero bottom-row route witnesses. All three route searches hit node, candidate and route limits.
+- [x] Objective-aligned 30-position run [#26](https://github.com/sixtoast/Utetris-clean/actions/runs/51972305285): 537/537 suggestions reproduced and matched geometric opportunities; zero bottom-row route witnesses. Seven positions had routes clearing some original-garbage row, but none cleared the initial bottom row.
+- [x] Reported the search limits honestly: all 30 route searches exhausted the node budget and candidate-sampling limit; four reached the route-retention cap; none completed exhaustively. All 30 Blockfish searches reached the 50,000-node frontier cap.
+- [ ] Validate latest exact PR #16 head with simulation/web-input tests, adapter/corpus/route-comparison tests, production build and Chromium E2E.
+- [ ] Extend the bounded route search with an explicit initial-bottom-row objective that continues past a non-bottom garbage clear and tracks the target row through compaction/refill. Keep the current default coaching objective unchanged unless separately validated.
+- [ ] Replay complete Blockfish multi-placement lines through UTetris with exact queue/HOLD/refill handling.
+- [ ] Add varied real-player 10L/18L/100L Cheese replays and human review. Downstack remains incomplete.
 
 
 ## 2026-12-26 — slower successful Sprint record integrity

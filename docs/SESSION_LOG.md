@@ -1,3 +1,22 @@
+## 2026-12-26 — Blockfish benchmark aligned to the current bottom-row objective
+
+**Repository:** `sixtoast/Utetris-clean`  
+**Main base:** `f30678ce7c18df01c50627f60a76efca27cbe23d`  
+**Branch:** `feat/blockfish-30-position-benchmark`  
+**PR:** [#16](https://github.com/sixtoast/Utetris-clean/pull/16)
+
+- PR #15 is merged. Exact-head run [#78](https://github.com/sixtoast/Utetris-clean/actions/runs/51967147798) and post-merge run [#79](https://github.com/sixtoast/Utetris-clean/actions/runs/51967764082) passed 538 simulation tests, 83 web-input tests, seven Blockfish adapter tests, production build and 56/56 Chromium E2E.
+- PR #16 adds a deterministic three-seed 100L corpus, exact UTetris refill-hole sequence/cursor metadata, pinned offline Blockfish batch analysis and canonical replay of every returned first placement.
+- The route comparison now filters retained UTetris routes by residue traces for the initial bottom-most garbage row, aligning the positive-match criterion with Blockfish's current-bottom-row objective. It compares only no-HOLD first placements; HOLD, blocked paths and HOLD-classification mismatches are excluded.
+- Three-seed real-solver smoke [#61](https://github.com/sixtoast/Utetris-clean/actions/runs/51972305305): 45/45 suggestions reproduced, fully applied and matched geometric opportunities; zero rejected, blocked or HOLD-classification-mismatched paths. No retained route cleared the initial bottom row. All three route searches hit node, candidate-sampling and route-retention limits.
+- Objective-aligned 30-position benchmark [#26](https://github.com/sixtoast/Utetris-clean/actions/runs/51972305285): 537/537 suggestions reproduced, fully applied and matched geometric opportunities; zero rejected, blocked or HOLD-classification-mismatched paths. Seven positions had routes clearing some original-garbage row, but none had a retained route clearing the initial bottom row. All 30 route searches exhausted node and candidate-sampling limits, four hit the route-retention limit, and none completed exhaustively. All 30 Blockfish searches reached the 50,000-node frontier cap.
+- Important correction: earlier unfiltered comparison runs reported route-witness matches for routes clearing any original-garbage row. Those were not objective-aligned with Blockfish's bottom-row goal and are superseded; they must not be interpreted as move-quality matches.
+- The current UTetris route search stops at its first original-garbage clear. The bottom-row filter therefore only recognises routes where that first clear is the initial bottom row; it cannot continue through an upper-row clear and then clear the bottom row. The next focused task is an optional bottom-row-targeted search mode that tracks the target row through compaction/refill, without changing the existing coaching default.
+- Full Blockfish multi-placement line replay, real-player 10L/18L/100L replay evaluation and human review remain outstanding. No move grades or optimality claims are made.
+- UTetris CI run [#126](https://github.com/sixtoast/Utetris-clean/actions/runs/51972305379) was cancelled before a job started; an exact-head rerun is still required. The real-solver smoke and 30-position benchmark passed. No local test execution, manual deployment or physical iPhone/mobile Safari test is claimed.
+
+---
+
 ## 2026-12-26 — canonical Blockfish first-placement comparison smoke passed
 
 **Repository:** `sixtoast/Utetris-clean`  

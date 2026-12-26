@@ -1,6 +1,6 @@
 # Blockfish downstack benchmark
 
-**Status:** optional offline adapter and canonical first-placement comparison are implemented; the real-solver smoke has reproduced all 32 suggestions on one synthetic position; representative replay-corpus comparison not yet performed.  
+**Status:** optional offline adapter and canonical first-placement replay are merged. PR #16 adds exact 100L refill metadata, a deterministic 30-position corpus and an objective-aligned first-placement comparison. The 30-position run and three-seed smoke both completed with zero retained UTetris routes clearing the initial bottom row. Human replay evaluation remains outstanding.  
 **Pinned source reference:** [blockfish/blockfish commit 739953f9331b7648f269fc52cff5aae330108ccd](https://github.com/blockfish/blockfish/commit/739953f9331b7648f269fc52cff5aae330108ccd), last updated 13 July 2025.  
 **Licence:** Blockfish declares LGPL-2.1. UTetris does not copy, vendor, link or bundle its source or executable.
 
@@ -63,17 +63,34 @@ Rows are sent bottom-up. Blockfish's matrix uses row index zero as the bottom ro
 3. Run UTetris's existing bounded analysis from the identical position and queue.
 4. Replay each Blockfish first-placement input sequence through UTetris's canonical SRS simulation. Reject a sequence if it cannot be reproduced exactly.
 5. The current UTetris route search does not model future HOLD. Compare only Blockfish suggestions whose first placement does not use HOLD; retain hold-using suggestions as a separate unsupported category, not as solver disagreements. A later hold-aware UTetris search can expand this common comparison set.
-6. Compare only the same objective: whether and how the candidate clears the current bottom-most original-garbage row. Then compare the resulting board, openings, residue traces, stack heights and remaining route witnesses.
+6. For objective-aligned comparisons, count only UTetris route witnesses whose residue trace confirms the initial bottom-most original-garbage row was cleared. Compare the same first landing and post-refill board/mask. The current route search stops at its first original-garbage clear, so routes that clear an upper row first are not continued to the bottom-row objective.
 7. Record agreement, disagreement, no-solution-within-budget and invalid/mismatched positions separately. Do not count an uncomparable position as a solver disagreement.
 8. Repeat on varied seeds and real player replays. Keep 10L/18L results separate; Blockfish is primarily a 100L Cheese reference.
 
 Initial acceptance target: at least 30 valid positions across three distinct deterministic 100L seeds, followed by a separate human-replay sample. This is a first benchmark set, not proof of general solver superiority.
 
+## Deterministic corpus and batch runner
+
+The current corpus generator creates ten post-lock 100L positions from each of three fixed seeds (30 positions total). It starts each run with the canonical 100L Cheese simulation, enumerates SRS placement opportunities and chooses among a small stable set of low-stack outcomes that favour immediate original-garbage clears. The selected input path is applied through the canonical tick simulation. Each generated trace is then reconstructed with `createReplayPlayback` before its post-lock positions are exported and checked against the strict Blockfish input contract.
+
+This is intentionally a **controlled synthetic corpus**, not a human-play sample. The policy is designed to produce reproducible, valid positions and keep the board within the comparable envelope; it does not represent how skilled or average players choose placements. It must not be used to claim player skill, representative move quality or general solver superiority.
+
+Run the generator and batch comparator with a compatible Blockfish executable:
+
+```sh
+node --experimental-strip-types scripts/blockfish-corpus.mjs --output corpus.json --positions-per-seed 10
+BLOCKFISH_BIN=/path/to/blockfish BLOCKFISH_REVISION=739953f9331b7648f269fc52cff5aae330108ccd node --experimental-strip-types scripts/blockfish-benchmark-batch.mjs --input corpus.json --output report.json
+```
+
+The path-filtered GitHub Actions workflow `Blockfish 30-position benchmark` runs on relevant pull requests and supports manual reruns. It builds the pinned executable, generates the corpus, replays every returned suggestion through UTetris's canonical first-placement helper, compares no-HOLD first moves against retained UTetris route witnesses using the exact refill cursor, and uploads the corpus/report. It is not part of gameplay or the production build.
+
+The batch report records per-position solver version/configuration, search counters and frontier-cap status, HOLD/no-HOLD suggestions, canonical input-path reproduction, geometric opportunity matches, blocked inputs, immediate bottom-row clears, bottom-objective route counts and UTetris search limits. It compares only no-HOLD Blockfish first placements with the first step of retained UTetris routes whose residue trace clears the initial bottom-most garbage row, applying the exact 100L refill sequence before comparing the resulting board and provenance mask. A match is positive evidence that the first move belongs to such a retained route. A missing match is inconclusive when node, candidate or route limits are reached. The existing UTetris search stops at its first original-garbage clear; if that is an upper row, it does not continue to see whether the bottom row could be cleared later. HOLD placements are not comparable with the current route-search model. Full Blockfish multi-placement line replay, a bottom-row-targeted route-search mode, varied real-player replays and human review remain outstanding.
+
 ## Canonical first-placement replay
 
 The adapter's returned inputs are now replayed through `packages/sim-core/src/blockfish-interop.ts`, which uses UTetris's own SRS rotation, movement, hard drop, lock and garbage-provenance line-clear functions. It supports one HOLD within the first placement, tracks the resulting held piece and preview queue, and checks the landing against `enumeratePlacementOpportunities`. Blockfish's `SD` input is a sonic drop to the landing position, not a one-cell soft drop; the replay helper preserves that distinction.
 
-The comparison utility processes every returned suggestion and records whether it reproduced, whether its landing matches the UTetris geometric opportunity set, whether it clears the original bottom garbage row, and whether it is comparable to the current multi-piece route search. No-HOLD first placements are the shared comparison subset. HOLD first placements are replayed for validation but are labelled outside the current route-search model; they are not counted as disagreements.
+The comparison utility processes every returned suggestion and records whether it reproduced, whether its landing matches the UTetris geometric opportunity set, whether it clears the current bottom row immediately, and whether it matches a retained route that eventually clears that same initial bottom row. No-HOLD first placements are the shared comparison subset. HOLD first placements are replayed for validation but are labelled outside the current route-search model; they are not counted as disagreements. A route match concerns only the first placement's membership in a retained route, not the complete Blockfish line.
 
 Run it after generating a Blockfish result:
 
@@ -89,6 +106,24 @@ The pinned Blockfish service was built and run in GitHub Actions [smoke run #14]
 
 The canonical comparison replayed all 32 suggestions through UTetris: **32/32 reproduced, 32/32 matched the geometric placement-opportunity set, zero rejected, zero blocked input paths**. Three HOLD suggestions and one no-HOLD suggestion cleared the original bottom garbage row; the top HOLD and top no-HOLD suggestions both cleared it. The run reported 50,000 queued nodes, 1,225 iterations and 77 ms, and reached the configured frontier cap. This is a successful cross-engine compatibility smoke test, not an exhaustive search, a representative benchmark or a move-quality result.
 
+## Three-seed batch smoke
+
+The objective-aligned PR smoke [#61](https://github.com/sixtoast/Utetris-clean/actions/runs/51972305305) generated one canonical position from each of the three fixed seeds and ran the pinned real solver. It processed **3 positions and 45 suggestions**: all 45 reproduced, were fully applied and matched the geometric placement-opportunity set; zero were rejected, blocked or had HOLD-classification mismatches. There were 27 HOLD and 18 no-HOLD suggestions.
+
+The route search found some original-garbage routes in all three positions, but **zero retained routes cleared the initial bottom-most garbage row**. All three searches exhausted the 256-node budget, candidate sampling and 16-route retention limit. This is not proof that no bottom-row route exists: the current route search stops after its first original-garbage clear, even when that clear is an upper row. None of the 45 first placements immediately cleared bottom garbage.
+
+This is a three-position integration smoke, not the 30-position benchmark. The generated positions are synthetic and do not represent human play.
+## 30-position benchmark
+
+The initial 30-position baseline, [#1](https://github.com/sixtoast/Utetris-clean/actions/runs/51970294182), processed 537 suggestions and validated canonical reproduction, but its route comparison counted any original-garbage clear. Those two generic route matches were not aligned with Blockfish's bottom-row objective and must not be interpreted as move-quality matches.
+
+The higher-budget run [#19](https://github.com/sixtoast/Utetris-clean/actions/runs/51971644213) reported eight generic route matches, but it used the same any-row objective and is superseded by the objective-aligned filter. Those counts are retained only as historical diagnostics.
+
+The final objective-aligned 30-position run, [#26](https://github.com/sixtoast/Utetris-clean/actions/runs/51972305285), processed **30 positions and 537 suggestions**. All 537 reproduced through UTetris, were fully applied and matched the geometric placement-opportunity set; there were zero rejected, blocked or HOLD-classification-mismatched paths. The suggestions comprised 269 HOLD and 268 no-HOLD. No first placement immediately cleared bottom garbage.
+
+UTetris found routes clearing some original-garbage row in seven positions, but **zero retained routes cleared the initial bottom-most garbage row**. Consequently, zero of 268 no-HOLD suggestions and zero of the 30 top-ranked no-HOLD suggestions matched an objective-aligned bottom-row route witness. All 30 route searches exhausted the 256-node budget and candidate-sampling limit; four reached the 16-route retention limit; none completed exhaustively. All 30 Blockfish searches reached the configured 50,000-node frontier cap.
+
+The missing bottom-row witnesses do not prove that no such route exists. The current UTetris search stops at its first original-garbage clear and does not continue after an upper-row clear to search for the initial bottom row. The next improvement is an optional bottom-row-targeted search mode that tracks the target row through compaction and exact refill. These positions are synthetic and not representative human play.
 ## Turning it into Chess.com-style move analysis
 
 The benchmark comes first. After the comparison is validated, the coach can use Blockfish's preferred first placement as an independent reference and explain it with UTetris's canonical engine:
@@ -106,7 +141,7 @@ If Blockfish and UTetris disagree, the interface should show the evidence and di
 
 - The adapter, protobuf framing/decoding and input guards are covered by Node built-in tests, added to npm test.
 - The dedicated Blockfish smoke workflow builds the pinned external solver, runs the adapter and compares every returned first placement through the canonical UTetris engine. The current synthetic run validated all 32 suggestions, but not benchmark quality.
-- The adapter is merged; the canonical comparator is under exact-head CI validation in PR [#15](https://github.com/sixtoast/Utetris-clean/pull/15).
+- The adapter and canonical comparator are merged in PRs [#14](https://github.com/sixtoast/Utetris-clean/pull/14) and [#15](https://github.com/sixtoast/Utetris-clean/pull/15); exact-head and post-merge CI passed.
 - No Blockfish binary is bundled or run by the web client.
-- No representative Blockfish benchmark result is claimed yet. At least 30 comparable 100L positions across three deterministic seeds and human replay evaluation are still required.
+- The objective-aligned 30-position run and three-seed smoke have completed. They found zero retained UTetris routes clearing the initial bottom row under the current first-garbage-clear search. A bottom-row-targeted search mode and complete Blockfish multi-placement line replay remain outstanding. The generated corpus is synthetic; real-player replay evaluation and human review are still required.
 - No player-facing move-grade UI is included in this increment.

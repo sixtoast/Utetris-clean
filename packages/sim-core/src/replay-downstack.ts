@@ -587,7 +587,12 @@ export type DownstackRouteComparison = {
   finalHoles: number;
 };
 
+export type MultiPieceDownstackRouteObjective =
+  | "first-original-garbage-clear"
+  | "initial-bottom-garbage-row-clear";
+
 export type MultiPieceDownstackRouteResult = {
+  objective?: MultiPieceDownstackRouteObjective;
   status: "found" | "not-found-within-search";
   pieces: Piece[];
   /** First route found, retained for compatibility with the original prototype. */
@@ -617,7 +622,7 @@ export type MultiPieceDownstackRouteResult = {
 const MULTI_PIECE_ROUTE_LIMITATIONS = [
   "Uses untimed one-cell movement and SRS geometric reachability; gravity, DAS/ARR, lock delay and per-tick input ordering are not simulated.",
   "Treats the supplied pieces as the exact known sequence. HOLD is not searched or substituted; provide the replay's actual post-HOLD sequence.",
-  "Searches only the supplied preview (maximum five pieces); each returned route stops at its first demonstrated original-garbage clear.",
+  "Searches only the supplied preview (maximum five pieces). The default objective stops at the first original-garbage clear; the optional bottom-row objective may continue through other garbage clears.",
   "Route comparisons describe the sampled witnesses only. Non-garbage rows cleared are not automatically identified as residue above a particular hole.",
   "Equivalent board/provenance states with matching line-clear and peak-height metrics are merged; alternate input histories with the same signature may be omitted.",
   "Candidate sampling and node budgets can omit routes. A missing route is not proof that no route exists.",
@@ -650,9 +655,10 @@ function downstackSearchStateKey(board: Board, garbageMask: Uint8Array): string 
 }
 
 /**
- * Search a deterministic, bounded tree of up to five known pieces for the first
- * reproducible original-garbage clear. Each branch uses the canonical board,
- * SRS placement enumeration and garbage-provenance line-clear functions.
+ * Search a deterministic, bounded tree of up to five known pieces for a
+ * reproducible garbage-clear route. The default objective stops at the first
+ * original-garbage clear. The optional initial-bottom-row objective tracks
+ * that specific original row through other clears, compaction and exact refill.
  *
  * For 100L replay positions, pass the exact refill holes and generated-row
  * cursor. The helper never generates or guesses future pieces or garbage holes.
@@ -667,6 +673,7 @@ export function inspectMultiPieceDownstackRoute(
     maxCandidatesPerNode?: number;
     maxRoutes?: number;
     refill?: DownstackRouteRefill;
+    objective?: MultiPieceDownstackRouteObjective;
   } = {},
 ): MultiPieceDownstackRouteResult {
   if (!Array.isArray(pieces) || pieces.length < 1 || pieces.length > MAX_DOWNSTACK_ROUTE_HORIZON) {
@@ -694,8 +701,12 @@ export function inspectMultiPieceDownstackRoute(
     throw new RangeError("Downstack route candidate cap must be an integer from 1 to 128");
   }
   const maxRoutes = options.maxRoutes ?? DEFAULT_DOWNSTACK_ROUTE_LIMIT;
+  const objective = options.objective ?? "first-original-garbage-clear";
   if (!Number.isSafeInteger(maxRoutes) || maxRoutes < 1 || maxRoutes > 32) {
     throw new RangeError("Downstack route limit must be an integer from 1 to 32");
+  }
+  if (objective !== "first-original-garbage-clear" && objective !== "initial-bottom-garbage-row-clear") {
+    throw new RangeError("Unknown downstack route objective");
   }
   if (options.initialPieceState && options.initialPieceState.type !== pieces[0]) {
     throw new TypeError("Initial state piece must match the first known piece");
@@ -715,6 +726,19 @@ export function inspectMultiPieceDownstackRoute(
   }
 
   const initialMetrics = measureStackingBoard(board);
+  let initialTargetGarbageRow: number | null = null;
+  if (objective === "initial-bottom-garbage-row-clear") {
+    for (let row = BOARD_HEIGHT - 1; row >= 0; row -= 1) {
+      const start = row * BOARD_WIDTH;
+      if (garbageMask.subarray(start, start + BOARD_WIDTH).some((cell) => cell === 1)) {
+        initialTargetGarbageRow = row;
+        break;
+      }
+    }
+    if (initialTargetGarbageRow === null) {
+      throw new RangeError("Initial-bottom-row objective requires original garbage");
+    }
+  }
   type SearchNode = {
     board: Board;
     garbageMask: Uint8Array;
@@ -722,6 +746,9 @@ export function inspectMultiPieceDownstackRoute(
     totalLinesCleared: number;
     peakAggregateHeight: number;
     peakMaxHeight: number;
+    targetGarbageRow: number | null;
+    refillRowsGenerated: number;
+    refillRowsCleared: number;
   };
   // Depth-first expansion reaches longer known-piece witnesses within the
   // bounded node budget. Candidate ordering is a search heuristic only; routes
@@ -764,17 +791,27 @@ export function inspectMultiPieceDownstackRoute(
         }
       }
     }
-    const openingProgress = (candidate: typeof candidates[number]): number =>
-      candidate.landingCells.reduce((count, cell) => {
+    const targetRowHasGarbage = node.targetGarbageRow !== null &&
+      node.garbageMask.subarray(
+        node.targetGarbageRow * BOARD_WIDTH,
+        (node.targetGarbageRow + 1) * BOARD_WIDTH,
+      ).some((cell) => cell === 1);
+    const openingProgress = (candidate: typeof candidates[number]): number => {
+      let targetProgress = 0;
+      let anyGarbageProgress = 0;
+      for (const cell of candidate.landingCells) {
         const index = cell.y * BOARD_WIDTH + cell.x;
-        return count + (
-          rowsWithOriginalGarbage[cell.y] === 1 &&
-          node.board[index] === 0 &&
-          node.garbageMask[index] === 0
-            ? 1
-            : 0
-        );
-      }, 0);
+        if (node.board[index] !== 0 || node.garbageMask[index] !== 0) continue;
+        if (node.targetGarbageRow !== null && cell.y === node.targetGarbageRow && targetRowHasGarbage) {
+          targetProgress += 1;
+        }
+        if (rowsWithOriginalGarbage[cell.y] === 1) anyGarbageProgress += 1;
+      }
+      // Prefer direct progress on the target when it is reachable. If an
+      // upper garbage row blocks access, retain the normal opening heuristic
+      // so the search can clear that row and continue towards the target.
+      return targetProgress > 0 ? targetProgress : anyGarbageProgress;
+    };
     candidates.sort((left, right) => openingProgress(right) - openingProgress(left));
 
     for (const candidate of candidates) {
@@ -786,14 +823,14 @@ export function inspectMultiPieceDownstackRoute(
       let nextGarbageMask = cleared.garbageMask;
       let garbageRowsFed = 0;
       const objectiveComplete = Boolean(options.refill &&
-        options.refill.rowsCleared + cleared.garbageRowsCleared >= options.refill.rowsTarget);
+        node.refillRowsCleared + cleared.garbageRowsCleared >= options.refill.rowsTarget);
       // The canonical engine completes the target before checking top-out or feeding refill rows.
       let topOut = !objectiveComplete && hasHiddenRowOccupancy(nextBoard);
       if (options.refill && !objectiveComplete && !topOut && cleared.garbageRowsCleared > 0) {
-        const remainingToGenerate = options.refill.rowsTarget - options.refill.rowsGenerated;
+        const remainingToGenerate = options.refill.rowsTarget - node.refillRowsGenerated;
         const rowsToFeed = Math.min(cleared.garbageRowsCleared, remainingToGenerate);
         for (let index = 0; index < rowsToFeed; index += 1) {
-          const hole = options.refill.holes[options.refill.rowsGenerated + index];
+          const hole = options.refill.holes[node.refillRowsGenerated + index];
           if (hole === undefined) throw new Error("100L refill sequence is incomplete");
           const fed = pushCheeseGarbageRow(nextBoard, nextGarbageMask, hole);
           nextBoard = fed.board;
@@ -825,7 +862,26 @@ export function inspectMultiPieceDownstackRoute(
         topOut,
       };
       const route = [...node.route, step];
-      if (cleared.garbageRowsCleared > 0) {
+      const nextRefillRowsGenerated = node.refillRowsGenerated + garbageRowsFed;
+      const nextRefillRowsCleared = node.refillRowsCleared + cleared.garbageRowsCleared;
+      let nextTargetGarbageRow = node.targetGarbageRow;
+      let targetGarbageRowCleared = false;
+      if (nextTargetGarbageRow !== null) {
+        if (cleared.clearedRows.includes(nextTargetGarbageRow)) {
+          targetGarbageRowCleared = true;
+          nextTargetGarbageRow = null;
+        } else {
+          const clearedBelowTarget = cleared.clearedRows.filter((row) => row > nextTargetGarbageRow).length;
+          nextTargetGarbageRow += clearedBelowTarget - garbageRowsFed;
+          if (nextTargetGarbageRow < 0 || nextTargetGarbageRow >= BOARD_HEIGHT) {
+            nextTargetGarbageRow = null;
+          }
+        }
+      }
+      const objectiveReached = objective === "initial-bottom-garbage-row-clear"
+        ? targetGarbageRowCleared && !topOut
+        : cleared.garbageRowsCleared > 0;
+      if (objectiveReached) {
         const routeEndKey = `${route.length}:${downstackSearchStateKey(nextBoard, nextGarbageMask)}:${totalLinesCleared}:${peakAggregateHeight}:${peakMaxHeight}`;
         if (!seenRouteEnds.has(routeEndKey)) {
           if (routes.length >= maxRoutes) {
@@ -837,8 +893,9 @@ export function inspectMultiPieceDownstackRoute(
         }
         continue;
       }
-      if (topOut || depth === pieces.length - 1) continue;
-      const key = `${downstackSearchStateKey(nextBoard, nextGarbageMask)}:${totalLinesCleared}:${peakAggregateHeight}:${peakMaxHeight}`;
+      if (topOut || depth === pieces.length - 1 ||
+          (objective === "initial-bottom-garbage-row-clear" && nextTargetGarbageRow === null)) continue;
+      const key = `${downstackSearchStateKey(nextBoard, nextGarbageMask)}:${nextTargetGarbageRow ?? "none"}:${nextRefillRowsGenerated}:${nextRefillRowsCleared}:${totalLinesCleared}:${peakAggregateHeight}:${peakMaxHeight}`;
       if (seenByDepth[depth + 1]!.has(key)) continue;
       if (nodesDiscovered >= maxNodes) {
         budgetExhausted = true;
@@ -853,6 +910,9 @@ export function inspectMultiPieceDownstackRoute(
         totalLinesCleared,
         peakAggregateHeight,
         peakMaxHeight,
+        targetGarbageRow: nextTargetGarbageRow,
+        refillRowsGenerated: nextRefillRowsGenerated,
+        refillRowsCleared: nextRefillRowsCleared,
       }, depth + 1);
     }
   };
@@ -864,6 +924,9 @@ export function inspectMultiPieceDownstackRoute(
     totalLinesCleared: 0,
     peakAggregateHeight: initialMetrics.aggregateHeight,
     peakMaxHeight: initialMetrics.maxHeight,
+    targetGarbageRow: initialTargetGarbageRow,
+    refillRowsGenerated: options.refill?.rowsGenerated ?? 0,
+    refillRowsCleared: options.refill?.rowsCleared ?? 0,
   }, 0);
 
   const searchComplete = !budgetExhausted && !candidateSamplingLimited && !routeLimitReached;
@@ -908,7 +971,7 @@ export function inspectMultiPieceDownstackRoute(
       };
     });
     return {
-      placementsToFirstGarbageClear: route.length,
+      placementsToFirstGarbageClear: Math.max(1, route.findIndex((step) => step.garbageRowsCleared > 0) + 1),
       firstPlacementOpeningAccess,
       totalLinesCleared: route.reduce((sum, step) => sum + step.linesCleared, 0),
       originalGarbageRowsCleared: route.reduce((sum, step) => sum + step.garbageRowsCleared, 0),
@@ -932,6 +995,7 @@ export function inspectMultiPieceDownstackRoute(
     };
   });
   return {
+    objective,
     status: routes.length > 0 ? "found" : "not-found-within-search",
     pieces: [...pieces],
     route: routes[0] ?? null,
@@ -1198,6 +1262,7 @@ export function inspectReplayPositionMultiPieceDownstackRoute(
     maxNodes?: number;
     maxCandidatesPerNode?: number;
     maxRoutes?: number;
+    objective?: MultiPieceDownstackRouteObjective;
   } = {},
 ): MultiPieceDownstackRouteResult | null {
   if (state.status !== "active" || !state.garbageMask) return null;
@@ -1219,6 +1284,7 @@ export function inspectReplayPositionMultiPieceDownstackRoute(
       maxNodes: searchOptions.maxNodes ?? DEFAULT_DOWNSTACK_ROUTE_NODE_BUDGET,
       maxCandidatesPerNode: searchOptions.maxCandidatesPerNode ?? DEFAULT_DOWNSTACK_ROUTE_CANDIDATES_PER_NODE,
       maxRoutes: searchOptions.maxRoutes ?? DEFAULT_DOWNSTACK_ROUTE_LIMIT,
+      objective: searchOptions.objective ?? "first-original-garbage-clear",
       ...(refill ? { refill } : {}),
     },
   );
