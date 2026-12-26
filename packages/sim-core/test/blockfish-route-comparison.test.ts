@@ -52,7 +52,9 @@ test("matches a Blockfish no-HOLD first placement to an exact post-refill UTetri
   });
 
   assert.equal(replay.status, "reproduced");
+  assert.equal(replay.garbageRowsCleared, 1);
   assert.equal(fixture.routeSearch.status, "found");
+  assert.equal(fixture.routeSearch.routes[0]?.[0]?.garbageRowsFed, 1);
   const comparison = compareBlockfishFirstPlacementToRouteSearch(
     replay,
     fixture.routeSearch,
