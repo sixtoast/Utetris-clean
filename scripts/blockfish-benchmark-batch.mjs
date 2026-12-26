@@ -68,6 +68,15 @@ function compareSuggestion(position, board, garbageMask, suggestion, rank, route
       },
     };
   }
+  const holdClassificationMatches =
+    replay.firstPlacementUsesHold === suggestion.firstPlacementUsesHold;
+  const utetrisRouteMatch = holdClassificationMatches
+    ? compareBlockfishFirstPlacementToRouteSearch(replay, routeSearch, position.utetrisRefill)
+    : {
+        status: "not-replayed",
+        retainedLandingMatches: 0,
+        retainedOutcomeMatches: 0,
+      };
   return {
     rank,
     rating: suggestion.rating,
@@ -75,19 +84,14 @@ function compareSuggestion(position, board, garbageMask, suggestion, rank, route
     status: "reproduced",
     inputPathFullyApplied: replay.inputPathFullyApplied,
     blockedActions: replay.blockedActions,
-    holdClassificationMatches:
-      replay.firstPlacementUsesHold === suggestion.firstPlacementUsesHold,
+    holdClassificationMatches,
     matchedPlacementOpportunity: replay.matchedPlacementOpportunity,
     comparableToCurrentRouteSearch: replay.comparableToCurrentRouteSearch,
     landing: replay.landing,
     linesCleared: replay.linesCleared,
     garbageRowsCleared: replay.garbageRowsCleared,
     bottomGarbageRowCleared: replay.bottomGarbageRowCleared,
-    utetrisRouteMatch: compareBlockfishFirstPlacementToRouteSearch(
-      replay,
-      routeSearch,
-      position.utetrisRefill,
-    ),
+    utetrisRouteMatch,
   };
 }
 
@@ -107,6 +111,7 @@ export async function runBlockfishCorpusBenchmark(corpus, options = {}) {
     rejected: 0,
     fullyApplied: 0,
     blockedInputPaths: 0,
+    holdClassificationMismatches: 0,
     opportunityMatches: 0,
     bottomGarbageClears: 0,
     holdSuggestions: 0,
@@ -187,6 +192,8 @@ export async function runBlockfishCorpusBenchmark(corpus, options = {}) {
     totals.rejected += comparisons.length - reproduced.length;
     totals.fullyApplied += reproduced.filter((item) => item.inputPathFullyApplied).length;
     totals.blockedInputPaths += reproduced.filter((item) => !item.inputPathFullyApplied).length;
+    totals.holdClassificationMismatches +=
+      reproduced.filter((item) => !item.holdClassificationMatches).length;
     totals.opportunityMatches += reproduced.filter((item) => item.matchedPlacementOpportunity).length;
     totals.bottomGarbageClears += reproduced.filter((item) => item.bottomGarbageRowCleared).length;
     totals.holdSuggestions += hold.length;
@@ -236,6 +243,8 @@ export async function runBlockfishCorpusBenchmark(corpus, options = {}) {
         noHoldSuggestions: noHold.length,
         fullyApplied: reproduced.filter((item) => item.inputPathFullyApplied).length,
         blockedInputPaths: reproduced.filter((item) => !item.inputPathFullyApplied).length,
+        holdClassificationMismatches:
+          reproduced.filter((item) => !item.holdClassificationMatches).length,
         opportunityMatches: reproduced.filter((item) => item.matchedPlacementOpportunity).length,
         bottomGarbageClears: reproduced.filter((item) => item.bottomGarbageRowCleared).length,
         noHoldRouteWitnessMatches,
