@@ -3176,3 +3176,22 @@ This entry is a durable checkpoint. Update its commit reference after the contin
 - Added a focused unit regression test using a T-piece target at orientation 2, column 5, row 32 and a two-line clear.
 - No simulation rules, replay format, scoring, persistence, paid service or deployment changes.
 - Validation is pending: GitLab pipeline 3244560216 failed before runner startup with `ci_quota_exceeded`; no test or build job ran. Keep PR #10 open pending exact-head validation.
+
+
+---
+
+## 2026-12-27 — mobile post-run result actions
+
+**Repository:** `sixtoast/Utetris-clean`  
+**Branch:** `fix/mobile-post-run-actions`  
+**Base:** `2123f878c3338ef373865c0a97792c380ceb9fc4`
+
+- Inspected `AGENTS.md`, the current project/task records, replay-review specification, live branches and open pull requests. No open PRs existed; reused one focused branch for this mobile UX defect.
+- Confirmed that the existing Export Replay action was only in the Replay Inspector below the game, not on the terminal overlay. The mobile layout also only had its compact board-first arrangement while the run-status element was `status-running`.
+- Added a result-overlay Export Replay button wired to the existing verified replay download handler. It appears only when the run replay has been successfully captured and is hidden on reset or capture failure.
+- Added a mobile terminal layout for Sprint and Cheese, scrolled the result overlay into view without focus stealing the scroll, and made the result card scrollable with nonessential keyboard hints hidden on narrow screens.
+- Added Chromium E2E viewport assertions for retry/export visibility on failed Sprint and terminal 100L Cheese.
+- Code and E2E changes are committed to the feature branch. Exact-head CI is pending; no local test run, physical iPhone/mobile Safari test, merge or deployment is claimed.
+- Confirmed PR #20 merge commit `2123f878c3338ef373865c0a97792c380ceb9fc4` passed post-merge GitHub Actions run [#178](https://github.com/sixtoast/Utetris-clean/actions/runs/52020441301).
+- Downstack remains incomplete pending real-player 10L/18L/100L Cheese replay coverage and human review.
+
