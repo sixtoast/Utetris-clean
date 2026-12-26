@@ -116,7 +116,8 @@ test("rejects an empty row inside the occupied stack", () => {
 
 test("rejects a bottom row that is not an original one-hole garbage row", () => {
   const position = positionFixture();
-  position.garbageMaskRowsBottomUp[0] = "GGGGGGGGGG";
+  position.boardRowsBottomUp[0] = "X.........";
+  position.garbageMaskRowsBottomUp[0] = "..........";
   assert.throws(() => validateBenchmarkPosition(position), /one-hole original-garbage/);
 });
 
