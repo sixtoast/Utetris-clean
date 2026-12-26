@@ -2272,6 +2272,7 @@ replayMoveReviewRetryButton.addEventListener("click", () => {
 let simulation: SimulationState | null = null;
 let previewState = createSimulation(DEFAULT_SEED);
 let paused = false;
+let cheeseRunFinished = false;
 let eventSequence = 0;
 let accumulator = 0;
 let previousFrameTime: number | null = null;
@@ -2419,6 +2420,7 @@ function startRun(mode: GameMode = currentMode, seedOverride: SeedWordsHex | nul
   completeLineTrainingActive = false;
   completeLineScenario = null;
   currentMode = mode;
+  cheeseRunFinished = false;
   renderModeSelection();
   holdPracticeActive = false;
   holdPracticeMode = false;
@@ -2516,6 +2518,7 @@ if (__UTETRIS_E2E__) {
 
 function finishCheeseRun(result: NonNullable<ReturnType<typeof getSimulationResult>>): void {
   if (!simulation || !currentSeed) return;
+  cheeseRunFinished = true;
   paused = false;
   physicallyHeld.clear();
   pendingEvents.clear();
@@ -2551,44 +2554,55 @@ function finishCheeseRun(result: NonNullable<ReturnType<typeof getSimulationResu
     window.setTimeout(() => {
       if (simulation !== finishedSimulation) return;
       try {
-    const replay = buildReplayRecord({
-      seed: currentSeed,
-      simulationBuildId: SIMULATION_BUILD_ID,
-      events: recordedEvents,
-      result,
-      finalBoard: simulation.board,
-      challenge: simulation.garbageGeneratorVersion === CHEESE_RACE_GARBAGE_GENERATOR_VERSION
-        ? { mode: "cheese", garbage_height: 10, garbage_rows_target: 100, garbage_generator_version: CHEESE_RACE_GARBAGE_GENERATOR_VERSION }
-        : { mode: "cheese", garbage_height: rowsTarget, garbage_generator_version: "utetris.cheese-garbage-v1" },
-    });
-    replayPlayback = createReplayPlayback(replay, { simulationBuildId: SIMULATION_BUILD_ID, maxDurationTicks: MAX_REPLAY_DURATION_TICKS });
-    // Publish the verified source before rendering review actions that capture it.
-    lastReplay = replay;
-    const downstackObservations = inspectReplayDownstackOpportunities(replay, replayPlayback, 8);
-    const placementContinuation = inspectReplayPlacementOpportunities(replay, replayPlayback);
-    const moveReview = inspectReplayStacking(replay, replayPlayback);
-    replayPlaybackRunning = false;
-    replayPlaybackAccumulator = 0;
-    replayPlaybackPreviousFrameTime = null;
-    const replayStart = replayPlayback.reset();
-    replayPlaybackSnapshot = replayStart;
-    renderReplayMoveReview(moveReview.observations, downstackObservations);
-    renderReplayPlayback(replayStart);
-    replayPlaybackControls.hidden = false;
-    replayScrubLabel.hidden = false;
-    replayScrub.hidden = false;
-    replayResultBoardWrap.hidden = false;
-    replayImportResult.hidden = false;
-    replayImportStatus.textContent = "Live Cheese replay verified against simulation build " + SIMULATION_BUILD_ID + ". The initial garbage field, queue and recorded inputs are reproducible. Export a copy to keep this run.";
-    const summary = document.createElement("p");
-    summary.className = complete ? "replay-valid" : "replay-partial";
-    summary.textContent = "VERIFIED CHEESE RUN · " + rowsCleared + "/" + rowsTarget + " original garbage rows · " + cellsCleared + " original garbage cells · " + result.piecesLocked + " pieces · " + formatTime(result.elapsedTicks);
-    replayResultSummary.replaceChildren(summary);
-    renderCheeseDownstackCoaching(downstackObservations, replay);
-    renderPlacementContinuation(placementContinuation);
-    exportReplayButton.hidden = false;
-    overlayExportReplayButton.hidden = false;
-    viewAnalysisButton.hidden = false;
+        const replay = buildReplayRecord({
+          seed: currentSeed,
+          simulationBuildId: SIMULATION_BUILD_ID,
+          events: recordedEvents,
+          result,
+          finalBoard: simulation.board,
+          challenge: simulation.garbageGeneratorVersion === CHEESE_RACE_GARBAGE_GENERATOR_VERSION
+            ? { mode: "cheese", garbage_height: 10, garbage_rows_target: 100, garbage_generator_version: CHEESE_RACE_GARBAGE_GENERATOR_VERSION }
+            : { mode: "cheese", garbage_height: rowsTarget, garbage_generator_version: "utetris.cheese-garbage-v1" },
+        });
+        const playback = createReplayPlayback(replay, { simulationBuildId: SIMULATION_BUILD_ID, maxDurationTicks: MAX_REPLAY_DURATION_TICKS });
+
+        // Once canonical replay reconstruction and verification succeed, make the
+        // replay exportable immediately. Coaching is optional and must never gate
+        // the player's ability to keep a copy of a verified run.
+        lastReplay = replay;
+        replayPlayback = playback;
+        exportReplayButton.hidden = false;
+        overlayExportReplayButton.hidden = false;
+        replayPlaybackRunning = false;
+        replayPlaybackAccumulator = 0;
+        replayPlaybackPreviousFrameTime = null;
+        const replayStart = replayPlayback.reset();
+        replayPlaybackSnapshot = replayStart;
+        replayImportResult.hidden = false;
+        replayImportStatus.textContent = "Live Cheese replay verified against simulation build " + SIMULATION_BUILD_ID + ". The initial garbage field, queue and recorded inputs are reproducible. Export a copy to keep this run.";
+
+        try {
+          const downstackObservations = inspectReplayDownstackOpportunities(replay, replayPlayback, 8);
+          const placementContinuation = inspectReplayPlacementOpportunities(replay, replayPlayback);
+          const moveReview = inspectReplayStacking(replay, replayPlayback);
+          renderReplayMoveReview(moveReview.observations, downstackObservations);
+          renderReplayPlayback(replayStart);
+          replayPlaybackControls.hidden = false;
+          replayScrubLabel.hidden = false;
+          replayScrub.hidden = false;
+          replayResultBoardWrap.hidden = false;
+          const summary = document.createElement("p");
+          summary.className = complete ? "replay-valid" : "replay-partial";
+          summary.textContent = "VERIFIED CHEESE RUN · " + rowsCleared + "/" + rowsTarget + " original garbage rows · " + cellsCleared + " original garbage cells · " + result.piecesLocked + " pieces · " + formatTime(result.elapsedTicks);
+          replayResultSummary.replaceChildren(summary);
+          renderCheeseDownstackCoaching(downstackObservations, replay);
+          renderPlacementContinuation(placementContinuation);
+          viewAnalysisButton.hidden = false;
+        } catch (reviewError) {
+          console.error("UTetris Cheese replay coaching could not be prepared", reviewError);
+          replayImportStatus.textContent = "Live Cheese replay verified. Replay export is ready, but some review details could not be prepared.";
+          overlayCopy.textContent += " Replay is ready to export; some review details could not be prepared.";
+        }
       } catch (error) {
         lastReplay = null;
         exportReplayButton.hidden = true;
@@ -3458,6 +3472,12 @@ restartButton.addEventListener("click", () => {
 pauseButton.addEventListener("click", togglePause);
 
 startButton.addEventListener("click", () => {
+  // Cheese's result action is an unconditional retry of the same seeded
+  // challenge. Do not route it through the generic active-run confirmation.
+  if (currentMode === "cheese" && cheeseRunFinished) {
+    startRun(currentMode, currentSeed);
+    return;
+  }
   if (completeLineTrainingMode && completeLineScenario &&
       (!simulation || simulation.status !== "active" || (paused && !completeLineTrainingActive))) startTrainingScenario(completeLineScenario);
   else if (paused) togglePause();
