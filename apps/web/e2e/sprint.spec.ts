@@ -95,12 +95,35 @@ test.beforeEach(async ({ page }) => {
   await page.goto("/");
 });
 
-test("shows the failed-run result overlay after a deterministic top-out", async ({ page }) => {
+test("keeps failed Sprint runs out of personal-best and Foundations records", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   const fixture = JSON.parse(readFileSync(
     new URL("../../../docs/fixtures/replay-40line-sprint40-v0.1.json", import.meta.url),
     "utf8",
   )) as { seed_words_hex: string[] };
+
+  // Restore a prior completed result before the app reads local records.
+  await page.evaluate(() => {
+    localStorage.setItem("utetris.sprint40.personal-best.v1", "9000");
+    localStorage.setItem("utetris.local-progress.v1", JSON.stringify({
+      runsStarted: 4,
+      runsCompleted: 3,
+      totalLinesCleared: 120,
+      totalPiecesPlaced: 200,
+      recentRuns: [{
+        status: "complete",
+        elapsedTicks: 9000,
+        linesCleared: 40,
+        piecesLocked: 65,
+        finishedAt: 1000,
+      }],
+    }));
+    localStorage.setItem("utetris.sprint-foundations.v1", JSON.stringify({
+      baseline: { elapsedTicks: 2400, piecesLocked: 70, recordedAt: 1000 },
+      completedAttempts: 3,
+    }));
+  });
+  await page.reload();
 
   await page.evaluate(({ seed, events }) => {
     const api = (window as Window & {
@@ -120,6 +143,8 @@ test("shows the failed-run result overlay after a deterministic top-out", async 
     })),
   });
 
+  await expect(page.locator("#personal-best")).toHaveText("00:37.50");
+  await expect(page.locator("#sprint-foundations-status")).toHaveText("BASELINE SET · 00:10.00");
   await page.locator("#start-button").click();
   await expect(page.locator("#run-status")).toHaveText("TOP OUT", { timeout: 10_000 });
   await expect(page.locator("#game-overlay")).toBeVisible();
@@ -127,6 +152,30 @@ test("shows the failed-run result overlay after a deterministic top-out", async 
   await expect(page.locator("#overlay-copy")).toContainText("The stack topped out");
   await expect(page.locator("#start-button")).toHaveText(/RUN IT BACK/);
   await expect(page.locator("#pieces-locked")).not.toHaveText("0");
+
+  // Failed runs count as starts and recent history, but never replace a PB
+  // or advance the verified-clear Foundations baseline.
+  await expect(page.locator("#personal-best")).toHaveText("00:37.50");
+  await expect(page.locator("#sprint-foundations-status")).toHaveText("BASELINE SET · 00:10.00");
+  await expect(page.locator("#replay-import-result")).toBeVisible();
+  await expect(page.locator("#replay-import-status")).toContainText("Live Sprint replay verified");
+  await expect(page.locator("#export-replay-button")).toBeVisible();
+
+  const saved = await page.evaluate(() => ({
+    personalBest: localStorage.getItem("utetris.sprint40.personal-best.v1"),
+    foundations: JSON.parse(localStorage.getItem("utetris.sprint-foundations.v1") ?? "null"),
+    progress: JSON.parse(localStorage.getItem("utetris.local-progress.v1") ?? "null"),
+  }));
+  expect(saved.personalBest).toBe("9000");
+  expect(saved.foundations).toEqual({
+    baseline: { elapsedTicks: 2400, piecesLocked: 70, recordedAt: 1000 },
+    completedAttempts: 3,
+  });
+  expect(saved.progress.runsStarted).toBe(5);
+  expect(saved.progress.runsCompleted).toBe(3);
+  expect(saved.progress.totalLinesCleared).toBeGreaterThanOrEqual(120);
+  expect(saved.progress.recentRuns[0]).toMatchObject({ status: "failed" });
+  expect(saved.progress.recentRuns[1]).toMatchObject({ status: "complete", elapsedTicks: 9000 });
 });
 
 

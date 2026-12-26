@@ -1,3 +1,11 @@
+## 2026-12-26 — PR #10 merged and production deployment verified; Sprint audit resumed
+
+- PR [#10](https://github.com/sixtoast/Utetris-clean/pull/10) was squash-merged after exact final head `546d38c7952ede0f5c5073384e6d6e1c92f511be` passed GitHub Actions run [#38](https://github.com/sixtoast/Utetris-clean/actions/runs/51934494694): 537 simulation tests, 83 web-input tests, production build and 54/54 Chromium E2E.
+- Merge commit: `9c1f1a5aaa1b5553825100864e51ca3eb91f64a6`. Vercel production deployment `dpl_AEpiZA7KZDp6NcsvbPpByNNAKpcU` for that exact commit reached READY; alias https://utetris-clean.vercel.app.
+- No physical iPhone/mobile Safari testing is claimed. Downstack remains incomplete pending varied real-player Cheese replays, representative coverage, human review and fair optional Blockfish comparison.
+- Resumed the documented Sprint experience audit. The first focused check protects result integrity: failed runs should increment starts and appear in recent history, but must not overwrite the personal best or verified Sprint Foundations baseline. The failed replay should remain verified and exportable.
+- No paid compute or service used. CI evidence remains GitHub Actions because CircleCI quota is exhausted; do not claim CircleCI validation.
+
 ## 2026-12-26 — replay-inspector visibility root cause fixed and exact-head CI passed
 
 - Traced the replay-export visibility regression to the CSS rule hiding the whole Replay Inspector whenever `#run-status.status-running` was present. Replay-derived practice also has a running status, so the export button could be enabled in JavaScript while its parent inspector remained hidden.
