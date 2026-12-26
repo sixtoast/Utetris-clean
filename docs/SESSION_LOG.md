@@ -1,4 +1,4 @@
-## 2026-12-27 — PR #21 merged; Cloudflare Pages production release triggered
+## 2026-12-27 — PR #21 merged; Cloudflare Pages production release succeeded
 
 **Repository:** `sixtoast/Utetris-clean`  
 **PR:** [#21](https://github.com/sixtoast/Utetris-clean/pull/21)  
@@ -9,7 +9,7 @@
 - Exact PR-head GitHub Actions [run #180](https://github.com/sixtoast/Utetris-clean/actions/runs/52021234869) passed simulation/web-input tests, browser production build and Chromium E2E. Mobile-width E2E assertions cover failed Sprint and terminal Cheese result actions at 390px.
 - The fix keeps the terminal result overlay visible in the mobile layout and adds **Export Replay** beside **Run It Back**, using the existing verified replay download handler. Export is shown only after replay capture verifies.
 - Cloudflare Pages project `utetris` was reconnected from the legacy repository to `sixtoast/Utetris-clean`, production branch `main`. Existing build settings were preserved: `npm run build`, output `dist/web`, root `/`. Production auto-deploy is enabled. Public site: https://utetris.pages.dev.
-- The merge commit predated reconnection, so a documentation-only main commit is being created to trigger the Git-integrated production deployment. Record deployment stages and production URL verification after completion.
+- The merge commit predated reconnection, so a documentation-only main commit `92bc6c7b3f60a4364e02a85208be51b7526221df` triggered the Git-integrated production build. Cloudflare deployment `3b0d8e29-087a-49ab-841c-32a4c6a0072b` completed successfully: queue, initialize, clone, build and deploy stages all succeeded. Canonical production URL: https://utetris.pages.dev; immutable version URL: https://3b0d8e29.utetris.pages.dev.
 - Vercel reports `Deployment rate limited — retry in 24 hours`; Cloudflare is the fallback. No paid upgrade.
 - No physical iPhone/mobile Safari testing has been performed. Automated Chromium viewport checks do not establish device behaviour.
 - Downstack remains incomplete; real-player replay collection and human review remain the next substantive product priority.

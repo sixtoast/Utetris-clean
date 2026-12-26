@@ -1,10 +1,10 @@
-## 2026-12-27 — mobile post-run fix merged; Cloudflare deployment triggered
+## 2026-12-27 — mobile post-run fix merged; Cloudflare production deployed
 
 - [x] Merge PR [#21](https://github.com/sixtoast/Utetris-clean/pull/21) after explicit owner approval; merge commit `55c5ded13a0366823ce54004fa3c416ec0ba71e0`.
 - [x] Exact PR-head GitHub Actions [run #180](https://github.com/sixtoast/Utetris-clean/actions/runs/52021234869) passed simulation/web-input tests, production browser build and Chromium E2E, including 390px mobile viewport assertions for Sprint and Cheese terminal actions.
 - [x] Reconnect Cloudflare Pages project `utetris` from the legacy `sixtoast/UTetris` repository to `sixtoast/Utetris-clean`, production branch `main`; preserve `npm run build` and `dist/web` settings.
 - [x] Enable Cloudflare production Git deployments; Vercel's free build-rate limit remains the reason for using the Cloudflare fallback.
-- [ ] Confirm Cloudflare production build/deployment succeeds and verify the production URL serves the merged fix.
+- [x] Cloudflare production deployment `3b0d8e29-087a-49ab-841c-32a4c6a0072b` completed successfully; canonical production URL is https://utetris.pages.dev (version URL https://3b0d8e29.utetris.pages.dev). The deployment was built from main commit `92bc6c7b3f60a4364e02a85208be51b7526221df`.
 - [ ] User to re-test the loss screen on a physical iPhone/mobile Safari; automated 390px Chromium checks are not device validation.
 - [ ] Continue collecting consented real-player Cheese replays and human-review downstack explanations. Downstack remains incomplete; do not start finesse yet.
 
