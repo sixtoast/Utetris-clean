@@ -1,3 +1,13 @@
+## 2026-12-26 — slower successful Sprint record integrity
+
+- [x] PR [#12](https://github.com/sixtoast/Utetris-clean/pull/12) merged at `3a7f1737ade07bd1a6d174507bc1d9197f559697`.
+- [x] Exact-head run [#43](https://github.com/sixtoast/Utetris-clean/actions/runs/51936413522): 537 simulation tests, 83 web-input tests, production build and 55/55 Chromium E2E passed.
+- [x] Confirmed Vercel production deployment for the PR #12 merge commit reached READY.
+- [x] Added a deterministic E2E for a slower successful 40-line run preserving the existing faster PB and verified Foundations baseline.
+- [ ] Validate the slower-success regression and documentation on the exact PR head before merge.
+- [ ] Continue the wider Sprint audit; physical iPhone/mobile Safari validation remains outstanding.
+- [ ] Downstack remains incomplete pending varied real-player 10L/18L/100L replay evaluation, representative corpus coverage, human review and fair optional Blockfish comparison.
+
 ## 2026-12-26 — PR #11 merged; Sprint timer lifecycle audit continued
 
 - [x] PR [#11](https://github.com/sixtoast/Utetris-clean/pull/11) squash-merged at `58780d69880a2e9d77f2b46a0f669de5ad788157`.
