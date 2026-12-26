@@ -356,8 +356,12 @@ export async function runBlockfish(positionInput, options = {}) {
         suggestionLimit: config.suggestionLimit,
         maxPlacements: config.maxPlacements,
       },
-      stats: analysis.stats,
-      searchBudgetReached: analysis.stats.nodes >= config.nodeLimit,
+      stats: {
+        reportedNodes: analysis.stats.nodes,
+        reportedIterations: analysis.stats.iterations,
+        timeTakenMillis: analysis.stats.timeTakenMillis,
+      },
+      frontierLimitReached: analysis.stats.nodes >= config.nodeLimit,
       suggestions: analysis.suggestions,
       interpretation: {
         rating: "Lower is preferred within this Blockfish analysis only; ratings are not calibrated across positions or versions.",
@@ -367,7 +371,8 @@ export async function runBlockfish(positionInput, options = {}) {
           "The benchmark is limited to post-lock positions where the bottom row is an original one-hole garbage row.",
           "Positions with hold already used or empty rows inside the occupied stack are rejected because Blockfish cannot represent those states faithfully.",
           "Blockfish suggestions are not automatically labelled optimal for the complete 100L race.",
-          "A result that reaches the configured node limit may be budget-truncated rather than exhaustive.",
+          "The pinned Blockfish source's reported nodes counter is the live search frontier size, not cumulative expansions; reported iterations count rating updates and rejected sequences.",
+          "Reaching the configured frontier cap can truncate the search; the counters are not total-work measurements.",
         ],
       },
     };
