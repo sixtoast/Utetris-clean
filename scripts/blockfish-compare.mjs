@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import { readFile, writeFile } from "node:fs/promises";
 import { replayBlockfishFirstPlacement } from "../packages/sim-core/src/blockfish-interop.ts";
+import { fingerprintBenchmarkPosition, validateBenchmarkPosition } from "./blockfish-benchmark.mjs";
 
 const WIDTH = 10;
 const HEIGHT = 40;
@@ -49,6 +50,7 @@ function summariseReplay(replay) {
     matchedPlacementOpportunity: replay.matchedPlacementOpportunity,
     comparableToCurrentRouteSearch: replay.comparableToCurrentRouteSearch,
     blockedActions: replay.blockedActions,
+    inputPathFullyApplied: replay.inputPathFullyApplied,
     linesCleared: replay.linesCleared,
     garbageRowsCleared: replay.garbageRowsCleared,
     garbageCellsCleared: replay.garbageCellsCleared,
@@ -66,12 +68,21 @@ async function main() {
     throw new Error("Usage: node --experimental-strip-types scripts/blockfish-compare.mjs --input position.json --result blockfish-result.json [--output comparison.json]");
   }
 
-  const [position, result] = await Promise.all([
+  const [rawPosition, result] = await Promise.all([
     readFile(inputPath, "utf8").then(JSON.parse),
     readFile(resultPath, "utf8").then(JSON.parse),
   ]);
+  const position = validateBenchmarkPosition(rawPosition);
   if (result.position?.positionId !== position.positionId) {
     throw new Error("Position ID mismatch between input and Blockfish result");
+  }
+  if (result.positionFingerprint !== fingerprintBenchmarkPosition(position)) {
+    throw new Error("Position fingerprint mismatch; regenerate the Blockfish result from this exact board, queue and hold state");
+  }
+  if (result.position?.activePiece !== position.activePiece ||
+      JSON.stringify(result.position?.previewPieces) !== JSON.stringify(position.previewPieces) ||
+      result.position?.holdPiece !== position.holdPiece) {
+    throw new Error("Piece queue or hold state mismatch between input and Blockfish result");
   }
   if (!Array.isArray(result.suggestions) || result.suggestions.length === 0) {
     throw new Error("Blockfish result contains no suggestions");
@@ -127,6 +138,8 @@ async function main() {
       rejected: comparisons.length - reproduced.length,
       reproducedHoldSuggestions: hold.length,
       reproducedNoHoldSuggestions: noHold.length,
+      fullyAppliedInputPaths: reproduced.filter((entry) => entry.inputPathFullyApplied).length,
+      inputPathsWithBlockedActions: reproduced.filter((entry) => !entry.inputPathFullyApplied).length,
       noHoldBottomGarbageClears: noHold.filter((entry) => entry.bottomGarbageRowCleared).length,
       holdBottomGarbageClears: hold.filter((entry) => entry.bottomGarbageRowCleared).length,
       noHoldOpportunityMatches: noHold.filter((entry) => entry.matchedPlacementOpportunity).length,
