@@ -13,7 +13,7 @@
 - Important correction: earlier unfiltered comparison runs reported route-witness matches for routes clearing any original-garbage row. Those were not objective-aligned with Blockfish's bottom-row goal and are superseded; they must not be interpreted as move-quality matches.
 - The current UTetris route search stops at its first original-garbage clear. The bottom-row filter therefore only recognises routes where that first clear is the initial bottom row; it cannot continue through an upper-row clear and then clear the bottom row. The next focused task is an optional bottom-row-targeted search mode that tracks the target row through compaction/refill, without changing the existing coaching default.
 - Full Blockfish multi-placement line replay, real-player 10L/18L/100L replay evaluation and human review remain outstanding. No move grades or optimality claims are made.
-- Exact-head UTetris CI run [#126](https://github.com/sixtoast/Utetris-clean/actions/runs/51972305379) is pending. The real-solver smoke and 30-position benchmark passed. No local test execution, manual deployment or physical iPhone/mobile Safari test is claimed.
+- UTetris CI run [#126](https://github.com/sixtoast/Utetris-clean/actions/runs/51972305379) was cancelled before a job started; an exact-head rerun is still required. The real-solver smoke and 30-position benchmark passed. No local test execution, manual deployment or physical iPhone/mobile Safari test is claimed.
 
 ---
 
