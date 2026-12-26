@@ -1,3 +1,15 @@
+## Authoritative current status — 2026-12-26 (post-PR #18)
+
+- **Repository:** `sixtoast/Utetris-clean`; PRs #10–#18 are merged into `main`. PR #18 merge commit: `6445eea003d6b1f964822ae08aa74cbf51549ae5`.
+- **PR #18 delivery:** complete Blockfish multi-placement replay with exact queue/HOLD transitions, 100L refill handling, partial-prefix reporting and later landing-divergence reporting.
+- **Exact-head validation:** UTetris CI [run #171](https://github.com/sixtoast/Utetris-clean/actions/runs/51981230089) passed simulation/web-input tests, browser build and Chromium E2E on `185ae51e3baf58876e3426d7b4ef545bc330c943`. Blockfish adapter smoke [run #100](https://github.com/sixtoast/Utetris-clean/actions/runs/51981230102) and 30-position benchmark [run #65](https://github.com/sixtoast/Utetris-clean/actions/runs/51981230075) passed on the same head.
+- **Benchmark limits:** 537/537 first placements reproduced and applied; 13/537 complete sequences finished within UTetris's known queue; 524/537 ended at Blockfish's terminal HOLD-only extension. Exact-refill/no-refill later landing divergence occurred in 85/537. All 30 bounded bottom-row route searches exhausted their 512-node budgets without retaining a route. This is inconclusive, not proof of impossibility.
+- **Evidence limits:** the corpus is synthetic. It does not establish move quality, optimality, human-player performance or coaching effectiveness. No real-player replay corpus or human coaching review has been completed. **Downstack coaching is not complete.**
+- **Release status:** Vercel's separate check is blocked by its free build-rate limit. No manual deployment was initiated; no physical iPhone/mobile Safari testing is claimed.
+- **Next priority:** build and review a consented, privacy-safe sample of real-player Cheese replays across 10L/18L/100L; report sample coverage by target, garbage generator, ruleset/mechanics version and outcome; human-review explanations against canonical replay evidence. Do not move to finesse until the documented downstack completion standard is met.
+
+---
+
 ## Authoritative current status — 2026-12-26
 
 - **Repository:** `sixtoast/Utetris-clean`; PR #18 targets `main` from `feat/blockfish-multi-placement-replay`.
