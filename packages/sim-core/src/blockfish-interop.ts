@@ -8,6 +8,7 @@ import {
   type Board,
 } from "./board.ts";
 import { clearFullLinesWithGarbage } from "./garbage-provenance.ts";
+import { pushCheeseGarbageRow } from "./cheese-garbage.ts";
 import {
   enumeratePlacementOpportunities,
   type PlacementInputAction,
@@ -429,18 +430,20 @@ export function replayBlockfishPlacementSequence(
       resultingGarbageMask: garbageMask.slice(),
     });
 
+    holdPiece = replay.holdAfter;
     if (targetComplete) {
       terminalStatus = "100l-complete";
+      activePiece = null;
       break;
     }
     if (topOut) {
       terminalStatus = "top-out";
+      activePiece = null;
       break;
     }
 
     activePiece = replay.nextActivePieceAfterLock;
     previewPieces = replay.previewPiecesAfterLock;
-    holdPiece = replay.holdAfter;
   }
 
   const completedAllPlacements = steps.length === placements.length;
