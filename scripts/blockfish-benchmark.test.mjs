@@ -242,7 +242,7 @@ test("decodes all hard-drop-delimited placements from a Blockfish suggestion", (
   ]);
 });
 
-test("preserves an incomplete trailing placement so the sequence replay can reject it", () => {
+test("preserves trailing inputs separately from hard-drop-delimited placements", () => {
   const suggestion = Buffer.concat([
     encodeVarintField(1, zigzag(5)),
     encodeBytesField(2, Buffer.from([2, 6, 0])),
@@ -255,6 +255,6 @@ test("preserves an incomplete trailing placement so the sequence replay can reje
   const decoded = decodeBlockfishResponse(encodeBytesField(2, analysis));
   assert.deepEqual(decoded.suggestions[0].placements, [
     ["cw", "hd"],
-    ["left"],
   ]);
+  assert.deepEqual(decoded.suggestions[0].trailingInputs, ["left"]);
 });
