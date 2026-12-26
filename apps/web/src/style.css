@@ -284,7 +284,7 @@ kbd{font-family:var(--mono);font-size:9px;color:#c0cbe0;border:1px solid rgba(14
 
 /* Active mobile play: keep the board, queue and thumb controls in one viewport. */
 .main-content:has(#run-status.status-running:not(.status-practice)) > #sprint-foundations,
-.main-content:has(#run-status.status-running) > #replay-inspector {
+.main-content:has(#run-status.status-running) > #replay-inspector:not(.has-source-replay) {
   display: none;
 }
 
