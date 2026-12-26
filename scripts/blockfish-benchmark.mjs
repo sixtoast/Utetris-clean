@@ -72,6 +72,7 @@ export function fingerprintBenchmarkPosition(position) {
     boardRowsBottomUp: position.boardRowsBottomUp,
     garbageMaskRowsBottomUp: position.garbageMaskRowsBottomUp,
     utetrisRefill: position.utetrisRefill ?? null,
+    source: position.source ?? null,
   };
   return createHash("sha256").update(JSON.stringify(canonical)).digest("hex");
 }
@@ -402,6 +403,7 @@ export async function runBlockfish(positionInput, options = {}) {
         previewPieces: position.previewPieces,
         holdPiece: position.holdPiece,
         utetrisRefill: position.utetrisRefill ?? null,
+        source: position.source ?? null,
         boardOrientation: "rows-bottom-up",
       },
       engine: {
