@@ -106,6 +106,14 @@ The pinned Blockfish service was built and run in GitHub Actions [smoke run #14]
 
 The canonical comparison replayed all 32 suggestions through UTetris: **32/32 reproduced, 32/32 matched the geometric placement-opportunity set, zero rejected, zero blocked input paths**. Three HOLD suggestions and one no-HOLD suggestion cleared the original bottom garbage row; the top HOLD and top no-HOLD suggestions both cleared it. The run reported 50,000 queued nodes, 1,225 iterations and 77 ms, and reached the configured frontier cap. This is a successful cross-engine compatibility smoke test, not an exhaustive search, a representative benchmark or a move-quality result.
 
+## Three-seed batch smoke
+
+The PR smoke workflow also generated one canonical post-lock position from each of the three fixed seeds and ran the pinned real solver through the batch comparator. Run [#24](https://github.com/sixtoast/Utetris-clean/actions/runs/51969297688) passed: **3/3 positions processed; 45/45 suggestions reproduced through UTetris; 45/45 matched the geometric placement-opportunity set; zero rejected suggestions; zero blocked input paths.** All three searches reached the configured 50,000-node frontier cap.
+
+None of the 45 first placements immediately cleared the bottom garbage row. That is not automatically a solver failure: Blockfish analyses multi-placement lines, and the first placement can be a setup move. The current batch runner only replays the first placement, so this result demonstrates movement/landing compatibility, not completion of the solver's line or its quality. Full multi-piece input-sequence replay is the next comparison requirement.
+
+This is a three-position integration smoke, not the 30-position benchmark. The generated positions are synthetic and do not represent human play.
+
 ## Turning it into Chess.com-style move analysis
 
 The benchmark comes first. After the comparison is validated, the coach can use Blockfish's preferred first placement as an independent reference and explain it with UTetris's canonical engine:
@@ -125,5 +133,5 @@ If Blockfish and UTetris disagree, the interface should show the evidence and di
 - The dedicated Blockfish smoke workflow builds the pinned external solver, runs the adapter and compares every returned first placement through the canonical UTetris engine. The current synthetic run validated all 32 suggestions, but not benchmark quality.
 - The adapter and canonical comparator are merged in PRs [#14](https://github.com/sixtoast/Utetris-clean/pull/14) and [#15](https://github.com/sixtoast/Utetris-clean/pull/15); exact-head and post-merge CI passed.
 - No Blockfish binary is bundled or run by the web client.
-- The 30-position corpus generator, batch runner and manual workflow are authored but not yet CI-validated or executed. No 30-position benchmark result is claimed. The generated corpus is synthetic; real-player replay evaluation and human review are still required.
+- The 30-position corpus generator, batch runner and path-filtered/manual workflow are authored. The three-position real-solver smoke passed, but the full 30-position benchmark has not yet been executed. No 30-position benchmark result is claimed. The generated corpus is synthetic; real-player replay evaluation and human review are still required.
 - No player-facing move-grade UI is included in this increment.
