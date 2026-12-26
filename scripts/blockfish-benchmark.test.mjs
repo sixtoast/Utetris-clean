@@ -174,3 +174,61 @@ test("fingerprints the exact normalized board, garbage provenance, queue and hol
     fingerprintBenchmarkPosition(validateBenchmarkPosition(changedPosition)),
   );
 });
+
+test("validates exact 100L refill holes against the visible garbage rows", () => {
+  const position = positionFixture();
+  position.utetrisRefill = {
+    holes: Array(100).fill(4),
+    rowsGenerated: 10,
+    rowsCleared: 0,
+    rowsTarget: 100,
+  };
+
+  const validated = validateBenchmarkPosition(position);
+  assert.equal(validated.utetrisRefill.rowsGenerated, 10);
+  assert.equal(validated.visibleGarbageRows, 10);
+});
+
+test("rejects a refill cursor or hole sequence that does not match the board", () => {
+  const wrongHole = positionFixture();
+  wrongHole.utetrisRefill = {
+    holes: Array(100).fill(4),
+    rowsGenerated: 10,
+    rowsCleared: 0,
+    rowsTarget: 100,
+  };
+  wrongHole.utetrisRefill.holes[0] = 5;
+
+  const wrongCursor = positionFixture();
+  wrongCursor.utetrisRefill = {
+    holes: Array(100).fill(4),
+    rowsGenerated: 11,
+    rowsCleared: 0,
+    rowsTarget: 100,
+  };
+
+  assert.throws(() => validateBenchmarkPosition(wrongHole), /refill sequence/);
+  assert.throws(() => validateBenchmarkPosition(wrongCursor), /cursor consistent/);
+});
+
+test("fingerprints the exact 100L refill cursor and hole sequence", () => {
+  const first = positionFixture();
+  first.utetrisRefill = {
+    holes: Array(100).fill(4),
+    rowsGenerated: 10,
+    rowsCleared: 0,
+    rowsTarget: 100,
+  };
+  const second = positionFixture();
+  second.utetrisRefill = {
+    holes: Array(100).fill(4),
+    rowsGenerated: 11,
+    rowsCleared: 1,
+    rowsTarget: 100,
+  };
+
+  assert.notEqual(
+    fingerprintBenchmarkPosition(validateBenchmarkPosition(first)),
+    fingerprintBenchmarkPosition(validateBenchmarkPosition(second)),
+  );
+});
