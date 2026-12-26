@@ -73,12 +73,17 @@ jobs:
             if (!result.suggestions[0].firstPlacementInputs.includes("hd")) {
               throw new Error("Top suggestion did not contain a complete first placement");
             }
+            const holdSuggestions = result.suggestions.filter(suggestion => suggestion.firstPlacementUsesHold);
+            const topNoHoldSuggestion = result.suggestions.find(suggestion => !suggestion.firstPlacementUsesHold) ?? null;
             console.log(JSON.stringify({
               engine: result.engine,
               position: result.position,
               topSuggestion: result.suggestions[0],
               firstPlacementUsesHold: result.suggestions[0].firstPlacementUsesHold,
               suggestionCount: result.suggestions.length,
+              holdSuggestionCount: holdSuggestions.length,
+              noHoldSuggestionCount: result.suggestions.length - holdSuggestions.length,
+              topNoHoldSuggestion,
               stats: result.stats,
               frontierLimitReached: result.frontierLimitReached
             }, null, 2));
