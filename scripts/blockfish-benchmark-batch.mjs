@@ -414,7 +414,7 @@ export async function runBlockfishCorpusBenchmark(corpus, options = {}) {
       "A missing bottom-row route witness means only that no qualifying route was retained within the bounded node, candidate-sampling and route limits; it does not prove impossibility.",
       "Each full Blockfish suggestion is replayed as a sequence of hard-drop-delimited placements, both without refill (solver-model compatibility) and with the exact UTetris 100L refill holes. The same inputs can produce different later landings once refill is introduced; the report records the first landing divergence.",
       "Canonical reproduction validates the supplied input sequence, not move quality or an optimal 100L strategy. A sequence that ends in top-out or cannot consume the known queue is not counted as a completed full line.",
-      "Blockfish may emit a terminal HOLD placement after its preview queue is exhausted because its internal state can still select the held piece. UTetris cannot spawn a new active piece without a queue draw; this solver-only tail is reported separately and is not treated as a canonical replay."
+      "Blockfish may emit a terminal HOLD placement after its preview queue is exhausted because its internal state can still select the held piece. UTetris cannot spawn a new active piece without a queue draw; this solver-only tail is reported separately and is not treated as a canonical replay.",
       "Blockfish does not receive the future 100L refill sequence; only UTetris's independent route search uses that exact metadata.",
     ],
     positions: positionReports,
