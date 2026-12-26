@@ -22,10 +22,11 @@ const WIDTH = 10;
 const HEIGHT = 40;
 // Offline comparison uses a higher, still bounded budget than production
 // coaching while keeping the 30-position run practical.
-const UTETRIS_ROUTE_LIMITS = {
+const UTETRIS_ROUTE_CONFIG = {
   maxNodes: 256,
   maxCandidatesPerNode: 32,
   maxRoutes: 16,
+  objective: "initial-bottom-garbage-row-clear",
 };
 
 function toBoard(position) {
@@ -159,7 +160,7 @@ export async function runBlockfishCorpusBenchmark(corpus, options = {}) {
       [position.activePiece, ...position.previewPieces],
       {
         initialPieceState: createSpawnState(position.activePiece),
-        ...UTETRIS_ROUTE_LIMITS,
+        ...UTETRIS_ROUTE_CONFIG,
         refill: position.utetrisRefill,
         objective: "initial-bottom-garbage-row-clear",
       },
@@ -234,6 +235,7 @@ export async function runBlockfishCorpusBenchmark(corpus, options = {}) {
       },
       utetrisRouteSearch: {
         status: routeSearch.status,
+        objective: routeSearch.objective,
         pieces: routeSearch.pieces,
         nodesExpanded: routeSearch.nodesExpanded,
         nodesDiscovered: routeSearch.nodesDiscovered,
@@ -285,7 +287,7 @@ export async function runBlockfishCorpusBenchmark(corpus, options = {}) {
       maxPlacements: options.maxPlacements ?? 5,
       sourceRevision: options.sourceRevision ?? process.env.BLOCKFISH_REVISION ?? null,
     },
-    utetrisRouteSearch: UTETRIS_ROUTE_LIMITS,
+    utetrisRouteSearch: UTETRIS_ROUTE_CONFIG,
     summary: totals,
     interpretation: [
       "The corpus is controlled synthetic play generated through the canonical UTetris simulation; it is not a human replay sample.",
@@ -294,7 +296,7 @@ export async function runBlockfishCorpusBenchmark(corpus, options = {}) {
       "HOLD and no-HOLD suggestions are reported separately. The current UTetris multi-piece route search does not model future HOLD.",
       "No-HOLD first placements are compared only with retained UTetris routes that clear the initial bottom-most original-garbage row, using the exact 100L refill sequence and cursor.",
       "A bottom-row route-witness match requires the same first landing and the same post-refill board and garbage-provenance mask.",
-      "The current UTetris route search stops at its first original-garbage clear; only routes whose first such clear is the initial bottom row count for this objective-aligned comparison. Routes that clear another garbage row first are not continued to the bottom-row objective.",
+      "The benchmark invokes the explicit initial-bottom-garbage-row objective, which tracks the target row through line-clear compaction and exact refill and continues after other garbage rows clear. The default first-original-garbage-clear coaching objective remains unchanged.",
       "A missing bottom-row route witness means only that no qualifying route was retained within the bounded node, candidate-sampling and route limits; it does not prove impossibility.",
       "Canonical reproduction validates first-placement input and geometry. It does not prove the full 100L strategy or that the move is best.",
       "Blockfish does not receive the future 100L refill sequence; only UTetris's independent route search uses that exact metadata.",
