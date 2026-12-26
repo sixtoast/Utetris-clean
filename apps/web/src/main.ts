@@ -2543,7 +2543,14 @@ function finishCheeseRun(result: NonNullable<ReturnType<typeof getSimulationResu
   });
   statusElement.textContent = complete ? "CHEESE CLEARED" : "TOP OUT";
   statusElement.className = complete ? "status-complete" : "status-failed";
-  try {
+  // Let Safari paint the terminal state before starting synchronous replay analysis.
+  // The review work is deliberately deferred so low-powered mobile devices never
+  // remain visually stuck on the last live-game frame after top-out.
+  const finishedSimulation = simulation;
+  requestAnimationFrame(() => {
+    window.setTimeout(() => {
+      if (simulation !== finishedSimulation) return;
+      try {
     const replay = buildReplayRecord({
       seed: currentSeed,
       simulationBuildId: SIMULATION_BUILD_ID,
@@ -2582,13 +2589,15 @@ function finishCheeseRun(result: NonNullable<ReturnType<typeof getSimulationResu
     exportReplayButton.hidden = false;
     overlayExportReplayButton.hidden = false;
     viewAnalysisButton.hidden = false;
-  } catch (error) {
-    lastReplay = null;
-    exportReplayButton.hidden = true;
-    overlayExportReplayButton.hidden = true;
-    console.error("UTetris Cheese replay capture verification failed", error);
-    overlayCopy.textContent += " Replay export could not be verified for this run.";
-  }
+      } catch (error) {
+        lastReplay = null;
+        exportReplayButton.hidden = true;
+        overlayExportReplayButton.hidden = true;
+        console.error("UTetris Cheese replay capture verification failed", error);
+        overlayCopy.textContent += " Replay export could not be verified for this run.";
+      }
+    }, 0);
+  });
 }
 
 function finishRun(): void {
