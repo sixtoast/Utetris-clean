@@ -1,3 +1,13 @@
+## Authoritative current status — 2026-12-27 (mobile post-run actions in progress)
+
+- **Repository:** `sixtoast/Utetris-clean`; `main` is `2123f878c3338ef373865c0a97792c380ceb9fc4`.
+- **PR #20:** merged at `2123f878c3338ef373865c0a97792c380ceb9fc4`. Post-merge GitHub Actions [run #178](https://github.com/sixtoast/Utetris-clean/actions/runs/52020441301) passed simulation/web-input tests, production browser build and Chromium E2E.
+- **Current fix branch:** `fix/mobile-post-run-actions`. The mobile result layout now has a dedicated terminal state, scrolls the loss/result overlay into view, and exposes the verified replay export beside the retry action. Sprint and Cheese terminal E2E assertions now require both actions to be visible in the mobile viewport. This work is awaiting PR creation and exact-head CI.
+- **Release state:** no deployment. Vercel's recent free build-rate limit remains a separate release blocker. No physical iPhone/mobile Safari validation is claimed.
+- **Downstack evidence:** real-player Cheese replay collection and human review across 10L/18L/100L remain outstanding. Downstack coaching is not complete; do not move to finesse.
+
+---
+
 ## Authoritative current status — 2026-12-26 (PR #20 CI passed; awaiting owner merge approval)
 
 - **Repository:** `sixtoast/Utetris-clean`; branch: `feat/local-coaching-feedback`; PR: [#20](https://github.com/sixtoast/Utetris-clean/pull/20); validated code head: `7e22206a9571ecf72d8d7a1ce48c0bdf4a2aed6c`.
