@@ -13,7 +13,10 @@ import {
 import { replayBlockfishFirstPlacement } from "../packages/sim-core/src/blockfish-interop.ts";
 import { createSpawnState } from "../packages/sim-core/src/pieces.ts";
 import { inspectMultiPieceDownstackRoute } from "../packages/sim-core/src/replay-downstack.ts";
-import { compareBlockfishFirstPlacementToRouteSearch } from "../packages/sim-core/src/blockfish-route-comparison.ts";
+import {
+  compareBlockfishFirstPlacementToRouteSearch,
+  countBottomObjectiveRouteWitnesses,
+} from "../packages/sim-core/src/blockfish-route-comparison.ts";
 
 const WIDTH = 10;
 const HEIGHT = 40;
@@ -65,17 +68,19 @@ function compareSuggestion(position, board, garbageMask, suggestion, rank, route
         status: "not-replayed",
         retainedLandingMatches: 0,
         retainedOutcomeMatches: 0,
+        retainedBottomObjectiveRoutes: 0,
       },
     };
   }
   const holdClassificationMatches =
     replay.firstPlacementUsesHold === suggestion.firstPlacementUsesHold;
   const utetrisRouteMatch = holdClassificationMatches
-    ? compareBlockfishFirstPlacementToRouteSearch(replay, routeSearch, position.utetrisRefill)
+    ? compareBlockfishFirstPlacementToRouteSearch(replay, routeSearch, position.utetrisRefill, garbageMask)
     : {
         status: "not-replayed",
         retainedLandingMatches: 0,
         retainedOutcomeMatches: 0,
+        retainedBottomObjectiveRoutes: 0,
       };
   return {
     rank,
@@ -123,6 +128,8 @@ export async function runBlockfishCorpusBenchmark(corpus, options = {}) {
     topHoldBottomGarbageClears: 0,
     positionsWithRouteSearch: 0,
     positionsWithRouteFound: 0,
+    positionsWithBottomObjectiveRouteFound: 0,
+    bottomObjectiveRoutesRetained: 0,
     routeSearchCompletePositions: 0,
     routeSearchNodeBudgetExhaustedPositions: 0,
     routeSearchCandidateSamplingLimitedPositions: 0,
@@ -156,6 +163,7 @@ export async function runBlockfishCorpusBenchmark(corpus, options = {}) {
         refill: position.utetrisRefill,
       },
     );
+    const bottomObjectiveRoutes = countBottomObjectiveRouteWitnesses(routeSearch, garbageMask);
     const comparisons = solverResult.suggestions.map((suggestion, index) =>
       compareSuggestion(position, board, garbageMask, suggestion, index + 1, routeSearch),
     );
@@ -165,15 +173,17 @@ export async function runBlockfishCorpusBenchmark(corpus, options = {}) {
     const topHold = comparisons.find((item) => item.usesHold) ?? null;
     const topNoHold = comparisons.find((item) => !item.usesHold) ?? null;
     const noHoldRouteWitnessMatches = noHold.filter((item) =>
-      item.utetrisRouteMatch.status === "matched-bounded-route-witness").length;
+      item.utetrisRouteMatch.status === "matched-bounded-bottom-row-route-witness").length;
     const noHoldLandingOnlyRouteMatches = noHold.filter((item) =>
-      item.utetrisRouteMatch.status === "landing-matched-but-refill-outcome-differed").length;
+      item.utetrisRouteMatch.status === "landing-matched-but-bottom-row-route-outcome-differed").length;
     const noHoldNotObservedInRouteSearch = noHold.filter((item) =>
-      item.utetrisRouteMatch.status === "not-observed-within-bounded-route-search").length;
+      item.utetrisRouteMatch.status === "not-observed-within-bounded-bottom-row-route-search").length;
 
     totals.positions += 1;
     totals.positionsWithRouteSearch += 1;
     if (routeSearch.status === "found") totals.positionsWithRouteFound += 1;
+    if (bottomObjectiveRoutes > 0) totals.positionsWithBottomObjectiveRouteFound += 1;
+    totals.bottomObjectiveRoutesRetained += bottomObjectiveRoutes;
     if (routeSearch.searchComplete) totals.routeSearchCompletePositions += 1;
     if (routeSearch.nodesExpanded >= routeSearch.nodeBudget) {
       totals.routeSearchNodeBudgetExhaustedPositions += 1;
@@ -202,7 +212,7 @@ export async function runBlockfishCorpusBenchmark(corpus, options = {}) {
       totals.topNoHoldSuggestions += 1;
       if (topNoHold.bottomGarbageRowCleared) totals.topNoHoldBottomGarbageClears += 1;
       if (topNoHold.matchedPlacementOpportunity) totals.topNoHoldOpportunityMatches += 1;
-      if (topNoHold.utetrisRouteMatch.status === "matched-bounded-route-witness") {
+      if (topNoHold.utetrisRouteMatch.status === "matched-bounded-bottom-row-route-witness") {
         totals.topNoHoldRouteWitnessMatches += 1;
       }
     }
@@ -234,6 +244,7 @@ export async function runBlockfishCorpusBenchmark(corpus, options = {}) {
         routeLimit: routeSearch.routeLimit,
         routeLimitReached: routeSearch.routeLimitReached,
         retainedRoutes: routeSearch.routes.length,
+        bottomObjectiveRoutes,
       },
       summary: {
         suggestions: comparisons.length,
