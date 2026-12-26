@@ -790,6 +790,28 @@ test("bottom-row objective continues after an upper garbage row clears and track
   assert.equal(bottomTrace?.garbageRowClearedAtPlacement, 2);
 });
 
+test("bottom-row objective does not count a clear that immediately tops out", () => {
+  const board = createEmptyBoard();
+  const garbageMask = new Uint8Array(board.length);
+  board[0] = 1;
+  garbageMask[0] = 0;
+  const bottom = (BOARD_HEIGHT - 1) * BOARD_WIDTH;
+  for (let x = 0; x < BOARD_WIDTH; x += 1) {
+    if (x === 4) continue;
+    board[bottom + x] = 1;
+    garbageMask[bottom + x] = 1;
+  }
+
+  const result = inspectMultiPieceDownstackRoute(board, garbageMask, ["T"], {
+    maxNodes: 512,
+    maxCandidatesPerNode: 128,
+    objective: "initial-bottom-garbage-row-clear",
+  });
+
+  assert.equal(result.status, "not-found-within-search");
+  assert.equal(result.routes.length, 0);
+});
+
 test("bottom-row objective advances the exact refill cursor across multiple upper clears", () => {
   const board = createEmptyBoard();
   const garbageMask = new Uint8Array(board.length);
