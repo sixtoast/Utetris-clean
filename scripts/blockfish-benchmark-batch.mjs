@@ -134,10 +134,10 @@ export async function runBlockfishCorpusBenchmark(corpus, options = {}) {
     routeSearchNodeBudgetExhaustedPositions: 0,
     routeSearchCandidateSamplingLimitedPositions: 0,
     routeSearchRouteLimitReachedPositions: 0,
-    noHoldRouteWitnessMatches: 0,
-    noHoldLandingOnlyRouteMatches: 0,
-    noHoldNotObservedInRouteSearch: 0,
-    topNoHoldRouteWitnessMatches: 0,
+    noHoldBottomObjectiveRouteWitnessMatches: 0,
+    noHoldLandingOnlyBottomObjectiveRouteMatches: 0,
+    noHoldNotObservedInBottomObjectiveRouteSearch: 0,
+    topNoHoldBottomObjectiveRouteWitnessMatches: 0,
   };
   let engine = null;
 
@@ -172,11 +172,11 @@ export async function runBlockfishCorpusBenchmark(corpus, options = {}) {
     const noHold = comparisons.filter((item) => !item.usesHold);
     const topHold = comparisons.find((item) => item.usesHold) ?? null;
     const topNoHold = comparisons.find((item) => !item.usesHold) ?? null;
-    const noHoldRouteWitnessMatches = noHold.filter((item) =>
+    const noHoldBottomObjectiveRouteWitnessMatches = noHold.filter((item) =>
       item.utetrisRouteMatch.status === "matched-bounded-bottom-row-route-witness").length;
-    const noHoldLandingOnlyRouteMatches = noHold.filter((item) =>
+    const noHoldLandingOnlyBottomObjectiveRouteMatches = noHold.filter((item) =>
       item.utetrisRouteMatch.status === "landing-matched-but-bottom-row-route-outcome-differed").length;
-    const noHoldNotObservedInRouteSearch = noHold.filter((item) =>
+    const noHoldNotObservedInBottomObjectiveRouteSearch = noHold.filter((item) =>
       item.utetrisRouteMatch.status === "not-observed-within-bounded-bottom-row-route-search").length;
 
     totals.positions += 1;
@@ -192,9 +192,9 @@ export async function runBlockfishCorpusBenchmark(corpus, options = {}) {
       totals.routeSearchCandidateSamplingLimitedPositions += 1;
     }
     if (routeSearch.routeLimitReached) totals.routeSearchRouteLimitReachedPositions += 1;
-    totals.noHoldRouteWitnessMatches += noHoldRouteWitnessMatches;
-    totals.noHoldLandingOnlyRouteMatches += noHoldLandingOnlyRouteMatches;
-    totals.noHoldNotObservedInRouteSearch += noHoldNotObservedInRouteSearch;
+    totals.noHoldBottomObjectiveRouteWitnessMatches += noHoldBottomObjectiveRouteWitnessMatches;
+    totals.noHoldLandingOnlyBottomObjectiveRouteMatches += noHoldLandingOnlyBottomObjectiveRouteMatches;
+    totals.noHoldNotObservedInBottomObjectiveRouteSearch += noHoldNotObservedInBottomObjectiveRouteSearch;
     if (comparisons.length > 0) totals.positionsWithSuggestions += 1;
     if (solverResult.frontierLimitReached) totals.frontierLimitedPositions += 1;
     totals.suggestions += comparisons.length;
@@ -213,7 +213,7 @@ export async function runBlockfishCorpusBenchmark(corpus, options = {}) {
       if (topNoHold.bottomGarbageRowCleared) totals.topNoHoldBottomGarbageClears += 1;
       if (topNoHold.matchedPlacementOpportunity) totals.topNoHoldOpportunityMatches += 1;
       if (topNoHold.utetrisRouteMatch.status === "matched-bounded-bottom-row-route-witness") {
-        totals.topNoHoldRouteWitnessMatches += 1;
+        totals.topNoHoldBottomObjectiveRouteWitnessMatches += 1;
       }
     }
     if (topHold) {
@@ -258,9 +258,9 @@ export async function runBlockfishCorpusBenchmark(corpus, options = {}) {
           reproduced.filter((item) => !item.holdClassificationMatches).length,
         opportunityMatches: reproduced.filter((item) => item.matchedPlacementOpportunity).length,
         bottomGarbageClears: reproduced.filter((item) => item.bottomGarbageRowCleared).length,
-        noHoldRouteWitnessMatches,
-        noHoldLandingOnlyRouteMatches,
-        noHoldNotObservedInRouteSearch,
+        noHoldBottomObjectiveRouteWitnessMatches,
+        noHoldLandingOnlyBottomObjectiveRouteMatches,
+        noHoldNotObservedInBottomObjectiveRouteSearch,
       },
       topHoldSuggestion: topHold,
       topNoHoldSuggestion: topNoHold,
@@ -291,9 +291,9 @@ export async function runBlockfishCorpusBenchmark(corpus, options = {}) {
       "Blockfish ratings are only ordered within one position and are not move grades or proof of optimality.",
       "A frontier cap means the search was budget-limited; it is not an exhaustive result.",
       "HOLD and no-HOLD suggestions are reported separately. The current UTetris multi-piece route search does not model future HOLD.",
-      "No-HOLD first placements are compared with UTetris's bounded route witnesses using the exact 100L refill sequence and cursor.",
-      "A route-witness match requires the same first landing and the same post-refill board and garbage-provenance mask.",
-      "A missing route witness means only that the placement was not retained within the bounded node, candidate-sampling and route limits; it does not prove impossibility.",
+      "No-HOLD first placements are compared only with retained UTetris routes that clear the initial bottom-most original-garbage row, using the exact 100L refill sequence and cursor.",
+      "A bottom-row route-witness match requires the same first landing and the same post-refill board and garbage-provenance mask.",
+      "A missing bottom-row route witness means only that no qualifying route was retained within the bounded node, candidate-sampling and route limits; it does not prove impossibility.",
       "Canonical reproduction validates first-placement input and geometry. It does not prove the full 100L strategy or that the move is best.",
       "Blockfish does not receive the future 100L refill sequence; only UTetris's independent route search uses that exact metadata.",
     ],
