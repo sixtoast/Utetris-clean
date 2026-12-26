@@ -1465,6 +1465,10 @@ function renderCheeseDownstackCoaching(
         observation.tick,
         observation.practicePlacements,
       );
+      // Capture the verified replay alongside the derived practice action.
+      // This keeps export tied to the exact source replay even if the active
+      // training transition changes other replay state.
+      const sourceReplay = lastReplay;
       const history = document.createElement("p");
       history.className = "replay-analytics-note";
       history.dataset.downstackPositionHistory = practiceScenario.scenarioKey;
@@ -1479,7 +1483,7 @@ function renderCheeseDownstackCoaching(
       practiceButton.dataset.downstackWitnessWindow = String(practiceScenario.maxPlacements);
       practiceButton.textContent = "PRACTISE THIS POSITION · " + observation.practicePlacements + " PIECE(S)";
       practiceButton.addEventListener("click", () => {
-        startTrainingScenario(practiceScenario);
+        startTrainingScenario(practiceScenario, sourceReplay);
       });
       replayAnalyticsElement.append(practiceButton);
     }
@@ -2658,14 +2662,17 @@ function replayInitialStateForTraining(scenario: PreparedTrainingScenario): NonN
   };
 }
 
-function startTrainingScenario(scenario: PreparedTrainingScenario): void {
+function startTrainingScenario(
+  scenario: PreparedTrainingScenario,
+  sourceReplayOverride: ReplayRecord | null = null,
+): void {
   if (scenario.id !== "replay-placement") replayRetryReturnState = null;
   const replayDownstack = scenario.id === "replay-downstack";
   const replayPlacement = scenario.id === "replay-placement";
   const replayCheesePosition = replayDownstack || (replayPlacement && scenario.initialState.garbageMask !== undefined);
   // Capture the verified source replay before changing modes or abandoning any
   // previous practice. Replay-derived practice must not discard its source.
-  const sourceReplay = replayDownstack ? lastReplay : null;
+  const sourceReplay = replayDownstack ? (sourceReplayOverride ?? lastReplay) : null;
   if (simulation?.status === "active" && !holdPracticeMode && !rotationPracticeMode && !completeLineTrainingMode) {
     completeLineStatusElement.textContent = "FINISH YOUR SPRINT FIRST";
     completeLineFeedbackElement.textContent = "A lesson cannot interrupt an active run.";
