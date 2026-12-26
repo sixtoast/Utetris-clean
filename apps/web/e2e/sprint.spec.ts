@@ -1730,6 +1730,7 @@ test("starts the 100-line Cheese Race with a bounded deterministic garbage stack
 });
 
 test("offers a fresh seeded Cheese challenge after a terminal run", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
   const fixture = JSON.parse(readFileSync(
     new URL("../../../docs/fixtures/replay-40line-sprint40-v0.1.json", import.meta.url),
     "utf8",
