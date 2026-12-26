@@ -881,6 +881,14 @@ test("evaluates a deterministic seeded Cheese position corpus across 10L, 18L an
       assert.equal(first.nodeBudget, 96, item.label);
       assert.equal(item.state.garbageHoles?.length, 100, item.label);
       assert.equal(item.state.garbageRowsGenerated, 10, item.label);
+      const bottomObjective = inspectReplayPositionMultiPieceDownstackRoute(item.state, {
+        maxNodes: 96,
+        maxCandidatesPerNode: 12,
+        objective: "initial-bottom-garbage-row-clear",
+      });
+      assert.ok(bottomObjective, item.label);
+      assert.equal(bottomObjective.objective, "initial-bottom-garbage-row-clear", item.label);
+      assert.ok(bottomObjective.nodesDiscovered <= bottomObjective.nodeBudget, item.label);
     }
   }
 });
