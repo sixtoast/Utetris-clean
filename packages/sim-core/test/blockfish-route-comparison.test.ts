@@ -2,7 +2,11 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { BOARD_HEIGHT, BOARD_WIDTH, createEmptyBoard } from "../src/board.ts";
-import { compareBlockfishFirstPlacementToRouteSearch } from "../src/blockfish-route-comparison.ts";
+import {
+  compareBlockfishFirstPlacementToRouteSearch,
+  countBottomObjectiveRouteWitnesses,
+} from "../src/blockfish-route-comparison.ts";
+import type { MultiPieceDownstackRouteResult } from "../src/replay-downstack.ts";
 import { replayBlockfishFirstPlacement } from "../src/blockfish-interop.ts";
 import { createSpawnState } from "../src/pieces.ts";
 import { inspectMultiPieceDownstackRoute } from "../src/replay-downstack.ts";
@@ -55,15 +59,18 @@ test("matches a Blockfish no-HOLD first placement to an exact post-refill UTetri
   assert.equal(replay.garbageRowsCleared, 1);
   assert.equal(fixture.routeSearch.status, "found");
   assert.equal(fixture.routeSearch.routes[0]?.[0]?.garbageRowsFed, 1);
+  assert.equal(countBottomObjectiveRouteWitnesses(fixture.routeSearch, fixture.garbageMask), 1);
   const comparison = compareBlockfishFirstPlacementToRouteSearch(
     replay,
     fixture.routeSearch,
     fixture.refill,
+    fixture.garbageMask,
   );
   assert.deepEqual(comparison, {
-    status: "matched-bounded-route-witness",
+    status: "matched-bounded-bottom-row-route-witness",
     retainedLandingMatches: 1,
     retainedOutcomeMatches: 1,
+    retainedBottomObjectiveRoutes: 1,
   });
 });
 
@@ -82,12 +89,52 @@ test("does not count a partially blocked Blockfish input path as a route match",
   assert.equal(replay.status, "reproduced");
   assert.equal(replay.inputPathFullyApplied, false);
   assert.deepEqual(
-    compareBlockfishFirstPlacementToRouteSearch(replay, fixture.routeSearch, fixture.refill),
+    compareBlockfishFirstPlacementToRouteSearch(
+      replay,
+      fixture.routeSearch,
+      fixture.refill,
+      fixture.garbageMask,
+    ),
     {
       status: "not-replayed",
       retainedLandingMatches: 0,
       retainedOutcomeMatches: 0,
+      retainedBottomObjectiveRoutes: 0,
     },
+  );
+});
+
+test("does not count a route that clears an upper garbage row but not the initial bottom row", () => {
+  const fixture = routeFixture();
+  const replay = replayBlockfishFirstPlacement({
+    board: fixture.board,
+    garbageMask: fixture.garbageMask,
+    activePiece: "I",
+    previewPieces: ["T", "O", "S", "Z"],
+    holdPiece: null,
+    holdUsedThisPiece: false,
+    inputs: ["ccw", "hd"],
+  });
+  const upperRowOnly = {
+    ...fixture.routeSearch,
+    comparisons: fixture.routeSearch.comparisons.map((comparison) => ({
+      ...comparison,
+      residueTraces: comparison.residueTraces.map((trace) => ({
+        ...trace,
+        initialGarbageRow: trace.initialGarbageRow - 1,
+      })),
+    })),
+  } as MultiPieceDownstackRouteResult;
+
+  assert.equal(countBottomObjectiveRouteWitnesses(upperRowOnly, fixture.garbageMask), 0);
+  assert.equal(
+    compareBlockfishFirstPlacementToRouteSearch(
+      replay,
+      upperRowOnly,
+      fixture.refill,
+      fixture.garbageMask,
+    ).status,
+    "not-observed-within-bounded-bottom-row-route-search",
   );
 });
 
@@ -105,7 +152,12 @@ test("keeps HOLD placements outside the current multi-piece route-search compari
 
   assert.equal(replay.status, "reproduced");
   assert.equal(
-    compareBlockfishFirstPlacementToRouteSearch(replay, fixture.routeSearch, fixture.refill).status,
+    compareBlockfishFirstPlacementToRouteSearch(
+      replay,
+      fixture.routeSearch,
+      fixture.refill,
+      fixture.garbageMask,
+    ).status,
     "not-comparable-hold-not-modelled",
   );
 });
@@ -123,7 +175,12 @@ test("does not treat a missing refill cursor as a route-search disagreement", ()
   });
 
   assert.equal(
-    compareBlockfishFirstPlacementToRouteSearch(replay, fixture.routeSearch, null).status,
+    compareBlockfishFirstPlacementToRouteSearch(
+      replay,
+      fixture.routeSearch,
+      null,
+      fixture.garbageMask,
+    ).status,
     "not-run-missing-refill-metadata",
   );
 });
