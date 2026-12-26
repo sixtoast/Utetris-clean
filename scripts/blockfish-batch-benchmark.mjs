@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { readFile, writeFile } from "node:fs/promises";
+import { appendFile, readFile, writeFile } from "node:fs/promises";
 import { pathToFileURL } from "node:url";
 import { runBlockfish, validateBenchmarkPosition } from "./blockfish-benchmark.mjs";
 import { compareBlockfishResult } from "./blockfish-compare.mjs";
