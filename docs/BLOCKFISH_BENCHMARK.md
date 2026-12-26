@@ -1,6 +1,6 @@
 # Blockfish downstack benchmark
 
-**Status:** optional offline adapter implemented; one real solver smoke run has succeeded on a synthetic position; representative replay-corpus comparison not yet performed.  
+**Status:** optional offline adapter merged; repeated real-solver smoke runs have succeeded on a synthetic position; representative replay-corpus comparison not yet performed.  
 **Pinned source reference:** [blockfish/blockfish commit 739953f9331b7648f269fc52cff5aae330108ccd](https://github.com/blockfish/blockfish/commit/739953f9331b7648f269fc52cff5aae330108ccd), last updated 13 July 2025.  
 **Licence:** Blockfish declares LGPL-2.1. UTetris does not copy, vendor, link or bundle its source or executable.
 
@@ -73,7 +73,7 @@ Initial acceptance target: at least 30 valid positions across three distinct det
 
 The pinned Blockfish service was built and run in GitHub Actions [smoke run #8](https://github.com/sixtoast/Utetris-clean/actions/runs/51964016854) using source commit `739953f9331b7648f269fc52cff5aae330108ccd` (the executable reports `DEV_BUILD`). On the synthetic one-row position it returned 32 suggestions: 19 whose first placement used HOLD and 13 that did not. The top suggestion used HOLD (`hold, ccw, ccw, hd`); the highest-returned no-HOLD suggestion was `ccw, hd`. Both had Blockfish rating `1` in that run.
 
-The run reported 50,000 queued nodes, 1,225 iterations and 103 ms, and reached the configured frontier cap. This is a successful real-protocol smoke test, not an exhaustive search or a move-quality benchmark. The no-HOLD path was then reproduced with UTetris's canonical SRS rotation, hard drop and garbage-provenance line clear in `packages/sim-core/test/blockfish-benchmark.test.ts`; it cleared exactly one original-garbage row. This is one synthetic cross-engine match, not evidence of general agreement.
+The run reported 50,000 queued nodes, 1,225 iterations and 103 ms, and reached the configured frontier cap. A repeat run [#13](https://github.com/sixtoast/Utetris-clean/actions/runs/51964631673) on the merged head returned the same 32-suggestion split and path choices in 98 ms. These are successful real-protocol smoke tests, not an exhaustive search or a move-quality benchmark. The no-HOLD path was reproduced with UTetris's canonical SRS rotation, hard drop and garbage-provenance line clear in `packages/sim-core/test/blockfish-benchmark.test.ts`; it cleared exactly one original-garbage row. This is one synthetic cross-engine match, not evidence of general agreement.
 
 ## Turning it into Chess.com-style move analysis
 

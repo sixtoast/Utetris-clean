@@ -2,7 +2,7 @@
 
 The current bounded DFS implementation and its regression fixtures passed the exact PR-head CI run [#36](https://github.com/sixtoast/Utetris-clean/actions/runs/51933561534) on commit `c6eff8e1bdae7ba8edc58b555cf3fada567712d8`: 537 simulation tests, 83 web-input tests, production build and 54/54 Chromium E2E tests. This validates the implemented code paths, not the quality or completeness of downstack coaching.
 
-The completion criteria below remain open. In particular, the existing seeded starting-position and controlled synthetic multi-lock fixtures are not a representative human replay corpus. Still required: varied real-player 10L/18L/100L Cheese replay evaluation, outcome/route coverage reporting, human review of the explanations, and a fair optional Blockfish comparison on rules/queue-aligned 100L positions. An optional offline protobuf adapter is authored and one real solver smoke run succeeded on a synthetic position; representative replay-corpus comparison has not been performed. Blockfish is not integrated into gameplay and is not a runtime dependency. See [BLOCKFISH_BENCHMARK.md](BLOCKFISH_BENCHMARK.md). Physical iPhone/mobile Safari testing is also outstanding.
+The completion criteria below remain open. The optional offline Blockfish adapter is merged and one synthetic real-solver smoke run plus one canonical no-HOLD cross-engine regression test have passed. Still required: a representative benchmark of at least 30 rules/queue-aligned 100L positions across three deterministic seeds; wider first-placement outcome comparison; varied real-player 10L/18L/100L Cheese replay evaluation; outcome/route coverage reporting; and human review of the explanations. The adapter is not integrated into gameplay and is not a runtime dependency. See [BLOCKFISH_BENCHMARK.md](BLOCKFISH_BENCHMARK.md). Physical iPhone/mobile Safari testing is also outstanding.
 
 The current implementation is bounded recursive DFS, not BFS. A missing witness means only that no route was found within the known preview and search limits. Found witnesses remain untimed, unranked geometric evidence and are not optimal-route claims.
 
@@ -115,7 +115,7 @@ The current implementation is bounded recursive DFS, not BFS. A missing witness 
 **Owner priority:** finish downstack coaching before moving to finesse, lookahead, T-spins or openers.  
 **Scope:** replay analysis and guided practice for Cheese 10L, 18L and 100L. No live multiplayer, paid service or mandatory external dependency.
 
-**Solver research:** see [DOWNSTACK_SOLVER_RESEARCH.md](DOWNSTACK_SOLVER_RESEARCH.md) and [BLOCKFISH_BENCHMARK.md](BLOCKFISH_BENCHMARK.md). An optional offline Blockfish protobuf adapter is now authored, but no real solver benchmark has run. Blockfish is not a trusted oracle or runtime dependency; its snapshot objective is the current bottom-row clear and it does not model UTetris's future 100L refill sequence.
+**Solver research:** see [DOWNSTACK_SOLVER_RESEARCH.md](DOWNSTACK_SOLVER_RESEARCH.md) and [BLOCKFISH_BENCHMARK.md](BLOCKFISH_BENCHMARK.md). The optional offline Blockfish protobuf adapter is merged, and one real synthetic smoke run has passed; the representative 30-position benchmark has not run. Blockfish is not a trusted oracle or runtime dependency; its snapshot objective is the current bottom-row clear and it does not model UTetris's future 100L refill sequence.
 
 ## Purpose
 

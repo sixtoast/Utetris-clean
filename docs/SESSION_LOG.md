@@ -1,3 +1,18 @@
+## 2026-12-26 — PR #14 merged; Blockfish adapter validated
+
+**Repository:** `sixtoast/Utetris-clean`  
+**Main merge commit:** `3cf3d3f4af284203f5a62cb85596a5f671c9f757`  
+**PR:** [#14](https://github.com/sixtoast/Utetris-clean/pull/14), squash-merged from head `a8d5fcaf6f8ea496c9dd714772e08665e3498d35`.
+
+- Exact PR-head CI run [#68](https://github.com/sixtoast/Utetris-clean/actions/runs/51964631778) passed 538 simulation tests, 83 web-input tests, six Blockfish adapter tests, the production Vite build and 56/56 Chromium E2E. The post-merge `main` run [#69](https://github.com/sixtoast/Utetris-clean/actions/runs/51965202678) also passed.
+- Real Blockfish smoke run [#13](https://github.com/sixtoast/Utetris-clean/actions/runs/51964631673) built the pinned solver and returned 32 suggestions on a synthetic 100L position: 19 HOLD and 13 no-HOLD; top HOLD path `hold, ccw, ccw, hd`; highest-returned no-HOLD path `ccw, hd`; both rating 1. It reached the 50,000-node frontier cap (1,225 iterations, 98 ms).
+- The no-HOLD `ccw, hd` suggestion is covered by a canonical UTetris SRS/garbage-provenance test that clears one original-garbage row. This is one synthetic cross-engine match, not a 30-position benchmark or proof of general solver agreement.
+- Vercel production deployment `dpl_4LXW1zpD13ntjTBg3HfixZDAGVrB` reached READY. This does not establish manual gameplay acceptance or physical-device testing.
+- The adapter remains optional/offline: no Blockfish runtime dependency, bundled binary, or player-facing move-grade UI was added.
+- **Next:** create at least 30 reproducible, queue/rules-aligned 100L positions across three deterministic seeds; compare only the no-HOLD subset against the current UTetris route model; replay candidate first placements through the canonical engine; then add real-player Cheese replays and human review. Downstack is not complete.
+
+---
+
 ## 2026-12-26 — Blockfish offline benchmark adapter
 
 **Repository:** `sixtoast/Utetris-clean`  
@@ -15,7 +30,7 @@
 - Smoke run [#8](https://github.com/sixtoast/Utetris-clean/actions/runs/51964016854) succeeded using source commit `739953f9331b7648f269fc52cff5aae330108ccd`: 32 suggestions, 19 HOLD and 13 no-HOLD; top suggestion `hold, ccw, ccw, hd`; highest-returned no-HOLD suggestion `ccw, hd`; 50,000 queued nodes, 1,225 iterations and 103 ms. The configured frontier cap was reached, so this is not an exhaustive result.
 - Added `packages/sim-core/test/blockfish-benchmark.test.ts` to reproduce the no-HOLD `ccw, hd` path with UTetris's canonical SRS engine and verify that it clears one original-garbage row. This is one synthetic cross-engine match, not general benchmark validation.
 - No Blockfish binary was available in the model runtime; the real executable ran in the ephemeral CI runner. No gameplay or player-facing UI code changed.
-- Exact-head CI, the representative 30-position 100L benchmark, wider canonical first-placement comparison and human replay review remain outstanding. Downstack is not complete.
+- At the time this work-log entry was first written, exact-head CI was pending; it subsequently passed before merge (see the latest entry above). The representative 30-position 100L benchmark, wider canonical first-placement comparison and human replay review remain outstanding. Downstack is not complete.
 
 ## 2026-12-26 — PR #13 merged; Sprint record integrity confirmed
 
