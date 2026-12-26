@@ -5,7 +5,7 @@
 **Branch:** `feat/blockfish-first-placement-comparison`  
 **PR:** [#15](https://github.com/sixtoast/Utetris-clean/pull/15)
 
-- PR [#14](https://github.com/sixtoast/Utetris-clean/pull/14) is merged at `3cf3d3f4af284203f5a62cb85596a5f671c9f757`; its exact-head CI passed 538 simulation tests, 83 web-input tests, six adapter tests, production build and 56/56 Chromium E2E. Post-merge main CI also passed.
+- PR [#14](https://github.com/sixtoast/Utetris-clean/pull/14) is merged at `3cf3d3f4af284203f5a62cb85596a5f671c9f757`; its exact-head CI passed 538 simulation tests, 83 web-input tests, six adapter tests, production build and 56/56 Chromium E2E. Post-merge main run [#69](https://github.com/sixtoast/Utetris-clean/actions/runs/51965202678) also passed.
 - Automatic Vercel production deployment `dpl_4LXW1zpD13ntjTBg3HfixZDAGVrB` reached READY. No manual deployment was initiated.
 - Added `packages/sim-core/src/blockfish-interop.ts` to replay Blockfish first-placement inputs through canonical UTetris SRS, lock and garbage-provenance logic. It handles one HOLD, tracks hold/preview transitions, and treats Blockfish `SD` as a sonic drop to landing rather than a one-cell soft drop.
 - Added `scripts/blockfish-compare.mjs` to replay every returned suggestion and report placement-opportunity matching, blocked inputs, original-garbage clears and whether a move is comparable to the current route-search model.
