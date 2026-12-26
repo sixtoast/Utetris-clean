@@ -50,6 +50,8 @@ export type BlockfishFirstPlacementReplay =
       matchedPlacementOpportunity: boolean;
       comparableToCurrentRouteSearch: boolean;
       blockedActions: Array<{ index: number; action: BlockfishInput }>;
+      /** False when one or more solver inputs were blocked and therefore applied as no-ops. */
+      inputPathFullyApplied: boolean;
       resultingBoard: Board;
       resultingGarbageMask: Uint8Array;
       linesCleared: number;
@@ -214,6 +216,7 @@ export function replayBlockfishFirstPlacement(
     matchedPlacementOpportunity: matched !== undefined,
     comparableToCurrentRouteSearch: !usedHold && matched !== undefined,
     blockedActions,
+    inputPathFullyApplied: blockedActions.length === 0,
     resultingBoard: cleared.board,
     resultingGarbageMask: cleared.garbageMask,
     linesCleared: cleared.linesCleared,
