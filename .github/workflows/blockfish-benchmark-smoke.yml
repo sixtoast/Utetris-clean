@@ -176,6 +176,9 @@ jobs:
             if (report.summary.suggestions === 0) {
               throw new Error("Blockfish returned no suggestions across the three seed positions");
             }
+            if (report.summary.positionsWithRouteSearch !== 3) {
+              throw new Error("UTetris route comparison did not run for all three exact-refill positions");
+            }
             console.log(JSON.stringify({
               seedRuns: corpus.seedRuns,
               engine: report.engine,
