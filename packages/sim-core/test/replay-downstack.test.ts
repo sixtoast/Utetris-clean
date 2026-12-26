@@ -790,6 +790,55 @@ test("bottom-row objective continues after an upper garbage row clears and track
   assert.equal(bottomTrace?.garbageRowClearedAtPlacement, 2);
 });
 
+test("bottom-row objective advances the exact refill cursor across multiple upper clears", () => {
+  const board = createEmptyBoard();
+  const garbageMask = new Uint8Array(board.length);
+  const rows = [BOARD_HEIGHT - 3, BOARD_HEIGHT - 2, BOARD_HEIGHT - 1];
+  const holes = [0, 4, 8, 2, 6, 9, ...Array(94).fill(5)];
+  for (let index = 0; index < rows.length; index += 1) {
+    const start = rows[index]! * BOARD_WIDTH;
+    for (let x = 0; x < BOARD_WIDTH; x += 1) {
+      if (x === holes[index]) continue;
+      board[start + x] = 1;
+      garbageMask[start + x] = 1;
+    }
+  }
+
+  const result = inspectMultiPieceDownstackRoute(board, garbageMask, ["T", "T", "T"], {
+    maxNodes: 512,
+    maxCandidatesPerNode: 128,
+    maxRoutes: 8,
+    refill: {
+      holes,
+      rowsGenerated: 3,
+      rowsCleared: 0,
+      rowsTarget: 100,
+    },
+    objective: "initial-bottom-garbage-row-clear",
+  });
+
+  assert.equal(result.status, "found");
+  assert.ok(result.route);
+  assert.equal(result.route.length, 3);
+  assert.deepEqual(result.route.map((step) => step.garbageRowsCleared), [1, 1, 1]);
+  assert.deepEqual(result.route.map((step) => step.garbageRowsFed), [1, 1, 1]);
+
+  let rowsGenerated = 3;
+  const bottomStart = (BOARD_HEIGHT - 1) * BOARD_WIDTH;
+  for (const step of result.route) {
+    rowsGenerated += step.garbageRowsFed;
+    const expectedHole = holes[rowsGenerated - 1]!;
+    const bottomRow = step.board.slice(bottomStart, bottomStart + BOARD_WIDTH);
+    const emptyColumns = bottomRow.flatMap((cell, column) => cell === 0 ? [column] : []);
+    assert.deepEqual(emptyColumns, [expectedHole]);
+  }
+
+  const bottomTrace = result.comparisons[0]?.residueTraces.find(
+    (trace) => trace.initialGarbageRow === BOARD_HEIGHT - 1,
+  );
+  assert.equal(bottomTrace?.garbageRowClearedAtPlacement, 3);
+});
+
 test("finds a genuine four-placement recovery route when four O pieces are required", () => {
   const board = createEmptyBoard();
   const garbageMask = new Uint8Array(board.length);
