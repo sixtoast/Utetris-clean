@@ -1,3 +1,13 @@
+## Local human-review workflow — 2026-12-26 (implementation in progress)
+
+The Replay Inspector now has a planned/implemented-on-branch local assessment panel for each selected coaching explanation. Reviewers can classify an explanation as accurate, unclear, misleading or unsupported, optionally add a short note, and export versioned JSON.
+
+The export is an annotation, not a replay. It intentionally excludes the replay payload, board/queue state, seed and generated player/profile identifiers; it retains the move number, tick and displayed coaching text so the reviewed explanation can be identified. User notes are exported verbatim and may themselves contain identifying information, so reviewers are warned not to include names or personal details. Feedback is held in memory only until export and is not sent to a server.
+
+A reviewer still needs the corresponding consented replay separately to verify the coaching claim against the exact board and queue. Feedback exports alone are not a real-player replay corpus and cannot establish coaching accuracy or effectiveness. This feature is not yet exact-head CI-validated, merged or physically device-tested. Downstack remains incomplete.
+
+---
+
 ## Current validation status — 2026-12-26
 
 The replay review, one-placement retry and replay-derived Cheese practice/export visibility paths passed exact-head GitHub Actions run [#36](https://github.com/sixtoast/Utetris-clean/actions/runs/51933561534) on commit `c6eff8e1bdae7ba8edc58b555cf3fada567712d8`: 537 simulation tests, 83 web-input tests, production build and 54/54 Chromium E2E tests. The regression where the Replay Inspector was hidden during replay-derived practice is fixed by a source-replay-aware visibility class.
