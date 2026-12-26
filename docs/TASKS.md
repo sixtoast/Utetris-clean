@@ -10,6 +10,7 @@ Earlier dated checklists below preserve the state recorded at the time; this sec
 - [x] Added `scripts/blockfish-benchmark-batch.mjs` to run the solver across a corpus and replay every suggestion through the canonical UTetris first-placement adapter.
 - [x] Added a path-filtered GitHub Actions workflow with manual reruns that builds the pinned Blockfish source and uploads the corpus plus per-position report. It does not run in gameplay or add a runtime dependency.
 - [x] Authored tests for deterministic three-seed corpus generation, including the full 30-position target. These tests are not yet validated on CI.
+- [x] PR smoke run [#24](https://github.com/sixtoast/Utetris-clean/actions/runs/51969297688) built the pinned solver and processed one position from each seed: 45/45 suggestions reproduced, 45/45 matched geometric opportunities, zero blocked/rejected paths. All three searches reached the 50,000-node frontier cap; no first placement immediately cleared bottom garbage.
 - [ ] Validate the exact PR #16 head with simulation/web-input tests, adapter/corpus tests, production build and Chromium E2E.
 - [ ] Run the manual 30-position benchmark and inspect the report, frontier caps, invalid paths and per-position outcomes.
 - [ ] Add direct comparison with UTetris multi-piece route-search results under matching assumptions.
