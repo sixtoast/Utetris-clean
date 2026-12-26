@@ -11,6 +11,7 @@ Earlier dated checklists below preserve the state recorded at the time; this sec
 - [x] Three-seed smoke [run #79](https://github.com/sixtoast/Utetris-clean/actions/runs/51974050579): 45/45 suggestions reproduced and were fully applied; zero bottom-row route witnesses. All three bottom-row searches exhausted their node budgets.
 - [x] Objective-aligned 30-position run [#44](https://github.com/sixtoast/Utetris-clean/actions/runs/51974050613): 537/537 suggestions reproduced and were fully applied; zero blocked paths. All 30 bottom-row searches exhausted the 512-node budget; none completed exhaustively and none retained a route. This is inconclusive, not proof of no route.
 - [x] Exact code-head CI [run #144](https://github.com/sixtoast/Utetris-clean/actions/runs/51974050626): 555 simulation tests, 83 web-input tests, 12 adapter/corpus tests, production build and 56/56 Chromium E2E passed on `296ea51a071fa2d2cec5aa8e48669a865a7c035e`.
+- [x] PR #16 merge triggered automatic Vercel production deployment `dpl_JAB2RSR54yuJu9iSN27d6Gba3VSV`, which reached READY. No manual deployment was initiated and no physical-device gameplay test is claimed.
 - [ ] Replay complete Blockfish multi-placement lines through UTetris with exact queue/HOLD/refill handling. Current comparison validates only the first placement.
 - [ ] Add varied real-player 10L/18L/100L Cheese replays, coverage reporting and human review. Downstack remains incomplete.
 
