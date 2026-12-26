@@ -747,6 +747,8 @@ export function inspectMultiPieceDownstackRoute(
     peakAggregateHeight: number;
     peakMaxHeight: number;
     targetGarbageRow: number | null;
+    refillRowsGenerated: number;
+    refillRowsCleared: number;
   };
   // Depth-first expansion reaches longer known-piece witnesses within the
   // bounded node budget. Candidate ordering is a search heuristic only; routes
@@ -821,14 +823,14 @@ export function inspectMultiPieceDownstackRoute(
       let nextGarbageMask = cleared.garbageMask;
       let garbageRowsFed = 0;
       const objectiveComplete = Boolean(options.refill &&
-        options.refill.rowsCleared + cleared.garbageRowsCleared >= options.refill.rowsTarget);
+        node.refillRowsCleared + cleared.garbageRowsCleared >= options.refill.rowsTarget);
       // The canonical engine completes the target before checking top-out or feeding refill rows.
       let topOut = !objectiveComplete && hasHiddenRowOccupancy(nextBoard);
       if (options.refill && !objectiveComplete && !topOut && cleared.garbageRowsCleared > 0) {
-        const remainingToGenerate = options.refill.rowsTarget - options.refill.rowsGenerated;
+        const remainingToGenerate = options.refill.rowsTarget - node.refillRowsGenerated;
         const rowsToFeed = Math.min(cleared.garbageRowsCleared, remainingToGenerate);
         for (let index = 0; index < rowsToFeed; index += 1) {
-          const hole = options.refill.holes[options.refill.rowsGenerated + index];
+          const hole = options.refill.holes[node.refillRowsGenerated + index];
           if (hole === undefined) throw new Error("100L refill sequence is incomplete");
           const fed = pushCheeseGarbageRow(nextBoard, nextGarbageMask, hole);
           nextBoard = fed.board;
@@ -860,6 +862,8 @@ export function inspectMultiPieceDownstackRoute(
         topOut,
       };
       const route = [...node.route, step];
+      const nextRefillRowsGenerated = node.refillRowsGenerated + garbageRowsFed;
+      const nextRefillRowsCleared = node.refillRowsCleared + cleared.garbageRowsCleared;
       let nextTargetGarbageRow = node.targetGarbageRow;
       let targetGarbageRowCleared = false;
       if (nextTargetGarbageRow !== null) {
@@ -891,7 +895,7 @@ export function inspectMultiPieceDownstackRoute(
       }
       if (topOut || depth === pieces.length - 1 ||
           (objective === "initial-bottom-garbage-row-clear" && nextTargetGarbageRow === null)) continue;
-      const key = `${downstackSearchStateKey(nextBoard, nextGarbageMask)}:${nextTargetGarbageRow ?? "none"}:${totalLinesCleared}:${peakAggregateHeight}:${peakMaxHeight}`;
+      const key = `${downstackSearchStateKey(nextBoard, nextGarbageMask)}:${nextTargetGarbageRow ?? "none"}:${nextRefillRowsGenerated}:${nextRefillRowsCleared}:${totalLinesCleared}:${peakAggregateHeight}:${peakMaxHeight}`;
       if (seenByDepth[depth + 1]!.has(key)) continue;
       if (nodesDiscovered >= maxNodes) {
         budgetExhausted = true;
@@ -907,6 +911,8 @@ export function inspectMultiPieceDownstackRoute(
         peakAggregateHeight,
         peakMaxHeight,
         targetGarbageRow: nextTargetGarbageRow,
+        refillRowsGenerated: nextRefillRowsGenerated,
+        refillRowsCleared: nextRefillRowsCleared,
       }, depth + 1);
     }
   };
@@ -919,6 +925,8 @@ export function inspectMultiPieceDownstackRoute(
     peakAggregateHeight: initialMetrics.aggregateHeight,
     peakMaxHeight: initialMetrics.maxHeight,
     targetGarbageRow: initialTargetGarbageRow,
+    refillRowsGenerated: options.refill?.rowsGenerated ?? 0,
+    refillRowsCleared: options.refill?.rowsCleared ?? 0,
   }, 0);
 
   const searchComplete = !budgetExhausted && !candidateSamplingLimited && !routeLimitReached;
