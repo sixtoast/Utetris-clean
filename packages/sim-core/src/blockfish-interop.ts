@@ -231,3 +231,236 @@ export function replayBlockfishFirstPlacement(
     limitations: LIMITATIONS,
   };
 }
+
+
+export type BlockfishPlacementSequenceReplayInput = Omit<
+  BlockfishFirstPlacementReplayInput,
+  "inputs"
+> & {
+  /** One discrete input path per Blockfish hard-drop/lock, in solver order. */
+  placements: readonly (readonly BlockfishInput[])[];
+  /** Exact Cheese 100L refill state. Omit only for a no-refill Blockfish-model replay. */
+  refill?: {
+    holes: readonly number[];
+    rowsGenerated: number;
+    rowsCleared: number;
+    rowsTarget: number;
+  };
+};
+
+export type BlockfishPlacementSequenceReplay = {
+  status: "reproduced";
+  placementsRequested: number;
+  placementsReplayed: number;
+  completedAllPlacements: boolean;
+  allInputPathsFullyApplied: boolean;
+  terminalStatus: "placements-complete" | "top-out" | "100l-complete";
+  steps: Array<{
+    placementIndex: number;
+    pieceUsed: Piece;
+    usedHold: boolean;
+    landing: PieceState;
+    landingCells: Array<{ x: number; y: number }>;
+    inputPathFullyApplied: boolean;
+    blockedActions: Array<{ index: number; action: BlockfishInput }>;
+    linesCleared: number;
+    garbageRowsCleared: number;
+    garbageCellsCleared: number;
+    garbageRowsFed: number;
+    resultingBoard: Board;
+    resultingGarbageMask: Uint8Array;
+  }>;
+  finalBoard: Board;
+  finalGarbageMask: Uint8Array;
+  holdPiece: Piece | null;
+  nextActivePiece: Piece | null;
+  previewPieces: Piece[];
+  refillState: {
+    rowsGenerated: number;
+    rowsCleared: number;
+    rowsTarget: number;
+  } | null;
+  totalLinesCleared: number;
+  totalGarbageRowsCleared: number;
+  totalGarbageCellsCleared: number;
+  totalGarbageRowsFed: number;
+} | {
+  status: "rejected";
+  reason: string;
+};
+
+function hasHiddenRowOccupancy(board: Board): boolean {
+  for (let index = 0; index < 20 * BOARD_WIDTH; index += 1) {
+    if (board[index] === 1) return true;
+  }
+  return false;
+}
+
+/**
+ * Replay a complete Blockfish suggestion (one input segment per hard drop)
+ * through UTetris's canonical placement, line-clear and garbage-provenance
+ * rules. With refill omitted this follows the no-refill solver model; with
+ * exact refill metadata it also feeds the replay's real 100L hole sequence.
+ *
+ * This checks whether the supplied inputs can be replayed. It does not grade
+ * the placements or establish that Blockfish's ranking is optimal.
+ */
+export function replayBlockfishPlacementSequence(
+  input: BlockfishPlacementSequenceReplayInput,
+): BlockfishPlacementSequenceReplay {
+  const {
+    board: initialBoard,
+    garbageMask: initialGarbageMask,
+    activePiece: initialActivePiece,
+    previewPieces: initialPreviewPieces,
+    holdPiece: initialHoldPiece,
+    holdUsedThisPiece = false,
+    placements,
+    refill: initialRefill,
+  } = input;
+
+  if (!Array.isArray(placements) || placements.length === 0) {
+    return { status: "rejected", reason: "empty-placement-sequence" };
+  }
+  if (placements.length > 5) {
+    return { status: "rejected", reason: "placement-sequence-exceeds-five-piece-horizon" };
+  }
+  if (holdUsedThisPiece) {
+    return { status: "rejected", reason: "hold-already-used" };
+  }
+  if (initialRefill) {
+    const refill = initialRefill;
+    if (!Array.isArray(refill.holes) ||
+        !Number.isSafeInteger(refill.rowsTarget) ||
+        refill.rowsTarget < 1 ||
+        refill.rowsTarget > refill.holes.length ||
+        !Number.isSafeInteger(refill.rowsGenerated) ||
+        refill.rowsGenerated < 0 ||
+        refill.rowsGenerated > refill.rowsTarget ||
+        !Number.isSafeInteger(refill.rowsCleared) ||
+        refill.rowsCleared < 0 ||
+        refill.rowsCleared > refill.rowsTarget ||
+        refill.rowsGenerated < refill.rowsCleared ||
+        refill.holes.some((hole) => !Number.isInteger(hole) || hole < 0 || hole >= BOARD_WIDTH)) {
+      return { status: "rejected", reason: "invalid-100l-refill-state" };
+    }
+  }
+
+  let board = initialBoard;
+  let garbageMask = initialGarbageMask;
+  let activePiece: Piece | null = initialActivePiece;
+  let previewPieces = [...initialPreviewPieces];
+  let holdPiece = initialHoldPiece;
+  let rowsGenerated = initialRefill?.rowsGenerated ?? 0;
+  let rowsCleared = initialRefill?.rowsCleared ?? 0;
+  let terminalStatus: "placements-complete" | "top-out" | "100l-complete" = "placements-complete";
+  const steps: Extract<BlockfishPlacementSequenceReplay, { status: "reproduced" }>["steps"] = [];
+  let totalLinesCleared = 0;
+  let totalGarbageRowsCleared = 0;
+  let totalGarbageCellsCleared = 0;
+  let totalGarbageRowsFed = 0;
+
+  for (let index = 0; index < placements.length; index += 1) {
+    if (activePiece === null) {
+      return { status: "rejected", reason: "placement-sequence-exceeds-known-piece-queue" };
+    }
+    const replay = replayBlockfishFirstPlacement({
+      board,
+      garbageMask,
+      activePiece,
+      previewPieces,
+      holdPiece,
+      holdUsedThisPiece: false,
+      inputs: placements[index]!,
+    });
+    if (replay.status !== "reproduced") {
+      return {
+        status: "rejected",
+        reason: "placement-" + (index + 1) + "-" + replay.reason,
+      };
+    }
+
+    board = replay.resultingBoard;
+    garbageMask = replay.resultingGarbageMask;
+    totalLinesCleared += replay.linesCleared;
+    totalGarbageRowsCleared += replay.garbageRowsCleared;
+    totalGarbageCellsCleared += replay.garbageCellsCleared;
+
+    let garbageRowsFed = 0;
+    const targetComplete = Boolean(initialRefill &&
+      rowsCleared + replay.garbageRowsCleared >= initialRefill.rowsTarget);
+    let topOut = !targetComplete && hasHiddenRowOccupancy(board);
+
+    if (initialRefill && !targetComplete && !topOut && replay.garbageRowsCleared > 0) {
+      const remainingToGenerate = initialRefill.rowsTarget - rowsGenerated;
+      const rowsToFeed = Math.min(replay.garbageRowsCleared, remainingToGenerate);
+      for (let row = 0; row < rowsToFeed; row += 1) {
+        const hole = initialRefill.holes[rowsGenerated];
+        if (hole === undefined) {
+          return { status: "rejected", reason: "100l-refill-hole-sequence-exhausted" };
+        }
+        const fed = pushCheeseGarbageRow(board, garbageMask, hole);
+        board = fed.board;
+        garbageMask = fed.garbageMask;
+        rowsGenerated += 1;
+        garbageRowsFed += 1;
+        if (hasHiddenRowOccupancy(board)) {
+          topOut = true;
+          break;
+        }
+      }
+    }
+
+    rowsCleared += replay.garbageRowsCleared;
+    totalGarbageRowsFed += garbageRowsFed;
+    steps.push({
+      placementIndex: index + 1,
+      pieceUsed: replay.pieceUsed,
+      usedHold: replay.firstPlacementUsesHold,
+      landing: replay.landing,
+      landingCells: replay.landingCells,
+      inputPathFullyApplied: replay.inputPathFullyApplied,
+      blockedActions: replay.blockedActions,
+      linesCleared: replay.linesCleared,
+      garbageRowsCleared: replay.garbageRowsCleared,
+      garbageCellsCleared: replay.garbageCellsCleared,
+      garbageRowsFed,
+      resultingBoard: board.slice(),
+      resultingGarbageMask: garbageMask.slice(),
+    });
+
+    if (targetComplete) {
+      terminalStatus = "100l-complete";
+      break;
+    }
+    if (topOut) {
+      terminalStatus = "top-out";
+      break;
+    }
+
+    activePiece = replay.nextActivePieceAfterLock;
+    previewPieces = replay.previewPiecesAfterLock;
+    holdPiece = replay.holdAfter;
+  }
+
+  const completedAllPlacements = steps.length === placements.length;
+  return {
+    status: "reproduced",
+    placementsRequested: placements.length,
+    placementsReplayed: steps.length,
+    completedAllPlacements,
+    allInputPathsFullyApplied: steps.every((step) => step.inputPathFullyApplied),
+    terminalStatus,
+    steps,
+    finalBoard: board.slice(),
+    finalGarbageMask: garbageMask.slice(),
+    holdPiece,
+    nextActivePiece: activePiece,
+    previewPieces,
+    refillState: initialRefill ? { rowsGenerated, rowsCleared, rowsTarget: initialRefill.rowsTarget } : null,
+    totalLinesCleared,
+    totalGarbageRowsCleared,
+    totalGarbageCellsCleared,
+    totalGarbageRowsFed,
+  };
+}
