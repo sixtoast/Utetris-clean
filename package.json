@@ -8,7 +8,8 @@
     "build": "vite build --config apps/web/vite.config.ts",
     "test:sim-core": "node --experimental-strip-types --test packages/sim-core/test/*.test.ts",
     "test:web-input": "node --experimental-strip-types --test apps/web/test/*.test.ts",
-    "test": "npm run test:sim-core && npm run test:web-input",
+    "test:blockfish-adapter": "node --test scripts/blockfish-benchmark.test.mjs",
+    "test": "npm run test:sim-core && npm run test:web-input && npm run test:blockfish-adapter",
     "test:e2e": "playwright test"
   },
   "engines": {
