@@ -6,6 +6,9 @@ on:
       - main
     paths:
       - "scripts/blockfish-benchmark.mjs"
+      - "scripts/blockfish-compare.mjs"
+      - "packages/sim-core/src/blockfish-interop.ts"
+      - "packages/sim-core/test/blockfish-interop.test.ts"
       - "scripts/fixtures/blockfish-100l-smoke.json"
       - ".github/workflows/blockfish-benchmark-smoke.yml"
   workflow_dispatch:
