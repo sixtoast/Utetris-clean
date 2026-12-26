@@ -1,3 +1,18 @@
+## 2026-12-26 — PR #13 CI failure isolated and timer assertion corrected
+
+- Initial run [#45](https://github.com/sixtoast/Utetris-clean/actions/runs/51937199149) passed 537 simulation tests, 83 web-input tests and the production Vite build. The new slower-success Sprint regression passed.
+- Chromium E2E result was 55/56. The only failure was the previously added timer lifecycle test asserting exact `00:00.00` after restart; the trace showed the timer had already advanced while the assertion waited, so the exact-zero expectation was not stable for a running timer.
+- Updated the test to assert a restarted timer value below 0.5 seconds instead of waiting for an exact zero frame. This is a test-only correction; no gameplay runtime code changed.
+- Exact-head CI must be rerun and pass before PR #13 can be merged. No local test execution or physical iPhone/mobile Safari testing is claimed.
+
+## 2026-12-26 — PR #12 merged; slower-success record audit added
+
+- PR [#12](https://github.com/sixtoast/Utetris-clean/pull/12) was squash-merged at `3a7f1737ade07bd1a6d174507bc1d9197f559697` after exact-head GitHub Actions run [#43](https://github.com/sixtoast/Utetris-clean/actions/runs/51936413522) passed: 537 simulation tests, 83 web-input tests, production build and 55/55 Chromium E2E.
+- The new timer journey confirms the Sprint timer advances, freezes while paused, resumes and resets on restart.
+- Vercel production deployment `dpl_AYBCKyZwzyKPMWr5sDqFcLmU6EfM` for the merge commit reached READY at https://utetris-clean.vercel.app.
+- Added a separate E2E-only regression for a valid slower 40-line completion. It must be retained in recent history without replacing a faster PB or the existing verified Foundations baseline. Exact-head CI is pending.
+- No local test execution or physical iPhone/mobile Safari testing is claimed. Downstack remains incomplete pending varied real-player Cheese replays, representative coverage, human review and fair optional Blockfish comparison.
+
 ## 2026-12-26 — PR #11 merged; Sprint timer lifecycle audit continued
 
 - PR [#11](https://github.com/sixtoast/Utetris-clean/pull/11) was squash-merged at `58780d69880a2e9d77f2b46a0f669de5ad788157` after exact-head GitHub Actions run [#39](https://github.com/sixtoast/Utetris-clean/actions/runs/51935576492) passed: 537 simulation tests, 83 web-input tests, production build and 54/54 Chromium E2E.
