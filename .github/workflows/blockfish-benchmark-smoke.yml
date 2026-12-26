@@ -86,11 +86,15 @@ jobs:
               throw new Error("Top suggestion did not contain a complete first placement");
             }
             if (comparison.topNoHoldSuggestion?.status !== "reproduced" ||
+                !comparison.topNoHoldSuggestion.inputPathFullyApplied ||
+                !comparison.topNoHoldSuggestion.holdClassificationMatches ||
                 !comparison.topNoHoldSuggestion.matchedPlacementOpportunity ||
                 !comparison.topNoHoldSuggestion.bottomGarbageRowCleared) {
               throw new Error("Top no-HOLD suggestion did not reproduce and clear original bottom garbage in UTetris");
             }
             if (comparison.topHoldSuggestion?.status !== "reproduced" ||
+                !comparison.topHoldSuggestion.inputPathFullyApplied ||
+                !comparison.topHoldSuggestion.holdClassificationMatches ||
                 !comparison.topHoldSuggestion.bottomGarbageRowCleared) {
               throw new Error("Top HOLD suggestion did not reproduce and clear original bottom garbage in UTetris");
             }
