@@ -50,11 +50,12 @@ function toBoard(position) {
 
 
 function sequenceSummary(result) {
-  if (result.status !== "reproduced") {
+  if (result.status === "rejected") {
     return { status: "rejected", reason: result.reason };
   }
   return {
-    status: "reproduced",
+    status: result.status,
+    reason: result.status === "partial" ? result.reason : null,
     placementsRequested: result.placementsRequested,
     placementsReplayed: result.placementsReplayed,
     completedAllPlacements: result.completedAllPlacements,
@@ -68,7 +69,7 @@ function sequenceSummary(result) {
 }
 
 function firstLandingDivergence(noRefill, withRefill) {
-  if (noRefill.status !== "reproduced" || withRefill.status !== "reproduced") return null;
+  if (noRefill.status === "rejected" || withRefill.status === "rejected") return null;
   const count = Math.min(noRefill.steps.length, withRefill.steps.length);
   for (let index = 0; index < count; index += 1) {
     const left = noRefill.steps[index];
