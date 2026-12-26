@@ -7,7 +7,7 @@ Earlier dated checklists below preserve the state recorded at the time; the late
 - [x] Added an optional Node-built-in Blockfish protobuf adapter with strict 100L post-lock position guards and suggestion/stat decoding.
 - [x] Added adapter protocol and input-validation tests to `npm test`; no dependency or production runtime integration added.
 - [x] Documented Blockfish's bottom-row objective, queue/hold constraints, row orientation, search limits and LGPL-2.1 licence.
-- [x] Opened PR [#14](https://github.com/sixtoast/Utetris-clean/pull/14) at head `a70512bedebd9e38b307a354b20dce8e7d7f4d23`.
+- [x] Opened PR [#14](https://github.com/sixtoast/Utetris-clean/pull/14) at head `e229a6198c3fce3d1a2ca038f9b456d5a8d42b6a`.
 - [ ] Run exact-head GitHub Actions tests/build/E2E before merge.
 - [ ] Run the real Blockfish executable on at least 30 comparable positions from three deterministic 100L seeds; no real benchmark has run yet.
 - [ ] Map Blockfish first placements through the canonical UTetris engine and compare resulting board/provenance outcomes before using the result for chess-style move explanations.
