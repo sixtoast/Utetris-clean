@@ -9,7 +9,7 @@
 - **Search implementation:** the optional `initial-bottom-garbage-row-clear` objective now tracks the initial bottom-most garbage row through line-clear compaction and exact refill, and can continue after an upper-row clear. The existing `first-original-garbage-clear` default remains unchanged. A target clear that tops out is rejected.
 - **Downstack status:** not complete. Full Blockfish multi-placement replay with queue/HOLD/refill handling, varied real-player 10L/18L/100L Cheese replay evaluation, coverage reporting and human review remain outstanding. No move grades or optimality claims are supported.
 - **CI constraint:** CircleCI quota remains exhausted/unavailable. GitHub Actions is the current no-cost exact-head validation path. No paid compute or service is used.
-- **Release control:** no deployment was initiated for PR #16. The Vercel check is separately rate-limited by its free daily build quota. No physical iPhone/mobile Safari testing is claimed.
+- **Release control:** merging PR #16 triggered the repository's connected Vercel integration to create production deployment `dpl_JAB2RSR54yuJu9iSN27d6Gba3VSV`, which reached READY at `https://utetris-clean-p4bfpej21-sixtoast1.vercel.app`. No manual deployment action was invoked. This is deployment status only; no manual gameplay or physical iPhone/mobile Safari testing is claimed.
 ---
 
 ## Preserved project-state history
