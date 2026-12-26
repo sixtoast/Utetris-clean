@@ -3213,3 +3213,16 @@ This entry is a durable checkpoint. Update its commit reference after the contin
 - Confirmed PR #20 merge commit `2123f878c3338ef373865c0a97792c380ceb9fc4` passed post-merge GitHub Actions run [#178](https://github.com/sixtoast/Utetris-clean/actions/runs/52020441301).
 - Downstack remains incomplete pending real-player 10L/18L/100L Cheese replay coverage and human review.
 
+
+
+---
+
+## 2026-12-27 — defer Cheese replay review until after terminal paint
+
+**Repository:** `sixtoast/Utetris-clean`  
+**Branch:** `fix/cheese-terminal-paint-before-review`
+
+- Investigated the reported iPhone Cheese top-out freeze. `finishCheeseRun` synchronously performed replay reconstruction, verification and several coaching inspections in the same task that revealed the result overlay. This could prevent Safari from painting the terminal state before the heavy review work.
+- Deferred replay analysis behind a frame boundary and a zero-delay task, with a guard against applying stale analysis after a retry/new run. The result overlay and top-out status are now set before this work begins.
+- Added a 390×844 viewport to the terminal 100L Cheese replay E2E journey. Existing assertions cover terminal status, visible result and verified replay/review controls.
+- Source changes are committed; exact-head CI is pending. No local tests, physical iPhone test, merge or deployment claimed.

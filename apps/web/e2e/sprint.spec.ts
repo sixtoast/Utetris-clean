@@ -1820,6 +1820,7 @@ test("offers a fresh seeded Cheese challenge after a terminal run", async ({ pag
 
 test("captures and verifies a terminal 100L Cheese replay with the queued challenge descriptor", async ({ page }) => {
   const browserErrors: string[] = [];
+  await page.setViewportSize({ width: 390, height: 844 });
   page.on("console", message => {
     if (message.type() === "error") browserErrors.push(message.text());
   });
