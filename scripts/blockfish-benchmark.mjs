@@ -351,7 +351,12 @@ export async function runBlockfish(positionInput, options = {}) {
         holdPiece: position.holdPiece,
         boardOrientation: "rows-bottom-up",
       },
-      engine: { name: "Blockfish", version: greeting.version },
+      engine: {
+        name: "Blockfish",
+        version: greeting.version,
+        sourceRevision: options.sourceRevision ?? process.env.BLOCKFISH_REVISION ?? null,
+      },
+      utetrisRevision: process.env.GITHUB_SHA ?? null,
       config: {
         nodeLimit: config.nodeLimit,
         suggestionLimit: config.suggestionLimit,
@@ -403,6 +408,7 @@ async function main() {
   const position = JSON.parse(await readFile(args.input, "utf8"));
   const result = await runBlockfish(position, {
     ...(args.binary ? { binary: args.binary } : {}),
+    ...(args["source-revision"] ? { sourceRevision: args["source-revision"] } : {}),
     ...(args["node-limit"] ? { nodeLimit: Number(args["node-limit"]) } : {}),
     ...(args.suggestions ? { suggestionLimit: Number(args.suggestions) } : {}),
     ...(args.placements ? { maxPlacements: Number(args.placements) } : {}),
