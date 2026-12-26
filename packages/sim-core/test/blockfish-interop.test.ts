@@ -63,17 +63,29 @@ test("replays Blockfish's top HOLD smoke suggestion and labels it outside the cu
   assert.deepEqual(result.previewPiecesAfterLock, ["S", "Z"]);
 });
 
-test("replays Blockfish SD as a sonic drop before the final hard drop", () => {
+test("replays Blockfish SD as a sonic drop before a later lateral finesse input", () => {
+  const board = createEmptyBoard();
+  const garbageMask = new Uint8Array(board.length);
+  // The I piece cannot move left at spawn or after a one-cell drop, but can
+  // sonic-drop below this overhang and then move left along the floor.
+  board[18 * BOARD_WIDTH + 2] = 1;
+  board[19 * BOARD_WIDTH + 2] = 1;
+
   const result = replayBlockfishFirstPlacement({
-    ...smokePosition(),
-    inputs: ["ccw", "sd", "hd"],
+    board,
+    garbageMask,
+    activePiece: "I",
+    previewPieces: ["T", "O", "S", "Z"],
+    holdPiece: null,
+    inputs: ["sd", "left", "hd"],
   });
 
   assert.equal(result.status, "reproduced");
   if (result.status !== "reproduced") return;
+  assert.equal(result.landing.x, 2);
+  assert.equal(result.inputPathFullyApplied, true);
+  assert.deepEqual(result.blockedActions, []);
   assert.equal(result.matchedPlacementOpportunity, true);
-  assert.equal(result.bottomGarbageRowCleared, true);
-  assert.equal(result.garbageRowsCleared, 1);
 });
 
 test("rejects a Blockfish HOLD path when HOLD was already used for the active piece", () => {
