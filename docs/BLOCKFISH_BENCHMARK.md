@@ -1,6 +1,6 @@
 # Blockfish downstack benchmark
 
-**Status:** optional offline adapter and canonical first-placement comparison are implemented; the real-solver smoke has reproduced all 32 suggestions on one synthetic position; representative replay-corpus comparison not yet performed.  
+**Status:** optional offline adapter and canonical first-placement comparison are merged. A three-seed synthetic corpus generator, batch runner and manual benchmark workflow are authored on PR #16; the 30-position run has not yet been executed. Human replay evaluation remains outstanding.  
 **Pinned source reference:** [blockfish/blockfish commit 739953f9331b7648f269fc52cff5aae330108ccd](https://github.com/blockfish/blockfish/commit/739953f9331b7648f269fc52cff5aae330108ccd), last updated 13 July 2025.  
 **Licence:** Blockfish declares LGPL-2.1. UTetris does not copy, vendor, link or bundle its source or executable.
 
@@ -69,6 +69,23 @@ Rows are sent bottom-up. Blockfish's matrix uses row index zero as the bottom ro
 
 Initial acceptance target: at least 30 valid positions across three distinct deterministic 100L seeds, followed by a separate human-replay sample. This is a first benchmark set, not proof of general solver superiority.
 
+## Deterministic corpus and batch runner
+
+The current corpus generator creates ten post-lock 100L positions from each of three fixed seeds (30 positions total). It starts each run with the canonical 100L Cheese simulation, enumerates SRS placement opportunities and chooses among a small stable set of low-stack outcomes that favour immediate original-garbage clears. The selected input path is applied through the canonical tick simulation. Each generated trace is then reconstructed with `createReplayPlayback` before its post-lock positions are exported and checked against the strict Blockfish input contract.
+
+This is intentionally a **controlled synthetic corpus**, not a human-play sample. The policy is designed to produce reproducible, valid positions and keep the board within the comparable envelope; it does not represent how skilled or average players choose placements. It must not be used to claim player skill, representative move quality or general solver superiority.
+
+Run the generator and batch comparator with a compatible Blockfish executable:
+
+```sh
+node --experimental-strip-types scripts/blockfish-corpus.mjs --output corpus.json --positions-per-seed 10
+BLOCKFISH_BIN=/path/to/blockfish BLOCKFISH_REVISION=739953f9331b7648f269fc52cff5aae330108ccd node --experimental-strip-types scripts/blockfish-benchmark-batch.mjs --input corpus.json --output report.json
+```
+
+The manual GitHub Actions workflow `Blockfish 30-position benchmark` builds the pinned executable, generates the corpus, replays every returned suggestion through UTetris's canonical first-placement helper, and uploads the corpus and report. It is manually dispatched; it is not part of gameplay or the normal production build.
+
+The batch report records per-position solver version/configuration, reported search counters and frontier-cap status, HOLD/no-HOLD suggestions, canonical input-path reproduction, geometric opportunity matches, blocked inputs and immediate original-bottom-row clears. It does **not yet** compare the bounded UTetris multi-piece route search against Blockfish. That comparison, plus varied real-player replays and human review, remains a separate gate.
+
 ## Canonical first-placement replay
 
 The adapter's returned inputs are now replayed through `packages/sim-core/src/blockfish-interop.ts`, which uses UTetris's own SRS rotation, movement, hard drop, lock and garbage-provenance line-clear functions. It supports one HOLD within the first placement, tracks the resulting held piece and preview queue, and checks the landing against `enumeratePlacementOpportunities`. Blockfish's `SD` input is a sonic drop to the landing position, not a one-cell soft drop; the replay helper preserves that distinction.
@@ -106,7 +123,7 @@ If Blockfish and UTetris disagree, the interface should show the evidence and di
 
 - The adapter, protobuf framing/decoding and input guards are covered by Node built-in tests, added to npm test.
 - The dedicated Blockfish smoke workflow builds the pinned external solver, runs the adapter and compares every returned first placement through the canonical UTetris engine. The current synthetic run validated all 32 suggestions, but not benchmark quality.
-- The adapter is merged; the canonical comparator is under exact-head CI validation in PR [#15](https://github.com/sixtoast/Utetris-clean/pull/15).
+- The adapter and canonical comparator are merged in PRs [#14](https://github.com/sixtoast/Utetris-clean/pull/14) and [#15](https://github.com/sixtoast/Utetris-clean/pull/15); exact-head and post-merge CI passed.
 - No Blockfish binary is bundled or run by the web client.
-- No representative Blockfish benchmark result is claimed yet. At least 30 comparable 100L positions across three deterministic seeds and human replay evaluation are still required.
+- The 30-position corpus generator, batch runner and manual workflow are authored but not yet CI-validated or executed. No 30-position benchmark result is claimed. The generated corpus is synthetic; real-player replay evaluation and human review are still required.
 - No player-facing move-grade UI is included in this increment.
