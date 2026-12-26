@@ -1,17 +1,19 @@
-## 2026-12-26 — Blockfish canonical first-placement comparison
+## 2026-12-26 — Blockfish comparator merged; deterministic benchmark pipeline
 
-Earlier dated checklists below preserve the state recorded at the time; the latest status and outstanding work are listed first.
+Earlier dated checklists below preserve the state recorded at the time; this section is the current task status.
 
-- [x] PR [#14](https://github.com/sixtoast/Utetris-clean/pull/14) squash-merged at `3cf3d3f4af284203f5a62cb85596a5f671c9f757`; exact-head run [#68](https://github.com/sixtoast/Utetris-clean/actions/runs/51964631778) passed 538 simulation tests, 83 web-input tests, six Blockfish adapter tests, production build and 56/56 Chromium E2E; post-merge run [#69](https://github.com/sixtoast/Utetris-clean/actions/runs/51965202678) passed.
-- [x] Automatic Vercel production deployment `dpl_4LXW1zpD13ntjTBg3HfixZDAGVrB` reached READY.
-- [x] Added an optional offline Blockfish protobuf adapter, pinned-source CI smoke workflow and strict 100L post-lock position guards.
-- [x] Real solver comparison smoke [#14](https://github.com/sixtoast/Utetris-clean/actions/runs/51965924116) built the pinned executable and replayed all 32 suggestions through UTetris: 32/32 reproduced, 32/32 matched the placement-opportunity set, zero rejected and zero blocked input paths.
-- [x] The smoke position returned 19 HOLD and 13 no-HOLD suggestions. The top HOLD (rank 1) and top no-HOLD (rank 4) both cleared the original bottom garbage row. Search reached the 50,000 queued-node cap, so this is not exhaustive.
-- [x] Added `replayBlockfishFirstPlacement` to simulate HOLD, queue transitions, SRS movement/rotation, sonic drop, hard drop, lock and garbage provenance.
-- [x] Added `scripts/blockfish-compare.mjs` to report per-suggestion canonical replay, opportunity matching, hold compatibility and original-garbage outcomes.
-- [ ] Exact-head main CI for PR [#15](https://github.com/sixtoast/Utetris-clean/pull/15) must pass simulation tests, build and Chromium E2E before merge.
-- [ ] Run the representative Blockfish benchmark on at least 30 comparable positions from three deterministic 100L seeds.
-- [ ] Add representative human Cheese replays and human review; downstack remains incomplete.
+- [x] PR [#15](https://github.com/sixtoast/Utetris-clean/pull/15) squash-merged at `f30678ce7c18df01c50627f60a76efca27cbe23d`.
+- [x] Exact-head run [#78](https://github.com/sixtoast/Utetris-clean/actions/runs/51967147798) passed 538 simulation tests, 83 web-input tests, seven Blockfish adapter tests, production build and 56/56 Chromium E2E.
+- [x] Post-merge main run [#79](https://github.com/sixtoast/Utetris-clean/actions/runs/51967764082) passed the same checks on the merge commit.
+- [x] Real Blockfish smoke [#21](https://github.com/sixtoast/Utetris-clean/actions/runs/51967147789) replayed all 32 suggestions through UTetris: 32/32 reproduced, 32/32 matched the placement-opportunity set, zero rejected and zero blocked paths.
+- [x] Added `scripts/blockfish-corpus.mjs` to create controlled post-lock 100L positions from three deterministic seeds, then reconstruct each generated replay through canonical playback before export.
+- [x] Added `scripts/blockfish-benchmark-batch.mjs` to run the solver across a corpus and replay every suggestion through the canonical UTetris first-placement adapter.
+- [x] Added a manual-only GitHub Actions workflow that builds the pinned Blockfish source and uploads the corpus plus per-position report. It does not run in gameplay or add a runtime dependency.
+- [x] Authored tests for deterministic three-seed corpus generation, including the full 30-position target. These tests are not yet validated on CI.
+- [ ] Validate the exact PR #16 head with simulation/web-input tests, adapter/corpus tests, production build and Chromium E2E.
+- [ ] Run the manual 30-position benchmark and inspect the report, frontier caps, invalid paths and per-position outcomes.
+- [ ] Add direct comparison with UTetris multi-piece route-search results under matching assumptions.
+- [ ] Add varied real-player 10L/18L/100L Cheese replays and human review; downstack remains incomplete.
 
 
 ## 2026-12-26 — slower successful Sprint record integrity
