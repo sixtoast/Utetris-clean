@@ -1,3 +1,18 @@
+## 2026-12-26 — Complete Blockfish multi-placement replay validated (PR #18)
+
+**Repository:** `sixtoast/Utetris-clean`  
+**Branch:** `feat/blockfish-multi-placement-replay`  
+**PR:** [#18](https://github.com/sixtoast/Utetris-clean/pull/18)  
+**Source head validated:** `b601973065cfa1a57fd275057e2722daf0f99b61`
+
+- Implemented full multi-placement replay of Blockfish suggestions through UTetris's canonical placement/lock/line-clear/provenance engine, carrying preview and HOLD state across locks and applying exact 100L refill holes/cursors.
+- The 30-position synthetic benchmark processed 537 suggestions: all 537 first-placement paths reproduced and were fully applied; 13 full sequences completed within the known queue, while 524 ended at Blockfish's terminal HOLD-only extension after queue exhaustion. All 537 replayed prefixes were fully applied. No-refill versus exact-refill replay showed 85 later landing divergences.
+- All 30 bounded UTetris bottom-row searches exhausted their 512-node budgets without a retained route. This is inconclusive, not proof that no route exists. All 30 Blockfish searches reached the 50,000-node frontier cap. The corpus is synthetic; this is compatibility evidence, not move-quality or human-player evidence.
+- Exact-head GitHub Actions run [#170](https://github.com/sixtoast/Utetris-clean/actions/runs/51979129241) passed simulation/web-input tests, browser build and Chromium E2E. Dedicated benchmark [#51979129267](https://github.com/sixtoast/Utetris-clean/actions/runs/51979129267) and adapter smoke [#51979129286](https://github.com/sixtoast/Utetris-clean/actions/runs/51979129286) passed.
+- Vercel status remains blocked by its build-rate limit; no manual deployment was initiated. No physical-device testing is claimed.
+- PR #18 remains open. Repository `AGENTS.md` requires explicit owner approval before merge. Next focus after integration: consented real-player replay evaluation and human-reviewed downstack coaching. Downstack is not complete.
+
+---
 ## 2026-12-26 — Blockfish benchmark aligned to the current bottom-row objective
 
 **Repository:** `sixtoast/Utetris-clean`  
