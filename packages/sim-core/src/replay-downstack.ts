@@ -622,7 +622,7 @@ export type MultiPieceDownstackRouteResult = {
 const MULTI_PIECE_ROUTE_LIMITATIONS = [
   "Uses untimed one-cell movement and SRS geometric reachability; gravity, DAS/ARR, lock delay and per-tick input ordering are not simulated.",
   "Treats the supplied pieces as the exact known sequence. HOLD is not searched or substituted; provide the replay's actual post-HOLD sequence.",
-  "Searches only the supplied preview (maximum five pieces); each returned route stops at its first demonstrated original-garbage clear.",
+  "Searches only the supplied preview (maximum five pieces). The default objective stops at the first original-garbage clear; the optional bottom-row objective may continue through other garbage clears.",
   "Route comparisons describe the sampled witnesses only. Non-garbage rows cleared are not automatically identified as residue above a particular hole.",
   "Equivalent board/provenance states with matching line-clear and peak-height metrics are merged; alternate input histories with the same signature may be omitted.",
   "Candidate sampling and node budgets can omit routes. A missing route is not proof that no route exists.",
@@ -655,9 +655,10 @@ function downstackSearchStateKey(board: Board, garbageMask: Uint8Array): string 
 }
 
 /**
- * Search a deterministic, bounded tree of up to five known pieces for the first
- * reproducible original-garbage clear. Each branch uses the canonical board,
- * SRS placement enumeration and garbage-provenance line-clear functions.
+ * Search a deterministic, bounded tree of up to five known pieces for a
+ * reproducible garbage-clear route. The default objective stops at the first
+ * original-garbage clear. The optional initial-bottom-row objective tracks
+ * that specific original row through other clears, compaction and exact refill.
  *
  * For 100L replay positions, pass the exact refill holes and generated-row
  * cursor. The helper never generates or guesses future pieces or garbage holes.
