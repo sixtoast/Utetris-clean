@@ -1,3 +1,20 @@
+## 2026-12-26 — local human review panel for downstack coaching
+
+**Repository:** `sixtoast/Utetris-clean`  
+**Branch:** `feat/local-coaching-feedback`  
+**Base:** `ae2520d3c22fd0fbb0dee85bb6dc8e13befe0b00`
+
+- Read root `AGENTS.md`, checked current `main`, branches and open PRs. No PRs were open; created one focused feature branch from the merged PR #19 documentation commit.
+- Added `apps/web/src/replay-review-feedback.ts` with a versioned, allow-listed feedback record and JSON export. It validates assessment, tick/move identity, text bounds, duplicate ticks and export size.
+- Added the optional review panel to the existing Replay Inspector. It follows the selected placement, retains assessments per replay tick in memory, and allows JSON export or clearing. It does not persist feedback or transmit data.
+- Added a privacy notice: exported fields exclude replay payload, board/queue state, seed and generated player/profile identifiers. The user's optional note is exported as written and may contain personal information; the UI explicitly warns against including names or personal details.
+- Added unit tests for schema, allow-list privacy, bounds, sorting and invalid input, plus a Chromium E2E covering the player-facing save/export/restore flow.
+- **Not yet validated:** no exact-head CI result exists for this branch at this checkpoint. The earlier PR #19 post-merge run [#51985002509](https://github.com/sixtoast/Utetris-clean/actions/runs/51985002509) had passed simulation/web-input tests and build, while Chromium E2E was still running.
+- **Not merged/deployed/device-tested.** No deployment was requested or initiated.
+- **Next:** run exact-head CI, inspect E2E results and the final diff, fix any failures, update docs with evidence, then ask for explicit merge approval. The feature supports human review but does not create a real-player replay corpus. Downstack remains incomplete.
+
+---
+
 ## 2026-12-26 — PR #18 merged; Blockfish multi-placement replay integrated
 
 **Repository:** `sixtoast/Utetris-clean`  
