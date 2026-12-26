@@ -6,6 +6,7 @@ on:
       - main
     paths:
       - "scripts/blockfish-benchmark.mjs"
+      - "scripts/blockfish-benchmark.test.mjs"
       - "scripts/blockfish-benchmark-batch.mjs"
       - "scripts/blockfish-corpus.mjs"
       - "scripts/blockfish-corpus.test.mjs"
