@@ -28,7 +28,7 @@ The solver's search treats removal of the current bottom row as reaching its Che
 Run the optional tool with a compatible Blockfish service executable:
 
 ```sh
-BLOCKFISH_BIN=/path/to/blockfish node scripts/blockfish-benchmark.mjs --input position.json --output blockfish-result.json
+BLOCKFISH_BIN=/path/to/blockfish BLOCKFISH_REVISION=<source-commit> node scripts/blockfish-benchmark.mjs --input position.json --output blockfish-result.json
 ```
 
 No npm package or runtime dependency is added. The tool speaks the public length-delimited protobuf service protocol using Node built-ins.
@@ -43,7 +43,7 @@ Input schema version 1 is a **post-lock 100L Cheese Race position**:
 
 UTetris stores board rows top-down (`y=0` is the top); reverse both the board and garbage-mask row order when exporting this bottom-up format for Blockfish.
 
-The adapter sends the active piece followed by four previews, preserves the held piece, and records the Blockfish version, config, up to 32 suggestions, first-placement inputs and search statistics. Each suggestion is tagged when its first placement uses HOLD.
+The adapter sends the active piece followed by four previews, preserves the held piece, and records the Blockfish version and source revision, UTetris CI revision when available, config, up to 32 suggestions, first-placement inputs and search statistics. Each suggestion is tagged when its first placement uses HOLD.
 
 ### Deliberate exclusions
 
