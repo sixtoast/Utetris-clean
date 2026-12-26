@@ -82,7 +82,7 @@ node --experimental-strip-types scripts/blockfish-corpus.mjs --output corpus.jso
 BLOCKFISH_BIN=/path/to/blockfish BLOCKFISH_REVISION=739953f9331b7648f269fc52cff5aae330108ccd node --experimental-strip-types scripts/blockfish-benchmark-batch.mjs --input corpus.json --output report.json
 ```
 
-The manual GitHub Actions workflow `Blockfish 30-position benchmark` builds the pinned executable, generates the corpus, replays every returned suggestion through UTetris's canonical first-placement helper, and uploads the corpus and report. It is manually dispatched; it is not part of gameplay or the normal production build.
+The path-filtered GitHub Actions workflow with manual reruns `Blockfish 30-position benchmark` builds the pinned executable, generates the corpus, replays every returned suggestion through UTetris's canonical first-placement helper, and uploads the corpus and report. It runs only when benchmark-related files change on main, or when manually dispatched; it is not part of gameplay or the normal production build.
 
 The batch report records per-position solver version/configuration, reported search counters and frontier-cap status, HOLD/no-HOLD suggestions, canonical input-path reproduction, geometric opportunity matches, blocked inputs and immediate original-bottom-row clears. It does **not yet** compare the bounded UTetris multi-piece route search against Blockfish. That comparison, plus varied real-player replays and human review, remains a separate gate.
 
