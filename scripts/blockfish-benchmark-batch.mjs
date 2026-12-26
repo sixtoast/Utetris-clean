@@ -17,10 +17,12 @@ import { compareBlockfishFirstPlacementToRouteSearch } from "../packages/sim-cor
 
 const WIDTH = 10;
 const HEIGHT = 40;
+// Offline comparison uses the route engine's maximum supported bounds rather
+// than its smaller production coaching budget. Results remain explicitly bounded.
 const UTETRIS_ROUTE_LIMITS = {
-  maxNodes: 96,
-  maxCandidatesPerNode: 12,
-  maxRoutes: 8,
+  maxNodes: 512,
+  maxCandidatesPerNode: 128,
+  maxRoutes: 32,
 };
 
 function toBoard(position) {
@@ -116,6 +118,10 @@ export async function runBlockfishCorpusBenchmark(corpus, options = {}) {
     topHoldBottomGarbageClears: 0,
     positionsWithRouteSearch: 0,
     positionsWithRouteFound: 0,
+    routeSearchCompletePositions: 0,
+    routeSearchNodeBudgetExhaustedPositions: 0,
+    routeSearchCandidateSamplingLimitedPositions: 0,
+    routeSearchRouteLimitReachedPositions: 0,
     noHoldRouteWitnessMatches: 0,
     noHoldLandingOnlyRouteMatches: 0,
     noHoldNotObservedInRouteSearch: 0,
@@ -163,6 +169,14 @@ export async function runBlockfishCorpusBenchmark(corpus, options = {}) {
     totals.positions += 1;
     totals.positionsWithRouteSearch += 1;
     if (routeSearch.status === "found") totals.positionsWithRouteFound += 1;
+    if (routeSearch.searchComplete) totals.routeSearchCompletePositions += 1;
+    if (routeSearch.nodesExpanded >= routeSearch.nodeBudget) {
+      totals.routeSearchNodeBudgetExhaustedPositions += 1;
+    }
+    if (routeSearch.candidateSamplingLimited) {
+      totals.routeSearchCandidateSamplingLimitedPositions += 1;
+    }
+    if (routeSearch.routeLimitReached) totals.routeSearchRouteLimitReachedPositions += 1;
     totals.noHoldRouteWitnessMatches += noHoldRouteWitnessMatches;
     totals.noHoldLandingOnlyRouteMatches += noHoldLandingOnlyRouteMatches;
     totals.noHoldNotObservedInRouteSearch += noHoldNotObservedInRouteSearch;
