@@ -293,6 +293,7 @@ function splitPlacements(inputs) {
       current = [];
     }
   }
+  if (current.length > 0) placements.push(current);
   return placements;
 }
 
