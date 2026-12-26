@@ -1,5 +1,7 @@
 ## 2026-12-26 — optional Blockfish benchmark adapter
 
+Earlier dated checklists below preserve the state recorded at the time; the latest status and outstanding work are listed first.
+
 - [x] Rechecked the clean repository at main `549ceed4258234122b300fb1cb531b3f795f9b32`; no open PR existed before this work.
 - [x] Confirmed existing downstack code already contains bounded multi-piece routes, same-position first-placement opening comparisons and per-hole residue traces; do not duplicate these.
 - [x] Added an optional Node-built-in Blockfish protobuf adapter with strict 100L post-lock position guards and suggestion/stat decoding.
