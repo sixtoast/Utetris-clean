@@ -25,5 +25,7 @@ test("Sprint timer freezes while paused, resumes, and resets on restart", async 
   page.once("dialog", (dialog) => dialog.accept());
   await restart.click();
   await expect(status).toHaveText("RUNNING");
-  await expect(timer).toHaveText("00:00.00");
+  // The timer is live again immediately after restart, so assert a near-zero
+  // elapsed value rather than waiting for an exact zero that lasts only one frame.
+  await expect(timer).toHaveText(/^00:00\.[0-4]\d$/);
 });
