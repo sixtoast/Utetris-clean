@@ -1,4 +1,4 @@
-import type { Board } from "./board.ts";
+import { BOARD_HEIGHT, BOARD_WIDTH, type Board } from "./board.ts";
 import { pushCheeseGarbageRow } from "./cheese-garbage.ts";
 import type { BlockfishFirstPlacementReplay } from "./blockfish-interop.ts";
 import type { MultiPieceDownstackRouteResult } from "./replay-downstack.ts";
@@ -14,14 +14,16 @@ export type BlockfishRouteMatchStatus =
   | "not-replayed"
   | "not-comparable-hold-not-modelled"
   | "not-run-missing-refill-metadata"
-  | "matched-bounded-route-witness"
-  | "landing-matched-but-refill-outcome-differed"
-  | "not-observed-within-bounded-route-search";
+  | "matched-bounded-bottom-row-route-witness"
+  | "landing-matched-but-bottom-row-route-outcome-differed"
+  | "not-observed-within-bounded-bottom-row-route-search"
+  | "not-run-missing-bottom-garbage-row";
 
 export type BlockfishRouteMatch = {
   status: BlockfishRouteMatchStatus;
   retainedLandingMatches: number;
   retainedOutcomeMatches: number;
+  retainedBottomObjectiveRoutes: number;
 };
 
 function hasHiddenOccupancy(board: Board): boolean {
@@ -29,6 +31,40 @@ function hasHiddenOccupancy(board: Board): boolean {
     if (board[index] === 1) return true;
   }
   return false;
+}
+
+function initialBottomGarbageRowIndex(garbageMask: Uint8Array): number | null {
+  if (!(garbageMask instanceof Uint8Array) || garbageMask.length !== BOARD_WIDTH * BOARD_HEIGHT) {
+    throw new TypeError("Initial garbage mask must be a 10×40 Uint8Array");
+  }
+  for (let row = BOARD_HEIGHT - 1; row >= 0; row -= 1) {
+    const start = row * BOARD_WIDTH;
+    if (garbageMask.subarray(start, start + BOARD_WIDTH).some((cell) => cell === 1)) {
+      return row;
+    }
+  }
+  return null;
+}
+
+function routeClearsInitialBottomGarbageRow(
+  routeComparison: MultiPieceDownstackRouteResult["comparisons"][number],
+  bottomRow: number,
+): boolean {
+  return routeComparison.residueTraces.some((trace) =>
+    trace.initialGarbageRow === bottomRow && trace.garbageRowClearedAtPlacement !== null,
+  );
+}
+
+export function countBottomObjectiveRouteWitnesses(
+  routeSearch: MultiPieceDownstackRouteResult | null,
+  initialGarbageMask: Uint8Array,
+): number {
+  if (!routeSearch) return 0;
+  const bottomRow = initialBottomGarbageRowIndex(initialGarbageMask);
+  if (bottomRow === null) return 0;
+  return routeSearch.comparisons.filter((comparison) =>
+    routeClearsInitialBottomGarbageRow(comparison, bottomRow),
+  ).length;
 }
 
 function sameLanding(
@@ -91,18 +127,50 @@ export function compareBlockfishFirstPlacementToRouteSearch(
   replay: BlockfishFirstPlacementReplay,
   routeSearch: MultiPieceDownstackRouteResult | null,
   refill: BlockfishUtetrisRefill | null | undefined,
+  initialGarbageMask: Uint8Array,
 ): BlockfishRouteMatch {
   if (replay.status !== "reproduced" || !replay.inputPathFullyApplied) {
-    return { status: "not-replayed", retainedLandingMatches: 0, retainedOutcomeMatches: 0 };
+    return {
+      status: "not-replayed",
+      retainedLandingMatches: 0,
+      retainedOutcomeMatches: 0,
+      retainedBottomObjectiveRoutes: 0,
+    };
   }
   if (replay.firstPlacementUsesHold) {
-    return { status: "not-comparable-hold-not-modelled", retainedLandingMatches: 0, retainedOutcomeMatches: 0 };
+    return {
+      status: "not-comparable-hold-not-modelled",
+      retainedLandingMatches: 0,
+      retainedOutcomeMatches: 0,
+      retainedBottomObjectiveRoutes: 0,
+    };
   }
   if (!routeSearch || !refill) {
-    return { status: "not-run-missing-refill-metadata", retainedLandingMatches: 0, retainedOutcomeMatches: 0 };
+    return {
+      status: "not-run-missing-refill-metadata",
+      retainedLandingMatches: 0,
+      retainedOutcomeMatches: 0,
+      retainedBottomObjectiveRoutes: 0,
+    };
   }
 
-  const firstSteps = routeSearch.routes.flatMap((route) => route.length > 0 ? [route[0]!] : []);
+  const bottomRow = initialBottomGarbageRowIndex(initialGarbageMask);
+  if (bottomRow === null) {
+    return {
+      status: "not-run-missing-bottom-garbage-row",
+      retainedLandingMatches: 0,
+      retainedOutcomeMatches: 0,
+      retainedBottomObjectiveRoutes: 0,
+    };
+  }
+  const bottomObjectiveRoutes = routeSearch.routes.flatMap((route, index) => {
+    const routeComparison = routeSearch.comparisons[index];
+    return route.length > 0 && routeComparison &&
+      routeClearsInitialBottomGarbageRow(routeComparison, bottomRow)
+      ? [route]
+      : [];
+  });
+  const firstSteps = bottomObjectiveRoutes.flatMap((route) => route.length > 0 ? [route[0]!] : []);
   const landingMatches = firstSteps.filter((step) => sameLanding(step.landing, replay.landing));
   const expected = replayOutcomeAfterRefill(replay, refill);
   const outcomeMatches = landingMatches.filter((step) =>
@@ -117,11 +185,12 @@ export function compareBlockfishFirstPlacementToRouteSearch(
 
   return {
     status: outcomeMatches.length > 0
-      ? "matched-bounded-route-witness"
+      ? "matched-bounded-bottom-row-route-witness"
       : landingMatches.length > 0
-        ? "landing-matched-but-refill-outcome-differed"
-        : "not-observed-within-bounded-route-search",
+        ? "landing-matched-but-bottom-row-route-outcome-differed"
+        : "not-observed-within-bounded-bottom-row-route-search",
     retainedLandingMatches: landingMatches.length,
     retainedOutcomeMatches: outcomeMatches.length,
+    retainedBottomObjectiveRoutes: bottomObjectiveRoutes.length,
   };
 }
