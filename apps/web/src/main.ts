@@ -2576,15 +2576,15 @@ function finishCheeseRun(result: NonNullable<ReturnType<typeof getSimulationResu
         replayPlaybackRunning = false;
         replayPlaybackAccumulator = 0;
         replayPlaybackPreviousFrameTime = null;
-        const replayStart = replayPlayback.reset();
+        const replayStart = playback.reset();
         replayPlaybackSnapshot = replayStart;
         replayImportResult.hidden = false;
         replayImportStatus.textContent = "Live Cheese replay verified against simulation build " + SIMULATION_BUILD_ID + ". The initial garbage field, queue and recorded inputs are reproducible. Export a copy to keep this run.";
 
         try {
-          const downstackObservations = inspectReplayDownstackOpportunities(replay, replayPlayback, 8);
-          const placementContinuation = inspectReplayPlacementOpportunities(replay, replayPlayback);
-          const moveReview = inspectReplayStacking(replay, replayPlayback);
+          const downstackObservations = inspectReplayDownstackOpportunities(replay, playback, 8);
+          const placementContinuation = inspectReplayPlacementOpportunities(replay, playback);
+          const moveReview = inspectReplayStacking(replay, playback);
           renderReplayMoveReview(moveReview.observations, downstackObservations);
           renderReplayPlayback(replayStart);
           replayPlaybackControls.hidden = false;
