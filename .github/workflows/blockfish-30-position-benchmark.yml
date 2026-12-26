@@ -1,6 +1,29 @@
 name: Blockfish 30-position benchmark
 
 on:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - main
+      - "scripts/blockfish-corpus.mjs"
+      - "scripts/blockfish-benchmark-batch.mjs"
+      - "scripts/blockfish-benchmark.mjs"
+      - "packages/sim-core/src/blockfish-interop.ts"
+      - "packages/sim-core/src/blockfish-route-comparison.ts"
+      - "packages/sim-core/test/blockfish-route-comparison.test.ts"
+      - "packages/sim-core/src/placement-opportunity.ts"
+      - "packages/sim-core/src/replay-stacking.ts"
+      - "packages/sim-core/src/simulation.ts"
+      - "packages/sim-core/src/cheese-garbage.ts"
+      - "packages/sim-core/src/replay.ts"
+      - "packages/sim-core/src/board.ts"
+      - "packages/sim-core/src/pieces.ts"
+      - "packages/sim-core/src/rotation.ts"
+      - "packages/sim-core/src/queue.ts"
+      - "packages/sim-core/src/randomiser.ts"
+      - "packages/sim-core/src/line-clear.ts"
+      - ".github/workflows/blockfish-30-position-benchmark.yml"
   push:
     branches:
       - main
