@@ -451,7 +451,8 @@ export function replayBlockfishPlacementSequence(
       for (let row = 0; row < rowsToFeed; row += 1) {
         const hole = initialRefill.holes[rowsGenerated];
         if (hole === undefined) {
-          return { status: "rejected", reason: "100l-refill-hole-sequence-exhausted" };
+          terminalStatus = "input-rejected";
+          return finish("partial", "100l-refill-hole-sequence-exhausted");
         }
         const fed = pushCheeseGarbageRow(board, garbageMask, hole);
         board = fed.board;
