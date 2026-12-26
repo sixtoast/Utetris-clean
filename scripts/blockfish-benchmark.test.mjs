@@ -145,8 +145,9 @@ test("runs the protobuf service protocol against a deterministic mock process", 
   });
   assert.equal(result.engine.version, "blockfish-test");
   assert.equal(result.position.bottomGarbageHoleColumn, 4);
-  assert.equal(result.stats.nodes, 1234);
-  assert.equal(result.searchBudgetReached, false);
+  assert.equal(result.stats.reportedNodes, 1234);
+  assert.equal(result.stats.reportedIterations, 56);
+  assert.equal(result.frontierLimitReached, false);
   assert.equal(result.suggestions[0].rating, "3");
   assert.deepEqual(result.suggestions[0].firstPlacementInputs, ["cw", "hd"]);
   assert.match(result.interpretation.objective, /current bottom row/);
