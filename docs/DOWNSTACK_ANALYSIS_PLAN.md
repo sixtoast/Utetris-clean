@@ -1,3 +1,13 @@
+## Current status — PR #18 merged; human replay evaluation outstanding (2026-12-26)
+
+PR [#18](https://github.com/sixtoast/Utetris-clean/pull/18) is merged at `6445eea003d6b1f964822ae08aa74cbf51549ae5`. Full Blockfish multi-placement replay now carries the known piece queue, HOLD transitions and exact 100L refill sequence through UTetris's canonical simulation. Exact-head UTetris CI [#171](https://github.com/sixtoast/Utetris-clean/actions/runs/51981230089), Blockfish adapter smoke [#100](https://github.com/sixtoast/Utetris-clean/actions/runs/51981230102) and 30-position benchmark [#65](https://github.com/sixtoast/Utetris-clean/actions/runs/51981230075) passed.
+
+The 30-position corpus is synthetic, not human-played. It is compatibility/replay evidence only. The 537-suggestion run had 537/537 first placements reproduced/applied, 13 complete sequences within the known queue, 524 terminal HOLD-only extensions and 85 later no-refill/exact-refill landing divergences. All 30 bottom-row searches exhausted their 512-node budgets without a retained route; no impossibility claim is supported.
+
+**Next acceptance work:** obtain consented real-player 10L/18L/100L Cheese replays; stratify by target, garbage generator, ruleset/mechanics version and outcome; measure coverage and failure cases; have humans review the exact replay position, route and wording for each representative coaching explanation. Do not infer player skill or issue move grades from synthetic solver outputs. Downstack coaching remains incomplete.
+
+---
+
 ## Current validation status — 2026-12-26
 
 PR [#16](https://github.com/sixtoast/Utetris-clean/pull/16) adds a deterministic 30-position 100L synthetic Blockfish benchmark, exact refill metadata, canonical first-placement replay and an optional `initial-bottom-garbage-row-clear` route-search objective.

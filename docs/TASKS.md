@@ -1,3 +1,16 @@
+## 2026-12-26 — PR #18 merged; downstack evidence is the next blocker
+
+- [x] PR [#18](https://github.com/sixtoast/Utetris-clean/pull/18) merged into `main` at `6445eea003d6b1f964822ae08aa74cbf51549ae5`.
+- [x] Exact PR-head UTetris CI [#171](https://github.com/sixtoast/Utetris-clean/actions/runs/51981230089): simulation/web-input tests, browser build and Chromium E2E all passed on `185ae51e3baf58876e3426d7b4ef545bc330c943`.
+- [x] Exact-head Blockfish adapter smoke [#100](https://github.com/sixtoast/Utetris-clean/actions/runs/51981230102) and 30-position benchmark [#65](https://github.com/sixtoast/Utetris-clean/actions/runs/51981230075) passed.
+- [x] Multi-placement replay carries exact piece queue/HOLD state and 100L refill metadata; partial solver-only terminal HOLD extensions are explicitly reported.
+- [ ] Obtain and evaluate consented real-player 10L/18L/100L Cheese replays; current benchmark positions are synthetic only.
+- [ ] Human-review representative coaching explanations for route fidelity, placement counts, counterfactual claims and clarity.
+- [ ] Define evidence coverage and publish limitations before declaring downstack coaching complete. Do not begin finesse/lookahead/T-spins/openers before this review.
+- Vercel status check is blocked by its free build-rate limit; no manual deployment was initiated. Physical iPhone/mobile Safari testing remains outstanding.
+
+---
+
 ## 2026-12-26 — Complete Blockfish multi-placement replay (PR #18)
 
 - [x] Replay each Blockfish suggestion one hard-drop-delimited placement at a time through UTetris's canonical simulation.

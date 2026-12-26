@@ -1,3 +1,11 @@
+## Current status — PR #18 merged (2026-12-26)
+
+PR [#18](https://github.com/sixtoast/Utetris-clean/pull/18) is merged at `6445eea003d6b1f964822ae08aa74cbf51549ae5`. Exact-head UTetris CI [#171](https://github.com/sixtoast/Utetris-clean/actions/runs/51981230089), adapter smoke [#100](https://github.com/sixtoast/Utetris-clean/actions/runs/51981230102) and 30-position benchmark [#65](https://github.com/sixtoast/Utetris-clean/actions/runs/51981230075) passed on PR head `185ae51e3baf58876e3426d7b4ef545bc330c943`.
+
+Multi-placement replay is integrated. The synthetic 30-position benchmark processed 537 suggestions: 537/537 first placements reproduced and applied; 13 full sequences completed within the known queue; 524 ended at Blockfish's terminal HOLD-only extension; 85 showed later landing divergence between no-refill and exact-refill replay. All 30 bounded bottom-row route searches exhausted their 512-node budget without a retained route, which is inconclusive. This remains compatibility evidence, not move grading, optimality or human-player evidence. Real-player replay evaluation and human review remain outstanding; downstack coaching is not complete. Vercel's separate check is blocked by its free build-rate limit; no manual deployment was initiated.
+
+---
+
 ## Current status update — PR #18 (2026-12-26)
 
 This section supersedes older statements below that describe the bottom-row objective or full-line replay as outstanding. PR #16's optional initial-bottom-row objective is implemented; PR #18 implements complete multi-placement replay. PR #18 remains open pending explicit owner approval to merge.
