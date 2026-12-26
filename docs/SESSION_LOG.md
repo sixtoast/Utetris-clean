@@ -1,20 +1,18 @@
-## 2026-12-26 — Blockfish comparator merged; 30-position corpus pipeline authored
+## 2026-12-26 — Blockfish 30-position corpus and UTetris route-witness comparison
 
 **Repository:** `sixtoast/Utetris-clean`  
 **Main base:** `f30678ce7c18df01c50627f60a76efca27cbe23d`  
-**Branch:** `feat/blockfish-30-position-benchmark`
+**Branch:** `feat/blockfish-30-position-benchmark`  
+**PR:** [#16](https://github.com/sixtoast/Utetris-clean/pull/16)
 
-- PR [#15](https://github.com/sixtoast/Utetris-clean/pull/15) merged at `f30678ce7c18df01c50627f60a76efca27cbe23d`.
-- Exact PR-head run [#78](https://github.com/sixtoast/Utetris-clean/actions/runs/51967147798) passed 538 simulation tests, 83 web-input tests, seven Blockfish adapter tests, production build and 56/56 Chromium E2E.
-- Post-merge main run [#79](https://github.com/sixtoast/Utetris-clean/actions/runs/51967764082) passed the same checks on the merge commit. The Vercel commit check reported success; no manual site acceptance or physical-device test is claimed.
-- Real Blockfish smoke run [#21](https://github.com/sixtoast/Utetris-clean/actions/runs/51967147789) built the pinned executable and replayed all 32 returned suggestions through UTetris: 32 reproduced, 32 matched the geometric opportunity set, zero rejected and zero blocked paths. The top HOLD and top no-HOLD suggestions both cleared the original bottom garbage row. The search reached its 50,000-node frontier cap.
-- Added `scripts/blockfish-corpus.mjs`: generates controlled 100L Cheese traces from three fixed seeds using canonical SRS placements, a deterministic low-stack/garbage-clear policy and a stable seed-derived selector. It reconstructs each trace through the canonical replay playback before exporting post-lock positions.
-- Added `scripts/blockfish-benchmark-batch.mjs`: runs Blockfish over every corpus position, checks the position fingerprint and replays every solver suggestion through `replayBlockfishFirstPlacement`. The report separates HOLD/no-HOLD and records reproduction, blocked inputs, opportunity matches, bottom-row clears and frontier-cap status.
-- Added a path-filtered/manual workflow to build Blockfish from the pinned LGPL-2.1 source revision, generate 30 positions (10 per seed), run the batch comparison and upload the corpus/report as an artifact. No binary is bundled and no runtime dependency is added.
-- Extended the PR smoke workflow to generate one canonical position from each seed and run the real pinned solver across all three. Smoke run [#24](https://github.com/sixtoast/Utetris-clean/actions/runs/51969297688) passed: 45/45 suggestions reproduced, 45/45 matched geometric opportunities, zero rejected or blocked paths; all three searches reached the 50,000-node frontier cap. None of these first placements immediately cleared the bottom garbage row, so the complete multi-piece solver line still needs replay.
-- Added a corpus test for deterministic generation and the full 30-position target. The new tests, scripts and workflow are authored but have not yet run on CI. No local test execution is claimed.
-- Important scope limit: these are controlled synthetic traces, not human-play samples. The batch report currently validates first-placement geometry and immediate bottom-row outcomes; it does not yet compare the UTetris multi-piece route search against Blockfish.
-- Next: validate the exact branch head, fix any corpus-generation issues, then run and inspect the 30-position report. Follow with route-search comparison and real-player replay/human review. Downstack is not complete.
+- PR #15 is merged. Exact-head run [#78](https://github.com/sixtoast/Utetris-clean/actions/runs/51967147798) and post-merge run [#79](https://github.com/sixtoast/Utetris-clean/actions/runs/51967764082) passed 538 simulation tests, 83 web-input tests, seven Blockfish adapter tests, production build and 56/56 Chromium E2E.
+- PR #16 adds a deterministic three-seed 100L corpus, exact UTetris refill-hole sequence/cursor metadata, batch Blockfish analysis, and a first-placement comparison against UTetris multi-piece route witnesses.
+- The comparison replays each suggestion through the canonical SRS helper, excludes blocked paths and HOLD-classification mismatches, and compares only no-HOLD first placements with retained route first steps. Exact refill rows are applied before comparing resulting board and garbage mask. It does not yet replay the complete Blockfish multi-placement line.
+- Initial 30-position run [#1](https://github.com/sixtoast/Utetris-clean/actions/runs/51970294182): 537/537 suggestions reproduced and matched geometric opportunities; zero blocked/rejected; zero immediate bottom-garbage clears. Only 2/268 no-HOLD suggestions matched retained UTetris route witnesses. All 30 route searches reached the initial 96-node and candidate-sampling limits, so missing matches were inconclusive.
+- Three-seed real-solver smoke [#52](https://github.com/sixtoast/Utetris-clean/actions/runs/51971334883): 45/45 suggestions reproduced and matched; zero blocked/rejected or HOLD-classification mismatches. Four of 18 no-HOLD suggestions matched route witnesses, including one top-ranked no-HOLD suggestion. All three searches still hit the 256-node, 32-candidate and 16-route limits; no first placement immediately cleared bottom garbage.
+- The offline comparison budget was raised to 256 nodes, 32 candidates per node and 16 retained routes; production coaching limits remain unchanged. Full 30-position rerun [#17](https://github.com/sixtoast/Utetris-clean/actions/runs/51971334887) is in progress.
+- The full corpus and route comparison remain synthetic. No human replay evaluation or move-quality grades are claimed. Downstack remains incomplete pending complete Blockfish line replay, real-player replay coverage and human review.
+- Exact-head UTetris CI for the current PR head is pending. The real-solver smoke workflow passed. No local test execution, manual deployment or physical iPhone/mobile Safari test is claimed.
 
 ---
 
