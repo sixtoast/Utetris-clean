@@ -51,12 +51,19 @@ function sameCells(left, right) {
     left.every((cell, index) => cell === right[index]);
 }
 
+function hasHiddenOccupancy(board) {
+  for (let index = 0; index < 20 * WIDTH; index += 1) {
+    if (board[index] === 1) return true;
+  }
+  return false;
+}
+
 function applyRefillToReplay(replay, refill) {
   let board = replay.resultingBoard.slice();
   let garbageMask = replay.resultingGarbageMask.slice();
   let rowsFed = 0;
   const objectiveComplete = refill.rowsCleared + replay.garbageRowsCleared >= refill.rowsTarget;
-  if (!objectiveComplete && replay.garbageRowsCleared > 0) {
+  if (!objectiveComplete && !hasHiddenOccupancy(board) && replay.garbageRowsCleared > 0) {
     const remainingToGenerate = refill.rowsTarget - refill.rowsGenerated;
     const rowsToFeed = Math.min(replay.garbageRowsCleared, remainingToGenerate);
     for (let index = 0; index < rowsToFeed; index += 1) {
@@ -66,6 +73,7 @@ function applyRefillToReplay(replay, refill) {
       board = fed.board;
       garbageMask = fed.garbageMask;
       rowsFed += 1;
+      if (hasHiddenOccupancy(board)) break;
     }
   }
   return { board, garbageMask, rowsFed };
