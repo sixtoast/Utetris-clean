@@ -122,7 +122,7 @@ test("validates a canonical 100L post-lock Cheese position", () => {
 test("validates the exact 100L refill cursor and visible garbage holes", () => {
   const position = validateBenchmarkPosition(positionWithRefillFixture());
   assert.deepEqual(position.utetrisRefill, {
-    holes: Array(100).fill(4),
+    holes: Array.from({ length: 100 }, (_, index) => index % 10),
     rowsGenerated: 10,
     rowsCleared: 0,
     rowsTarget: 100,
