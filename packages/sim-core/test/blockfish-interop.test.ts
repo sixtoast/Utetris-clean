@@ -2,7 +2,10 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { BOARD_HEIGHT, BOARD_WIDTH, createEmptyBoard } from "../src/board.ts";
-import { replayBlockfishFirstPlacement } from "../src/blockfish-interop.ts";
+import {
+  replayBlockfishFirstPlacement,
+  replayBlockfishPlacementSequence,
+} from "../src/blockfish-interop.ts";
 
 function smokePosition() {
   const board = createEmptyBoard();
@@ -175,8 +178,7 @@ test("rejects more than one HOLD in a first-placement path", () => {
 });
 
 
-test("replays a complete no-HOLD Blockfish line across successive locks", async () => {
-  const { replayBlockfishPlacementSequence } = await import("../src/blockfish-interop.ts");
+test("replays a complete no-HOLD Blockfish line across successive locks", () => {
   const result = replayBlockfishPlacementSequence({
     ...smokePosition(),
     placements: [
@@ -197,8 +199,7 @@ test("replays a complete no-HOLD Blockfish line across successive locks", async 
   assert.equal(result.terminalStatus, "placements-complete");
 });
 
-test("replays HOLD state across placements and consumes the preview queue exactly once", async () => {
-  const { replayBlockfishPlacementSequence } = await import("../src/blockfish-interop.ts");
+test("replays HOLD state across placements and consumes the preview queue exactly once", () => {
   const result = replayBlockfishPlacementSequence({
     ...smokePosition(),
     placements: [
@@ -219,8 +220,7 @@ test("replays HOLD state across placements and consumes the preview queue exactl
   assert.deepEqual(result.previewPieces, ["Z"]);
 });
 
-test("feeds exact 100L refill holes between Blockfish placements", async () => {
-  const { replayBlockfishPlacementSequence } = await import("../src/blockfish-interop.ts");
+test("feeds exact 100L refill holes between Blockfish placements", () => {
   const result = replayBlockfishPlacementSequence({
     ...smokePosition(),
     placements: [
@@ -255,8 +255,7 @@ test("feeds exact 100L refill holes between Blockfish placements", async () => {
   );
 });
 
-test("rejects a complete-line replay when the Blockfish sequence exceeds the known queue", async () => {
-  const { replayBlockfishPlacementSequence } = await import("../src/blockfish-interop.ts");
+test("rejects a complete-line replay when the Blockfish sequence exceeds the known queue", () => {
   const result = replayBlockfishPlacementSequence({
     ...smokePosition(),
     previewPieces: [],
@@ -272,8 +271,7 @@ test("rejects a complete-line replay when the Blockfish sequence exceeds the kno
   });
 });
 
-test("rejects malformed placement segments instead of silently truncating a line", async () => {
-  const { replayBlockfishPlacementSequence } = await import("../src/blockfish-interop.ts");
+test("rejects malformed placement segments instead of silently truncating a line", () => {
   const result = replayBlockfishPlacementSequence({
     ...smokePosition(),
     placements: [
