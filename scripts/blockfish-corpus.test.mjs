@@ -21,6 +21,15 @@ test("builds a repeatable three-seed corpus from canonical 100L Cheese replays",
     assert.equal(entry.source.traceType, "synthetic-deterministic-inputs");
     assert.equal(entry.source.lockNumber, 1);
     assert.equal(position.boardRowsBottomUp.length, 40);
+    assert.equal(position.utetrisRefill.rowsTarget, 100);
+    assert.equal(
+      position.utetrisRefill.rowsGenerated - position.utetrisRefill.rowsCleared,
+      position.visibleGarbageRows,
+    );
+    assert.equal(
+      position.boardRowsBottomUp[0].indexOf("."),
+      position.utetrisRefill.holes[position.utetrisRefill.rowsGenerated - 1],
+    );
   }
 });
 
