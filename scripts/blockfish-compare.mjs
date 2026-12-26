@@ -47,7 +47,7 @@ function sameLanding(left, right) {
 }
 
 function sameCells(left, right) {
-  return Array.isArray(right) && left.length === right.length &&
+  return (Array.isArray(right) || right instanceof Uint8Array) && left.length === right.length &&
     left.every((cell, index) => cell === right[index]);
 }
 
