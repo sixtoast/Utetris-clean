@@ -763,7 +763,7 @@ test("bottom-row objective continues after an upper garbage row clears and track
     maxCandidatesPerNode: 128,
     maxRoutes: 8,
     refill: {
-      holes: [4, 8, 8, ...Array(97).fill(8)],
+      holes: [4, 8, 6, ...Array(97).fill(8)],
       rowsGenerated: 2,
       rowsCleared: 0,
       rowsTarget: 100,
