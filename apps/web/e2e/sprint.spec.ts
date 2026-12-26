@@ -941,6 +941,50 @@ test("completes a live seeded 40-line Sprint through replay capture and baseline
   await expect(moveReviewEntries.first()).toHaveAttribute("aria-pressed", "true");
   await expect(page.locator("#replay-tick-position")).toContainText("TICK " + (Number(firstReviewTick) + 1));
   await expect(page.locator("#replay-move-review-headline")).not.toHaveText("Choose a move to inspect its board state.");
+  const feedbackAssessment = page.locator("#replay-coach-feedback-assessment");
+  const feedbackNote = page.locator("#replay-coach-feedback-note");
+  await expect(page.locator("#replay-coach-feedback-save")).toBeEnabled();
+  await feedbackAssessment.selectOption("accurate");
+  await feedbackNote.fill("The replay confirms this placement cleared the stated line.");
+  await page.locator("#replay-coach-feedback-save").click();
+  await expect(page.locator("#replay-coach-feedback-count")).toHaveText("1 REVIEW");
+  await expect(page.locator("#replay-coach-feedback-status")).toContainText("Review added locally");
+
+  const feedbackDownloadPromise = page.waitForEvent("download");
+  await page.locator("#replay-coach-feedback-export").click();
+  const feedbackDownload = await feedbackDownloadPromise;
+  const feedbackPath = await feedbackDownload.path();
+  if (!feedbackPath) throw new Error("Coaching feedback export did not produce a local file");
+  const feedbackExport = JSON.parse(readFileSync(feedbackPath, "utf8")) as {
+    format: string;
+    version: number;
+    privacy: { includesReplayData: boolean; includesGeneratedPlayerIdentifiers: boolean; includesBoardOrQueueState: boolean; notesAreUserSupplied: boolean };
+    reviews: Array<Record<string, unknown>>;
+  };
+  expect(feedbackExport.format).toBe("utetris.coach-feedback");
+  expect(feedbackExport.version).toBe(1);
+  expect(feedbackExport.privacy).toEqual({
+    includesReplayData: false,
+    includesGeneratedPlayerIdentifiers: false,
+    includesBoardOrQueueState: false,
+    notesAreUserSupplied: true,
+  });
+  expect(feedbackExport.reviews).toHaveLength(1);
+  expect(feedbackExport.reviews[0]).toMatchObject({
+    tick: Number(firstReviewTick),
+    assessment: "accurate",
+    note: "The replay confirms this placement cleared the stated line.",
+  });
+  for (const privateField of ["replay", "board", "queue", "seed", "username", "profileId"]) {
+    expect(feedbackExport.reviews[0]).not.toHaveProperty(privateField);
+  }
+  await page.locator("#replay-key-moment-next").click();
+  await expect(feedbackAssessment).toHaveValue("");
+  await expect(feedbackNote).toHaveValue("");
+  await expect(page.locator("#replay-coach-feedback-count")).toHaveText("1 REVIEW");
+  await moveReviewEntries.first().click();
+  await expect(feedbackAssessment).toHaveValue("accurate");
+  await expect(feedbackNote).toHaveValue("The replay confirms this placement cleared the stated line.");
   await expect(page.locator("#replay-key-moment-nav")).toBeVisible();
   const keyMomentNext = page.locator("#replay-key-moment-next");
   await expect(keyMomentNext).toBeEnabled();

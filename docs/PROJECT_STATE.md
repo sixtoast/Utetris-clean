@@ -1,3 +1,16 @@
+## Authoritative current status — 2026-12-26 (PR #20 CI passed; awaiting owner merge approval)
+
+- **Repository:** `sixtoast/Utetris-clean`; branch: `feat/local-coaching-feedback`; PR: [#20](https://github.com/sixtoast/Utetris-clean/pull/20); validated code head: `7e22206a9571ecf72d8d7a1ce48c0bdf4a2aed6c`.
+- **PR #19:** merged at `ae2520d3c22fd0fbb0dee85bb6dc8e13befe0b00`. Post-merge workflow [#51985002509](https://github.com/sixtoast/Utetris-clean/actions/runs/51985002509) passed simulation/web-input tests, browser build and Chromium E2E.
+- **Current change:** adds a local-only human review panel to the Replay Inspector. Reviewers can mark the selected coaching explanation accurate, unclear, misleading or unsupported, add an optional note, and export versioned JSON. Feedback remains in memory until export; no network request or persistent storage is added.
+- **Export privacy:** an explicit allow-list excludes replay payloads, board/queue state, seeds and generated player/profile identifiers. Tick, move number and coaching text identify the reviewed explanation. User-written notes are exported verbatim; the UI warns against including personal details.
+- **Exact-head validation:** GitHub Actions [run #175](https://github.com/sixtoast/Utetris-clean/actions/runs/51985569734) passed on `7e22206a9571ecf72d8d7a1ce48c0bdf4a2aed6c`: simulation/web-input tests, browser production build and Chromium E2E. No local test execution is claimed.
+- **Release state:** PR #20 is open and mergeable, with no review submissions or outstanding review threads. The Vercel status is blocked by the free build-rate limit; this is separate from code CI. No deployment was initiated. No physical iPhone/mobile Safari test is claimed.
+- **Evidence limits:** feedback exports are human-review annotations, not a replay corpus. Reviewers still need the corresponding consented replay to verify exact board/queue evidence. No real-player corpus or completed human review exists yet. **Downstack coaching is not complete.**
+- **Next:** request explicit owner approval before merging PR #20. Then continue collecting consented 10L/18L/100L Cheese replays and reviewing route fidelity, placement counts, counterfactual claims and clarity. Do not move to finesse until the downstack completion standard is met.
+
+---
+
 ## Authoritative current status — 2026-12-26 (post-PR #18)
 
 - **Repository:** `sixtoast/Utetris-clean`; PRs #10–#18 are merged into `main`. PR #18 merge commit: `6445eea003d6b1f964822ae08aa74cbf51549ae5`.
