@@ -29,8 +29,15 @@ function positionFixture() {
 
 function positionWithRefillFixture() {
   const position = positionFixture();
+  const holes = Array.from({ length: 100 }, (_, index) => index % 10);
+  position.boardRowsBottomUp = Array.from({ length: 40 }, (_, bottomY) => {
+    if (bottomY >= 10) return "..........";
+    const hole = holes[9 - bottomY];
+    return Array.from({ length: 10 }, (_, column) => column === hole ? "." : "G").join("");
+  });
+  position.garbageMaskRowsBottomUp = [...position.boardRowsBottomUp];
   position.utetrisRefill = {
-    holes: Array(100).fill(4),
+    holes,
     rowsGenerated: 10,
     rowsCleared: 0,
     rowsTarget: 100,
