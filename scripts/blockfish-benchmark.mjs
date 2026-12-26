@@ -71,8 +71,39 @@ export function fingerprintBenchmarkPosition(position) {
     holdPiece: position.holdPiece,
     boardRowsBottomUp: position.boardRowsBottomUp,
     garbageMaskRowsBottomUp: position.garbageMaskRowsBottomUp,
+    utetrisRefill: position.utetrisRefill ?? null,
   };
   return createHash("sha256").update(JSON.stringify(canonical)).digest("hex");
+}
+
+function validateUtetrisRefill(position, visibleGarbageRows) {
+  const refill = position.utetrisRefill;
+  if (refill === undefined) return;
+  if (!refill || typeof refill !== "object" || Array.isArray(refill) ||
+      !Array.isArray(refill.holes) || refill.holes.length !== 100 ||
+      refill.holes.some((hole) => !Number.isSafeInteger(hole) || hole < 0 || hole >= 10) ||
+      refill.rowsTarget !== 100 ||
+      !Number.isSafeInteger(refill.rowsGenerated) || refill.rowsGenerated < 1 || refill.rowsGenerated > 100 ||
+      !Number.isSafeInteger(refill.rowsCleared) || refill.rowsCleared < 0 || refill.rowsCleared >= 100 ||
+      refill.rowsGenerated - refill.rowsCleared !== visibleGarbageRows) {
+    throw new RangeError("utetrisRefill must contain the exact 100-hole sequence and a cursor consistent with the remaining original-garbage rows");
+  }
+
+  const firstVisibleHoleIndex = refill.rowsGenerated - visibleGarbageRows;
+  for (let bottomY = 0; bottomY < visibleGarbageRows; bottomY += 1) {
+    const row = position.boardRowsBottomUp[bottomY];
+    const mask = position.garbageMaskRowsBottomUp[bottomY];
+    const expectedHole = refill.holes[firstVisibleHoleIndex + bottomY];
+    if ([...mask].filter((cell) => cell === "G").length !== 9 ||
+        row !== mask || row.indexOf(".") !== expectedHole) {
+      throw new RangeError(`Garbage row ${bottomY} does not match the recorded 100L refill sequence`);
+    }
+  }
+  for (let bottomY = visibleGarbageRows; bottomY < 40; bottomY += 1) {
+    if (position.garbageMaskRowsBottomUp[bottomY].includes("G")) {
+      throw new RangeError("Original garbage rows must form one contiguous stack from the bottom of the 100L board");
+    }
+  }
 }
 
 export function validateBenchmarkPosition(position) {
@@ -140,12 +171,14 @@ export function validateBenchmarkPosition(position) {
     throw new RangeError("The bottom row must be an untouched one-hole original-garbage row");
   }
 
+  const visibleGarbageRows = maskRows.filter((row) => row.includes("G")).length;
+  validateUtetrisRefill(position, visibleGarbageRows);
   return {
     ...position,
     previewPieces: position.previewPieces.slice(0, 4),
     bottomGarbageHoleColumn: bottomGarbage.indexOf("."),
     occupiedRows: topOccupiedRow + 1,
-    visibleGarbageRows: maskRows.filter((row) => row.includes("G")).length,
+    visibleGarbageRows,
   };
 }
 
@@ -368,6 +401,7 @@ export async function runBlockfish(positionInput, options = {}) {
         activePiece: position.activePiece,
         previewPieces: position.previewPieces,
         holdPiece: position.holdPiece,
+        utetrisRefill: position.utetrisRefill ?? null,
         boardOrientation: "rows-bottom-up",
       },
       engine: {
