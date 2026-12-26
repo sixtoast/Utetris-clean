@@ -2432,6 +2432,8 @@ function finishCheeseRun(result: NonNullable<ReturnType<typeof getSimulationResu
         : { mode: "cheese", garbage_height: rowsTarget, garbage_generator_version: "utetris.cheese-garbage-v1" },
     });
     replayPlayback = createReplayPlayback(replay, { simulationBuildId: SIMULATION_BUILD_ID, maxDurationTicks: MAX_REPLAY_DURATION_TICKS });
+    // Publish the verified source before rendering review actions that capture it.
+    lastReplay = replay;
     const downstackObservations = inspectReplayDownstackOpportunities(replay, replayPlayback, 8);
     const placementContinuation = inspectReplayPlacementOpportunities(replay, replayPlayback);
     const moveReview = inspectReplayStacking(replay, replayPlayback);
@@ -2454,7 +2456,6 @@ function finishCheeseRun(result: NonNullable<ReturnType<typeof getSimulationResu
     replayResultSummary.replaceChildren(summary);
     renderCheeseDownstackCoaching(downstackObservations);
     renderPlacementContinuation(placementContinuation);
-    lastReplay = replay;
     exportReplayButton.hidden = false;
     viewAnalysisButton.hidden = false;
   } catch (error) {
