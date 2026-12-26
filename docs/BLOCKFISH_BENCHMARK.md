@@ -14,7 +14,7 @@ It is a useful independent reference for the existing UTetris downstack analysis
 
 The service protocol contains:
 - a snapshot with hold, queue and repeated board rows;
-- an SRS ruleset selector;
+- an SRS-based shape table; the service's set-ruleset request is currently a no-op, so the adapter accepts only Guideline SRS;
 - a configurable node limit, result count and maximum placement count;
 - suggestions containing an abstract signed rating and input sequence;
 - search node, iteration and elapsed-time statistics.
