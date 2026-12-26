@@ -1,13 +1,16 @@
-## 2026-12-26 — local human review for replay coaching (in progress)
+## 2026-12-26 — local human review for replay coaching (CI passed; awaiting merge approval)
 
 - [x] Add a local-only assessment panel to the selected Replay Inspector explanation: accurate, unclear, misleading or unsupported, plus an optional bounded note.
 - [x] Keep review records in memory only; no localStorage, server endpoint, upload or automatic telemetry.
 - [x] Add an allow-listed, versioned JSON export with replay payload, board/queue state, seeds and generated player/profile identifiers excluded. User notes are included verbatim, so the UI warns against personal details.
 - [x] Add unit coverage for field allow-listing, privacy exclusions, bounds, duplicate event ticks, assessment validation and export ordering.
 - [x] Add a Chromium E2E for selecting a coaching explanation, saving a review, exporting JSON and restoring the assessment when returning to the same replay placement.
-- [ ] Run exact-head simulation/web-input tests, browser build and Chromium E2E; inspect narrow-screen and keyboard interaction.
-- [ ] Review the exact diff and request explicit owner approval before merging.
+- [x] Exact-head GitHub Actions [run #175](https://github.com/sixtoast/Utetris-clean/actions/runs/51985569734) passed simulation/web-input tests, browser build and Chromium E2E on `7e22206a9571ecf72d8d7a1ce48c0bdf4a2aed6c`.
+- [x] Inspect the exact PR diff and confirm the PR is mergeable with no outstanding review threads.
+- [ ] Request explicit owner approval before merging PR [#20](https://github.com/sixtoast/Utetris-clean/pull/20).
+- [ ] Inspect new feedback controls on narrow screens and with keyboard navigation; CI is not a substitute for physical iPhone/mobile Safari testing.
 - [ ] Collect consented human Cheese replays across 10L/18L/100L and conduct review against the separate original replay. Feedback exports alone do not prove replay fidelity.
+- Vercel status is blocked by the free build-rate limit; no deployment was initiated.
 - Downstack remains incomplete. Do not start finesse/lookahead/T-spins/openers before the documented completion standard is met.
 
 ---
