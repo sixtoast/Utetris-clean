@@ -2323,6 +2323,7 @@ function startRun(mode: GameMode = currentMode, seedOverride: SeedWordsHex | nul
   recordedEvents = [];
   lastReplay = null;
   replayDownstackSourceReplay = null;
+  replayInspector.classList.remove("has-source-replay");
   replayPlaybackRunning = false;
   replayPlayback = null;
   replayPlaybackSnapshot = null;
@@ -2681,6 +2682,7 @@ function startTrainingScenario(
   // previous practice. Replay-derived practice must not discard its source.
   const sourceReplay = replayDownstack ? (sourceReplayOverride ?? replayDownstackSourceReplay ?? lastReplay) : null;
   if (replayDownstack) replayDownstackSourceReplay = sourceReplay;
+  replayInspector.classList.toggle("has-source-replay", replayDownstack && sourceReplay !== null);
   if (simulation?.status === "active" && !holdPracticeMode && !rotationPracticeMode && !completeLineTrainingMode) {
     completeLineStatusElement.textContent = "FINISH YOUR SPRINT FIRST";
     completeLineFeedbackElement.textContent = "A lesson cannot interrupt an active run.";
@@ -2934,6 +2936,8 @@ function startHoldPractice(): void {
   nextSeedOverride = null;
   recordedEvents = [];
   lastReplay = null;
+  replayDownstackSourceReplay = null;
+  replayInspector.classList.remove("has-source-replay");
   simulation = createSimulation(currentSeed);
   previewState = simulation;
   holdPracticeActive = true;
@@ -3021,6 +3025,8 @@ function startRotationPractice(): void {
   nextSeedOverride = null;
   recordedEvents = [];
   lastReplay = null;
+  replayDownstackSourceReplay = null;
+  replayInspector.classList.remove("has-source-replay");
   simulation = createSimulation(currentSeed);
   previewState = simulation;
   holdPracticeActive = false;
