@@ -92,7 +92,7 @@ export function compareBlockfishFirstPlacementToRouteSearch(
   routeSearch: MultiPieceDownstackRouteResult | null,
   refill: BlockfishUtetrisRefill | null | undefined,
 ): BlockfishRouteMatch {
-  if (replay.status !== "reproduced") {
+  if (replay.status !== "reproduced" || !replay.inputPathFullyApplied) {
     return { status: "not-replayed", retainedLandingMatches: 0, retainedOutcomeMatches: 0 };
   }
   if (replay.firstPlacementUsesHold) {
