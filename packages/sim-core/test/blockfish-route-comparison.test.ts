@@ -63,6 +63,30 @@ test("matches a Blockfish no-HOLD first placement to an exact post-refill UTetri
   });
 });
 
+test("does not count a partially blocked Blockfish input path as a route match", () => {
+  const fixture = routeFixture();
+  const replay = replayBlockfishFirstPlacement({
+    board: fixture.board,
+    garbageMask: fixture.garbageMask,
+    activePiece: "I",
+    previewPieces: ["T", "O", "S", "Z"],
+    holdPiece: null,
+    holdUsedThisPiece: false,
+    inputs: [...Array(10).fill("left"), "hd"],
+  });
+
+  assert.equal(replay.status, "reproduced");
+  assert.equal(replay.inputPathFullyApplied, false);
+  assert.deepEqual(
+    compareBlockfishFirstPlacementToRouteSearch(replay, fixture.routeSearch, fixture.refill),
+    {
+      status: "not-replayed",
+      retainedLandingMatches: 0,
+      retainedOutcomeMatches: 0,
+    },
+  );
+});
+
 test("keeps HOLD placements outside the current multi-piece route-search comparison", () => {
   const fixture = routeFixture();
   const replay = replayBlockfishFirstPlacement({
