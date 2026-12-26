@@ -789,17 +789,21 @@ export function inspectMultiPieceDownstackRoute(
         }
       }
     }
+    const targetRowHasGarbage = node.targetGarbageRow !== null &&
+      node.garbageMask.subarray(
+        node.targetGarbageRow * BOARD_WIDTH,
+        (node.targetGarbageRow + 1) * BOARD_WIDTH,
+      ).some((cell) => cell === 1);
     const openingProgress = (candidate: typeof candidates[number]): number => {
       let targetProgress = 0;
       let anyGarbageProgress = 0;
       for (const cell of candidate.landingCells) {
         const index = cell.y * BOARD_WIDTH + cell.x;
-        if (node.board[index] !== 0 || node.garbageMask[index] !== 0 ||
-            rowsWithOriginalGarbage[cell.y] !== 1) continue;
-        anyGarbageProgress += 1;
-        if (node.targetGarbageRow !== null && cell.y === node.targetGarbageRow) {
+        if (node.board[index] !== 0 || node.garbageMask[index] !== 0) continue;
+        if (node.targetGarbageRow !== null && cell.y === node.targetGarbageRow && targetRowHasGarbage) {
           targetProgress += 1;
         }
+        if (rowsWithOriginalGarbage[cell.y] === 1) anyGarbageProgress += 1;
       }
       // Prefer direct progress on the target when it is reachable. If an
       // upper garbage row blocks access, retain the normal opening heuristic
