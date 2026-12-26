@@ -1,3 +1,13 @@
+## Current validation status — 2026-12-26
+
+The current bounded DFS implementation and its regression fixtures passed the exact PR-head CI run [#36](https://github.com/sixtoast/Utetris-clean/actions/runs/51933561534) on commit `c6eff8e1bdae7ba8edc58b555cf3fada567712d8`: 537 simulation tests, 83 web-input tests, production build and 54/54 Chromium E2E tests. This validates the implemented code paths, not the quality or completeness of downstack coaching.
+
+The completion criteria below remain open. In particular, the existing seeded starting-position and controlled synthetic multi-lock fixtures are not a representative human replay corpus. Still required: varied real-player 10L/18L/100L Cheese replay evaluation, outcome/route coverage reporting, human review of the explanations, and a fair optional Blockfish comparison on rules/queue-aligned 100L positions. Blockfish is not integrated and is not a runtime dependency. Physical iPhone/mobile Safari testing is also outstanding.
+
+The current implementation is bounded recursive DFS, not BFS. A missing witness means only that no route was found within the known preview and search limits. Found witnesses remain untimed, unranked geometric evidence and are not optimal-route claims.
+
+---
+
 ## 2026-12-24 — synthetic corpus reports route depth and run outcomes
 
 - Extended the nine-case solver-guided fixture's diagnostic with the depth of each discovered route witness and per-run outcome: target (10L/18L/100L), confirmed locks, original garbage rows cleared and terminal simulation status.
@@ -209,7 +219,7 @@ Tests authored cover a multi-piece witness with a five-piece preview, exact 100L
 
 The prototype now retains multiple distinct terminal board/provenance witnesses rather than returning immediately on the first garbage clear.
 
-- Each route stops at its first demonstrated original-garbage clear. Routes are discovered breadth-first by piece depth, then by deterministic candidate order.
+- Each route stops at its first demonstrated original-garbage clear. Routes are discovered by bounded recursive depth-first traversal, with deterministic candidate ordering; this is a search-order policy, not route ranking.
 - Terminal states are deduplicated only when board/provenance, piece depth, total lines cleared and peak aggregate/maximum heights all match. This preserves distinct histories when they have different measured upstack or line-clear costs. Histories with the same signature may still be merged even if their exact input sequences differ.
 - The default result cap is eight distinct routes (hard maximum 32). Reaching the cap sets `routeLimitReached` and makes `searchComplete` false.
 - Each route has factual comparison data: placements to first clear, total lines, original-garbage rows, rows cleared without original-garbage provenance, remaining garbage rows/openings, occupied cells above remaining openings, initial/final/peak aggregate height and explicit peak/final height deltas, initial/peak/final maximum height and initial/final holes.
@@ -253,7 +263,7 @@ The feature is not complete merely because a search function or panel exists. Co
 ## Delivery stages
 
 - **A. Research-backed specification:** this document and the links above. Complete.
-- **B. Route search design:** complete for the current bounded prototype. The search is breadth-first by known-piece depth, deduplicates states by board/provenance plus observable line-clear and peak-height history, samples a deterministic maximum number of landings per state, and enforces explicit node/candidate/route caps. The prototype lives in `packages/sim-core/src/replay-downstack.ts` as `inspectMultiPieceDownstackRoute`.
+- **B. Route search design:** complete for the current bounded prototype. The search uses bounded recursive depth-first traversal over the exact known-piece horizon, deduplicates states per depth by board/provenance plus observable line-clear and peak-height history, samples a deterministic maximum number of landings per state, and enforces explicit node/candidate/route caps. Candidate ordering favours filling currently open cells in original-garbage rows; this is only a search-order heuristic. The prototype lives in `packages/sim-core/src/replay-downstack.ts` as `inspectMultiPieceDownstackRoute`.
 - **C. Five-piece route witnesses:** partially implemented. The helper accepts one to five exact known pieces and returns reproducible landing/input-path and post-resolution board/provenance snapshots up to the first original-garbage clear. For 100L, callers must supply the exact hole sequence and generated-row cursor; the helper feeds only those recorded holes. HOLD is not searched, and the caller must provide the actual post-HOLD piece sequence. Unit fixtures have been authored but not executed.
 - **D. Route-cost comparison:** partially implemented in the simulation core. Multiple route witnesses now expose comparable piece counts, line/garbage clears, remaining openings, residue-above-opening geometry and peak/final stack metrics. The first original-hole residue trace is now attached to each route comparison and surfaced in four-/five-piece replay review copy. Same-position first-placement access comparisons are now attached to retained route witnesses and surfaced in replay review, including up to three distinct alternative first-placement boards. This is still not an exhaustive counterfactual or proof of additional placement cost; no single grade is produced.
 - **E. Replay coach integration:** partially implemented for sampled Cheese replays, with four-/five-piece witness key moments, board-stage snapshots and up to three distinct first-placement alternative boards. Per-hole residue evidence is surfaced for the first displayed longer-route witness; counterfactual residue-cost explanations and route retry are not yet integrated.
