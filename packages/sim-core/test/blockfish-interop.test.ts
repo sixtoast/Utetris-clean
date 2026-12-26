@@ -381,6 +381,7 @@ test("labels Blockfish's hold-only tail after queue exhaustion as non-spawnable 
     "blockfish-hold-only-terminal-placement-not-spawnable-in-utetris",
   );
   assert.equal(result.placementsReplayed, 1);
+  assert.equal(result.replayedPrefixFullyApplied, true);
   assert.equal(result.holdPiece, "I");
   assert.equal(result.nextActivePiece, null);
 });
