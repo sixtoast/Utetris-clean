@@ -5,15 +5,15 @@ Earlier dated checklists below preserve the state recorded at the time; this sec
 - [x] PR [#15](https://github.com/sixtoast/Utetris-clean/pull/15) merged at `f30678ce7c18df01c50627f60a76efca27cbe23d`; exact-head and post-merge CI passed.
 - [x] Generate deterministic 100L Cheese positions from three fixed seeds, reconstructed through the canonical engine, preserving and fingerprinting the exact refill-hole sequence and cursor.
 - [x] Run pinned Blockfish offline and replay every first-placement suggestion through UTetris's canonical SRS/lock/provenance logic.
+- [x] Add the optional `initial-bottom-garbage-row-clear` objective. It tracks the original bottom-most garbage row through line-clear compaction and exact refill, and can continue after clearing an upper row. The existing default objective remains unchanged.
+- [x] Add a regression proving a target-row clear that immediately tops out is not accepted as a successful recovery.
 - [x] Compare no-HOLD first placements with retained UTetris route witnesses, requiring the route's residue trace to clear the initial bottom-most garbage row. Blocked paths and HOLD-classification mismatches are excluded.
-- [x] Three-seed smoke [#61](https://github.com/sixtoast/Utetris-clean/actions/runs/51972305305): 45/45 suggestions reproduced and matched geometric opportunities; zero bottom-row route witnesses. All three route searches hit node, candidate and route limits.
-- [x] Objective-aligned 30-position run [#26](https://github.com/sixtoast/Utetris-clean/actions/runs/51972305285): 537/537 suggestions reproduced and matched geometric opportunities; zero bottom-row route witnesses. Seven positions had routes clearing some original-garbage row, but none cleared the initial bottom row.
-- [x] Reported the search limits honestly: all 30 route searches exhausted the node budget and candidate-sampling limit; four reached the route-retention cap; none completed exhaustively. All 30 Blockfish searches reached the 50,000-node frontier cap.
-- [ ] Validate latest exact PR #16 head with simulation/web-input tests, adapter/corpus/route-comparison tests, production build and Chromium E2E.
-- [ ] Extend the bounded route search with an explicit initial-bottom-row objective that continues past a non-bottom garbage clear and tracks the target row through compaction/refill. Keep the current default coaching objective unchanged unless separately validated.
-- [ ] Replay complete Blockfish multi-placement lines through UTetris with exact queue/HOLD/refill handling.
-- [ ] Add varied real-player 10L/18L/100L Cheese replays and human review. Downstack remains incomplete.
-
+- [x] Three-seed smoke [run #79](https://github.com/sixtoast/Utetris-clean/actions/runs/51974050579): 45/45 suggestions reproduced and were fully applied; zero bottom-row route witnesses. All three bottom-row searches exhausted their node budgets.
+- [x] Objective-aligned 30-position run [#44](https://github.com/sixtoast/Utetris-clean/actions/runs/51974050613): 537/537 suggestions reproduced and were fully applied; zero blocked paths. All 30 bottom-row searches exhausted the 512-node budget; none completed exhaustively and none retained a route. This is inconclusive, not proof of no route.
+- [x] Exact code-head CI [run #144](https://github.com/sixtoast/Utetris-clean/actions/runs/51974050626) and post-merge main CI [run #145](https://github.com/sixtoast/Utetris-clean/actions/runs/51974839782): 555 simulation tests, 83 web-input tests, 12 adapter/corpus tests, production build and 56/56 Chromium E2E passed.
+- [x] PR #16 merge triggered automatic Vercel production deployment `dpl_JAB2RSR54yuJu9iSN27d6Gba3VSV`, which reached READY. No manual deployment was initiated and no physical-device gameplay test is claimed.
+- [ ] Replay complete Blockfish multi-placement lines through UTetris with exact queue/HOLD/refill handling. Current comparison validates only the first placement.
+- [ ] Add varied real-player 10L/18L/100L Cheese replays, coverage reporting and human review. Downstack remains incomplete.
 
 ## 2026-12-26 — slower successful Sprint record integrity
 
