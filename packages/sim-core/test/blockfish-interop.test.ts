@@ -316,9 +316,9 @@ test("stops after the exact 100L target is cleared without feeding another row",
   });
 });
 
-test("detects top-out caused by an exact refill row pushing occupancy into the hidden rows", () => {
+test("detects hidden-row top-out after line-clear compaction before feeding exact refill", () => {
   const position = smokePosition();
-  position.board[20 * BOARD_WIDTH] = 1;
+  position.board[18 * BOARD_WIDTH] = 1;
   const result = replayBlockfishPlacementSequence({
     ...position,
     placements: [["ccw", "hd"], ["hd"]],
@@ -336,7 +336,7 @@ test("detects top-out caused by an exact refill row pushing occupancy into the h
   assert.equal(result.placementsReplayed, 1);
   assert.equal(result.completedAllPlacements, false);
   assert.equal(result.allInputPathsFullyApplied, false);
-  assert.equal(result.steps[0]?.garbageRowsFed, 1);
+  assert.equal(result.steps[0]?.garbageRowsFed, 0);
   assert.equal(result.nextActivePiece, null);
 });
 
