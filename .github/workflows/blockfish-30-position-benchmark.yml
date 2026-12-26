@@ -3,6 +3,7 @@ name: Blockfish 30-position benchmark
 on:
   pull_request:
     branches:
+      - main
     paths:
       - "scripts/blockfish-corpus.mjs"
       - "scripts/blockfish-benchmark-batch.mjs"
