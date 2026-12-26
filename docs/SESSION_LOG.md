@@ -2,7 +2,8 @@
 
 **Repository:** `sixtoast/Utetris-clean`  
 **Base:** `549ceed4258234122b300fb1cb531b3f795f9b32`  
-**Branch:** `feat/blockfish-benchmark-harness`
+**Branch:** `feat/blockfish-benchmark-harness`  
+**PR:** [#14](https://github.com/sixtoast/Utetris-clean/pull/14), head `a70512bedebd9e38b307a354b20dce8e7d7f4d23`
 
 - Re-audited the existing downstack implementation before adding work. The main branch already has bounded multi-piece routes, same-position first-placement opening comparisons and per-hole residue traces; no duplicate search feature was added.
 - Inspected Blockfish's public protobuf service and search implementation. Its returned rating is an abstract lower-is-preferred value within one analysis. The search objective is clearing the current bottom row, and the AI snapshot does not carry UTetris's future 100L refill sequence.
