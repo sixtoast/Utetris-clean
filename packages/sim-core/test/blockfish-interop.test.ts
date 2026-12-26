@@ -173,3 +173,117 @@ test("rejects more than one HOLD in a first-placement path", () => {
     reason: "multiple-holds-in-one-placement",
   });
 });
+
+
+test("replays a complete no-HOLD Blockfish line across successive locks", async () => {
+  const { replayBlockfishPlacementSequence } = await import("../src/blockfish-interop.ts");
+  const result = replayBlockfishPlacementSequence({
+    ...smokePosition(),
+    placements: [
+      ["ccw", "hd"],
+      ["left", "left", "left", "hd"],
+    ],
+  });
+
+  assert.equal(result.status, "reproduced");
+  if (result.status !== "reproduced") return;
+  assert.equal(result.completedAllPlacements, true);
+  assert.equal(result.placementsReplayed, 2);
+  assert.equal(result.steps[0]?.pieceUsed, "I");
+  assert.equal(result.steps[1]?.pieceUsed, "T");
+  assert.equal(result.allInputPathsFullyApplied, true);
+  assert.equal(result.totalGarbageRowsCleared, 1);
+  assert.equal(result.totalGarbageRowsFed, 0);
+  assert.equal(result.terminalStatus, "placements-complete");
+});
+
+test("replays HOLD state across placements and consumes the preview queue exactly once", async () => {
+  const { replayBlockfishPlacementSequence } = await import("../src/blockfish-interop.ts");
+  const result = replayBlockfishPlacementSequence({
+    ...smokePosition(),
+    placements: [
+      ["hold", "hd"],
+      ["hold", "hd"],
+    ],
+  });
+
+  assert.equal(result.status, "reproduced");
+  if (result.status !== "reproduced") return;
+  assert.equal(result.completedAllPlacements, true);
+  assert.equal(result.steps[0]?.pieceUsed, "T");
+  assert.equal(result.steps[0]?.usedHold, true);
+  assert.equal(result.steps[1]?.pieceUsed, "I");
+  assert.equal(result.steps[1]?.usedHold, true);
+  assert.equal(result.holdPiece, "O");
+  assert.equal(result.nextActivePiece, "S");
+  assert.deepEqual(result.previewPieces, ["Z"]);
+});
+
+test("feeds exact 100L refill holes between Blockfish placements", async () => {
+  const { replayBlockfishPlacementSequence } = await import("../src/blockfish-interop.ts");
+  const result = replayBlockfishPlacementSequence({
+    ...smokePosition(),
+    placements: [
+      ["ccw", "hd"],
+      ["left", "left", "left", "hd"],
+    ],
+    refill: {
+      holes: [4, 5, 6, 7],
+      rowsGenerated: 1,
+      rowsCleared: 0,
+      rowsTarget: 4,
+    },
+  });
+
+  assert.equal(result.status, "reproduced");
+  if (result.status !== "reproduced") return;
+  assert.equal(result.completedAllPlacements, true);
+  assert.equal(result.steps[0]?.garbageRowsCleared, 1);
+  assert.equal(result.steps[0]?.garbageRowsFed, 1);
+  assert.equal(result.steps[1]?.garbageRowsFed, 0);
+  assert.deepEqual(result.refillState, {
+    rowsGenerated: 2,
+    rowsCleared: 1,
+    rowsTarget: 4,
+  });
+  const bottom = 39 * BOARD_WIDTH;
+  assert.equal(result.finalGarbageMask[bottom + 5], 0);
+  assert.equal(
+    Array.from(result.finalGarbageMask.slice(bottom, bottom + BOARD_WIDTH))
+      .filter((cell) => cell === 1).length,
+    9,
+  );
+});
+
+test("rejects a complete-line replay when the Blockfish sequence exceeds the known queue", async () => {
+  const { replayBlockfishPlacementSequence } = await import("../src/blockfish-interop.ts");
+  const result = replayBlockfishPlacementSequence({
+    ...smokePosition(),
+    previewPieces: [],
+    placements: [
+      ["ccw", "hd"],
+      ["hd"],
+    ],
+  });
+
+  assert.deepEqual(result, {
+    status: "rejected",
+    reason: "placement-sequence-exceeds-known-piece-queue",
+  });
+});
+
+test("rejects malformed placement segments instead of silently truncating a line", async () => {
+  const { replayBlockfishPlacementSequence } = await import("../src/blockfish-interop.ts");
+  const result = replayBlockfishPlacementSequence({
+    ...smokePosition(),
+    placements: [
+      ["ccw", "hd"],
+      ["left", "left"],
+    ],
+  });
+
+  assert.deepEqual(result, {
+    status: "rejected",
+    reason: "placement-2-expected-exactly-one-hard-drop",
+  });
+});
