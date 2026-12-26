@@ -43,7 +43,7 @@ Input schema version 1 is a **post-lock 100L Cheese Race position**:
 
 UTetris stores board rows top-down (`y=0` is the top); reverse both the board and garbage-mask row order when exporting this bottom-up format for Blockfish.
 
-The adapter sends the active piece followed by four previews, preserves the held piece, and records the Blockfish version, config, suggestions, first-placement inputs and search statistics.
+The adapter sends the active piece followed by four previews, preserves the held piece, and records the Blockfish version, config, up to 32 suggestions, first-placement inputs and search statistics. Each suggestion is tagged when its first placement uses HOLD.
 
 ### Deliberate exclusions
 
@@ -62,9 +62,10 @@ Rows are sent bottom-up. Blockfish's matrix uses row index zero as the bottom ro
 2. Run Blockfish with recorded version, node limit, suggestion count and placement horizon.
 3. Run UTetris's existing bounded analysis from the identical position and queue.
 4. Replay each Blockfish first-placement input sequence through UTetris's canonical SRS simulation. Reject a sequence if it cannot be reproduced exactly.
-5. Compare only the same objective: whether and how the candidate clears the current bottom-most original-garbage row. Then compare the resulting board, openings, residue traces, stack heights and remaining route witnesses.
-6. Record agreement, disagreement, no-solution-within-budget and invalid/mismatched positions separately. Do not count an uncomparable position as a solver disagreement.
-7. Repeat on varied seeds and real player replays. Keep 10L/18L results separate; Blockfish is primarily a 100L Cheese reference.
+5. The current UTetris route search does not model future HOLD. Compare only Blockfish suggestions whose first placement does not use HOLD; retain hold-using suggestions as a separate unsupported category, not as solver disagreements. A later hold-aware UTetris search can expand this common comparison set.
+6. Compare only the same objective: whether and how the candidate clears the current bottom-most original-garbage row. Then compare the resulting board, openings, residue traces, stack heights and remaining route witnesses.
+7. Record agreement, disagreement, no-solution-within-budget and invalid/mismatched positions separately. Do not count an uncomparable position as a solver disagreement.
+8. Repeat on varied seeds and real player replays. Keep 10L/18L results separate; Blockfish is primarily a 100L Cheese reference.
 
 Initial acceptance target: at least 30 valid positions across three distinct deterministic 100L seeds, followed by a separate human-replay sample. This is a first benchmark set, not proof of general solver superiority.
 
