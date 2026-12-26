@@ -452,7 +452,7 @@ export function replayBlockfishPlacementSequence(
     placementsRequested: placements.length,
     placementsReplayed: steps.length,
     completedAllPlacements,
-    allInputPathsFullyApplied: steps.every((step) => step.inputPathFullyApplied),
+    allInputPathsFullyApplied: completedAllPlacements && steps.every((step) => step.inputPathFullyApplied),
     terminalStatus,
     steps,
     finalBoard: board.slice(),
