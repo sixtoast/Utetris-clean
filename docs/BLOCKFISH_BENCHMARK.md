@@ -41,6 +41,8 @@ Input schema version 1 is a **post-lock 100L Cheese Race position**:
 - holdUsedThisPiece: false, as the adapter is intended for canonical post-lock positions.
 - ruleset: guideline-srs, mode: cheese-race, target: 100, and a stable positionId.
 
+UTetris stores board rows top-down (`y=0` is the top); reverse both the board and garbage-mask row order when exporting this bottom-up format for Blockfish.
+
 The adapter sends the active piece followed by four previews, preserves the held piece, and records the Blockfish version, config, suggestions, first-placement inputs and search statistics.
 
 ### Deliberate exclusions
