@@ -137,5 +137,5 @@ jobs:
           BLOCKFISH_BIN: .blockfish/target/release/blockfish
           BLOCKFISH_SOURCE_REVISION: 739953f9331b7648f269fc52cff5aae330108ccd
         run: |
-          node --experimental-strip-types scripts/blockfish-batch-benchmark.mjs \\
+          node --experimental-strip-types scripts/blockfish-batch-benchmark.mjs \
             --output "$RUNNER_TEMP/blockfish-30-position-report.json"
