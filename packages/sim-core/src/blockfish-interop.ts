@@ -122,7 +122,7 @@ export function replayBlockfishFirstPlacement(
   if (hardDropIndexes.length !== 1) return rejected("expected-exactly-one-hard-drop");
   if (hardDropIndexes[0] !== inputs.length - 1) return rejected("hard-drop-must-be-final-input");
 
-  let initialValidation;
+  let initialValidation: ReturnType<typeof clearFullLinesWithGarbage>;
   try {
     initialValidation = clearFullLinesWithGarbage(board, garbageMask);
   } catch (error) {
@@ -152,8 +152,7 @@ export function replayBlockfishFirstPlacement(
       if (usedHold) return rejected("multiple-holds-in-one-placement");
       if (holdAfter === null) {
         if (queueAfterHold.length === 0) return rejected("hold-needs-a-preview-piece");
-        pieceUsed = queueAfterHold[0];
-        queueAfterHold = queueAfterHold.slice(1);
+        pieceUsed = queueAfterHold.shift()!;
       } else {
         pieceUsed = holdAfter;
       }
@@ -181,7 +180,7 @@ export function replayBlockfishFirstPlacement(
 
   if (!landing) return rejected("hard-drop-did-not-produce-a-landing");
 
-  let cleared;
+  let cleared: ReturnType<typeof clearFullLinesWithGarbage>;
   try {
     cleared = clearFullLinesWithGarbage(lockPiece(board, landing), garbageMask);
   } catch (error) {
