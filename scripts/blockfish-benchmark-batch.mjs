@@ -10,7 +10,10 @@ import {
   runBlockfish,
   validateBenchmarkPosition,
 } from "./blockfish-benchmark.mjs";
-import { replayBlockfishFirstPlacement } from "../packages/sim-core/src/blockfish-interop.ts";
+import {
+  replayBlockfishFirstPlacement,
+  replayBlockfishPlacementSequence,
+} from "../packages/sim-core/src/blockfish-interop.ts";
 import { createSpawnState } from "../packages/sim-core/src/pieces.ts";
 import { inspectMultiPieceDownstackRoute } from "../packages/sim-core/src/replay-downstack.ts";
 import {
@@ -45,7 +48,77 @@ function toBoard(position) {
   return { board, garbageMask };
 }
 
+
+function sequenceSummary(result) {
+  if (result.status === "rejected") {
+    return { status: "rejected", reason: result.reason };
+  }
+  return {
+    status: result.status,
+    reason: result.status === "partial" ? result.reason : null,
+    placementsRequested: result.placementsRequested,
+    placementsReplayed: result.placementsReplayed,
+    completedAllPlacements: result.completedAllPlacements,
+    replayedPrefixFullyApplied: result.replayedPrefixFullyApplied,
+    allInputPathsFullyApplied: result.allInputPathsFullyApplied,
+    terminalStatus: result.terminalStatus,
+    totalLinesCleared: result.totalLinesCleared,
+    totalGarbageRowsCleared: result.totalGarbageRowsCleared,
+    totalGarbageRowsFed: result.totalGarbageRowsFed,
+    refillState: result.refillState,
+  };
+}
+
+function firstLandingDivergence(noRefill, withRefill) {
+  if (noRefill.status === "rejected" || withRefill.status === "rejected") return null;
+  const count = Math.min(noRefill.steps.length, withRefill.steps.length);
+  for (let index = 0; index < count; index += 1) {
+    const left = noRefill.steps[index];
+    const right = withRefill.steps[index];
+    if (left.pieceUsed !== right.pieceUsed ||
+        left.landing.type !== right.landing.type ||
+        left.landing.x !== right.landing.x ||
+        left.landing.y !== right.landing.y ||
+        left.landing.orientation !== right.landing.orientation) {
+      return index + 1;
+    }
+  }
+  if (noRefill.steps.length !== withRefill.steps.length) return count + 1;
+  return null;
+}
+
 function compareSuggestion(position, board, garbageMask, suggestion, rank, routeSearch) {
+  const noRefillLine = replayBlockfishPlacementSequence({
+    board,
+    garbageMask,
+    activePiece: position.activePiece,
+    previewPieces: position.previewPieces,
+    holdPiece: position.holdPiece,
+    holdUsedThisPiece: position.holdUsedThisPiece,
+    placements: suggestion.placements,
+  });
+  const exactRefillLine = replayBlockfishPlacementSequence({
+    board,
+    garbageMask,
+    activePiece: position.activePiece,
+    previewPieces: position.previewPieces,
+    holdPiece: position.holdPiece,
+    holdUsedThisPiece: position.holdUsedThisPiece,
+    placements: suggestion.placements,
+    refill: position.utetrisRefill,
+  });
+  const fullLineReplay = {
+    noRefill: sequenceSummary(noRefillLine),
+    exact100LRefill: sequenceSummary(exactRefillLine),
+    holdPlacementIndexes: suggestion.placements.flatMap((placement, index) =>
+      placement.includes("hold") ? [index + 1] : []),
+    terminalPlacementUsesHold: suggestion.placements.at(-1)?.includes("hold") ?? false,
+    trailingInputs: suggestion.trailingInputs,
+    trailingInputsFullyApplied: suggestion.trailingInputs.length === 0,
+    terminalTrailingHoldOnly: suggestion.trailingInputs.length > 0 &&
+      suggestion.trailingInputs.every((input) => input === "hold"),
+    firstLandingDivergence: firstLandingDivergence(noRefillLine, exactRefillLine),
+  };
   const replay = replayBlockfishFirstPlacement({
     board,
     garbageMask,
@@ -63,6 +136,7 @@ function compareSuggestion(position, board, garbageMask, suggestion, rank, route
       status: "rejected",
       reason: replay.reason,
       inputPathFullyApplied: false,
+      fullLineReplay,
       matchedPlacementOpportunity: false,
       bottomGarbageRowCleared: false,
       utetrisRouteMatch: {
@@ -89,6 +163,7 @@ function compareSuggestion(position, board, garbageMask, suggestion, rank, route
     usesHold: suggestion.firstPlacementUsesHold,
     status: "reproduced",
     inputPathFullyApplied: replay.inputPathFullyApplied,
+    fullLineReplay,
     blockedActions: replay.blockedActions,
     holdClassificationMatches,
     matchedPlacementOpportunity: replay.matchedPlacementOpportunity,
@@ -139,6 +214,21 @@ export async function runBlockfishCorpusBenchmark(corpus, options = {}) {
     noHoldLandingOnlyBottomObjectiveRouteMatches: 0,
     noHoldNotObservedInBottomObjectiveRouteSearch: 0,
     topNoHoldBottomObjectiveRouteWitnessMatches: 0,
+    fullLineSuggestions: 0,
+    fullLineNoRefillCompleted: 0,
+    fullLineNoRefillPartial: 0,
+    fullLineNoRefillRejected: 0,
+    fullLineNoRefillReplayedPrefixFullyApplied: 0,
+    fullLineExactRefillCompleted: 0,
+    fullLineExactRefillPartial: 0,
+    fullLineExactRefillRejected: 0,
+    fullLineExactRefillReplayedPrefixFullyApplied: 0,
+    fullLineExactRefillTopOuts: 0,
+    fullLineSuggestionsWithTrailingInputs: 0,
+    fullLineTerminalHoldOnlyExtensions: 0,
+    fullLineTrailingHoldOnlyInputs: 0,
+    fullLineOtherTrailingInputSequences: 0,
+    fullLineLandingDivergences: 0,
   };
   let engine = null;
 
@@ -210,6 +300,43 @@ export async function runBlockfishCorpusBenchmark(corpus, options = {}) {
     totals.bottomGarbageClears += reproduced.filter((item) => item.bottomGarbageRowCleared).length;
     totals.holdSuggestions += hold.length;
     totals.noHoldSuggestions += noHold.length;
+    totals.fullLineSuggestions += comparisons.length;
+    for (const item of comparisons) {
+      const noRefill = item.fullLineReplay.noRefill;
+      const exactRefill = item.fullLineReplay.exact100LRefill;
+      if (noRefill.status === "partial") totals.fullLineNoRefillPartial += 1;
+      if (noRefill.status === "rejected") totals.fullLineNoRefillRejected += 1;
+      if (noRefill.status !== "rejected" && noRefill.replayedPrefixFullyApplied) {
+        totals.fullLineNoRefillReplayedPrefixFullyApplied += 1;
+      }
+      if (noRefill.status === "partial" &&
+          noRefill.reason === "blockfish-hold-only-terminal-placement-not-spawnable-in-utetris") {
+        totals.fullLineTerminalHoldOnlyExtensions += 1;
+      }
+      if (noRefill.status === "reproduced" && noRefill.completedAllPlacements) {
+        totals.fullLineNoRefillCompleted += 1;
+      }
+      if (exactRefill.status === "partial") totals.fullLineExactRefillPartial += 1;
+      if (exactRefill.status === "rejected") totals.fullLineExactRefillRejected += 1;
+      if (exactRefill.status !== "rejected" && exactRefill.replayedPrefixFullyApplied) {
+        totals.fullLineExactRefillReplayedPrefixFullyApplied += 1;
+      }
+      if (exactRefill.status === "reproduced") {
+        if (exactRefill.completedAllPlacements) totals.fullLineExactRefillCompleted += 1;
+        if (exactRefill.terminalStatus === "top-out") totals.fullLineExactRefillTopOuts += 1;
+      }
+      if (item.fullLineReplay.trailingInputs.length > 0) {
+        totals.fullLineSuggestionsWithTrailingInputs += 1;
+        if (item.fullLineReplay.terminalTrailingHoldOnly) {
+          totals.fullLineTrailingHoldOnlyInputs += 1;
+        } else {
+          totals.fullLineOtherTrailingInputSequences += 1;
+        }
+      }
+      if (item.fullLineReplay.firstLandingDivergence !== null) {
+        totals.fullLineLandingDivergences += 1;
+      }
+    }
     if (topNoHold) {
       totals.topNoHoldSuggestions += 1;
       if (topNoHold.bottomGarbageRowCleared) totals.topNoHoldBottomGarbageClears += 1;
@@ -261,6 +388,19 @@ export async function runBlockfishCorpusBenchmark(corpus, options = {}) {
           reproduced.filter((item) => !item.holdClassificationMatches).length,
         opportunityMatches: reproduced.filter((item) => item.matchedPlacementOpportunity).length,
         bottomGarbageClears: reproduced.filter((item) => item.bottomGarbageRowCleared).length,
+        fullLineNoRefillCompleted: comparisons.filter((item) => item.fullLineReplay.noRefill.status === "reproduced" && item.fullLineReplay.noRefill.completedAllPlacements).length,
+        fullLineNoRefillPartial: comparisons.filter((item) => item.fullLineReplay.noRefill.status === "partial").length,
+        fullLineNoRefillRejected: comparisons.filter((item) => item.fullLineReplay.noRefill.status === "rejected").length,
+        fullLineNoRefillReplayedPrefixFullyApplied: comparisons.filter((item) => item.fullLineReplay.noRefill.status !== "rejected" && item.fullLineReplay.noRefill.replayedPrefixFullyApplied).length,
+        fullLineExactRefillCompleted: comparisons.filter((item) => item.fullLineReplay.exact100LRefill.status === "reproduced" && item.fullLineReplay.exact100LRefill.completedAllPlacements).length,
+        fullLineExactRefillPartial: comparisons.filter((item) => item.fullLineReplay.exact100LRefill.status === "partial").length,
+        fullLineExactRefillRejected: comparisons.filter((item) => item.fullLineReplay.exact100LRefill.status === "rejected").length,
+        fullLineExactRefillReplayedPrefixFullyApplied: comparisons.filter((item) => item.fullLineReplay.exact100LRefill.status !== "rejected" && item.fullLineReplay.exact100LRefill.replayedPrefixFullyApplied).length,
+        fullLineSuggestionsWithTrailingInputs: comparisons.filter((item) => item.fullLineReplay.trailingInputs.length > 0).length,
+        fullLineTerminalHoldOnlyExtensions: comparisons.filter((item) => item.fullLineReplay.noRefill.status === "partial" && item.fullLineReplay.noRefill.reason === "blockfish-hold-only-terminal-placement-not-spawnable-in-utetris").length,
+        fullLineTrailingHoldOnlyInputs: comparisons.filter((item) => item.fullLineReplay.terminalTrailingHoldOnly).length,
+        fullLineOtherTrailingInputSequences: comparisons.filter((item) => item.fullLineReplay.trailingInputs.length > 0 && !item.fullLineReplay.terminalTrailingHoldOnly).length,
+        fullLineLandingDivergences: comparisons.filter((item) => item.fullLineReplay.firstLandingDivergence !== null).length,
         noHoldBottomObjectiveRouteWitnessMatches,
         noHoldLandingOnlyBottomObjectiveRouteMatches,
         noHoldNotObservedInBottomObjectiveRouteSearch,
@@ -298,7 +438,9 @@ export async function runBlockfishCorpusBenchmark(corpus, options = {}) {
       "A bottom-row route-witness match requires the same first landing and the same post-refill board and garbage-provenance mask.",
       "The benchmark invokes the explicit initial-bottom-garbage-row objective, which tracks the target row through line-clear compaction and exact refill and continues after other garbage rows clear. The default first-original-garbage-clear coaching objective remains unchanged.",
       "A missing bottom-row route witness means only that no qualifying route was retained within the bounded node, candidate-sampling and route limits; it does not prove impossibility.",
-      "Canonical reproduction validates first-placement input and geometry. It does not prove the full 100L strategy or that the move is best.",
+      "Each full Blockfish suggestion is replayed as a sequence of hard-drop-delimited placements, both without refill (solver-model compatibility) and with the exact UTetris 100L refill holes. The same inputs can produce different later landings once refill is introduced; the report records the first landing divergence.",
+      "Canonical reproduction validates the supplied input sequence, not move quality or an optimal 100L strategy. A sequence that ends in top-out or cannot consume the known queue is not counted as a completed full line.",
+      "Blockfish may emit a terminal HOLD placement after its preview queue is exhausted because its internal state can still select the held piece. UTetris cannot spawn a new active piece without a queue draw; this solver-only tail is reported separately and is not treated as a canonical replay.",
       "Blockfish does not receive the future 100L refill sequence; only UTetris's independent route search uses that exact metadata.",
     ],
     positions: positionReports,

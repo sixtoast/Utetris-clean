@@ -274,7 +274,7 @@ function decodeSuggestion(buffer) {
     inputs,
     firstPlacementInputs: firstPlacementInputs(inputs),
     firstPlacementUsesHold: firstPlacementInputs(inputs).includes("hold"),
-    placements: splitPlacements(inputs),
+    ...splitPlacements(inputs),
   };
 }
 
@@ -293,7 +293,10 @@ function splitPlacements(inputs) {
       current = [];
     }
   }
-  return placements;
+  return {
+    placements,
+    trailingInputs: current,
+  };
 }
 
 export function decodeBlockfishResponse(buffer) {
