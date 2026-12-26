@@ -1,3 +1,17 @@
+## 2026-12-26 — local human review for replay coaching (in progress)
+
+- [x] Add a local-only assessment panel to the selected Replay Inspector explanation: accurate, unclear, misleading or unsupported, plus an optional bounded note.
+- [x] Keep review records in memory only; no localStorage, server endpoint, upload or automatic telemetry.
+- [x] Add an allow-listed, versioned JSON export with replay payload, board/queue state, seeds and generated player/profile identifiers excluded. User notes are included verbatim, so the UI warns against personal details.
+- [x] Add unit coverage for field allow-listing, privacy exclusions, bounds, duplicate event ticks, assessment validation and export ordering.
+- [x] Add a Chromium E2E for selecting a coaching explanation, saving a review, exporting JSON and restoring the assessment when returning to the same replay placement.
+- [ ] Run exact-head simulation/web-input tests, browser build and Chromium E2E; inspect narrow-screen and keyboard interaction.
+- [ ] Review the exact diff and request explicit owner approval before merging.
+- [ ] Collect consented human Cheese replays across 10L/18L/100L and conduct review against the separate original replay. Feedback exports alone do not prove replay fidelity.
+- Downstack remains incomplete. Do not start finesse/lookahead/T-spins/openers before the documented completion standard is met.
+
+---
+
 ## 2026-12-26 — PR #18 merged; downstack evidence is the next blocker
 
 - [x] PR [#18](https://github.com/sixtoast/Utetris-clean/pull/18) merged into `main` at `6445eea003d6b1f964822ae08aa74cbf51549ae5`.
