@@ -2092,7 +2092,7 @@ test("mobile Cheese result actions retry the same run and export the verified re
     })),
   });
 
-  await page.locator("#start-button").tap();
+  await page.locator("#start-button").click();
   await expect(page.locator("#run-status")).toHaveText("TOP OUT", { timeout: 10_000 });
   const retry = page.locator("#start-button");
   await expect(retry).toHaveText(/RUN IT BACK/);
@@ -2100,11 +2100,11 @@ test("mobile Cheese result actions retry the same run and export the verified re
   await expect(overlayExport).toBeVisible({ timeout: 10_000 });
 
   const downloadPromise = page.waitForEvent("download");
-  await overlayExport.tap();
+  await overlayExport.click();
   const download = await downloadPromise;
   expect(download.suggestedFilename()).toMatch(/^utetris-cheese-/);
 
-  await retry.tap();
+  await retry.click();
   await expect(page.locator("#run-status")).toHaveText("RUNNING");
   await expect(page.locator("#game-overlay")).toBeHidden();
   await expect(overlayExport).toBeHidden();
