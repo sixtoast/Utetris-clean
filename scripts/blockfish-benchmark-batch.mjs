@@ -208,8 +208,12 @@ export async function runBlockfishCorpusBenchmark(corpus, options = {}) {
     topNoHoldBottomObjectiveRouteWitnessMatches: 0,
     fullLineSuggestions: 0,
     fullLineNoRefillCompleted: 0,
+    fullLineNoRefillPartial: 0,
+    fullLineNoRefillRejected: 0,
     fullLineNoRefillFullyApplied: 0,
     fullLineExactRefillCompleted: 0,
+    fullLineExactRefillPartial: 0,
+    fullLineExactRefillRejected: 0,
     fullLineExactRefillFullyApplied: 0,
     fullLineExactRefillTopOuts: 0,
     fullLineLandingDivergences: 0,
@@ -288,10 +292,14 @@ export async function runBlockfishCorpusBenchmark(corpus, options = {}) {
     for (const item of comparisons) {
       const noRefill = item.fullLineReplay.noRefill;
       const exactRefill = item.fullLineReplay.exact100LRefill;
+      if (noRefill.status === "partial") totals.fullLineNoRefillPartial += 1;
+      if (noRefill.status === "rejected") totals.fullLineNoRefillRejected += 1;
       if (noRefill.status === "reproduced") {
         if (noRefill.completedAllPlacements) totals.fullLineNoRefillCompleted += 1;
         if (noRefill.allInputPathsFullyApplied) totals.fullLineNoRefillFullyApplied += 1;
       }
+      if (exactRefill.status === "partial") totals.fullLineExactRefillPartial += 1;
+      if (exactRefill.status === "rejected") totals.fullLineExactRefillRejected += 1;
       if (exactRefill.status === "reproduced") {
         if (exactRefill.completedAllPlacements) totals.fullLineExactRefillCompleted += 1;
         if (exactRefill.allInputPathsFullyApplied) totals.fullLineExactRefillFullyApplied += 1;
@@ -353,7 +361,11 @@ export async function runBlockfishCorpusBenchmark(corpus, options = {}) {
         opportunityMatches: reproduced.filter((item) => item.matchedPlacementOpportunity).length,
         bottomGarbageClears: reproduced.filter((item) => item.bottomGarbageRowCleared).length,
         fullLineNoRefillCompleted: comparisons.filter((item) => item.fullLineReplay.noRefill.status === "reproduced" && item.fullLineReplay.noRefill.completedAllPlacements).length,
+        fullLineNoRefillPartial: comparisons.filter((item) => item.fullLineReplay.noRefill.status === "partial").length,
+        fullLineNoRefillRejected: comparisons.filter((item) => item.fullLineReplay.noRefill.status === "rejected").length,
         fullLineExactRefillCompleted: comparisons.filter((item) => item.fullLineReplay.exact100LRefill.status === "reproduced" && item.fullLineReplay.exact100LRefill.completedAllPlacements).length,
+        fullLineExactRefillPartial: comparisons.filter((item) => item.fullLineReplay.exact100LRefill.status === "partial").length,
+        fullLineExactRefillRejected: comparisons.filter((item) => item.fullLineReplay.exact100LRefill.status === "rejected").length,
         fullLineLandingDivergences: comparisons.filter((item) => item.fullLineReplay.firstLandingDivergence !== null).length,
         noHoldBottomObjectiveRouteWitnessMatches,
         noHoldLandingOnlyBottomObjectiveRouteMatches,
