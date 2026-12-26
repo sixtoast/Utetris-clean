@@ -416,7 +416,13 @@ export function replayBlockfishPlacementSequence(
   for (let index = 0; index < placements.length; index += 1) {
     if (activePiece === null) {
       terminalStatus = "queue-exhausted";
-      return finish("partial", "placement-sequence-exceeds-known-piece-queue");
+      const holdOnlyTail = holdPiece !== null && placements[index]?.[0] === "hold";
+      return finish(
+        "partial",
+        holdOnlyTail
+          ? "blockfish-hold-only-terminal-placement-not-spawnable-in-utetris"
+          : "placement-sequence-exceeds-known-piece-queue",
+      );
     }
     const replay = replayBlockfishPlacement({
       board,
