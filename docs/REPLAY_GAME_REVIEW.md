@@ -1,10 +1,12 @@
-## Local human-review workflow — 2026-12-26 (implementation in progress)
+## Local human-review workflow — 2026-12-26 (exact-head CI passed; not merged)
 
-The Replay Inspector now has a planned/implemented-on-branch local assessment panel for each selected coaching explanation. Reviewers can classify an explanation as accurate, unclear, misleading or unsupported, optionally add a short note, and export versioned JSON.
+The Replay Inspector has a local assessment panel for each selected coaching explanation. Reviewers can classify an explanation as accurate, unclear, misleading or unsupported, optionally add a short note, and export versioned JSON.
 
-The export is an annotation, not a replay. It intentionally excludes the replay payload, board/queue state, seed and generated player/profile identifiers; it retains the move number, tick and displayed coaching text so the reviewed explanation can be identified. User notes are exported verbatim and may themselves contain identifying information, so reviewers are warned not to include names or personal details. Feedback is held in memory only until export and is not sent to a server.
+The export is an annotation, not a replay. It excludes the replay payload, board/queue state, seed and generated player/profile identifiers; it retains the move number, tick and displayed coaching text so the reviewed explanation can be identified. User notes are exported verbatim and may themselves contain identifying information, so reviewers are warned not to include names or personal details. Feedback is held in memory only until export and is not sent to a server.
 
-A reviewer still needs the corresponding consented replay separately to verify the coaching claim against the exact board and queue. Feedback exports alone are not a real-player replay corpus and cannot establish coaching accuracy or effectiveness. This feature is not yet exact-head CI-validated, merged or physically device-tested. Downstack remains incomplete.
+Exact-head GitHub Actions [run #175](https://github.com/sixtoast/Utetris-clean/actions/runs/51985569734) passed simulation/web-input tests, the browser build and Chromium E2E on commit `7e22206a9571ecf72d8d7a1ce48c0bdf4a2aed6c`. The change is in open PR [#20](https://github.com/sixtoast/Utetris-clean/pull/20), not merged. Vercel's separate status is blocked by its free build-rate limit. No local test run or physical iPhone/mobile Safari test is claimed.
+
+A reviewer still needs the corresponding consented replay separately to verify the coaching claim against the exact board and queue. Feedback exports alone are not a real-player replay corpus and cannot establish coaching accuracy or effectiveness. Downstack remains incomplete.
 
 ---
 
