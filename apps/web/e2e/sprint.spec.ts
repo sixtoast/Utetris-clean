@@ -2064,3 +2064,49 @@ test("replay placement comparison renders the observed board and concrete altern
   const previewCells = await page.locator("#placement-board-comparison .placement-board-cell").count();
   expect(previewCells).toBeGreaterThanOrEqual(200);
 });
+
+
+test("mobile Cheese result actions retry the same run and export the verified replay", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const fixture = JSON.parse(readFileSync(
+    new URL("../../../docs/fixtures/replay-40line-sprint40-v0.1.json", import.meta.url),
+    "utf8",
+  )) as { seed_words_hex: string[] };
+
+  await page.locator("#mode-cheese-button").click();
+  await page.locator("#cheese-100-button").click();
+  await page.evaluate(({ seed, events }) => {
+    const api = (window as Window & {
+      __UTETRIS_E2E__?: {
+        setNextSeed(seed: string[]): void;
+        schedule(events: Array<{ tick: number; input: { type: "press"; action: "hard_drop" } }>): void;
+      };
+    }).__UTETRIS_E2E__;
+    if (!api) throw new Error("E2E-only deterministic input seam is unavailable");
+    api.setNextSeed(seed);
+    api.schedule(events);
+  }, {
+    seed: fixture.seed_words_hex,
+    events: Array.from({ length: 100 }, (_, tick) => ({
+      tick, input: { type: "press" as const, action: "hard_drop" as const },
+    })),
+  });
+
+  await page.locator("#start-button").tap();
+  await expect(page.locator("#run-status")).toHaveText("TOP OUT", { timeout: 10_000 });
+  const retry = page.locator("#start-button");
+  await expect(retry).toHaveText(/RUN IT BACK/);
+  const overlayExport = page.locator("#overlay-export-replay-button");
+  await expect(overlayExport).toBeVisible({ timeout: 10_000 });
+
+  const downloadPromise = page.waitForEvent("download");
+  await overlayExport.tap();
+  const download = await downloadPromise;
+  expect(download.suggestedFilename()).toMatch(/^utetris-cheese-/);
+
+  await retry.tap();
+  await expect(page.locator("#run-status")).toHaveText("RUNNING");
+  await expect(page.locator("#game-overlay")).toBeHidden();
+  await expect(overlayExport).toBeHidden();
+  await expect(page.locator("#new-challenge-button")).toBeHidden();
+});
