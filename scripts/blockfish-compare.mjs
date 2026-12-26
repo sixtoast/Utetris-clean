@@ -140,7 +140,8 @@ export function compareBlockfishResult(rawPosition, result, routeSearchOptions =
   if (result.position?.activePiece !== position.activePiece ||
       JSON.stringify(result.position?.previewPieces) !== JSON.stringify(position.previewPieces) ||
       result.position?.holdPiece !== position.holdPiece ||
-      JSON.stringify(result.position?.utetrisRefill ?? null) !== JSON.stringify(position.utetrisRefill ?? null)) {
+      JSON.stringify(result.position?.utetrisRefill ?? null) !== JSON.stringify(position.utetrisRefill ?? null) ||
+      JSON.stringify(result.position?.source ?? null) !== JSON.stringify(position.source ?? null)) {
     throw new Error("Piece queue, hold state or UTetris refill cursor mismatch between input and Blockfish result");
   }
   if (!Array.isArray(result.suggestions) || result.suggestions.length === 0) {
