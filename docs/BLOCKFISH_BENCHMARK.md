@@ -1,6 +1,6 @@
 # Blockfish downstack benchmark
 
-**Status:** optional offline adapter implemented; real solver runs and replay-corpus comparison not yet performed.  
+**Status:** optional offline adapter implemented; one real solver smoke run has succeeded on a synthetic position; representative replay-corpus comparison not yet performed.  
 **Pinned source reference:** [blockfish/blockfish commit 739953f9331b7648f269fc52cff5aae330108ccd](https://github.com/blockfish/blockfish/commit/739953f9331b7648f269fc52cff5aae330108ccd), last updated 13 July 2025.  
 **Licence:** Blockfish declares LGPL-2.1. UTetris does not copy, vendor, link or bundle its source or executable.
 
@@ -68,6 +68,12 @@ Rows are sent bottom-up. Blockfish's matrix uses row index zero as the bottom ro
 8. Repeat on varied seeds and real player replays. Keep 10L/18L results separate; Blockfish is primarily a 100L Cheese reference.
 
 Initial acceptance target: at least 30 valid positions across three distinct deterministic 100L seeds, followed by a separate human-replay sample. This is a first benchmark set, not proof of general solver superiority.
+
+## Synthetic smoke evidence
+
+The pinned Blockfish service was built and run in GitHub Actions [smoke run #8](https://github.com/sixtoast/Utetris-clean/actions/runs/51964016854) using source commit `739953f9331b7648f269fc52cff5aae330108ccd` (the executable reports `DEV_BUILD`). On the synthetic one-row position it returned 32 suggestions: 19 whose first placement used HOLD and 13 that did not. The top suggestion used HOLD (`hold, ccw, ccw, hd`); the highest-returned no-HOLD suggestion was `ccw, hd`. Both had Blockfish rating `1` in that run.
+
+The run reported 50,000 queued nodes, 1,225 iterations and 103 ms, and reached the configured frontier cap. This is a successful real-protocol smoke test, not an exhaustive search or a move-quality benchmark. The no-HOLD path was then reproduced with UTetris's canonical SRS rotation, hard drop and garbage-provenance line clear in `packages/sim-core/test/blockfish-benchmark.test.ts`; it cleared exactly one original-garbage row. This is one synthetic cross-engine match, not evidence of general agreement.
 
 ## Turning it into Chess.com-style move analysis
 
