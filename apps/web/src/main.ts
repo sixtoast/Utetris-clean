@@ -1481,6 +1481,13 @@ function renderCheeseDownstackCoaching(
       practiceButton.textContent = "PRACTISE THIS POSITION · " + observation.practicePlacements + " PIECE(S)";
       practiceButton.addEventListener("click", () => {
         startTrainingScenario(practiceScenario, sourceReplay);
+        // The review action owns this source replay. Reassert its export state
+        // after the training transition so unrelated practice UI state cannot
+        // hide the original replay while the derived attempt is active.
+        if (completeLineTrainingMode && completeLineScenario === practiceScenario) {
+          lastReplay = sourceReplay;
+          exportReplayButton.hidden = false;
+        }
       });
       replayAnalyticsElement.append(practiceButton);
     }
