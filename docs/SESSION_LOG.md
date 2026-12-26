@@ -1,3 +1,20 @@
+## 2026-12-26 — PR #20 exact-head validation passed
+
+**Repository:** `sixtoast/Utetris-clean`  
+**Branch:** `feat/local-coaching-feedback`  
+**PR:** [#20](https://github.com/sixtoast/Utetris-clean/pull/20)  
+**Validated code head:** `7e22206a9571ecf72d8d7a1ce48c0bdf4a2aed6c`
+
+- Re-read root `AGENTS.md` on both `main` and the feature branch. It requires explicit owner approval before merging and prohibits deployment without approval.
+- Exact-head GitHub Actions [run #175](https://github.com/sixtoast/Utetris-clean/actions/runs/51985569734) completed successfully: simulation/web-input tests, browser production build and Chromium E2E all passed.
+- Inspected the complete PR patch, including the local-only review panel, allow-listed feedback export, unit tests, Chromium E2E and documentation. PR is open and mergeable; no review submissions or outstanding review threads.
+- Vercel's separate status remains blocked by its free build-rate limit. This is not a code-test failure. No deployment, local test execution or physical iPhone/mobile Safari test is claimed.
+- PR #20 is not merged. Waiting for explicit owner approval before merge.
+- Feedback export is an annotation, not a replay corpus. It excludes replay payload, board/queue state, seed and generated player/profile identifiers, but includes user-authored notes verbatim. Human review still requires the matching consented replay.
+- Downstack coaching remains incomplete. Next priority remains consented 10L/18L/100L Cheese replay collection and evidence-based human review; do not move to finesse until the documented completion standard is met.
+
+---
+
 ## 2026-12-26 — local human review panel for downstack coaching
 
 **Repository:** `sixtoast/Utetris-clean`  
