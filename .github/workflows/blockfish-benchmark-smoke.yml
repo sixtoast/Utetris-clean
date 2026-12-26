@@ -58,6 +58,7 @@ jobs:
           node scripts/blockfish-benchmark.mjs \
             --input scripts/fixtures/blockfish-100l-smoke.json \
             --binary .blockfish/target/release/blockfish \
+            --source-revision 739953f9331b7648f269fc52cff5aae330108ccd \
             --output "$RUNNER_TEMP/blockfish-smoke.json"
 
       - name: Verify and report the real solver result
