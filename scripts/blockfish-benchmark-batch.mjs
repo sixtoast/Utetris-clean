@@ -293,6 +293,7 @@ export async function runBlockfishCorpusBenchmark(corpus, options = {}) {
       "HOLD and no-HOLD suggestions are reported separately. The current UTetris multi-piece route search does not model future HOLD.",
       "No-HOLD first placements are compared only with retained UTetris routes that clear the initial bottom-most original-garbage row, using the exact 100L refill sequence and cursor.",
       "A bottom-row route-witness match requires the same first landing and the same post-refill board and garbage-provenance mask.",
+      "The current UTetris route search stops at its first original-garbage clear; only routes whose first such clear is the initial bottom row count for this objective-aligned comparison. Routes that clear another garbage row first are not continued to the bottom-row objective.",
       "A missing bottom-row route witness means only that no qualifying route was retained within the bounded node, candidate-sampling and route limits; it does not prove impossibility.",
       "Canonical reproduction validates first-placement input and geometry. It does not prove the full 100L strategy or that the move is best.",
       "Blockfish does not receive the future 100L refill sequence; only UTetris's independent route search uses that exact metadata.",
