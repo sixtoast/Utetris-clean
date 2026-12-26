@@ -1,18 +1,14 @@
 ## Current validation status — 2026-12-26
 
-PR [#16](https://github.com/sixtoast/Utetris-clean/pull/16) adds a deterministic 30-position 100L synthetic Blockfish benchmark, exact refill metadata, canonical first-placement replay and an optional `initial-bottom-garbage-row-clear` route-search objective.
+PR [#16](https://github.com/sixtoast/Utetris-clean/pull/16) adds a deterministic 30-position 100L synthetic Blockfish benchmark, exact refill metadata, canonical first-placement replay and an optional `initial-bottom-garbage-row-clear` route-search objective. The target mode continues after upper-row clears and tracks the initial bottom row through line-clear compaction and exact refill; the existing production coaching default remains unchanged.
 
-Exact code-head CI [run #144](https://github.com/sixtoast/Utetris-clean/actions/runs/51974050626) passed 555 simulation tests, 83 web-input tests, 12 Blockfish adapter/corpus tests, the production build and 56/56 Chromium E2E on `296ea51a071fa2d2cec5aa8e48669a865a7c035e`. The pinned 30-position benchmark [run #44](https://github.com/sixtoast/Utetris-clean/actions/runs/51974050613) processed 537 suggestions: all 537 reproduced and were fully applied, with zero blocked input paths. The three-seed smoke [run #79](https://github.com/sixtoast/Utetris-clean/actions/runs/51974050579) likewise reproduced and fully applied all 45 suggestions.
+Bottom-row-targeted run [#44](https://github.com/sixtoast/Utetris-clean/actions/runs/51974050613) processed 30 positions and 537 suggestions: 537/537 reproduced, fully applied and matched geometric opportunities; zero were rejected, blocked or HOLD-classification mismatches. No retained bottom-row route was found. All 30 target searches exhausted the 512-node budget; candidate sampling and route retention were not limiting. All 30 Blockfish searches reached their 50,000-node frontier cap. Three-seed smoke [#79](https://github.com/sixtoast/Utetris-clean/actions/runs/51974050579) also passed 45/45 suggestions with zero retained bottom-row routes.
 
-The new bottom-row objective tracks the initial bottom-most garbage row through line-clear compaction and exact 100L refill, and continues after an upper-row clear. The existing `first-original-garbage-clear` default remains unchanged. A route that clears the target row but immediately tops out is not accepted.
+Exact-head UTetris CI [#144](https://github.com/sixtoast/Utetris-clean/actions/runs/51974050626) passed 555 simulation tests, 83 web-input tests, 12 Blockfish tests, production build and 56/56 Chromium E2E. The missing route witnesses remain inconclusive because the target search is bounded and uses only the known preview.
 
-**Benchmark limitation:** all 30 bottom-row searches exhausted the 512-node budget, found no retained route and completed exhaustively in none of the positions. The three smoke searches also exhausted their node budgets. These missing witnesses are inconclusive; they do not prove that no recovery route exists. The positions are synthetic, not human replay data. Blockfish's raw ratings are not move grades or proof of optimality.
-
-Next: replay complete Blockfish multi-placement lines through the canonical UTetris engine, preserving exact piece order, HOLD transitions, queue consumption and refill holes. Then evaluate varied real-player 10L/18L/100L Cheese replays, report coverage and have the coaching explanations reviewed by humans. The current Blockfish comparison still validates only first placements. Downstack is not complete. Blockfish remains optional/offline, not a trusted oracle or runtime dependency. Physical iPhone/mobile Safari testing is also outstanding.
+Next priority: replay complete Blockfish multi-placement lines through UTetris's canonical engine with exact queue/HOLD/refill handling. Then evaluate varied real-player 10L/18L/100L Cheese replays and obtain human review. Downstack is not complete. Blockfish remains optional/offline, not a trusted oracle or runtime dependency. Physical iPhone/mobile Safari testing is also outstanding.
 
 See [BLOCKFISH_BENCHMARK.md](BLOCKFISH_BENCHMARK.md).
-
-
 
 ---
 
