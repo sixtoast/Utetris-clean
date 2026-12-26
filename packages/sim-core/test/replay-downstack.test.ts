@@ -762,6 +762,12 @@ test("bottom-row objective continues after an upper garbage row clears and track
     maxNodes: 512,
     maxCandidatesPerNode: 128,
     maxRoutes: 8,
+    refill: {
+      holes: [8, 4, 8, ...Array(97).fill(8)],
+      rowsGenerated: 2,
+      rowsCleared: 0,
+      rowsTarget: 100,
+    },
     objective: "initial-bottom-garbage-row-clear",
   });
 
@@ -770,9 +776,10 @@ test("bottom-row objective continues after an upper garbage row clears and track
   assert.ok(result.route);
   assert.equal(result.route.length, 2);
   assert.equal(result.route[0]?.garbageRowsCleared, 1);
-  assert.equal(result.route[1]?.garbageRowsCleared, 1);
+  assert.equal(result.route[0]?.garbageRowsFed, 1);
+  assert.ok(result.route[1]?.garbageRowsCleared >= 1);
   assert.deepEqual(result.route[0]?.clearedRows, [upperRow]);
-  assert.deepEqual(result.route[1]?.clearedRows, [bottomRow]);
+  assert.ok(result.route[1]?.clearedRows.includes(bottomRow - 1));
   const bottomTrace = result.comparisons[0]?.residueTraces.find(
     (trace) => trace.initialGarbageRow === bottomRow,
   );
