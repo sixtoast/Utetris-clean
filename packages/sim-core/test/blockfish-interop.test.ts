@@ -343,7 +343,7 @@ test("detects hidden-row top-out after line-clear compaction before feeding exac
 
 test("reports every input applied when the final lock itself causes top-out, but not a completed run", () => {
   const position = smokePosition();
-  position.board[20 * BOARD_WIDTH] = 1;
+  position.board[18 * BOARD_WIDTH] = 1;
   const result = replayBlockfishPlacementSequence({
     ...position,
     placements: [["ccw", "hd"]],
