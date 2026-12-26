@@ -459,6 +459,47 @@ kbd{font-family:var(--mono);font-size:9px;color:#c0cbe0;border:1px solid rgba(14
   }
 }
 
+/* Keep the result overlay and its actions in a compact, visible mobile layout. */
+@media (max-width: 680px) {
+  .game-layout.is-run-finished {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+
+  .game-layout.is-run-finished .left-rail,
+  .game-layout.is-run-finished .right-rail {
+    display: none;
+  }
+
+  .game-layout.is-run-finished .board-column {
+    grid-column: 1;
+    grid-row: 1;
+    width: 100%;
+  }
+
+  .game-layout.is-run-finished .board-frame {
+    width: min(100%, 250px);
+    margin: 0 auto;
+  }
+
+  .game-layout.is-run-finished .overlay-card {
+    width: min(100%, 280px);
+    max-height: calc(100% - 10px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .game-layout.is-run-finished .overlay-controls,
+  .game-layout.is-run-finished .overlay-hint {
+    display: none;
+  }
+
+  .game-layout.is-run-finished .secondary-button {
+    min-height: 42px;
+  }
+}
+
 @media (max-width: 430px) {
   .game-layout:has(#run-status.status-running) .board-frame {
     width: min(100%, max(105px, min(250px, calc((100dvh - 500px) / 2))));
