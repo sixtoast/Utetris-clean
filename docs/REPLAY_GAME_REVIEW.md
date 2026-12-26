@@ -1,3 +1,11 @@
+## Current validation status — 2026-12-26
+
+The replay review, one-placement retry and replay-derived Cheese practice/export visibility paths passed exact-head GitHub Actions run [#36](https://github.com/sixtoast/Utetris-clean/actions/runs/51933561534) on commit `c6eff8e1bdae7ba8edc58b555cf3fada567712d8`: 537 simulation tests, 83 web-input tests, production build and 54/54 Chromium E2E tests. The regression where the Replay Inspector was hidden during replay-derived practice is fixed by a source-replay-aware visibility class.
+
+This is automated Chromium validation, not a manual visual review or physical iPhone/mobile Safari test. No local test execution is claimed. Replay coaching still reports observations and bounded alternatives rather than strategic best moves. Downstack completion remains outstanding pending varied real-player replay evaluation, representative corpus coverage and human review.
+
+---
+
 ## 2026-12-24 — primary route excluded from alternative board strip
 
 - Corrected the alternative first-placement strip to exclude the primary displayed route before collecting alternatives. It now shows up to three genuinely different first landings, including a single alternative when only one is retained.
