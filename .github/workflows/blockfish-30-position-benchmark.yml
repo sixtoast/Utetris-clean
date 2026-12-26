@@ -89,7 +89,7 @@ jobs:
 
       - name: Generate three-seed canonical 100L corpus
         env:
-          POSITIONS_PER_SEED: ${{ inputs.positions_per_seed }}
+          POSITIONS_PER_SEED: ${{ inputs.positions_per_seed || '10' }}
         run: |
           node --experimental-strip-types scripts/blockfish-corpus.mjs \
             --positions-per-seed "$POSITIONS_PER_SEED" \
@@ -103,13 +103,13 @@ jobs:
           node --experimental-strip-types scripts/blockfish-benchmark-batch.mjs \
             --input "$RUNNER_TEMP/blockfish-corpus.json" \
             --output "$RUNNER_TEMP/blockfish-benchmark-report.json" \
-            --node-limit "${{ inputs.node_limit }}" \
-            --suggestions "${{ inputs.suggestions }}" \
-            --placements "${{ inputs.placements }}"
+            --node-limit "${{ inputs.node_limit || '50000' }}" \
+            --suggestions "${{ inputs.suggestions || '32' }}" \
+            --placements "${{ inputs.placements || '5' }}"
 
       - name: Verify corpus coverage and publish summary
         env:
-          POSITIONS_PER_SEED: ${{ inputs.positions_per_seed }}
+          POSITIONS_PER_SEED: ${{ inputs.positions_per_seed || '10' }}
           CORPUS_FILE: ${{ runner.temp }}/blockfish-corpus.json
           REPORT_FILE: ${{ runner.temp }}/blockfish-benchmark-report.json
         run: |
