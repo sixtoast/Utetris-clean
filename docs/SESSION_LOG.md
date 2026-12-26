@@ -1,3 +1,11 @@
+## 2026-12-26 — PR #11 merged; Sprint timer lifecycle audit continued
+
+- PR [#11](https://github.com/sixtoast/Utetris-clean/pull/11) was squash-merged at `58780d69880a2e9d77f2b46a0f669de5ad788157` after exact-head GitHub Actions run [#39](https://github.com/sixtoast/Utetris-clean/actions/runs/51935576492) passed: 537 simulation tests, 83 web-input tests, production build and 54/54 Chromium E2E.
+- The failed-run regression confirms that a failed attempt is counted and retained, the prior PB and verified Sprint Foundations baseline are unchanged, and the failed replay remains verified/exportable.
+- Vercel production deployment `dpl_4FFf4MgpBAJH84UaYr8Q8oEV5MPm` for the merge commit reached READY at https://utetris-clean.vercel.app.
+- Continued the Sprint timer audit with PR [#12](https://github.com/sixtoast/Utetris-clean/pull/12), adding a browser journey for timer advance, pause freeze, resume progression and restart reset. Exact-head CI is pending.
+- No local test execution or physical iPhone/mobile Safari testing is claimed. Downstack remains incomplete pending varied real-player Cheese replays, representative coverage, human review and fair optional Blockfish comparison.
+
 ## 2026-12-26 — PR #10 merged and production deployment verified; Sprint audit resumed
 
 - PR [#10](https://github.com/sixtoast/Utetris-clean/pull/10) was squash-merged after exact final head `546d38c7952ede0f5c5073384e6d6e1c92f511be` passed GitHub Actions run [#38](https://github.com/sixtoast/Utetris-clean/actions/runs/51934494694): 537 simulation tests, 83 web-input tests, production build and 54/54 Chromium E2E.
