@@ -11,6 +11,17 @@ on:
       - "scripts/blockfish-corpus.test.mjs"
       - "scripts/blockfish-compare.mjs"
       - "packages/sim-core/src/blockfish-interop.ts"
+      - "packages/sim-core/src/placement-opportunity.ts"
+      - "packages/sim-core/src/replay-stacking.ts"
+      - "packages/sim-core/src/simulation.ts"
+      - "packages/sim-core/src/cheese-garbage.ts"
+      - "packages/sim-core/src/replay.ts"
+      - "packages/sim-core/src/board.ts"
+      - "packages/sim-core/src/pieces.ts"
+      - "packages/sim-core/src/rotation.ts"
+      - "packages/sim-core/src/queue.ts"
+      - "packages/sim-core/src/randomiser.ts"
+      - "packages/sim-core/src/line-clear.ts"
       - "packages/sim-core/test/blockfish-interop.test.ts"
       - "scripts/fixtures/blockfish-100l-smoke.json"
       - ".github/workflows/blockfish-benchmark-smoke.yml"
@@ -129,6 +140,7 @@ jobs:
               topNoHoldReplay: comparison.topNoHoldSuggestion
             }, null, 2));
           '
+
       - name: Generate one comparable position from each deterministic seed
         run: |
           node --experimental-strip-types scripts/blockfish-corpus.mjs \
