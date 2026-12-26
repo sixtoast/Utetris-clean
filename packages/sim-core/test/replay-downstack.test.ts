@@ -778,6 +778,10 @@ test("bottom-row objective continues after an upper garbage row clears and track
   assert.equal(result.route[0]?.garbageRowsCleared, 1);
   assert.equal(result.route[0]?.garbageRowsFed, 1);
   assert.ok(result.route[1]?.garbageRowsCleared >= 1);
+  assert.equal(result.route[1]?.garbageRowsFed, 1);
+  const finalBottomRow = result.route[1]?.board.slice(bottomStart, bottomStart + BOARD_WIDTH);
+  assert.equal(finalBottomRow?.[8], 0);
+  assert.equal(finalBottomRow?.[6], 1);
   assert.deepEqual(result.route[0]?.clearedRows, [upperRow]);
   assert.ok(result.route[1]?.clearedRows.includes(bottomRow - 1));
   const bottomTrace = result.comparisons[0]?.residueTraces.find(
