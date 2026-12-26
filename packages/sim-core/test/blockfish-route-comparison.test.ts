@@ -17,7 +17,9 @@ function routeFixture() {
     garbageMask[bottomOffset + x] = 1;
   }
   const refill = {
-    holes: Array(100).fill(4),
+    // The visible bottom row uses holes[0] (column 4); the next generated row
+    // deliberately changes to column 5 so the comparison proves cursor order.
+    holes: Array.from({ length: 100 }, (_, index) => (index + 4) % 10),
     rowsGenerated: 1,
     rowsCleared: 0,
     rowsTarget: 100,
