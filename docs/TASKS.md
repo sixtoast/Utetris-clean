@@ -8,10 +8,13 @@ Earlier dated checklists below preserve the state recorded at the time; the late
 - [x] Added adapter protocol and input-validation tests to `npm test`; no dependency or production runtime integration added.
 - [x] Documented Blockfish's bottom-row objective, queue/hold constraints, row orientation, search limits and LGPL-2.1 licence.
 - [x] Added a separate CI smoke workflow that builds the pinned Blockfish source and runs a deterministic synthetic position; this is protocol integration validation, not the 30-position benchmark.
-- [x] Opened PR [#14](https://github.com/sixtoast/Utetris-clean/pull/14) at head `e229a6198c3fce3d1a2ca038f9b456d5a8d42b6a`.
+- [x] Real solver smoke run [#8](https://github.com/sixtoast/Utetris-clean/actions/runs/51964016854) succeeded: 32 suggestions (19 HOLD, 13 no-HOLD), 50,000 queued-node cap reached.
+- [x] Added a sim-core regression test proving the top no-HOLD smoke path (`ccw, hd`) reproduces in UTetris SRS and clears one original-garbage row.
+- [x] Opened PR [#14](https://github.com/sixtoast/Utetris-clean/pull/14); latest implementation change before this status update: `f4ea8c261527a0835d3bfc4f8c951abb48568794`.
 - [ ] Run exact-head GitHub Actions tests/build/E2E before merge.
-- [ ] Run the real Blockfish executable on at least 30 comparable positions from three deterministic 100L seeds; no real benchmark has run yet.
-- [ ] Map Blockfish first placements through the canonical UTetris engine and compare resulting board/provenance outcomes before using the result for chess-style move explanations.
+- [ ] Run the representative Blockfish benchmark on at least 30 comparable positions from three deterministic 100L seeds; the current result is only a synthetic smoke run.
+- [x] Reproduce the top no-HOLD smoke path through canonical UTetris SRS and verify its original-garbage clear.
+- [ ] Map the wider Blockfish first-placement set through the canonical UTetris engine and compare resulting board/provenance outcomes before using the result for chess-style move explanations.
 - [ ] Add representative human Cheese replays and human review; downstack remains incomplete.
 
 ## 2026-12-26 — slower successful Sprint record integrity
