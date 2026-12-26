@@ -1,9 +1,23 @@
+## 2026-12-26 — canonical Blockfish first-placement comparison started
+
+**Repository:** `sixtoast/Utetris-clean`  
+**Base:** `3cf3d3f4af284203f5a62cb85596a5f671c9f757`  
+**Branch:** `feat/blockfish-first-placement-comparison`
+
+- PR [#14](https://github.com/sixtoast/Utetris-clean/pull/14) merged at `3cf3d3f4af284203f5a62cb85596a5f671c9f757`.
+- Exact-head run [#68](https://github.com/sixtoast/Utetris-clean/actions/runs/51964631778) passed 538 simulation tests, 83 web-input tests, six Blockfish adapter tests, the production build and 56/56 Chromium E2E.
+- Automatic Vercel production deployment `dpl_4LXW1zpD13ntjTBg3HfixZDAGVrB` reached READY. No manual deployment was initiated.
+- Added `packages/sim-core/src/blockfish-interop.ts` to replay Blockfish first-placement inputs through canonical SRS and garbage-provenance logic. It handles a single first-placement HOLD, returns the resulting queue/hold state and labels hold paths as outside the current multi-piece route-search model.
+- Added `scripts/blockfish-compare.mjs` to convert the adapter's bottom-up board snapshot and compare every returned first placement against UTetris's geometric placement-opportunity set.
+- Added unit tests for the top no-HOLD and HOLD smoke paths. The no-HOLD path was previously verified in PR #14; the HOLD-aware helper and updated real-solver comparison workflow are authored but still need exact-head CI validation.
+- Next: validate both top suggestions, inspect all returned alternatives and report reproduced/rejected paths. This remains a synthetic smoke position, not the 30-position benchmark or human replay evaluation.
+
 ## 2026-12-26 — Blockfish offline benchmark adapter
 
 **Repository:** `sixtoast/Utetris-clean`  
 **Base:** `549ceed4258234122b300fb1cb531b3f795f9b32`  
 **Branch:** `feat/blockfish-benchmark-harness`  
-**PR:** [#14](https://github.com/sixtoast/Utetris-clean/pull/14), latest implementation change before this status update `f4ea8c261527a0835d3bfc4f8c951abb48568794`
+**PR:** [#14](https://github.com/sixtoast/Utetris-clean/pull/14), merged at `3cf3d3f4af284203f5a62cb85596a5f671c9f757`
 
 - Re-audited the existing downstack implementation before adding work. The main branch already has bounded multi-piece routes, same-position first-placement opening comparisons and per-hole residue traces; no duplicate search feature was added.
 - Inspected Blockfish's public protobuf service and search implementation. Its returned rating is an abstract lower-is-preferred value within one analysis. The search objective is clearing the current bottom row, and the AI snapshot does not carry UTetris's future 100L refill sequence.
