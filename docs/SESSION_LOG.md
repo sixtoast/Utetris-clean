@@ -3,7 +3,7 @@
 **Repository:** `sixtoast/Utetris-clean`  
 **Base:** `549ceed4258234122b300fb1cb531b3f795f9b32`  
 **Branch:** `feat/blockfish-benchmark-harness`  
-**PR:** [#14](https://github.com/sixtoast/Utetris-clean/pull/14), head `e229a6198c3fce3d1a2ca038f9b456d5a8d42b6a`
+**PR:** [#14](https://github.com/sixtoast/Utetris-clean/pull/14), latest implementation change before this status update `f4ea8c261527a0835d3bfc4f8c951abb48568794`
 
 - Re-audited the existing downstack implementation before adding work. The main branch already has bounded multi-piece routes, same-position first-placement opening comparisons and per-hole residue traces; no duplicate search feature was added.
 - Inspected Blockfish's public protobuf service and search implementation. Its returned rating is an abstract lower-is-preferred value within one analysis. The search objective is clearing the current bottom row, and the AI snapshot does not carry UTetris's future 100L refill sequence.
@@ -12,8 +12,10 @@
 - Added deterministic mock-protocol and position-validation tests to the standard `npm test` command. These verify the adapter contract, not the external solver itself.
 - Added `docs/BLOCKFISH_BENCHMARK.md` with the fair-comparison procedure and the later chess-style coach direction. Blockfish is not bundled, linked or made a runtime dependency; its declared LGPL-2.1 licence is recorded.
 - Added a path-filtered GitHub Actions smoke workflow that builds the pinned Blockfish service in an ephemeral runner and runs a synthetic one-row 100L position through the real adapter. This does not replace the seeded replay benchmark.
-- No Blockfish binary was available in this environment, no real solver benchmark was run, and no solver results or move recommendations are claimed. No gameplay or UI code changed.
-- Exact-head CI, real 100L benchmark positions, canonical first-placement replay comparison and human review remain outstanding. Downstack is not complete.
+- Smoke run [#8](https://github.com/sixtoast/Utetris-clean/actions/runs/51964016854) succeeded using source commit `739953f9331b7648f269fc52cff5aae330108ccd`: 32 suggestions, 19 HOLD and 13 no-HOLD; top suggestion `hold, ccw, ccw, hd`; highest-returned no-HOLD suggestion `ccw, hd`; 50,000 queued nodes, 1,225 iterations and 103 ms. The configured frontier cap was reached, so this is not an exhaustive result.
+- Added `packages/sim-core/test/blockfish-benchmark.test.ts` to reproduce the no-HOLD `ccw, hd` path with UTetris's canonical SRS engine and verify that it clears one original-garbage row. This is one synthetic cross-engine match, not general benchmark validation.
+- No Blockfish binary was available in the model runtime; the real executable ran in the ephemeral CI runner. No gameplay or player-facing UI code changed.
+- Exact-head CI, the representative 30-position 100L benchmark, wider canonical first-placement comparison and human replay review remain outstanding. Downstack is not complete.
 
 ## 2026-12-26 — PR #13 merged; Sprint record integrity confirmed
 
