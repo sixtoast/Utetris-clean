@@ -1,3 +1,15 @@
+## 2026-12-26 — canonical Blockfish first-placement comparison
+
+- [x] PR [#14](https://github.com/sixtoast/Utetris-clean/pull/14) merged at `3cf3d3f4af284203f5a62cb85596a5f671c9f757`.
+- [x] Exact-head run [#68](https://github.com/sixtoast/Utetris-clean/actions/runs/51964631778) passed 538 simulation tests, 83 web-input tests, six Blockfish adapter tests, production build and 56/56 Chromium E2E.
+- [x] Automatic Vercel production deployment `dpl_4LXW1zpD13ntjTBg3HfixZDAGVrB` reached READY.
+- [x] Added `replayBlockfishFirstPlacement` to replay Blockfish no-HOLD and HOLD first placements through canonical UTetris SRS and garbage-provenance logic.
+- [x] Added `scripts/blockfish-compare.mjs` to compare each returned suggestion with UTetris's placement-opportunity set and report hold compatibility and original-garbage outcomes.
+- [ ] Validate the new HOLD/no-HOLD replay tests and updated real-solver smoke workflow on the exact PR head.
+- [ ] Review all returned suggestions for the synthetic position; record reproducibility and mismatches without assigning move grades.
+- [ ] Run the representative Blockfish benchmark on at least 30 comparable positions from three deterministic 100L seeds.
+- [ ] Add representative human Cheese replays and human review; downstack remains incomplete.
+
 ## 2026-12-26 — optional Blockfish benchmark adapter
 
 Earlier dated checklists below preserve the state recorded at the time; the latest status and outstanding work are listed first.
@@ -10,8 +22,7 @@ Earlier dated checklists below preserve the state recorded at the time; the late
 - [x] Added a separate CI smoke workflow that builds the pinned Blockfish source and runs a deterministic synthetic position; this is protocol integration validation, not the 30-position benchmark.
 - [x] Real solver smoke run [#8](https://github.com/sixtoast/Utetris-clean/actions/runs/51964016854) succeeded: 32 suggestions (19 HOLD, 13 no-HOLD), 50,000 queued-node cap reached.
 - [x] Added a sim-core regression test proving the top no-HOLD smoke path (`ccw, hd`) reproduces in UTetris SRS and clears one original-garbage row.
-- [x] Opened PR [#14](https://github.com/sixtoast/Utetris-clean/pull/14); latest implementation change before this status update: `f4ea8c261527a0835d3bfc4f8c951abb48568794`.
-- [ ] Run exact-head GitHub Actions tests/build/E2E before merge.
+- [x] PR [#14](https://github.com/sixtoast/Utetris-clean/pull/14) merged at `3cf3d3f4af284203f5a62cb85596a5f671c9f757`; exact-head run [#68](https://github.com/sixtoast/Utetris-clean/actions/runs/51964631778) passed 538 simulation tests, 83 web-input tests, six Blockfish adapter tests, production build and 56/56 Chromium E2E.
 - [ ] Run the representative Blockfish benchmark on at least 30 comparable positions from three deterministic 100L seeds; the current result is only a synthetic smoke run.
 - [x] Reproduce the top no-HOLD smoke path through canonical UTetris SRS and verify its original-garbage clear.
 - [ ] Map the wider Blockfish first-placement set through the canonical UTetris engine and compare resulting board/provenance outcomes before using the result for chess-style move explanations.
