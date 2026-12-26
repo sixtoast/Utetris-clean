@@ -1,3 +1,14 @@
+## 2026-12-26 — exact-head validation after replay-inspector visibility fix
+
+- [x] Confirmed replay-derived downstack practice retains the Replay Inspector only when a verified source replay exists; ordinary active gameplay still hides it.
+- [x] Exact PR-head GitHub Actions run [#36](https://github.com/sixtoast/Utetris-clean/actions/runs/51933561534) passed on `c6eff8e1bdae7ba8edc58b555cf3fada567712d8`.
+- [x] Simulation tests: 537 passed; web-input tests: 83 passed; production build passed; Chromium E2E: 54/54 passed.
+- [x] Confirmed the Sprint keyboard start/pause/resume journey, including focus transfer, and replay-derived Cheese practice/export visibility both pass in Chromium.
+- [ ] Update the final project-state, task, session and analysis/review documentation; validate the resulting documentation commit on exact head.
+- [ ] Complete final PR diff/history/review-thread inspection and merge only after the final documentation commit is green.
+- [ ] Physical iPhone/mobile Safari testing remains outstanding.
+- [ ] Downstack completion remains blocked on varied real-player replay evaluation, representative corpus coverage, human review and fair optional Blockfish comparison.
+
 ## 2026-12-25 — bounded downstack route-search correction
 
 - [x] Replace the accidental breadth-first frontier traversal with actual bounded depth-first traversal.
