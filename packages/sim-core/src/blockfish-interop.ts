@@ -92,8 +92,9 @@ function rejected(reason: string): BlockfishFirstPlacementReplay {
  * canonical SRS and garbage-provenance engine. This validates a solver path;
  * it does not grade the move or claim that the solver's ranking is optimal.
  */
-export function replayBlockfishFirstPlacement(
+function replayBlockfishPlacement(
   input: BlockfishFirstPlacementReplayInput,
+  includeOpportunityMatch: boolean,
 ): BlockfishFirstPlacementReplay {
   const {
     board,
@@ -203,8 +204,10 @@ export function replayBlockfishFirstPlacement(
   const bottomGarbageRowCleared =
     bottomGarbageCells > 0 && cleared.clearedRows.includes(BOARD_HEIGHT - 1);
 
-  const opportunities = enumeratePlacementOpportunities(board, pieceUsed);
-  const matched = opportunities.status === "available"
+  const opportunities = includeOpportunityMatch
+    ? enumeratePlacementOpportunities(board, pieceUsed)
+    : null;
+  const matched = opportunities?.status === "available"
     ? opportunities.candidates.find((candidate) => sameLanding(candidate.landing, landing))
     : undefined;
 
@@ -220,7 +223,7 @@ export function replayBlockfishFirstPlacement(
     landingCells: pieceCells(landing),
     canonicalInputPath: matched ? [...matched.inputPath] : null,
     matchedPlacementOpportunity: matched !== undefined,
-    comparableToCurrentRouteSearch: !usedHold && matched !== undefined,
+    comparableToCurrentRouteSearch: includeOpportunityMatch && !usedHold && matched !== undefined,
     blockedActions,
     inputPathFullyApplied: blockedActions.length === 0,
     resultingBoard: cleared.board,
@@ -233,6 +236,15 @@ export function replayBlockfishFirstPlacement(
   };
 }
 
+
+
+
+/** Replay one Blockfish placement and compare its landing with UTetris's geometric opportunity set. */
+export function replayBlockfishFirstPlacement(
+  input: BlockfishFirstPlacementReplayInput,
+): BlockfishFirstPlacementReplay {
+  return replayBlockfishPlacement(input, true);
+}
 
 export type BlockfishPlacementSequenceReplayInput = Omit<
   BlockfishFirstPlacementReplayInput,
@@ -365,7 +377,7 @@ export function replayBlockfishPlacementSequence(
     if (activePiece === null) {
       return { status: "rejected", reason: "placement-sequence-exceeds-known-piece-queue" };
     }
-    const replay = replayBlockfishFirstPlacement({
+    const replay = replayBlockfishPlacement({
       board,
       garbageMask,
       activePiece,
@@ -373,7 +385,7 @@ export function replayBlockfishPlacementSequence(
       holdPiece,
       holdUsedThisPiece: false,
       inputs: placements[index]!,
-    });
+    }, false);
     if (replay.status !== "reproduced") {
       return {
         status: "rejected",
