@@ -94,7 +94,8 @@ function validateUtetrisRefill(position, visibleGarbageRows) {
   for (let bottomY = 0; bottomY < visibleGarbageRows; bottomY += 1) {
     const row = position.boardRowsBottomUp[bottomY];
     const mask = position.garbageMaskRowsBottomUp[bottomY];
-    const expectedHole = refill.holes[firstVisibleHoleIndex + bottomY];
+    // Hole rows are generated top-to-bottom; bottom-up row zero is the newest visible row.
+    const expectedHole = refill.holes[refill.rowsGenerated - 1 - bottomY];
     if ([...mask].filter((cell) => cell === "G").length !== 9 ||
         row !== mask || row.indexOf(".") !== expectedHole) {
       throw new RangeError(`Garbage row ${bottomY} does not match the recorded 100L refill sequence`);
