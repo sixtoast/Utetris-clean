@@ -104,8 +104,16 @@ export async function runBlockfishBatchBenchmark({
 
   const detailed = [];
   const summaries = [];
+  const positionIds = new Set();
   for (let index = 0; index < corpus.positions.length; index += 1) {
     const position = validateBenchmarkPosition(corpus.positions[index]);
+    if (!position.utetrisRefill) {
+      throw new Error(`Position ${position.positionId} is missing the exact 100L refill metadata required for route comparison`);
+    }
+    if (positionIds.has(position.positionId)) {
+      throw new Error(`Duplicate benchmark positionId: ${position.positionId}`);
+    }
+    positionIds.add(position.positionId);
     const result = await runBlockfish(position, {
       binary,
       sourceRevision,
@@ -137,7 +145,7 @@ export async function runBlockfishBatchBenchmark({
     positions: detailed,
     positionSummaries: summaries,
     interpretation: [
-      "This is a synthetic deterministic corpus, not a human replay benchmark.",
+      `Corpus source: ${corpus.sourceKind ?? "unspecified"}. Synthetic positions are not human replay evidence.`,
       "Blockfish and UTetris are compared on the same board, active piece, preview, hold state and exact 100L refill cursor.",
       "A route-witness match requires the same first landing and the same post-refill board and garbage-provenance mask.",
       "A missing route witness means it was not retained within UTetris's bounded node, candidate and route limits; it is not proof of impossibility.",
