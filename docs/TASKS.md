@@ -1,3 +1,15 @@
+## 2026-12-26 — optional Blockfish benchmark adapter
+
+- [x] Rechecked the clean repository at main `549ceed4258234122b300fb1cb531b3f795f9b32`; no open PR existed before this work.
+- [x] Confirmed existing downstack code already contains bounded multi-piece routes, same-position first-placement opening comparisons and per-hole residue traces; do not duplicate these.
+- [x] Added an optional Node-built-in Blockfish protobuf adapter with strict 100L post-lock position guards and suggestion/stat decoding.
+- [x] Added adapter protocol and input-validation tests to `npm test`; no dependency or production runtime integration added.
+- [x] Documented Blockfish's bottom-row objective, queue/hold constraints, row orientation, search limits and LGPL-2.1 licence.
+- [ ] Run exact-head GitHub Actions tests/build/E2E before merge.
+- [ ] Run the real Blockfish executable on at least 30 comparable positions from three deterministic 100L seeds; no real benchmark has run yet.
+- [ ] Map Blockfish first placements through the canonical UTetris engine and compare resulting board/provenance outcomes before using the result for chess-style move explanations.
+- [ ] Add representative human Cheese replays and human review; downstack remains incomplete.
+
 ## 2026-12-26 — slower successful Sprint record integrity
 
 - [x] PR [#12](https://github.com/sixtoast/Utetris-clean/pull/12) merged at `3a7f1737ade07bd1a6d174507bc1d9197f559697`.
@@ -6,7 +18,7 @@
 - [x] Added a deterministic E2E for a slower successful 40-line run preserving the existing faster PB and verified Foundations baseline.
 - [x] Initial run [#45](https://github.com/sixtoast/Utetris-clean/actions/runs/51937199149): 537 simulation tests, 83 web-input tests and production build passed; slower-success test passed; 55/56 Chromium E2E passed. The unrelated timer test failed because it waited for an exact `00:00.00` after restart even though the live timer advances immediately.
 - [x] Made the timer assertion frame-safe by checking the restarted value remains below half a second.
-- [ ] Re-run and pass all exact-head CI checks, then review and merge.
+- [x] Exact-head run [#48](https://github.com/sixtoast/Utetris-clean/actions/runs/51937981874) passed 537 simulation tests, 83 web-input tests, production build and 56/56 Chromium E2E; PR #13 merged at `549ceed4258234122b300fb1cb531b3f795f9b32`.
 - [ ] Continue the wider Sprint audit; physical iPhone/mobile Safari validation remains outstanding.
 - [ ] Downstack remains incomplete pending varied real-player 10L/18L/100L replay evaluation, representative corpus coverage, human review and fair optional Blockfish comparison.
 
