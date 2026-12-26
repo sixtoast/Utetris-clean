@@ -1,6 +1,15 @@
 name: Blockfish 30-position benchmark
 
 on:
+  push:
+    branches:
+      - main
+    paths:
+      - "scripts/blockfish-corpus.mjs"
+      - "scripts/blockfish-benchmark-batch.mjs"
+      - "scripts/blockfish-benchmark.mjs"
+      - "packages/sim-core/src/blockfish-interop.ts"
+      - ".github/workflows/blockfish-30-position-benchmark.yml"
   workflow_dispatch:
     inputs:
       positions_per_seed:
