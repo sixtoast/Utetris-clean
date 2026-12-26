@@ -161,6 +161,7 @@ export async function runBlockfishCorpusBenchmark(corpus, options = {}) {
         initialPieceState: createSpawnState(position.activePiece),
         ...UTETRIS_ROUTE_LIMITS,
         refill: position.utetrisRefill,
+        objective: "initial-bottom-garbage-row-clear",
       },
     );
     const bottomObjectiveRoutes = countBottomObjectiveRouteWitnesses(routeSearch, garbageMask);
