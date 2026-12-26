@@ -63,6 +63,19 @@ test("replays Blockfish's top HOLD smoke suggestion and labels it outside the cu
   assert.deepEqual(result.previewPiecesAfterLock, ["S", "Z"]);
 });
 
+test("replays Blockfish SD as a sonic drop before the final hard drop", () => {
+  const result = replayBlockfishFirstPlacement({
+    ...smokePosition(),
+    inputs: ["ccw", "sd", "hd"],
+  });
+
+  assert.equal(result.status, "reproduced");
+  if (result.status !== "reproduced") return;
+  assert.equal(result.matchedPlacementOpportunity, true);
+  assert.equal(result.bottomGarbageRowCleared, true);
+  assert.equal(result.garbageRowsCleared, 1);
+});
+
 test("rejects a Blockfish HOLD path when HOLD was already used for the active piece", () => {
   const result = replayBlockfishFirstPlacement({
     ...smokePosition(),
