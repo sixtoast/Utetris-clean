@@ -306,17 +306,20 @@ export async function runBlockfish(positionInput, options = {}) {
   for (const key of ["nodeLimit", "suggestionLimit", "maxPlacements", "timeoutMs"]) {
     if (!Number.isSafeInteger(config[key]) || config[key] < 1) throw new RangeError(`${key} must be a positive integer`);
   }
-  if (config.maxPlacements > 5 || config.suggestionLimit > 32) {
-    throw new RangeError("Blockfish benchmark limits exceed the documented adapter caps");
+  if (config.maxPlacements > 5 || config.suggestionLimit > 32 || config.nodeLimit > 0xffffffff) {
+    throw new RangeError("Blockfish benchmark limits exceed the protobuf adapter caps");
   }
   const binary = options.binary ?? process.env.BLOCKFISH_BIN ?? "blockfish";
   const child = spawn(binary, options.args ?? [], { stdio: ["pipe", "pipe", "pipe"] });
   const stderr = [];
+  let processError = null;
+  child.on("error", (error) => { processError = error; });
+  child.stdin.on("error", (error) => { processError ??= error; });
   child.stderr.on("data", (chunk) => stderr.push(chunk));
   const responses = readDelimitedMessages(child.stdout)[Symbol.asyncIterator]();
   try {
     const firstResponse = await withTimeout(responses.next(), config.timeoutMs, "startup greeting");
-    if (firstResponse.done) throw new Error("Blockfish exited before its greeting");
+    if (firstResponse.done) throw processError ?? new Error("Blockfish exited before its greeting");
     const greeting = decodeBlockfishResponse(firstResponse.value);
     if (greeting.type !== "greeting" || !greeting.version) throw new Error("Blockfish did not return a valid greeting");
 
@@ -329,7 +332,7 @@ export async function runBlockfish(positionInput, options = {}) {
     let analysis;
     while (!analysis) {
       const next = await withTimeout(responses.next(), config.timeoutMs, "analysis result");
-      if (next.done) throw new Error("Blockfish exited before completing analysis");
+      if (next.done) throw processError ?? new Error("Blockfish exited before completing analysis");
       const decoded = decodeBlockfishResponse(next.value);
       if (decoded.type === "finished" && decoded.id === 1) analysis = decoded;
     }
@@ -354,6 +357,7 @@ export async function runBlockfish(positionInput, options = {}) {
         maxPlacements: config.maxPlacements,
       },
       stats: analysis.stats,
+      searchBudgetReached: analysis.stats.nodes >= config.nodeLimit,
       suggestions: analysis.suggestions,
       interpretation: {
         rating: "Lower is preferred within this Blockfish analysis only; ratings are not calibrated across positions or versions.",
@@ -363,6 +367,7 @@ export async function runBlockfish(positionInput, options = {}) {
           "The benchmark is limited to post-lock positions where the bottom row is an original one-hole garbage row.",
           "Positions with hold already used or empty rows inside the occupied stack are rejected because Blockfish cannot represent those states faithfully.",
           "Blockfish suggestions are not automatically labelled optimal for the complete 100L race.",
+          "A result that reaches the configured node limit may be budget-truncated rather than exhaustive.",
         ],
       },
     };
