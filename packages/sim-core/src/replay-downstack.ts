@@ -587,7 +587,12 @@ export type DownstackRouteComparison = {
   finalHoles: number;
 };
 
+export type MultiPieceDownstackRouteObjective =
+  | "first-original-garbage-clear"
+  | "initial-bottom-garbage-row-clear";
+
 export type MultiPieceDownstackRouteResult = {
+  objective?: MultiPieceDownstackRouteObjective;
   status: "found" | "not-found-within-search";
   pieces: Piece[];
   /** First route found, retained for compatibility with the original prototype. */
@@ -667,6 +672,7 @@ export function inspectMultiPieceDownstackRoute(
     maxCandidatesPerNode?: number;
     maxRoutes?: number;
     refill?: DownstackRouteRefill;
+    objective?: MultiPieceDownstackRouteObjective;
   } = {},
 ): MultiPieceDownstackRouteResult {
   if (!Array.isArray(pieces) || pieces.length < 1 || pieces.length > MAX_DOWNSTACK_ROUTE_HORIZON) {
@@ -694,8 +700,12 @@ export function inspectMultiPieceDownstackRoute(
     throw new RangeError("Downstack route candidate cap must be an integer from 1 to 128");
   }
   const maxRoutes = options.maxRoutes ?? DEFAULT_DOWNSTACK_ROUTE_LIMIT;
+  const objective = options.objective ?? "first-original-garbage-clear";
   if (!Number.isSafeInteger(maxRoutes) || maxRoutes < 1 || maxRoutes > 32) {
     throw new RangeError("Downstack route limit must be an integer from 1 to 32");
+  }
+  if (objective !== "first-original-garbage-clear" && objective !== "initial-bottom-garbage-row-clear") {
+    throw new RangeError("Unknown downstack route objective");
   }
   if (options.initialPieceState && options.initialPieceState.type !== pieces[0]) {
     throw new TypeError("Initial state piece must match the first known piece");
@@ -715,6 +725,19 @@ export function inspectMultiPieceDownstackRoute(
   }
 
   const initialMetrics = measureStackingBoard(board);
+  let initialTargetGarbageRow: number | null = null;
+  if (objective === "initial-bottom-garbage-row-clear") {
+    for (let row = BOARD_HEIGHT - 1; row >= 0; row -= 1) {
+      const start = row * BOARD_WIDTH;
+      if (garbageMask.subarray(start, start + BOARD_WIDTH).some((cell) => cell === 1)) {
+        initialTargetGarbageRow = row;
+        break;
+      }
+    }
+    if (initialTargetGarbageRow === null) {
+      throw new RangeError("Initial-bottom-row objective requires original garbage");
+    }
+  }
   type SearchNode = {
     board: Board;
     garbageMask: Uint8Array;
@@ -722,6 +745,7 @@ export function inspectMultiPieceDownstackRoute(
     totalLinesCleared: number;
     peakAggregateHeight: number;
     peakMaxHeight: number;
+    targetGarbageRow: number | null;
   };
   // Depth-first expansion reaches longer known-piece witnesses within the
   // bounded node budget. Candidate ordering is a search heuristic only; routes
@@ -767,7 +791,12 @@ export function inspectMultiPieceDownstackRoute(
     const openingProgress = (candidate: typeof candidates[number]): number =>
       candidate.landingCells.reduce((count, cell) => {
         const index = cell.y * BOARD_WIDTH + cell.x;
+        const objectiveRow = objective === "initial-bottom-garbage-row-clear"
+          ? node.targetGarbageRow
+          : cell.y;
         return count + (
+          objectiveRow !== null &&
+          cell.y === objectiveRow &&
           rowsWithOriginalGarbage[cell.y] === 1 &&
           node.board[index] === 0 &&
           node.garbageMask[index] === 0
@@ -825,7 +854,24 @@ export function inspectMultiPieceDownstackRoute(
         topOut,
       };
       const route = [...node.route, step];
-      if (cleared.garbageRowsCleared > 0) {
+      let nextTargetGarbageRow = node.targetGarbageRow;
+      let targetGarbageRowCleared = false;
+      if (nextTargetGarbageRow !== null) {
+        if (cleared.clearedRows.includes(nextTargetGarbageRow)) {
+          targetGarbageRowCleared = true;
+          nextTargetGarbageRow = null;
+        } else {
+          const clearedBelowTarget = cleared.clearedRows.filter((row) => row > nextTargetGarbageRow).length;
+          nextTargetGarbageRow += clearedBelowTarget - garbageRowsFed;
+          if (nextTargetGarbageRow < 0 || nextTargetGarbageRow >= BOARD_HEIGHT) {
+            nextTargetGarbageRow = null;
+          }
+        }
+      }
+      const objectiveReached = objective === "initial-bottom-garbage-row-clear"
+        ? targetGarbageRowCleared
+        : cleared.garbageRowsCleared > 0;
+      if (objectiveReached) {
         const routeEndKey = `${route.length}:${downstackSearchStateKey(nextBoard, nextGarbageMask)}:${totalLinesCleared}:${peakAggregateHeight}:${peakMaxHeight}`;
         if (!seenRouteEnds.has(routeEndKey)) {
           if (routes.length >= maxRoutes) {
@@ -837,8 +883,9 @@ export function inspectMultiPieceDownstackRoute(
         }
         continue;
       }
-      if (topOut || depth === pieces.length - 1) continue;
-      const key = `${downstackSearchStateKey(nextBoard, nextGarbageMask)}:${totalLinesCleared}:${peakAggregateHeight}:${peakMaxHeight}`;
+      if (topOut || depth === pieces.length - 1 ||
+          (objective === "initial-bottom-garbage-row-clear" && nextTargetGarbageRow === null)) continue;
+      const key = `${downstackSearchStateKey(nextBoard, nextGarbageMask)}:${nextTargetGarbageRow ?? "none"}:${totalLinesCleared}:${peakAggregateHeight}:${peakMaxHeight}`;
       if (seenByDepth[depth + 1]!.has(key)) continue;
       if (nodesDiscovered >= maxNodes) {
         budgetExhausted = true;
@@ -853,6 +900,7 @@ export function inspectMultiPieceDownstackRoute(
         totalLinesCleared,
         peakAggregateHeight,
         peakMaxHeight,
+        targetGarbageRow: nextTargetGarbageRow,
       }, depth + 1);
     }
   };
@@ -864,6 +912,7 @@ export function inspectMultiPieceDownstackRoute(
     totalLinesCleared: 0,
     peakAggregateHeight: initialMetrics.aggregateHeight,
     peakMaxHeight: initialMetrics.maxHeight,
+    targetGarbageRow: initialTargetGarbageRow,
   }, 0);
 
   const searchComplete = !budgetExhausted && !candidateSamplingLimited && !routeLimitReached;
@@ -908,7 +957,7 @@ export function inspectMultiPieceDownstackRoute(
       };
     });
     return {
-      placementsToFirstGarbageClear: route.length,
+      placementsToFirstGarbageClear: Math.max(1, route.findIndex((step) => step.garbageRowsCleared > 0) + 1),
       firstPlacementOpeningAccess,
       totalLinesCleared: route.reduce((sum, step) => sum + step.linesCleared, 0),
       originalGarbageRowsCleared: route.reduce((sum, step) => sum + step.garbageRowsCleared, 0),
@@ -932,6 +981,7 @@ export function inspectMultiPieceDownstackRoute(
     };
   });
   return {
+    objective,
     status: routes.length > 0 ? "found" : "not-found-within-search",
     pieces: [...pieces],
     route: routes[0] ?? null,
