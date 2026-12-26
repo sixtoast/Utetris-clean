@@ -130,7 +130,7 @@ test("decodes Blockfish suggestions, packed inputs and signed ratings", () => {
   assert.deepEqual(decoded.suggestions[0].inputs, ["hold", "cw", "hd"]);
   assert.deepEqual(decoded.suggestions[0].firstPlacementInputs, ["hold", "cw", "hd"]);
   assert.equal(decoded.suggestions[0].firstPlacementUsesHold, true);
-  assert.deepEqual(decoded.suggestions[0].placements, [["cw", "hd"]]);
+  assert.deepEqual(decoded.suggestions[0].placements, [["hold", "cw", "hd"]]);
 });
 
 test("runs the protobuf service protocol against a deterministic mock process", async () => {
