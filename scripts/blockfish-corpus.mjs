@@ -33,9 +33,9 @@ export const DEFAULT_BLOCKFISH_CORPUS_SEEDS = [
 
 const SIMULATION_BUILD_ID = "utetris-blockfish-corpus-v1";
 
-function eventsForPlacement(inputPath, tick) {
+function eventsForPlacement(inputPath, tick, firstSeq) {
   const events = [];
-  let seq = 0;
+  let seq = firstSeq;
   for (const action of inputPath) {
     if (action === "left" || action === "right") {
       events.push({ tick, seq: seq++, type: "key_down", control: action });
@@ -127,7 +127,7 @@ function generateSeedReplay(seed, positionsPerSeed, maxLocksPerSeed) {
       // Blockfish first-placement inputs do not include one-cell down actions.
       // Restrict the synthetic policy to paths the benchmark can represent.
       if (candidate.inputPath.includes("down")) continue;
-      const tickEvents = eventsForPlacement(candidate.inputPath, state.nextTick);
+      const tickEvents = eventsForPlacement(candidate.inputPath, state.nextTick, events.length);
       const transition = advanceSimulationTickWithTransitions(state, tickEvents);
       if (!transition.lockTransition || transition.state.status !== "active") continue;
       if (!samePose(transition.lockTransition.piece, candidate.landing)) continue;
