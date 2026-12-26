@@ -332,6 +332,7 @@ test("detects top-out caused by an exact refill row pushing occupancy into the h
   assert.equal(result.terminalStatus, "top-out");
   assert.equal(result.placementsReplayed, 1);
   assert.equal(result.completedAllPlacements, false);
+  assert.equal(result.allInputPathsFullyApplied, false);
   assert.equal(result.steps[0]?.garbageRowsFed, 1);
   assert.equal(result.nextActivePiece, null);
 });
