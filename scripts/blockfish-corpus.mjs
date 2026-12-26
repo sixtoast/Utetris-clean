@@ -54,7 +54,10 @@ function eventsForPlacement(inputPath, tick, firstSeq) {
 }
 
 function positionFromState(state, positionId) {
-  if (!state.garbageMask || state.garbageRowsTarget !== 100 ||
+  if (!state.garbageMask || !state.garbageHoles ||
+      state.garbageRowsGenerated === undefined ||
+      state.garbageRowsCleared === undefined ||
+      state.garbageRowsTarget !== 100 ||
       state.garbageGeneratorVersion !== CHEESE_RACE_GARBAGE_GENERATOR_VERSION) {
     throw new RangeError("Corpus state is not an exact 100L Cheese Race state");
   }
@@ -86,6 +89,12 @@ function positionFromState(state, positionId) {
     holdPiece: state.heldPiece,
     boardRowsBottomUp,
     garbageMaskRowsBottomUp,
+    utetrisRefill: {
+      holes: [...state.garbageHoles],
+      rowsGenerated: state.garbageRowsGenerated,
+      rowsCleared: state.garbageRowsCleared,
+      rowsTarget: state.garbageRowsTarget,
+    },
   });
 }
 
