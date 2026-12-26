@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   decodeBlockfishResponse,
+  fingerprintBenchmarkPosition,
   encodeBytesField,
   encodeVarintField,
   runBlockfish,
@@ -155,4 +156,21 @@ test("runs the protobuf service protocol against a deterministic mock process", 
   assert.deepEqual(result.suggestions[0].firstPlacementInputs, ["hold", "cw", "hd"]);
   assert.equal(result.suggestions[0].firstPlacementUsesHold, true);
   assert.match(result.interpretation.objective, /current bottom row/);
+});
+
+test("fingerprints the exact normalized board, garbage provenance, queue and hold state", () => {
+  const position = positionFixture();
+  const validated = validateBenchmarkPosition(position);
+  const fingerprint = fingerprintBenchmarkPosition(validated);
+
+  assert.match(fingerprint, /^[a-f0-9]{64}$/);
+  assert.equal(fingerprint, fingerprintBenchmarkPosition(validateBenchmarkPosition(position)));
+
+  const changedPosition = positionFixture();
+  changedPosition.boardRowsBottomUp[0] = "GGGGG.GGGG";
+  changedPosition.garbageMaskRowsBottomUp[0] = "GGGGG.GGGG";
+  assert.notEqual(
+    fingerprint,
+    fingerprintBenchmarkPosition(validateBenchmarkPosition(changedPosition)),
+  );
 });

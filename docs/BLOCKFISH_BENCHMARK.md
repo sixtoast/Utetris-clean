@@ -1,6 +1,6 @@
 # Blockfish downstack benchmark
 
-**Status:** optional offline adapter merged; repeated real-solver smoke runs have succeeded on a synthetic position; representative replay-corpus comparison not yet performed.  
+**Status:** optional offline adapter and canonical first-placement comparison are implemented; the real-solver smoke has reproduced all 32 suggestions on one synthetic position; representative replay-corpus comparison not yet performed.  
 **Pinned source reference:** [blockfish/blockfish commit 739953f9331b7648f269fc52cff5aae330108ccd](https://github.com/blockfish/blockfish/commit/739953f9331b7648f269fc52cff5aae330108ccd), last updated 13 July 2025.  
 **Licence:** Blockfish declares LGPL-2.1. UTetris does not copy, vendor, link or bundle its source or executable.
 
@@ -69,11 +69,25 @@ Rows are sent bottom-up. Blockfish's matrix uses row index zero as the bottom ro
 
 Initial acceptance target: at least 30 valid positions across three distinct deterministic 100L seeds, followed by a separate human-replay sample. This is a first benchmark set, not proof of general solver superiority.
 
+## Canonical first-placement replay
+
+The adapter's returned inputs are now replayed through `packages/sim-core/src/blockfish-interop.ts`, which uses UTetris's own SRS rotation, movement, hard drop, lock and garbage-provenance line-clear functions. It supports one HOLD within the first placement, tracks the resulting held piece and preview queue, and checks the landing against `enumeratePlacementOpportunities`. Blockfish's `SD` input is a sonic drop to the landing position, not a one-cell soft drop; the replay helper preserves that distinction.
+
+The comparison utility processes every returned suggestion and records whether it reproduced, whether its landing matches the UTetris geometric opportunity set, whether it clears the original bottom garbage row, and whether it is comparable to the current multi-piece route search. No-HOLD first placements are the shared comparison subset. HOLD first placements are replayed for validation but are labelled outside the current route-search model; they are not counted as disagreements.
+
+Run it after generating a Blockfish result:
+
+```sh
+node --experimental-strip-types scripts/blockfish-compare.mjs --input position.json --result blockfish-result.json --output comparison.json
+```
+
+The updated CI smoke workflow runs this comparison against the real pinned solver and requires both the top HOLD and top no-HOLD suggestions to reproduce and clear the original bottom garbage. Smoke run [#14](https://github.com/sixtoast/Utetris-clean/actions/runs/51965924116) passed this check.
+
 ## Synthetic smoke evidence
 
-The pinned Blockfish service was built and run in GitHub Actions [smoke run #8](https://github.com/sixtoast/Utetris-clean/actions/runs/51964016854) using source commit `739953f9331b7648f269fc52cff5aae330108ccd` (the executable reports `DEV_BUILD`). On the synthetic one-row position it returned 32 suggestions: 19 whose first placement used HOLD and 13 that did not. The top suggestion used HOLD (`hold, ccw, ccw, hd`); the highest-returned no-HOLD suggestion was `ccw, hd`. Both had Blockfish rating `1` in that run.
+The pinned Blockfish service was built and run in GitHub Actions [smoke run #14](https://github.com/sixtoast/Utetris-clean/actions/runs/51965924116) using source commit `739953f9331b7648f269fc52cff5aae330108ccd` (the executable reports `DEV_BUILD`). On the synthetic one-row position it returned 32 suggestions: 19 whose first placement used HOLD and 13 that did not. The top HOLD suggestion was `hold, ccw, ccw, hd` (rank 1); the highest-returned no-HOLD suggestion was `ccw, hd` (rank 4). Both had Blockfish rating `1`.
 
-The run reported 50,000 queued nodes, 1,225 iterations and 103 ms, and reached the configured frontier cap. A repeat run [#13](https://github.com/sixtoast/Utetris-clean/actions/runs/51964631673) on the merged head returned the same 32-suggestion split and path choices in 98 ms. These are successful real-protocol smoke tests, not an exhaustive search or a move-quality benchmark. The no-HOLD path was reproduced with UTetris's canonical SRS rotation, hard drop and garbage-provenance line clear in `packages/sim-core/test/blockfish-benchmark.test.ts`; it cleared exactly one original-garbage row. This is one synthetic cross-engine match, not evidence of general agreement.
+The canonical comparison replayed all 32 suggestions through UTetris: **32/32 reproduced, 32/32 matched the geometric placement-opportunity set, zero rejected, zero blocked input paths**. Three HOLD suggestions and one no-HOLD suggestion cleared the original bottom garbage row; the top HOLD and top no-HOLD suggestions both cleared it. The run reported 50,000 queued nodes, 1,225 iterations and 77 ms, and reached the configured frontier cap. This is a successful cross-engine compatibility smoke test, not an exhaustive search, a representative benchmark or a move-quality result.
 
 ## Turning it into Chess.com-style move analysis
 
@@ -91,8 +105,8 @@ If Blockfish and UTetris disagree, the interface should show the evidence and di
 ## Current validation and remaining work
 
 - The adapter, protobuf framing/decoding and input guards are covered by Node built-in tests, added to npm test.
-- The dedicated Blockfish smoke workflow builds the pinned external solver and runs the adapter against a deterministic synthetic 100L position when the adapter changes. This validates the real protocol path, not benchmark quality.
-- CI must validate the exact PR head before this adapter is considered merged.
+- The dedicated Blockfish smoke workflow builds the pinned external solver, runs the adapter and compares every returned first placement through the canonical UTetris engine. The current synthetic run validated all 32 suggestions, but not benchmark quality.
+- The adapter is merged; the canonical comparator is under exact-head CI validation in PR [#15](https://github.com/sixtoast/Utetris-clean/pull/15).
 - No Blockfish binary is bundled or run by the web client.
-- No real Blockfish benchmark result is claimed yet. A compatible solver executable and representative 100L replay positions are still required.
+- No representative Blockfish benchmark result is claimed yet. At least 30 comparable 100L positions across three deterministic seeds and human replay evaluation are still required.
 - No player-facing move-grade UI is included in this increment.

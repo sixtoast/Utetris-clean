@@ -6,6 +6,9 @@ on:
       - main
     paths:
       - "scripts/blockfish-benchmark.mjs"
+      - "scripts/blockfish-compare.mjs"
+      - "packages/sim-core/src/blockfish-interop.ts"
+      - "packages/sim-core/test/blockfish-interop.test.ts"
       - "scripts/fixtures/blockfish-100l-smoke.json"
       - ".github/workflows/blockfish-benchmark-smoke.yml"
   workflow_dispatch:
@@ -61,30 +64,64 @@ jobs:
             --source-revision 739953f9331b7648f269fc52cff5aae330108ccd \
             --output "$RUNNER_TEMP/blockfish-smoke.json"
 
+      - name: Replay Blockfish suggestions through the canonical UTetris engine
+        run: |
+          node --experimental-strip-types scripts/blockfish-compare.mjs \
+            --input scripts/fixtures/blockfish-100l-smoke.json \
+            --result "$RUNNER_TEMP/blockfish-smoke.json" \
+            --output "$RUNNER_TEMP/blockfish-comparison.json"
+
       - name: Verify and report the real solver result
         env:
           RESULT_FILE: ${{ runner.temp }}/blockfish-smoke.json
+          COMPARISON_FILE: ${{ runner.temp }}/blockfish-comparison.json
         run: |
           node --input-type=module -e '
             import { readFile } from "node:fs/promises";
             const result = JSON.parse(await readFile(process.env.RESULT_FILE, "utf8"));
+            const comparison = JSON.parse(await readFile(process.env.COMPARISON_FILE, "utf8"));
             if (!result.engine.version) throw new Error("Blockfish did not report its version");
             if (!result.suggestions.length) throw new Error("Blockfish returned no suggestions for the smoke position");
             if (!result.suggestions[0].firstPlacementInputs.includes("hd")) {
               throw new Error("Top suggestion did not contain a complete first placement");
             }
+            const allSuggestionsReproduced = comparison.comparisons.every(entry =>
+              entry.status === "reproduced" &&
+              entry.inputPathFullyApplied &&
+              entry.holdClassificationMatches &&
+              entry.matchedPlacementOpportunity
+            );
+            if (comparison.summary.reproduced !== result.suggestions.length ||
+                comparison.summary.rejected !== 0 ||
+                comparison.summary.fullyAppliedInputPaths !== result.suggestions.length ||
+                !allSuggestionsReproduced) {
+              throw new Error("Not every Blockfish suggestion reproduced as a fully applied canonical placement opportunity");
+            }
+            if (comparison.topNoHoldSuggestion?.status !== "reproduced" ||
+                !comparison.topNoHoldSuggestion.inputPathFullyApplied ||
+                !comparison.topNoHoldSuggestion.holdClassificationMatches ||
+                !comparison.topNoHoldSuggestion.matchedPlacementOpportunity ||
+                !comparison.topNoHoldSuggestion.bottomGarbageRowCleared) {
+              throw new Error("Top no-HOLD suggestion did not reproduce and clear original bottom garbage in UTetris");
+            }
+            if (comparison.topHoldSuggestion?.status !== "reproduced" ||
+                !comparison.topHoldSuggestion.inputPathFullyApplied ||
+                !comparison.topHoldSuggestion.holdClassificationMatches ||
+                !comparison.topHoldSuggestion.bottomGarbageRowCleared) {
+              throw new Error("Top HOLD suggestion did not reproduce and clear original bottom garbage in UTetris");
+            }
             const holdSuggestions = result.suggestions.filter(suggestion => suggestion.firstPlacementUsesHold);
-            const topNoHoldSuggestion = result.suggestions.find(suggestion => !suggestion.firstPlacementUsesHold) ?? null;
             console.log(JSON.stringify({
               engine: result.engine,
               position: result.position,
               topSuggestion: result.suggestions[0],
-              firstPlacementUsesHold: result.suggestions[0].firstPlacementUsesHold,
               suggestionCount: result.suggestions.length,
               holdSuggestionCount: holdSuggestions.length,
               noHoldSuggestionCount: result.suggestions.length - holdSuggestions.length,
-              topNoHoldSuggestion,
               stats: result.stats,
-              frontierLimitReached: result.frontierLimitReached
+              frontierLimitReached: result.frontierLimitReached,
+              canonicalComparison: comparison.summary,
+              topHoldReplay: comparison.topHoldSuggestion,
+              topNoHoldReplay: comparison.topNoHoldSuggestion
             }, null, 2));
           '

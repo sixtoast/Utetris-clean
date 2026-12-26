@@ -1,24 +1,26 @@
-## 2026-12-26 — PR #14 merged; Blockfish adapter validated
+## 2026-12-26 — canonical Blockfish first-placement comparison smoke passed
 
 **Repository:** `sixtoast/Utetris-clean`  
-**Main merge commit:** `3cf3d3f4af284203f5a62cb85596a5f671c9f757`  
-**PR:** [#14](https://github.com/sixtoast/Utetris-clean/pull/14), squash-merged from head `a8d5fcaf6f8ea496c9dd714772e08665e3498d35`.
+**Main base:** `afa343a8f66bf197bb8febd4dff5c8cb6a50ff6a`  
+**Branch:** `feat/blockfish-first-placement-comparison`  
+**PR:** [#15](https://github.com/sixtoast/Utetris-clean/pull/15)
 
-- Exact PR-head CI run [#68](https://github.com/sixtoast/Utetris-clean/actions/runs/51964631778) passed 538 simulation tests, 83 web-input tests, six Blockfish adapter tests, the production Vite build and 56/56 Chromium E2E. The post-merge `main` run [#69](https://github.com/sixtoast/Utetris-clean/actions/runs/51965202678) also passed.
-- Real Blockfish smoke run [#13](https://github.com/sixtoast/Utetris-clean/actions/runs/51964631673) built the pinned solver and returned 32 suggestions on a synthetic 100L position: 19 HOLD and 13 no-HOLD; top HOLD path `hold, ccw, ccw, hd`; highest-returned no-HOLD path `ccw, hd`; both rating 1. It reached the 50,000-node frontier cap (1,225 iterations, 98 ms).
-- The no-HOLD `ccw, hd` suggestion is covered by a canonical UTetris SRS/garbage-provenance test that clears one original-garbage row. This is one synthetic cross-engine match, not a 30-position benchmark or proof of general solver agreement.
-- Vercel production deployment `dpl_4LXW1zpD13ntjTBg3HfixZDAGVrB` reached READY. This does not establish manual gameplay acceptance or physical-device testing.
-- The adapter remains optional/offline: no Blockfish runtime dependency, bundled binary, or player-facing move-grade UI was added.
-- **Next:** create at least 30 reproducible, queue/rules-aligned 100L positions across three deterministic seeds; compare only the no-HOLD subset against the current UTetris route model; replay candidate first placements through the canonical engine; then add real-player Cheese replays and human review. Downstack is not complete.
+- PR [#14](https://github.com/sixtoast/Utetris-clean/pull/14) is merged at `3cf3d3f4af284203f5a62cb85596a5f671c9f757`; its exact-head CI passed 538 simulation tests, 83 web-input tests, six adapter tests, production build and 56/56 Chromium E2E. Post-merge main run [#69](https://github.com/sixtoast/Utetris-clean/actions/runs/51965202678) also passed.
+- Automatic Vercel production deployment `dpl_4LXW1zpD13ntjTBg3HfixZDAGVrB` reached READY. No manual deployment was initiated.
+- Added `packages/sim-core/src/blockfish-interop.ts` to replay Blockfish first-placement inputs through canonical UTetris SRS, lock and garbage-provenance logic. It handles one HOLD, tracks hold/preview transitions, and treats Blockfish `SD` as a sonic drop to landing rather than a one-cell soft drop.
+- Added `scripts/blockfish-compare.mjs` to replay every returned suggestion and report placement-opportunity matching, blocked inputs, original-garbage clears and whether a move is comparable to the current route-search model.
+- Real-solver comparison smoke [#14](https://github.com/sixtoast/Utetris-clean/actions/runs/51965924116) succeeded: 32/32 suggestions reproduced, 32/32 matched UTetris's geometric placement-opportunity set, zero rejected and zero blocked input paths. There were 19 HOLD and 13 no-HOLD suggestions. The top HOLD (rank 1) and top no-HOLD (rank 4) both cleared the original bottom garbage row.
+- The solver still reached its 50,000 queued-node cap (1,225 iterations, 77 ms). This is one synthetic position and a compatibility result, not a representative benchmark or proof of move quality.
+- PR #15 exact-head main CI is pending. The smoke workflow passed; do not merge until simulation tests, build and Chromium E2E pass on the exact head.
+- Next: review the full suggestion set, run at least 30 queue/rules-aligned 100L positions across three deterministic seeds, then add real-player Cheese replays and human review. Downstack is not complete.
 
 ---
-
 ## 2026-12-26 — Blockfish offline benchmark adapter
 
 **Repository:** `sixtoast/Utetris-clean`  
 **Base:** `549ceed4258234122b300fb1cb531b3f795f9b32`  
 **Branch:** `feat/blockfish-benchmark-harness`  
-**PR:** [#14](https://github.com/sixtoast/Utetris-clean/pull/14), latest implementation change before this status update `f4ea8c261527a0835d3bfc4f8c951abb48568794`
+**PR:** [#14](https://github.com/sixtoast/Utetris-clean/pull/14), merged at `3cf3d3f4af284203f5a62cb85596a5f671c9f757`
 
 - Re-audited the existing downstack implementation before adding work. The main branch already has bounded multi-piece routes, same-position first-placement opening comparisons and per-hole residue traces; no duplicate search feature was added.
 - Inspected Blockfish's public protobuf service and search implementation. Its returned rating is an abstract lower-is-preferred value within one analysis. The search objective is clearing the current bottom row, and the AI snapshot does not carry UTetris's future 100L refill sequence.
@@ -30,7 +32,7 @@
 - Smoke run [#8](https://github.com/sixtoast/Utetris-clean/actions/runs/51964016854) succeeded using source commit `739953f9331b7648f269fc52cff5aae330108ccd`: 32 suggestions, 19 HOLD and 13 no-HOLD; top suggestion `hold, ccw, ccw, hd`; highest-returned no-HOLD suggestion `ccw, hd`; 50,000 queued nodes, 1,225 iterations and 103 ms. The configured frontier cap was reached, so this is not an exhaustive result.
 - Added `packages/sim-core/test/blockfish-benchmark.test.ts` to reproduce the no-HOLD `ccw, hd` path with UTetris's canonical SRS engine and verify that it clears one original-garbage row. This is one synthetic cross-engine match, not general benchmark validation.
 - No Blockfish binary was available in the model runtime; the real executable ran in the ephemeral CI runner. No gameplay or player-facing UI code changed.
-- At the time this work-log entry was first written, exact-head CI was pending; it subsequently passed before merge (see the latest entry above). The representative 30-position 100L benchmark, wider canonical first-placement comparison and human replay review remain outstanding. Downstack is not complete.
+- Exact-head CI, the representative 30-position 100L benchmark, wider canonical first-placement comparison and human replay review remain outstanding. Downstack is not complete.
 
 ## 2026-12-26 — PR #13 merged; Sprint record integrity confirmed
 
