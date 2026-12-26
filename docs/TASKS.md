@@ -8,7 +8,7 @@ Earlier dated checklists below preserve the state recorded at the time; this sec
 - [x] Real Blockfish smoke [#21](https://github.com/sixtoast/Utetris-clean/actions/runs/51967147789) replayed all 32 suggestions through UTetris: 32/32 reproduced, 32/32 matched the placement-opportunity set, zero rejected and zero blocked paths.
 - [x] Added `scripts/blockfish-corpus.mjs` to create controlled post-lock 100L positions from three deterministic seeds, then reconstruct each generated replay through canonical playback before export.
 - [x] Added `scripts/blockfish-benchmark-batch.mjs` to run the solver across a corpus and replay every suggestion through the canonical UTetris first-placement adapter.
-- [x] Added a manual-only GitHub Actions workflow that builds the pinned Blockfish source and uploads the corpus plus per-position report. It does not run in gameplay or add a runtime dependency.
+- [x] Added a path-filtered GitHub Actions workflow with manual reruns that builds the pinned Blockfish source and uploads the corpus plus per-position report. It does not run in gameplay or add a runtime dependency.
 - [x] Authored tests for deterministic three-seed corpus generation, including the full 30-position target. These tests are not yet validated on CI.
 - [ ] Validate the exact PR #16 head with simulation/web-input tests, adapter/corpus tests, production build and Chromium E2E.
 - [ ] Run the manual 30-position benchmark and inspect the report, frontier caps, invalid paths and per-position outcomes.
