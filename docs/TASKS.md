@@ -444,3 +444,8 @@ The latest documentation checkpoint is `e97be61d7601a9835181bc1137db8d26bf8e275c
 ## Progressive replay retry hints — PR #10
 
 The retry's fixed generic hint text has been replaced with a three-step sequence grounded in the selected replay lock: piece/stack observation, recorded orientation and column relative to the retry's starting orientation, then exact pose and line-clear outcome. The final hint explicitly avoids claiming optimality. A focused unit regression test verifies the evidence is reflected accurately. Exact-head CI remains blocked by GitLab's exhausted quota; do not merge until validation succeeds.
+
+
+## Cheese terminal paint responsiveness
+
+A mobile Safari report showed a frozen Cheese board with no result panel. Replay verification and multiple coaching inspections were running synchronously immediately after the result overlay was revealed. The focused fix defers that work until after a browser frame/task boundary and guards against stale completion after a retry. A 390×844 Cheese terminal E2E viewport was added. Exact-head validation is pending; do not merge or deploy until checks pass.
