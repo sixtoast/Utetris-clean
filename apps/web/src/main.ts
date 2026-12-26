@@ -311,7 +311,7 @@ ROOT.innerHTML = `
             <p class="replay-move-review-footnote">These are replay-measured observations, not move grades. A line clear changes row geometry, so hole and height differences are not attributed to that lock. Use the board and queue to judge the wider position.</p>
             <section id="replay-coach-feedback" class="replay-coach-feedback" aria-labelledby="replay-coach-feedback-title">
               <div class="replay-coach-feedback-heading"><div><span class="eyebrow">OPTIONAL HUMAN REVIEW</span><h4 id="replay-coach-feedback-title">Was this explanation useful and correct?</h4></div><span id="replay-coach-feedback-count" class="controls-note">0 REVIEWS</span></div>
-              <p class="replay-coach-feedback-copy">Review the selected explanation, not the player. Feedback stays in memory until you export it; it is not uploaded or saved. The export includes the coaching text and your assessment, but excludes the replay, board, queue, seed and player/profile identifiers.</p>
+              <p class="replay-coach-feedback-copy">Review the selected explanation, not the player. Feedback stays in memory until you export it; it is not uploaded or saved. The export includes the coaching text and your assessment, but excludes replay data, board/queue state, seeds and generated player/profile identifiers. Notes are exported exactly as written, so do not include names or personal details.</p>
               <div class="replay-coach-feedback-fields">
                 <label for="replay-coach-feedback-assessment">ASSESSMENT</label>
                 <select id="replay-coach-feedback-assessment">
