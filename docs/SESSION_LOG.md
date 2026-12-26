@@ -11,6 +11,7 @@
 - Added strict exclusions for hold-used positions, invalid garbage provenance, a non-garbage bottom row, full rows and empty rows inside the occupied stack. Blockfish rows are encoded bottom-up.
 - Added deterministic mock-protocol and position-validation tests to the standard `npm test` command. These verify the adapter contract, not the external solver itself.
 - Added `docs/BLOCKFISH_BENCHMARK.md` with the fair-comparison procedure and the later chess-style coach direction. Blockfish is not bundled, linked or made a runtime dependency; its declared LGPL-2.1 licence is recorded.
+- Added a path-filtered GitHub Actions smoke workflow that builds the pinned Blockfish service in an ephemeral runner and runs a synthetic one-row 100L position through the real adapter. This does not replace the seeded replay benchmark.
 - No Blockfish binary was available in this environment, no real solver benchmark was run, and no solver results or move recommendations are claimed. No gameplay or UI code changed.
 - Exact-head CI, real 100L benchmark positions, canonical first-placement replay comparison and human review remain outstanding. Downstack is not complete.
 
