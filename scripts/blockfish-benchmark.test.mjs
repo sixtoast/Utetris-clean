@@ -40,7 +40,7 @@ function responseFixture() {
   ]);
   const suggestion = Buffer.concat([
     encodeVarintField(1, zigzag(3)),
-    encodeBytesField(2, Buffer.from([2, 6])),
+    encodeBytesField(2, Buffer.from([4, 2, 6])),
   ]);
   const analysis = Buffer.concat([
     encodeVarintField(1, 1),
@@ -127,8 +127,9 @@ test("decodes Blockfish suggestions, packed inputs and signed ratings", () => {
   assert.equal(decoded.id, 1);
   assert.deepEqual(decoded.stats, { nodes: 1234, iterations: 56, timeTakenMillis: 78 });
   assert.equal(decoded.suggestions[0].rating, "3");
-  assert.deepEqual(decoded.suggestions[0].inputs, ["cw", "hd"]);
-  assert.deepEqual(decoded.suggestions[0].firstPlacementInputs, ["cw", "hd"]);
+  assert.deepEqual(decoded.suggestions[0].inputs, ["hold", "cw", "hd"]);
+  assert.deepEqual(decoded.suggestions[0].firstPlacementInputs, ["hold", "cw", "hd"]);
+  assert.equal(decoded.suggestions[0].firstPlacementUsesHold, true);
   assert.deepEqual(decoded.suggestions[0].placements, [["cw", "hd"]]);
 });
 
@@ -149,6 +150,7 @@ test("runs the protobuf service protocol against a deterministic mock process", 
   assert.equal(result.stats.reportedIterations, 56);
   assert.equal(result.frontierLimitReached, false);
   assert.equal(result.suggestions[0].rating, "3");
-  assert.deepEqual(result.suggestions[0].firstPlacementInputs, ["cw", "hd"]);
+  assert.deepEqual(result.suggestions[0].firstPlacementInputs, ["hold", "cw", "hd"]);
+  assert.equal(result.suggestions[0].firstPlacementUsesHold, true);
   assert.match(result.interpretation.objective, /current bottom row/);
 });
