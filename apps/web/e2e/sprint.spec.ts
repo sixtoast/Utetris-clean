@@ -978,7 +978,7 @@ test("completes a live seeded 40-line Sprint through replay capture and baseline
   for (const privateField of ["replay", "board", "queue", "seed", "username", "profileId"]) {
     expect(feedbackExport.reviews[0]).not.toHaveProperty(privateField);
   }
-  await keyMomentNext.click();
+  await page.locator("#replay-key-moment-next").click();
   await expect(feedbackAssessment).toHaveValue("");
   await expect(feedbackNote).toHaveValue("");
   await expect(page.locator("#replay-coach-feedback-count")).toHaveText("1 REVIEW");
