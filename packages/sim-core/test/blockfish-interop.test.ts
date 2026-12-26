@@ -92,3 +92,59 @@ test("rejects incomplete or non-final Blockfish hard-drop paths", () => {
     reason: "hard-drop-must-be-final-input",
   });
 });
+
+test("replays HOLD from an occupied hold slot without consuming the preview queue", () => {
+  const result = replayBlockfishFirstPlacement({
+    ...smokePosition(),
+    activePiece: "T",
+    holdPiece: "I",
+    inputs: ["hold", "ccw", "hd"],
+  });
+
+  assert.equal(result.status, "reproduced");
+  if (result.status !== "reproduced") return;
+  assert.equal(result.firstPlacementUsesHold, true);
+  assert.equal(result.pieceUsed, "I");
+  assert.equal(result.holdAfter, "T");
+  assert.equal(result.matchedPlacementOpportunity, true);
+  assert.equal(result.comparableToCurrentRouteSearch, false);
+  assert.equal(result.garbageRowsCleared, 1);
+  assert.equal(result.nextActivePieceAfterLock, "T");
+  assert.deepEqual(result.previewPiecesAfterLock, ["O", "S", "Z"]);
+});
+
+test("reports blocked solver inputs instead of treating the path as fully applied", () => {
+  const result = replayBlockfishFirstPlacement({
+    ...smokePosition(),
+    inputs: ["left", "left", "left", "left", "ccw", "hd"],
+  });
+
+  assert.equal(result.status, "reproduced");
+  if (result.status !== "reproduced") return;
+  assert.ok(result.blockedActions.some((blocked) => blocked.action === "left"));
+  assert.equal(result.inputPathFullyApplied, false);
+});
+
+test("marks a fully applied solver input path explicitly", () => {
+  const result = replayBlockfishFirstPlacement({
+    ...smokePosition(),
+    inputs: ["ccw", "hd"],
+  });
+
+  assert.equal(result.status, "reproduced");
+  if (result.status !== "reproduced") return;
+  assert.deepEqual(result.blockedActions, []);
+  assert.equal(result.inputPathFullyApplied, true);
+});
+
+test("rejects more than one HOLD in a first-placement path", () => {
+  const result = replayBlockfishFirstPlacement({
+    ...smokePosition(),
+    inputs: ["hold", "hold", "ccw", "hd"],
+  });
+
+  assert.deepEqual(result, {
+    status: "rejected",
+    reason: "multiple-holds-in-one-placement",
+  });
+});
