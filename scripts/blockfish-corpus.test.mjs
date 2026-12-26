@@ -23,3 +23,15 @@ test("builds a repeatable three-seed corpus from canonical 100L Cheese replays",
     assert.equal(position.boardRowsBottomUp.length, 40);
   }
 });
+
+test("produces the target 30-position corpus across all three fixed seeds", () => {
+  const corpus = buildDeterministicBlockfishCorpus();
+  assert.equal(corpus.positions.length, 30);
+  assert.equal(corpus.seedRuns.length, 3);
+  assert.deepEqual(corpus.seedRuns.map((run) => run.positions), [10, 10, 10]);
+  assert.equal(new Set(corpus.positions.map((entry) => entry.position.positionId)).size, 30);
+  for (const entry of corpus.positions) {
+    validateBenchmarkPosition(entry.position);
+    assert.equal(entry.source.traceType, "synthetic-deterministic-inputs");
+  }
+});
