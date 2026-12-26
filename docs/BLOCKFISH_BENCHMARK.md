@@ -84,6 +84,7 @@ If Blockfish and UTetris disagree, the interface should show the evidence and di
 ## Current validation and remaining work
 
 - The adapter, protobuf framing/decoding and input guards are covered by Node built-in tests, added to npm test.
+- The dedicated Blockfish smoke workflow builds the pinned external solver and runs the adapter against a deterministic synthetic 100L position when the adapter changes. This validates the real protocol path, not benchmark quality.
 - CI must validate the exact PR head before this adapter is considered merged.
 - No Blockfish binary is bundled or run by the web client.
 - No real Blockfish benchmark result is claimed yet. A compatible solver executable and representative 100L replay positions are still required.
