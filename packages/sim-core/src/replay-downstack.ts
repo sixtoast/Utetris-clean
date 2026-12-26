@@ -1254,6 +1254,7 @@ export function inspectReplayPositionMultiPieceDownstackRoute(
     maxNodes?: number;
     maxCandidatesPerNode?: number;
     maxRoutes?: number;
+    objective?: MultiPieceDownstackRouteObjective;
   } = {},
 ): MultiPieceDownstackRouteResult | null {
   if (state.status !== "active" || !state.garbageMask) return null;
@@ -1275,6 +1276,7 @@ export function inspectReplayPositionMultiPieceDownstackRoute(
       maxNodes: searchOptions.maxNodes ?? DEFAULT_DOWNSTACK_ROUTE_NODE_BUDGET,
       maxCandidatesPerNode: searchOptions.maxCandidatesPerNode ?? DEFAULT_DOWNSTACK_ROUTE_CANDIDATES_PER_NODE,
       maxRoutes: searchOptions.maxRoutes ?? DEFAULT_DOWNSTACK_ROUTE_LIMIT,
+      objective: searchOptions.objective ?? "first-original-garbage-clear",
       ...(refill ? { refill } : {}),
     },
   );
