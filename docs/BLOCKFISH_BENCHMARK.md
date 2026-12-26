@@ -1,5 +1,19 @@
 # Blockfish downstack benchmark
 
+## Current status update — PR #18 (2026-12-26)
+
+This section supersedes older statements below that describe the bottom-row objective or full-line replay as outstanding. PR #16's optional initial-bottom-row objective is implemented; PR #18 implements complete multi-placement replay. PR #18 remains open pending explicit owner approval to merge.
+
+### Complete multi-placement replay
+
+The adapter replays each Blockfish suggestion one hard-drop-delimited placement at a time through UTetris's canonical placement, lock, line-clear and garbage-provenance rules. It carries the active piece, preview queue and held piece between locks, including HOLD-empty and HOLD-occupied transitions. When exact 100L refill metadata is supplied, it feeds the recorded hole sequence after eligible garbage clears and tracks generated/cleared cursors. Completed, partial and rejected sequences are distinguished; queue exhaustion, malformed segments, top-out and target completion are not silently presented as a complete solver line. Trailing inputs after the final hard drop and terminal HOLD-only extensions are reported separately.
+
+The 30-position synthetic benchmark produced 537 suggestions. All 537 first-placement paths reproduced and were fully applied. Complete-line replay completed 13/537 sequences within UTetris's known piece horizon; 524/537 ended at Blockfish's terminal HOLD-only extension after the known UTetris queue was exhausted. All 537 replayed prefixes were fully applied, so the 524 are solver-model boundary cases, not failed locks. Exact-refill versus no-refill replay showed 85/537 later landing divergences. All 30 UTetris bottom-row searches exhausted their 512-node budgets without retaining a route, which is inconclusive rather than proof that no route exists. All 30 Blockfish searches reached the configured 50,000-node frontier cap.
+
+Exact-head main CI [run #170](https://github.com/sixtoast/Utetris-clean/actions/runs/51979129241) passed simulation/web-input tests, browser build and Chromium E2E on source head `b601973065cfa1a57fd275057e2722daf0f99b61`. Dedicated benchmark [run](https://github.com/sixtoast/Utetris-clean/actions/runs/51979129267) and adapter smoke [run](https://github.com/sixtoast/Utetris-clean/actions/runs/51979129286) also passed. Vercel's separate status check is blocked by its build-rate limit; no manual deployment was initiated.
+
+This is compatibility/replay validation on a controlled synthetic corpus, not move grading, proof of Blockfish optimality or human-player evidence. Real-player 10L/18L/100L replay evaluation and human review remain required. Downstack coaching is not complete.
+
 **Status:** optional offline adapter and canonical first-placement replay are merged. PR #16 adds exact 100L refill metadata, a deterministic 30-position corpus and an objective-aligned first-placement comparison. The 30-position run and three-seed smoke both completed with zero retained UTetris routes clearing the initial bottom row. Human replay evaluation remains outstanding.  
 **Pinned source reference:** [blockfish/blockfish commit 739953f9331b7648f269fc52cff5aae330108ccd](https://github.com/blockfish/blockfish/commit/739953f9331b7648f269fc52cff5aae330108ccd), last updated 13 July 2025.  
 **Licence:** Blockfish declares LGPL-2.1. UTetris does not copy, vendor, link or bundle its source or executable.
