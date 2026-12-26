@@ -446,13 +446,14 @@ export function replayBlockfishPlacementSequence(
     previewPieces = replay.previewPiecesAfterLock;
   }
 
-  const completedAllPlacements = steps.length === placements.length;
+  const allPlacementsReplayed = steps.length === placements.length;
+  const completedAllPlacements = allPlacementsReplayed && terminalStatus !== "top-out";
   return {
     status: "reproduced",
     placementsRequested: placements.length,
     placementsReplayed: steps.length,
     completedAllPlacements,
-    allInputPathsFullyApplied: completedAllPlacements && steps.every((step) => step.inputPathFullyApplied),
+    allInputPathsFullyApplied: allPlacementsReplayed && steps.every((step) => step.inputPathFullyApplied),
     terminalStatus,
     steps,
     finalBoard: board.slice(),
