@@ -17,9 +17,9 @@ The service protocol contains:
 - an SRS-based shape table; the service's set-ruleset request is currently a no-op, so the adapter accepts only Guideline SRS;
 - a configurable node limit, result count and maximum placement count;
 - suggestions containing an abstract signed rating and input sequence;
-- search node, iteration and elapsed-time statistics.
+- solver-reported node/iteration counters and elapsed-time statistics. In the pinned source, the node counter is the live search-frontier size (incremented on push and decremented on pop), not cumulative expansions; the iteration counter counts rating updates and rejected sequences.
 
-Blockfish documents lower ratings as preferred **within that analysis**. The values are not calibrated move grades and must not be compared across unrelated positions, search budgets or engine versions.
+Blockfish documents lower ratings as preferred **within that analysis**. The values are not calibrated move grades and must not be compared across unrelated positions, search budgets or engine versions. Its reported node/iteration counters are also not total-work measurements; the adapter records them as reported and flags when the frontier cap is reached.
 
 The solver's search treats removal of the current bottom row as reaching its Cheese goal. Its AI snapshot state does not carry UTetris's 100L refill-hole sequence or original-garbage provenance. Therefore this benchmark compares the next bottom-most original-garbage row, not a complete 100L run or the globally best 100L strategy. The UTetris route search remains responsible for exact provenance and deterministic 100L refill evidence.
 
