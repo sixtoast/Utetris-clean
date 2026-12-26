@@ -1,5 +1,9 @@
 #!/usr/bin/env node
 import { readFile, writeFile } from "node:fs/promises";
+import { pathToFileURL } from "node:url";
+import { pushCheeseGarbageRow } from "../packages/sim-core/src/cheese-garbage.ts";
+import { createSpawnState } from "../packages/sim-core/src/pieces.ts";
+import { inspectMultiPieceDownstackRoute } from "../packages/sim-core/src/replay-downstack.ts";
 import { replayBlockfishFirstPlacement } from "../packages/sim-core/src/blockfish-interop.ts";
 import { fingerprintBenchmarkPosition, validateBenchmarkPosition } from "./blockfish-benchmark.mjs";
 
@@ -35,6 +39,67 @@ function toBoard(rows, maskRows) {
   return { board, garbageMask };
 }
 
+function sameLanding(left, right) {
+  return left.type === right.type &&
+    left.orientation === right.orientation &&
+    left.x === right.x &&
+    left.y === right.y;
+}
+
+function sameCells(left, right) {
+  return Array.isArray(right) && left.length === right.length &&
+    left.every((cell, index) => cell === right[index]);
+}
+
+function applyRefillToReplay(replay, refill) {
+  let board = replay.resultingBoard.slice();
+  let garbageMask = replay.resultingGarbageMask.slice();
+  let rowsFed = 0;
+  const objectiveComplete = refill.rowsCleared + replay.garbageRowsCleared >= refill.rowsTarget;
+  if (!objectiveComplete && replay.garbageRowsCleared > 0) {
+    const remainingToGenerate = refill.rowsTarget - refill.rowsGenerated;
+    const rowsToFeed = Math.min(replay.garbageRowsCleared, remainingToGenerate);
+    for (let index = 0; index < rowsToFeed; index += 1) {
+      const hole = refill.holes[refill.rowsGenerated + index];
+      if (hole === undefined) throw new Error("100L refill sequence is incomplete for this comparison");
+      const fed = pushCheeseGarbageRow(board, garbageMask, hole);
+      board = fed.board;
+      garbageMask = fed.garbageMask;
+      rowsFed += 1;
+    }
+  }
+  return { board, garbageMask, rowsFed };
+}
+
+function routeMatchForReplay(replay, routeSearch, refill) {
+  if (replay.status !== "reproduced") return { status: "not-replayed" };
+  if (replay.firstPlacementUsesHold) {
+    return { status: "not-comparable-hold-not-modelled", retainedLandingMatches: 0, retainedOutcomeMatches: 0 };
+  }
+  if (!routeSearch || !refill) return { status: "not-run-missing-refill-metadata" };
+
+  const firstSteps = routeSearch.routes.flatMap((route) => route.length > 0 ? [route[0]] : []);
+  const landingMatches = firstSteps.filter((step) => sameLanding(step.landing, replay.landing));
+  const expected = applyRefillToReplay(replay, refill);
+  const outcomeMatches = landingMatches.filter((step) =>
+    step.garbageRowsCleared === replay.garbageRowsCleared &&
+    step.linesCleared === replay.linesCleared &&
+    step.garbageRowsFed === expected.rowsFed &&
+    sameCells(expected.board, step.board) &&
+    sameCells(expected.garbageMask, step.garbageMask)
+  );
+
+  return {
+    status: outcomeMatches.length > 0
+      ? "matched-bounded-route-witness"
+      : landingMatches.length > 0
+        ? "landing-matched-but-refill-outcome-differed"
+        : "not-observed-within-bounded-route-search",
+    retainedLandingMatches: landingMatches.length,
+    retainedOutcomeMatches: outcomeMatches.length,
+  };
+}
+
 function summariseReplay(replay) {
   if (replay.status !== "reproduced") return replay;
   return {
@@ -59,30 +124,24 @@ function summariseReplay(replay) {
   };
 }
 
-async function main() {
-  const args = process.argv.slice(2);
-  const inputPath = option(args, "--input");
-  const resultPath = option(args, "--result");
-  const outputPath = option(args, "--output");
-  if (!inputPath || !resultPath) {
-    throw new Error("Usage: node --experimental-strip-types scripts/blockfish-compare.mjs --input position.json --result blockfish-result.json [--output comparison.json]");
-  }
-
-  const [rawPosition, result] = await Promise.all([
-    readFile(inputPath, "utf8").then(JSON.parse),
-    readFile(resultPath, "utf8").then(JSON.parse),
-  ]);
+/**
+ * Compare one exact Blockfish result with UTetris's canonical first-placement
+ * replay and, when supplied, the bounded multi-piece route witnesses.
+ * Missing route witnesses are never treated as proof that a route is impossible.
+ */
+export function compareBlockfishResult(rawPosition, result, routeSearchOptions = {}) {
   const position = validateBenchmarkPosition(rawPosition);
   if (result.position?.positionId !== position.positionId) {
     throw new Error("Position ID mismatch between input and Blockfish result");
   }
   if (result.positionFingerprint !== fingerprintBenchmarkPosition(position)) {
-    throw new Error("Position fingerprint mismatch; regenerate the Blockfish result from this exact board, queue and hold state");
+    throw new Error("Position fingerprint mismatch; regenerate the Blockfish result from this exact board, queue, hold state and refill cursor");
   }
   if (result.position?.activePiece !== position.activePiece ||
       JSON.stringify(result.position?.previewPieces) !== JSON.stringify(position.previewPieces) ||
-      result.position?.holdPiece !== position.holdPiece) {
-    throw new Error("Piece queue or hold state mismatch between input and Blockfish result");
+      result.position?.holdPiece !== position.holdPiece ||
+      JSON.stringify(result.position?.utetrisRefill ?? null) !== JSON.stringify(position.utetrisRefill ?? null)) {
+    throw new Error("Piece queue, hold state or UTetris refill cursor mismatch between input and Blockfish result");
   }
   if (!Array.isArray(result.suggestions) || result.suggestions.length === 0) {
     throw new Error("Blockfish result contains no suggestions");
@@ -92,6 +151,18 @@ async function main() {
     position.boardRowsBottomUp,
     position.garbageMaskRowsBottomUp,
   );
+  const routeSearch = position.utetrisRefill
+    ? inspectMultiPieceDownstackRoute(
+      board,
+      garbageMask,
+      [position.activePiece, ...position.previewPieces],
+      {
+        initialPieceState: createSpawnState(position.activePiece),
+        ...routeSearchOptions,
+        refill: position.utetrisRefill,
+      },
+    )
+    : null;
 
   const comparisons = result.suggestions.map((suggestion, index) => {
     const replay = replayBlockfishFirstPlacement({
@@ -113,6 +184,7 @@ async function main() {
       holdClassificationMatches:
         replay.status === "reproduced" &&
         replay.firstPlacementUsesHold === suggestion.firstPlacementUsesHold,
+      utetrisRouteMatch: routeMatchForReplay(replay, routeSearch, position.utetrisRefill),
     };
   });
 
@@ -122,8 +194,8 @@ async function main() {
   const topNoHold = comparisons.find((entry) => !entry.blockfishFirstPlacementUsesHold) ?? null;
   const topHold = comparisons.find((entry) => entry.blockfishFirstPlacementUsesHold) ?? null;
 
-  const report = {
-    schemaVersion: 1,
+  return {
+    schemaVersion: 2,
     engine: result.engine,
     utetrisRevision: result.utetrisRevision ?? null,
     position: result.position,
@@ -131,6 +203,22 @@ async function main() {
       stats: result.stats,
       frontierLimitReached: result.frontierLimitReached,
       suggestionLimit: result.config?.suggestionLimit ?? null,
+    },
+    utetrisRouteSearch: routeSearch ? {
+      status: routeSearch.status,
+      pieces: routeSearch.pieces,
+      nodesExpanded: routeSearch.nodesExpanded,
+      nodesDiscovered: routeSearch.nodesDiscovered,
+      candidatesExamined: routeSearch.candidatesExamined,
+      searchComplete: routeSearch.searchComplete,
+      nodeBudget: routeSearch.nodeBudget,
+      candidatesPerNode: routeSearch.candidatesPerNode,
+      candidateSamplingLimited: routeSearch.candidateSamplingLimited,
+      routeLimit: routeSearch.routeLimit,
+      routeLimitReached: routeSearch.routeLimitReached,
+      retainedRoutes: routeSearch.routes.length,
+    } : {
+      status: "not-run-missing-refill-metadata",
     },
     summary: {
       suggestionsReturned: result.suggestions.length,
@@ -144,6 +232,12 @@ async function main() {
       holdBottomGarbageClears: hold.filter((entry) => entry.bottomGarbageRowCleared).length,
       noHoldOpportunityMatches: noHold.filter((entry) => entry.matchedPlacementOpportunity).length,
       holdOpportunityMatches: hold.filter((entry) => entry.matchedPlacementOpportunity).length,
+      noHoldRouteWitnessMatches: noHold.filter((entry) =>
+        entry.utetrisRouteMatch?.status === "matched-bounded-route-witness").length,
+      noHoldLandingOnlyRouteMatches: noHold.filter((entry) =>
+        entry.utetrisRouteMatch?.status === "landing-matched-but-refill-outcome-differed").length,
+      noHoldNotObservedInRouteSearch: noHold.filter((entry) =>
+        entry.utetrisRouteMatch?.status === "not-observed-within-bounded-route-search").length,
     },
     topSuggestion: comparisons[0] ?? null,
     topHoldSuggestion: topHold,
@@ -152,18 +246,37 @@ async function main() {
     interpretation: [
       "Blockfish ratings rank suggestions only within this single analysis; they are not calibrated move grades or proof of optimality.",
       "A reached frontier cap means the Blockfish search was budget-limited.",
-      "No-HOLD first placements are the common comparison subset for the current UTetris multi-piece route search.",
-      "HOLD first placements are replayed through the canonical engine but are outside the current route-search model.",
+      "No-HOLD first placements are compared with UTetris's bounded multi-piece route witnesses only when the exact 100L refill sequence and cursor are present.",
+      "A route-witness match means the same first landing and post-refill board/provenance state appears in a retained UTetris route.",
+      "A missing route witness means only that it was not observed within UTetris's node, candidate-sampling and route-retention limits; it does not prove the route is impossible.",
+      "HOLD first placements are replayed through the canonical engine but remain outside the current multi-piece route-search model.",
       "A reproduced placement validates input/landing compatibility; it does not by itself validate a multi-piece route or player move grade.",
     ],
   };
+}
 
+async function main() {
+  const args = process.argv.slice(2);
+  const inputPath = option(args, "--input");
+  const resultPath = option(args, "--result");
+  const outputPath = option(args, "--output");
+  if (!inputPath || !resultPath) {
+    throw new Error("Usage: node --experimental-strip-types scripts/blockfish-compare.mjs --input position.json --result blockfish-result.json [--output comparison.json]");
+  }
+
+  const [rawPosition, result] = await Promise.all([
+    readFile(inputPath, "utf8").then(JSON.parse),
+    readFile(resultPath, "utf8").then(JSON.parse),
+  ]);
+  const report = compareBlockfishResult(rawPosition, result);
   const json = `${JSON.stringify(report, null, 2)}\n`;
   if (outputPath) await writeFile(outputPath, json);
   else process.stdout.write(json);
 }
 
-main().catch((error) => {
-  process.stderr.write(`Blockfish comparison failed: ${error instanceof Error ? error.message : String(error)}\n`);
-  process.exitCode = 1;
-});
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  main().catch((error) => {
+    process.stderr.write(`Blockfish comparison failed: ${error instanceof Error ? error.message : String(error)}\n`);
+    process.exitCode = 1;
+  });
+}
