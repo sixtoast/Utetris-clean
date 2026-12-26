@@ -41,15 +41,21 @@ describe("local coaching feedback", () => {
       generatedAt: "2026-12-26T12:00:00.000Z",
       privacy: {
         includesReplayData: false,
-        includesPlayerIdentifiers: false,
-        includesBoardOrQueue: false,
+        includesGeneratedPlayerIdentifiers: false,
+        includesBoardOrQueueState: false,
+        notesAreUserSupplied: true,
       },
       reviews: [review],
     });
     const serialised = serialiseCoachFeedbackExport([input], "2026-12-26T12:00:00.000Z");
-    for (const forbidden of ["private-player", "profile-secret", "private-seed", "private replay", "board", "queue"]) {
+    for (const forbidden of ["private-player", "profile-secret", "private-seed", "private replay"]) {
       assert.equal(serialised.includes(forbidden), false);
     }
+    assert.equal("board" in exported.reviews[0]!, false);
+    assert.equal("queue" in exported.reviews[0]!, false);
+    assert.equal("seed" in exported.reviews[0]!, false);
+    assert.equal("username" in exported.reviews[0]!, false);
+    assert.equal("profileId" in exported.reviews[0]!, false);
   });
 
   it("sorts feedback by move number without changing the event identity", () => {
