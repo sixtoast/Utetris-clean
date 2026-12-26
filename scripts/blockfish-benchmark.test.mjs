@@ -175,10 +175,17 @@ test("fingerprints the exact normalized board, garbage provenance, queue and hol
   );
 });
 
-test("validates exact 100L refill holes against the visible garbage rows", () => {
+test("validates exact 100L refill holes in their top-down generation order", () => {
   const position = positionFixture();
+  const holes = Array.from({ length: 100 }, (_, index) => index % 10);
+  position.boardRowsBottomUp = Array.from({ length: 40 }, (_, bottomY) => {
+    if (bottomY >= 10) return "..........";
+    const hole = holes[9 - bottomY];
+    return Array.from({ length: 10 }, (_, column) => column === hole ? "." : "G").join("");
+  });
+  position.garbageMaskRowsBottomUp = [...position.boardRowsBottomUp];
   position.utetrisRefill = {
-    holes: Array(100).fill(4),
+    holes,
     rowsGenerated: 10,
     rowsCleared: 0,
     rowsTarget: 100,
@@ -187,6 +194,8 @@ test("validates exact 100L refill holes against the visible garbage rows", () =>
   const validated = validateBenchmarkPosition(position);
   assert.equal(validated.utetrisRefill.rowsGenerated, 10);
   assert.equal(validated.visibleGarbageRows, 10);
+  assert.equal(validated.boardRowsBottomUp[0].indexOf("."), 9);
+  assert.equal(validated.boardRowsBottomUp[9].indexOf("."), 0);
 });
 
 test("rejects a refill cursor or hole sequence that does not match the board", () => {
