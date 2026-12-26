@@ -1,3 +1,18 @@
+## 2026-12-26 — PR #18 merged; Blockfish multi-placement replay integrated
+
+**Repository:** `sixtoast/Utetris-clean`  
+**PR:** [#18](https://github.com/sixtoast/Utetris-clean/pull/18)  
+**Validated PR head:** `185ae51e3baf58876e3426d7b4ef545bc330c943`  
+**Merge commit:** `6445eea003d6b1f964822ae08aa74cbf51549ae5`
+
+- PR #18 was merged after explicit owner approval and exact-head validation. No review threads were outstanding.
+- UTetris CI [run #171](https://github.com/sixtoast/Utetris-clean/actions/runs/51981230089) passed simulation/web-input tests, browser build and Chromium E2E. Blockfish adapter smoke [#100](https://github.com/sixtoast/Utetris-clean/actions/runs/51981230102) and 30-position benchmark [#65](https://github.com/sixtoast/Utetris-clean/actions/runs/51981230075) also passed.
+- The 30-position synthetic benchmark replayed 537 suggestions: 537/537 first placements reproduced and were applied; 13/537 full sequences completed within the known UTetris queue; 524/537 ended at Blockfish's terminal HOLD-only extension. Exact-refill/no-refill replay showed 85 later landing divergences. All 30 bounded UTetris bottom-row searches exhausted the 512-node budget without a retained route; this is inconclusive.
+- Vercel's separate status check remained blocked by its free build-rate limit. No manual deployment was initiated. No physical device testing is claimed.
+- **Next:** real-player, consented 10L/18L/100L replay evaluation and human review. Synthetic solver evidence is not human-play evidence. Downstack coaching remains incomplete.
+
+---
+
 ## 2026-12-26 — Complete Blockfish multi-placement replay validated (PR #18)
 
 **Repository:** `sixtoast/Utetris-clean`  
