@@ -1130,6 +1130,7 @@ function renderReplayMoveReviewAlternatives(selected: ReplayMoveReview | null): 
 
 function renderCheeseDownstackCoaching(
   observations: ReturnType<typeof inspectReplayDownstackOpportunities>,
+  sourceReplay: ReplayRecord,
 ): void {
   replayAnalyticsElement.replaceChildren();
 
@@ -1465,10 +1466,6 @@ function renderCheeseDownstackCoaching(
         observation.tick,
         observation.practicePlacements,
       );
-      // Capture the verified replay alongside the derived practice action.
-      // This keeps export tied to the exact source replay even if the active
-      // training transition changes other replay state.
-      const sourceReplay = lastReplay;
       const history = document.createElement("p");
       history.className = "replay-analytics-note";
       history.dataset.downstackPositionHistory = practiceScenario.scenarioKey;
@@ -2002,7 +1999,7 @@ replayFileInput.addEventListener("change", async () => {
         multiLineClearDrillElement, hardDropDrillElement, dasArrDrillElement,
         cleanStackDrillElement, softDropDrillElement,
       ]) element.hidden = true;
-      renderCheeseDownstackCoaching(downstackObservations);
+      renderCheeseDownstackCoaching(downstackObservations, replay);
       renderPlacementContinuation(placementContinuation);
       const summary = document.createElement("p");
       summary.className = verifiedCheese.result?.status === "complete" ? "replay-valid" : "replay-partial";
@@ -2454,7 +2451,7 @@ function finishCheeseRun(result: NonNullable<ReturnType<typeof getSimulationResu
     summary.className = complete ? "replay-valid" : "replay-partial";
     summary.textContent = "VERIFIED CHEESE RUN · " + rowsCleared + "/" + rowsTarget + " original garbage rows · " + cellsCleared + " original garbage cells · " + result.piecesLocked + " pieces · " + formatTime(result.elapsedTicks);
     replayResultSummary.replaceChildren(summary);
-    renderCheeseDownstackCoaching(downstackObservations);
+    renderCheeseDownstackCoaching(downstackObservations, replay);
     renderPlacementContinuation(placementContinuation);
     exportReplayButton.hidden = false;
     viewAnalysisButton.hidden = false;
