@@ -2185,6 +2185,7 @@ let completeLineInitialLines = 0;
 let completeLineInitialGarbageRows = 0;
 let completeLineScenario: PreparedTrainingScenario | null = null;
 let lastReplay: ReplayRecord | null = null;
+let replayDownstackSourceReplay: ReplayRecord | null = null;
 let replayRetryReturnState: {
   playback: ReplayPlaybackSession;
   snapshot: ReplayPlaybackSnapshot;
@@ -2321,6 +2322,7 @@ function startRun(mode: GameMode = currentMode, seedOverride: SeedWordsHex | nul
   nextSeedOverride = null;
   recordedEvents = [];
   lastReplay = null;
+  replayDownstackSourceReplay = null;
   replayPlaybackRunning = false;
   replayPlayback = null;
   replayPlaybackSnapshot = null;
@@ -2677,7 +2679,8 @@ function startTrainingScenario(
   const replayCheesePosition = replayDownstack || (replayPlacement && scenario.initialState.garbageMask !== undefined);
   // Capture the verified source replay before changing modes or abandoning any
   // previous practice. Replay-derived practice must not discard its source.
-  const sourceReplay = replayDownstack ? (sourceReplayOverride ?? lastReplay) : null;
+  const sourceReplay = replayDownstack ? (sourceReplayOverride ?? replayDownstackSourceReplay ?? lastReplay) : null;
+  if (replayDownstack) replayDownstackSourceReplay = sourceReplay;
   if (simulation?.status === "active" && !holdPracticeMode && !rotationPracticeMode && !completeLineTrainingMode) {
     completeLineStatusElement.textContent = "FINISH YOUR SPRINT FIRST";
     completeLineFeedbackElement.textContent = "A lesson cannot interrupt an active run.";
@@ -3918,6 +3921,13 @@ function render(): void {
   const percent = Math.min(100, (objectiveProgress / objectiveTarget) * 100);
   progressFill.style.width = `${percent}%`;
   progressPercent.textContent = `${Math.round(percent)}%`;
+  if (completeLineTrainingMode && completeLineScenario?.id === "replay-downstack") {
+    // The replay is the immutable source for this practice attempt. Re-derive
+    // its export availability on every render so terminal-state/UI transitions
+    // cannot accidentally hide the original replay during a retry.
+    lastReplay = replayDownstackSourceReplay;
+    exportReplayButton.hidden = replayDownstackSourceReplay === null;
+  }
   holdElement.replaceChildren(makePiecePreview(state.heldPiece, true));
   nextElement.replaceChildren(...getPreviewPieces(state.queue).map((piece, index) => {
     const item = document.createElement("div");
