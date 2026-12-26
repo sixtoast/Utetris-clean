@@ -336,3 +336,26 @@ test("detects top-out caused by an exact refill row pushing occupancy into the h
   assert.equal(result.steps[0]?.garbageRowsFed, 1);
   assert.equal(result.nextActivePiece, null);
 });
+
+
+test("reports every input applied when the final lock itself causes top-out, but not a completed run", () => {
+  const position = smokePosition();
+  position.board[20 * BOARD_WIDTH] = 1;
+  const result = replayBlockfishPlacementSequence({
+    ...position,
+    placements: [["ccw", "hd"]],
+    refill: {
+      holes: [4, 5, 6],
+      rowsGenerated: 1,
+      rowsCleared: 0,
+      rowsTarget: 3,
+    },
+  });
+
+  assert.equal(result.status, "reproduced");
+  if (result.status !== "reproduced") return;
+  assert.equal(result.placementsReplayed, 1);
+  assert.equal(result.completedAllPlacements, false);
+  assert.equal(result.allInputPathsFullyApplied, true);
+  assert.equal(result.terminalStatus, "top-out");
+});
