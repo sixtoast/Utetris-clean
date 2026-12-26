@@ -27,6 +27,17 @@ function positionFixture() {
   };
 }
 
+function positionWithRefillFixture() {
+  const position = positionFixture();
+  position.utetrisRefill = {
+    holes: Array(100).fill(4),
+    rowsGenerated: 10,
+    rowsCleared: 0,
+    rowsTarget: 100,
+  };
+  return position;
+}
+
 function zigzag(value) {
   const n = BigInt(value);
   return n >= 0n ? n << 1n : ((-n) << 1n) - 1n;
@@ -99,6 +110,37 @@ test("validates a canonical 100L post-lock Cheese position", () => {
   assert.equal(position.visibleGarbageRows, 10);
   assert.equal(position.occupiedRows, 10);
   assert.deepEqual(position.previewPieces, ["T", "O", "S", "Z"]);
+});
+
+test("validates the exact 100L refill cursor and visible garbage holes", () => {
+  const position = validateBenchmarkPosition(positionWithRefillFixture());
+  assert.deepEqual(position.utetrisRefill, {
+    holes: Array(100).fill(4),
+    rowsGenerated: 10,
+    rowsCleared: 0,
+    rowsTarget: 100,
+  });
+});
+
+test("rejects refill metadata that disagrees with visible garbage rows or hole columns", () => {
+  const wrongCursor = positionWithRefillFixture();
+  wrongCursor.utetrisRefill.rowsGenerated = 11;
+  assert.throws(() => validateBenchmarkPosition(wrongCursor), /cursor consistent/);
+
+  const wrongHole = positionWithRefillFixture();
+  wrongHole.utetrisRefill.holes[9] = 3;
+  assert.throws(() => validateBenchmarkPosition(wrongHole), /recorded 100L refill sequence/);
+});
+
+test("includes the future 100L refill sequence in the position fingerprint", () => {
+  const first = validateBenchmarkPosition(positionWithRefillFixture());
+  const second = positionWithRefillFixture();
+  second.utetrisRefill.holes[50] = 3;
+  const changed = validateBenchmarkPosition(second);
+  assert.notEqual(
+    fingerprintBenchmarkPosition(first),
+    fingerprintBenchmarkPosition(changed),
+  );
 });
 
 test("rejects positions whose hold has already been used", () => {
