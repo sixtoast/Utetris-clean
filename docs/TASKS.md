@@ -1,3 +1,13 @@
+## 2026-12-26 — PR #10 merged; Sprint result-record audit started
+
+- [x] PR [#10](https://github.com/sixtoast/Utetris-clean/pull/10) squash-merged at `9c1f1a5aaa1b5553825100864e51ca3eb91f64a6` after exact final PR-head CI passed.
+- [x] Exact final PR-head run [#38](https://github.com/sixtoast/Utetris-clean/actions/runs/51934494694): 537 simulation tests, 83 web-input tests, production build, and 54/54 Chromium E2E passed.
+- [x] Confirmed Vercel production deployment for the merge commit reached READY; production alias is https://utetris-clean.vercel.app.
+- [x] Started the focused Sprint audit with an E2E regression for failed-run record integrity: preserve PB and Foundations baseline, count the failed attempt, and retain its verified replay.
+- [ ] Validate the new regression on the exact feature-branch head and inspect the broader Sprint journey before claiming the audit complete.
+- [ ] Physical iPhone/mobile Safari validation remains outstanding.
+- [ ] Downstack remains incomplete pending varied real-player 10L/18L/100L replays, representative coverage, human review, and fair optional Blockfish comparison.
+
 ## 2026-12-26 — exact-head validation after replay-inspector visibility fix
 
 - [x] Confirmed replay-derived downstack practice retains the Replay Inspector only when a verified source replay exists; ordinary active gameplay still hides it.
