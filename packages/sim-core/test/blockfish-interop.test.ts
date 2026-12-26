@@ -362,3 +362,25 @@ test("reports every input applied when the final lock itself causes top-out, but
   assert.equal(result.allInputPathsFullyApplied, true);
   assert.equal(result.terminalStatus, "top-out");
 });
+
+
+test("labels Blockfish's hold-only tail after queue exhaustion as non-spawnable in UTetris", () => {
+  const result = replayBlockfishPlacementSequence({
+    ...smokePosition(),
+    previewPieces: ["T"],
+    placements: [
+      ["hold", "hd"],
+      ["hold", "hd"],
+    ],
+  });
+
+  assert.equal(result.status, "partial");
+  if (result.status !== "partial") return;
+  assert.equal(
+    result.reason,
+    "blockfish-hold-only-terminal-placement-not-spawnable-in-utetris",
+  );
+  assert.equal(result.placementsReplayed, 1);
+  assert.equal(result.holdPiece, "I");
+  assert.equal(result.nextActivePiece, null);
+});
