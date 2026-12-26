@@ -879,7 +879,7 @@ export function inspectMultiPieceDownstackRoute(
         }
       }
       const objectiveReached = objective === "initial-bottom-garbage-row-clear"
-        ? targetGarbageRowCleared
+        ? targetGarbageRowCleared && !topOut
         : cleared.garbageRowsCleared > 0;
       if (objectiveReached) {
         const routeEndKey = `${route.length}:${downstackSearchStateKey(nextBoard, nextGarbageMask)}:${totalLinesCleared}:${peakAggregateHeight}:${peakMaxHeight}`;
