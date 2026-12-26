@@ -17,8 +17,8 @@ import { compareBlockfishFirstPlacementToRouteSearch } from "../packages/sim-cor
 
 const WIDTH = 10;
 const HEIGHT = 40;
-// Offline comparison uses the route engine's maximum supported bounds rather
-// than its smaller production coaching budget. Results remain explicitly bounded.
+// Offline comparison uses a higher, still bounded budget than production
+// coaching while keeping the 30-position run practical.
 const UTETRIS_ROUTE_LIMITS = {
   maxNodes: 256,
   maxCandidatesPerNode: 32,
