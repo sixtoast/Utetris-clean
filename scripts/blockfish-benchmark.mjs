@@ -5,6 +5,7 @@
  * This is a benchmark tool, not a runtime dependency. It speaks Blockfish's
  * length-delimited protobuf service protocol using Node built-ins only.
  */
+import { createHash } from "node:crypto";
 import { readFile, writeFile } from "node:fs/promises";
 import { spawn } from "node:child_process";
 import { pathToFileURL } from "node:url";
@@ -55,6 +56,23 @@ function encodeAnalyze(position, id) {
   const snapshot = Buffer.concat(snapshotFields);
   const analyze = Buffer.concat([encodeVarintField(1, id), encodeBytesField(2, snapshot)]);
   return encodeBytesField(3, analyze);
+}
+
+export function fingerprintBenchmarkPosition(position) {
+  const canonical = {
+    schemaVersion: position.schemaVersion,
+    positionId: position.positionId,
+    mode: position.mode,
+    target: position.target,
+    ruleset: position.ruleset,
+    holdUsedThisPiece: position.holdUsedThisPiece,
+    activePiece: position.activePiece,
+    previewPieces: position.previewPieces.slice(0, 4),
+    holdPiece: position.holdPiece,
+    boardRowsBottomUp: position.boardRowsBottomUp,
+    garbageMaskRowsBottomUp: position.garbageMaskRowsBottomUp,
+  };
+  return createHash("sha256").update(JSON.stringify(canonical)).digest("hex");
 }
 
 export function validateBenchmarkPosition(position) {
@@ -340,6 +358,7 @@ export async function runBlockfish(positionInput, options = {}) {
     return {
       schemaVersion: 1,
       benchmark: "blockfish-offline-cheese",
+      positionFingerprint: fingerprintBenchmarkPosition(position),
       position: {
         positionId: position.positionId,
         target: 100,
