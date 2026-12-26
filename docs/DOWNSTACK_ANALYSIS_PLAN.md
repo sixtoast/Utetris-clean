@@ -115,7 +115,7 @@ The current implementation is bounded recursive DFS, not BFS. A missing witness 
 **Owner priority:** finish downstack coaching before moving to finesse, lookahead, T-spins or openers.  
 **Scope:** replay analysis and guided practice for Cheese 10L, 18L and 100L. No live multiplayer, paid service or mandatory external dependency.
 
-**Solver research:** see [DOWNSTACK_SOLVER_RESEARCH.md](DOWNSTACK_SOLVER_RESEARCH.md). Blockfish remains the closest Cheese-specific benchmark candidate, not a trusted oracle or runtime dependency; other bots are useful references but are not proven Cheese replacements.
+**Solver research:** see [DOWNSTACK_SOLVER_RESEARCH.md](DOWNSTACK_SOLVER_RESEARCH.md) and [BLOCKFISH_BENCHMARK.md](BLOCKFISH_BENCHMARK.md). An optional offline Blockfish protobuf adapter is now authored, but no real solver benchmark has run. Blockfish is not a trusted oracle or runtime dependency; its snapshot objective is the current bottom-row clear and it does not model UTetris's future 100L refill sequence.
 
 ## Purpose
 
