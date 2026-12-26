@@ -28,6 +28,7 @@ import { inspectReplayHoldSwaps, inspectReplayRotationPlacements, inspectReplayL
 import { inspectReplayPlacementOpportunities } from "../../../packages/sim-core/src/replay-placement-opportunity.ts";
 import { inspectReplayStacking, measureStackingBoard, type ReplayStackingObservation } from "../../../packages/sim-core/src/replay-stacking.ts";
 import { findAdjacentReplayKeyMoment, identifyReplayKeyMoments, sampleReplayMoveReview, type ReplayKeyMoment, type ReplayMoveReview, type ReplayDownstackKeyMomentEvidence } from "./replay-review.ts";
+import { createCoachFeedbackEntry, createCoachFeedbackExport, type CoachFeedbackAssessment, type CoachFeedbackEntry } from "./replay-review-feedback.ts";
 import { inspectGarbageOpenings, inspectNextPieceGarbageOpportunities, inspectTwoPieceSetupRoutes, inspectThreePieceRecoveryRoute, inspectReplayDownstackOpportunities } from "../../../packages/sim-core/src/replay-downstack.ts";
 import { isReplayStepDisabled } from "./replay-controls.ts";
 import { DEFAULT_SPRINT_FOUNDATIONS_PROGRESS, parseSprintFoundationsProgress, serializeSprintFoundationsProgress } from "./sprint-foundations.ts";
@@ -308,6 +309,28 @@ ROOT.innerHTML = `
               <div id="replay-move-review-alternatives-boards" class="replay-move-review-alternatives-boards"></div>
             </section>
             <p class="replay-move-review-footnote">These are replay-measured observations, not move grades. A line clear changes row geometry, so hole and height differences are not attributed to that lock. Use the board and queue to judge the wider position.</p>
+            <section id="replay-coach-feedback" class="replay-coach-feedback" aria-labelledby="replay-coach-feedback-title">
+              <div class="replay-coach-feedback-heading"><div><span class="eyebrow">OPTIONAL HUMAN REVIEW</span><h4 id="replay-coach-feedback-title">Was this explanation useful and correct?</h4></div><span id="replay-coach-feedback-count" class="controls-note">0 REVIEWS</span></div>
+              <p class="replay-coach-feedback-copy">Review the selected explanation, not the player. Feedback stays in memory until you export it; it is not uploaded or saved. The export includes the coaching text and your assessment, but excludes the replay, board, queue, seed and player/profile identifiers.</p>
+              <div class="replay-coach-feedback-fields">
+                <label for="replay-coach-feedback-assessment">ASSESSMENT</label>
+                <select id="replay-coach-feedback-assessment">
+                  <option value="">CHOOSE AN ASSESSMENT</option>
+                  <option value="accurate">Accurate</option>
+                  <option value="unclear">Unclear</option>
+                  <option value="misleading">Misleading</option>
+                  <option value="unsupported">Unsupported by the replay</option>
+                </select>
+                <label for="replay-coach-feedback-note">NOTE · OPTIONAL · MAX 500 CHARACTERS</label>
+                <textarea id="replay-coach-feedback-note" rows="2" maxlength="500" placeholder="What evidence supports your assessment?"></textarea>
+              </div>
+              <div class="replay-coach-feedback-actions">
+                <button id="replay-coach-feedback-save" class="secondary-button" type="button" disabled>ADD REVIEW</button>
+                <button id="replay-coach-feedback-export" class="secondary-button" type="button" disabled>EXPORT JSON ↓</button>
+                <button id="replay-coach-feedback-clear" class="secondary-button" type="button" disabled>CLEAR REVIEWS</button>
+              </div>
+              <p id="replay-coach-feedback-status" class="replay-coach-feedback-status" role="status" aria-live="polite">Select a placement to review its explanation.</p>
+            </section>
           </section>
           <div id="replay-analytics" class="replay-analytics" aria-label="Replay analytics"></div>
           <section id="das-arr-drill" class="hold-drill" aria-labelledby="das-arr-drill-title" hidden>
@@ -841,6 +864,14 @@ const replayMoveReviewAlternatives = getElement<HTMLElement>("replay-move-review
 const replayMoveReviewAlternativesTitle = getElement<HTMLElement>("replay-move-review-alternatives-title");
 const replayMoveReviewAlternativesNote = getElement<HTMLElement>("replay-move-review-alternatives-note");
 const replayMoveReviewAlternativesBoards = getElement<HTMLDivElement>("replay-move-review-alternatives-boards");
+const replayCoachFeedbackAssessment = getElement<HTMLSelectElement>("replay-coach-feedback-assessment");
+const replayCoachFeedbackNote = getElement<HTMLTextAreaElement>("replay-coach-feedback-note");
+const replayCoachFeedbackSave = getElement<HTMLButtonElement>("replay-coach-feedback-save");
+const replayCoachFeedbackExport = getElement<HTMLButtonElement>("replay-coach-feedback-export");
+const replayCoachFeedbackClear = getElement<HTMLButtonElement>("replay-coach-feedback-clear");
+const replayCoachFeedbackCount = getElement<HTMLElement>("replay-coach-feedback-count");
+const replayCoachFeedbackStatus = getElement<HTMLElement>("replay-coach-feedback-status");
+const replayCoachFeedbackByTick = new Map<number, CoachFeedbackEntry>();
 const holdDrillElement = getElement<HTMLElement>("hold-swap-drill");
 const holdDrillStatusElement = getElement<HTMLElement>("hold-swap-drill-status");
 const holdDrillFeedbackElement = getElement<HTMLElement>("hold-swap-drill-feedback");
@@ -963,6 +994,11 @@ function renderReplayMoveReview(
   replayKeyMomentNav.hidden = replayKeyMoments.length === 0;
   replayKeyMomentStatus.textContent = replayKeyMoments.length + " EVIDENCE-BASED MOMENTS";
   replayMoveReviewSelectedTick = null;
+  replayCoachFeedbackByTick.clear();
+  replayCoachFeedbackAssessment.value = "";
+  replayCoachFeedbackNote.value = "";
+  replayCoachFeedbackStatus.textContent = "Select a placement to review its explanation.";
+  syncCoachFeedbackControls(null);
   replayMoveReviewRetryButton.disabled = true;
   replayMoveReviewAlternatives.hidden = true;
   replayMoveReviewAlternativesBoards.replaceChildren();
@@ -1035,6 +1071,7 @@ function syncReplayMoveReview(snapshot: ReplayPlaybackSnapshot | null): void {
   replayKeyMomentDetail.hidden = !activeMoment;
   if (nextSelectedTick === replayMoveReviewSelectedTick) return;
   replayMoveReviewSelectedTick = nextSelectedTick;
+  syncCoachFeedbackControls(selected);
   for (const button of replayMoveReviewList.querySelectorAll<HTMLButtonElement>("[data-review-tick]")) {
     const active = Number(button.dataset.reviewTick) === replayMoveReviewSelectedTick;
     button.classList.toggle("is-selected", active);
@@ -1057,6 +1094,23 @@ function syncReplayMoveReview(snapshot: ReplayPlaybackSnapshot | null): void {
   replayMoveReviewRetryButton.disabled = false;
   replayMoveReviewRetryButton.dataset.reviewTick = String(selected.tick);
   renderReplayMoveReviewAlternatives(selected);
+}
+
+function syncCoachFeedbackControls(selected: ReplayMoveReview | null): void {
+  const saved = selected ? replayCoachFeedbackByTick.get(selected.tick) : undefined;
+  replayCoachFeedbackAssessment.value = saved?.assessment ?? "";
+  replayCoachFeedbackNote.value = saved?.note ?? "";
+  const hasSelection = selected !== null;
+  const hasReviews = replayCoachFeedbackByTick.size > 0;
+  replayCoachFeedbackSave.disabled = !hasSelection;
+  replayCoachFeedbackExport.disabled = !hasReviews;
+  replayCoachFeedbackClear.disabled = !hasReviews;
+  replayCoachFeedbackCount.textContent = replayCoachFeedbackByTick.size + " REVIEW" + (replayCoachFeedbackByTick.size === 1 ? "" : "S");
+}
+
+function selectedCoachFeedbackMove(): ReplayMoveReview | null {
+  if (replayMoveReviewSelectedTick === null) return null;
+  return replayMoveReviewEntries.find(entry => entry.tick === replayMoveReviewSelectedTick) ?? null;
 }
 
 function renderReplayMoveReviewAlternatives(selected: ReplayMoveReview | null): void {
@@ -2115,6 +2169,57 @@ function jumpToReplayKeyMoment(direction: "previous" | "next"): void {
   renderReplayPlayback(replayPlayback.seek(moment.tick + 1));
   replayResultBoardWrap.scrollIntoView({ behavior: "smooth", block: "nearest" });
 }
+
+replayCoachFeedbackSave.addEventListener("click", () => {
+  const selected = selectedCoachFeedbackMove();
+  if (!selected) return;
+  const assessment = replayCoachFeedbackAssessment.value as CoachFeedbackAssessment;
+  if (!["accurate", "unclear", "misleading", "unsupported"].includes(assessment)) {
+    replayCoachFeedbackStatus.textContent = "Choose an assessment before adding this review.";
+    replayCoachFeedbackAssessment.focus();
+    return;
+  }
+  try {
+    const entry = createCoachFeedbackEntry({
+      tick: selected.tick,
+      moveNumber: selected.moveNumber,
+      label: selected.insight.label,
+      headline: selected.insight.headline,
+      explanation: selected.insight.explanation,
+      assessment,
+      note: replayCoachFeedbackNote.value,
+    });
+    replayCoachFeedbackByTick.set(selected.tick, entry);
+    syncCoachFeedbackControls(selected);
+    replayCoachFeedbackStatus.textContent = "Review added locally for placement " + selected.moveNumber + ".";
+  } catch (error) {
+    replayCoachFeedbackStatus.textContent = error instanceof Error ? error.message : "This review could not be added.";
+  }
+});
+
+replayCoachFeedbackExport.addEventListener("click", () => {
+  if (replayCoachFeedbackByTick.size === 0) return;
+  try {
+    const exported = createCoachFeedbackExport([...replayCoachFeedbackByTick.values()]);
+    const blobUrl = URL.createObjectURL(new Blob([JSON.stringify(exported, null, 2)], { type: "application/json" }));
+    const link = document.createElement("a");
+    link.href = blobUrl;
+    link.download = "utetris-coach-feedback-" + exported.generatedAt.slice(0, 10) + ".json";
+    document.body.append(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(blobUrl), 0);
+    replayCoachFeedbackStatus.textContent = exported.reviews.length + " review(s) exported. No replay data was included or uploaded.";
+  } catch (error) {
+    replayCoachFeedbackStatus.textContent = error instanceof Error ? error.message : "The feedback export could not be created.";
+  }
+});
+
+replayCoachFeedbackClear.addEventListener("click", () => {
+  replayCoachFeedbackByTick.clear();
+  syncCoachFeedbackControls(selectedCoachFeedbackMove());
+  replayCoachFeedbackStatus.textContent = "Local coaching reviews cleared.";
+});
 
 replayKeyMomentPrevious.addEventListener("click", () => jumpToReplayKeyMoment("previous"));
 replayKeyMomentNext.addEventListener("click", () => jumpToReplayKeyMoment("next"));
