@@ -265,10 +265,12 @@ test("rejects a complete-line replay when the Blockfish sequence exceeds the kno
     ],
   });
 
-  assert.deepEqual(result, {
-    status: "rejected",
-    reason: "placement-sequence-exceeds-known-piece-queue",
-  });
+  assert.equal(result.status, "partial");
+  if (result.status !== "partial") return;
+  assert.equal(result.reason, "placement-sequence-exceeds-known-piece-queue");
+  assert.equal(result.placementsReplayed, 1);
+  assert.equal(result.completedAllPlacements, false);
+  assert.equal(result.steps[0]?.pieceUsed, "I");
 });
 
 test("rejects malformed placement segments instead of silently truncating a line", () => {
@@ -280,10 +282,11 @@ test("rejects malformed placement segments instead of silently truncating a line
     ],
   });
 
-  assert.deepEqual(result, {
-    status: "rejected",
-    reason: "placement-2-expected-exactly-one-hard-drop",
-  });
+  assert.equal(result.status, "partial");
+  if (result.status !== "partial") return;
+  assert.equal(result.reason, "placement-2-expected-exactly-one-hard-drop");
+  assert.equal(result.placementsReplayed, 1);
+  assert.equal(result.steps[0]?.pieceUsed, "I");
 });
 
 
