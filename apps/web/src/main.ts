@@ -2760,6 +2760,13 @@ function startTrainingScenario(
       : scenario.id === "four-line-well" ? "FOUR-LINE WELL LESSON" : "LINE-CLEAR LESSON";
   statusElement.className = "status-running";
   render();
+  // render() can process a terminal replay-derived starting snapshot. Reassert
+  // the source replay after that transition so the original export remains
+  // available throughout this separate practice attempt.
+  if (replayDownstack) {
+    lastReplay = sourceReplay;
+    exportReplayButton.hidden = !sourceReplay;
+  }
 }
 
 function startCompleteLineTraining(): void { startTrainingScenario(createCompleteTheLineScenario()); }
