@@ -285,3 +285,53 @@ test("rejects malformed placement segments instead of silently truncating a line
     reason: "placement-2-expected-exactly-one-hard-drop",
   });
 });
+
+
+test("stops after the exact 100L target is cleared without feeding another row", () => {
+  const result = replayBlockfishPlacementSequence({
+    ...smokePosition(),
+    placements: [["ccw", "hd"], ["hd"]],
+    refill: {
+      holes: [4],
+      rowsGenerated: 1,
+      rowsCleared: 0,
+      rowsTarget: 1,
+    },
+  });
+
+  assert.equal(result.status, "reproduced");
+  if (result.status !== "reproduced") return;
+  assert.equal(result.terminalStatus, "100l-complete");
+  assert.equal(result.placementsReplayed, 1);
+  assert.equal(result.completedAllPlacements, false);
+  assert.equal(result.steps[0]?.garbageRowsFed, 0);
+  assert.equal(result.nextActivePiece, null);
+  assert.deepEqual(result.refillState, {
+    rowsGenerated: 1,
+    rowsCleared: 1,
+    rowsTarget: 1,
+  });
+});
+
+test("detects top-out caused by an exact refill row pushing occupancy into the hidden rows", () => {
+  const position = smokePosition();
+  position.board[20 * BOARD_WIDTH] = 1;
+  const result = replayBlockfishPlacementSequence({
+    ...position,
+    placements: [["ccw", "hd"], ["hd"]],
+    refill: {
+      holes: [4, 5, 6],
+      rowsGenerated: 1,
+      rowsCleared: 0,
+      rowsTarget: 3,
+    },
+  });
+
+  assert.equal(result.status, "reproduced");
+  if (result.status !== "reproduced") return;
+  assert.equal(result.terminalStatus, "top-out");
+  assert.equal(result.placementsReplayed, 1);
+  assert.equal(result.completedAllPlacements, false);
+  assert.equal(result.steps[0]?.garbageRowsFed, 1);
+  assert.equal(result.nextActivePiece, null);
+});
