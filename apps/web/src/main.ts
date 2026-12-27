@@ -333,7 +333,21 @@ ROOT.innerHTML = `
               <p id="replay-coach-feedback-status" class="replay-coach-feedback-status" role="status" aria-live="polite">Select a placement to review its explanation.</p>
             </section>
           </section>
-          <div id="replay-analytics" class="replay-analytics" aria-label="Replay analytics"></div>
+          <section id="replay-coach-visual-summary" class="replay-coach-visual-summary" aria-labelledby="replay-coach-visual-title" hidden>
+            <div class="replay-coach-visual-heading"><span class="eyebrow">YOUR RUN REVIEW</span><h3 id="replay-coach-visual-title">Reviewing your run</h3><p id="replay-coach-visual-copy"></p></div>
+            <div class="replay-coach-next-step"><strong>WHAT TO TRY</strong><p id="replay-coach-visual-next"></p></div>
+            <div id="replay-coach-visual-boards" class="replay-coach-visual-boards" aria-label="Your placement compared with a possible alternative"></div>
+            <p class="replay-coach-visual-caveat">The comparison shows reachable board outcomes and the next piece's options. It does not automatically make an alternative the best move.</p>
+            <div class="replay-coach-visual-actions">
+              <button id="replay-coach-jump" class="secondary-button" type="button">SHOW THIS MOVE</button>
+              <button id="replay-coach-practice" class="primary-button" type="button" hidden>PRACTISE THIS CLEAR ROUTE</button>
+            </div>
+            <p id="replay-coach-practice-note" class="replay-coach-visual-caveat" hidden>Practice starts from the board after the highlighted move and uses the replay's actual upcoming pieces.</p>
+          </section>
+          <details id="replay-advanced-analysis" class="replay-advanced-details">
+            <summary>ADVANCED ANALYSIS · METRICS AND ROUTE EVIDENCE</summary>
+            <div id="replay-analytics" class="replay-analytics" aria-label="Replay analytics"></div>
+          </details>
           <section id="das-arr-drill" class="hold-drill" aria-labelledby="das-arr-drill-title" hidden>
             <div class="eyebrow">DRILL 07 · REPLAY-BACKED</div>
             <h3 id="das-arr-drill-title">DAS / ARR fundamentals</h3>
@@ -348,14 +362,16 @@ ROOT.innerHTML = `
             <div id="clean-stack-drill-status" class="hold-drill-status" role="status" aria-live="polite"></div>
             <p id="clean-stack-drill-feedback" class="hold-drill-feedback"></p>
           </section>
-          <section id="placement-continuation" class="hold-drill" aria-labelledby="placement-continuation-title" hidden>
-            <div class="eyebrow">ANALYSIS · REPLAY-BACKED</div>
-            <h3 id="placement-continuation-title">Next-piece continuation</h3>
-            <p class="hold-drill-objective">See how many untimed geometric landing outcomes the next preview piece had after a placement, compared with alternative current-piece placements. This is immediate flexibility evidence, not a move-quality score.</p>
-            <div id="placement-continuation-status" class="hold-drill-status" role="status" aria-live="polite"></div>
-            <p id="placement-continuation-feedback" class="hold-drill-feedback"></p>
-            <div id="placement-board-comparison" class="placement-board-comparison" aria-label="Resulting board comparison"></div>
-          </section>
+          <details id="replay-advanced-placement" class="replay-advanced-details">
+            <summary>ADVANCED PLACEMENT ANALYSIS</summary>
+            <section id="placement-continuation" class="hold-drill" aria-labelledby="placement-continuation-title" hidden>
+              <div class="eyebrow">ANALYSIS · REPLAY-BACKED</div>
+              <h3 id="placement-continuation-title">Next-piece continuation</h3>
+              <p class="hold-drill-objective">See how many untimed geometric landing outcomes the next preview piece had after a placement, compared with alternative current-piece placements. This is immediate flexibility evidence, not a move-quality score.</p>
+              <div id="placement-continuation-status" class="hold-drill-status" role="status" aria-live="polite"></div>
+              <p id="placement-continuation-feedback" class="hold-drill-feedback"></p>
+            </section>
+          </details>
           <section id="soft-drop-drill" class="hold-drill" aria-labelledby="soft-drop-drill-title" hidden>
             <div class="eyebrow">DRILL 06 · REPLAY-BACKED</div>
             <h3 id="soft-drop-drill-title">Soft drop fundamentals</h3>
@@ -463,7 +479,7 @@ const completeLineHintButton = getElement<HTMLButtonElement>("complete-line-hint
 const completeLineReturnButton = getElement<HTMLButtonElement>("complete-line-return");
 const completeLineStatusElement = getElement<HTMLElement>("complete-line-status");
 const completeLineFeedbackElement = getElement<HTMLElement>("complete-line-feedback");
-const placementBoardComparisonElement = getElement<HTMLElement>("placement-board-comparison");
+const placementBoardComparisonElement = getElement<HTMLDivElement>("replay-coach-visual-boards");
 const practiceHistoryRowsElement = getElement<HTMLDivElement>("practice-history-rows");
 const practiceCoachingRecommendationElement = getElement<HTMLElement>("practice-coaching-recommendation");
 profileNameElement.textContent = localProfile.name;
@@ -845,6 +861,15 @@ const replayScrubLabel = getElement<HTMLLabelElement>("replay-scrub-label");
 const replayResultBoardWrap = getElement<HTMLDivElement>("replay-result-board-wrap");
 const replayResultBoard = getElement<HTMLDivElement>("replay-result-board");
 const replayAnalyticsElement = getElement<HTMLDivElement>("replay-analytics");
+const replayCoachVisualSummary = getElement<HTMLElement>("replay-coach-visual-summary");
+const replayCoachVisualTitle = getElement<HTMLElement>("replay-coach-visual-title");
+const replayCoachVisualCopy = getElement<HTMLElement>("replay-coach-visual-copy");
+const replayCoachVisualNext = getElement<HTMLElement>("replay-coach-visual-next");
+const replayCoachVisualBoards = getElement<HTMLDivElement>("replay-coach-visual-boards");
+const replayCoachJumpButton = getElement<HTMLButtonElement>("replay-coach-jump");
+const replayCoachPracticeButton = getElement<HTMLButtonElement>("replay-coach-practice");
+const replayCoachPracticeNote = getElement<HTMLElement>("replay-coach-practice-note");
+let replayCoachFocusTick: number | null = null;
 const replayMoveReviewElement = getElement<HTMLElement>("replay-move-review");
 const replayMoveReviewCount = getElement<HTMLElement>("replay-move-review-count");
 const replayMoveReviewList = getElement<HTMLDivElement>("replay-move-review-list");
@@ -1190,6 +1215,16 @@ function renderCheeseDownstackCoaching(
   sourceReplay: ReplayRecord,
 ): void {
   replayAnalyticsElement.replaceChildren();
+  replayCoachVisualSummary.hidden = false;
+  replayCoachVisualBoards.replaceChildren();
+  replayCoachVisualTitle.textContent = "Reviewing your run";
+  replayCoachVisualCopy.textContent = "Checking the actual board and piece queue at selected moments.";
+  replayCoachVisualNext.textContent = "Choose a move below to inspect the board and see what the next piece can do.";
+  replayCoachJumpButton.disabled = true;
+  replayCoachPracticeButton.hidden = true;
+  replayCoachPracticeButton.onclick = null;
+  replayCoachPracticeNote.hidden = true;
+  replayCoachFocusTick = null;
 
   const heading = document.createElement("p");
   heading.className = "replay-analytics-note";
@@ -1201,6 +1236,9 @@ function renderCheeseDownstackCoaching(
     empty.className = "replay-analytics-note";
     empty.textContent = "No confirmed Cheese placements were available to review.";
     replayAnalyticsElement.append(empty);
+    replayCoachVisualTitle.textContent = "No move could be reviewed";
+    replayCoachVisualCopy.textContent = "This replay did not contain a confirmed Cheese placement for the coach to inspect.";
+    replayCoachVisualNext.textContent = "Try another Cheese run and open its replay review after the result.";
     return;
   }
 
@@ -1276,38 +1314,92 @@ function renderCheeseDownstackCoaching(
       ", your lock filled previously empty cells in a surviving original-garbage row. Review the remaining columns and the next preview; covering an opening is not automatically a mistake.";
   }
 
-  const summary = document.createElement("div");
-  summary.className = "downstack-run-summary";
-  summary.dataset.downstackRunSummary = "true";
-  const summaryLabel = document.createElement("span");
-  summaryLabel.textContent = "NEXT PRACTICE FOCUS";
-  const summaryMetrics = document.createElement("p");
-  summaryMetrics.textContent = "This replay · " + observations.length + " sampled lock(s) · " +
-    noImmediateClear.length + " next-piece positions without an immediate clear · " +
-    changedOpenings.length + " locks changed a surviving opening · " +
-    alternativesWithMoreOptions.length + " actual landings had sampled alternatives with more immediate clear options.";
-  const summaryTitle = document.createElement("strong");
-  summaryTitle.textContent = focusTitle;
-  const summaryDetail = document.createElement("p");
-  summaryDetail.textContent = focusDetail;
-  const summaryCaveat = document.createElement("p");
-  summaryCaveat.textContent = "Based on this replay only. It does not label a move as a mistake or infer a persistent weakness across attempts.";
-  const focusButton = document.createElement("button");
-  focusButton.type = "button";
-  focusButton.className = "replay-review-jump";
-  focusButton.dataset.downstackReviewTick = String(focusObservation.tick);
-  focusButton.dataset.downstackFocus = "true";
-  focusButton.textContent = "REVIEW FOCUS · STEP " + (focusObservation.tick + 1);
-  focusButton.addEventListener("click", () => {
+  replayCoachFocusTick = focusObservation.tick;
+
+  let simpleTitle = "Review this board position";
+  let simpleCopy = "The coach found a position worth inspecting in this replay.";
+  let nextStep = "Compare the two boards and check whether the next piece can reach an original garbage opening.";
+  if (blockedAndNoClear?.nextPiece && focusObservation === blockedAndNoClear) {
+    simpleTitle = "The next piece could not clear garbage straight away";
+    simpleCopy = "Your " + blockedAndNoClear.lockedPiece.type +
+      " filled part of a row that still contained original garbage. The next " +
+      blockedAndNoClear.nextPiece.piece + " had no direct garbage-clearing landing from the resulting board.";
+    nextStep = "Before locking the next piece, check that at least one garbage opening remains reachable.";
+  } else if (alternativeFocus?.placementImpact && focusObservation === alternativeFocus) {
+    const impact = alternativeFocus.placementImpact;
+    simpleTitle = "A different landing left more options for the next piece";
+    simpleCopy = "After your " + impact.lockedPiece + " placement, the next " + impact.nextPiece +
+      " had " + impact.actualNextPieceClearOptions + " direct garbage-clearing option(s). " +
+      impact.alternativeLandingsWithMoreOptions +
+      " sampled alternative landing(s) left more immediate options.";
+    nextStep = "Compare the boards, then check whether the alternative actually opens a reachable garbage clear. More options alone do not prove a better move.";
+  } else if (setupFocus?.nextPiece && setupFocus.twoPieceSetup && focusObservation === setupFocus) {
+    simpleTitle = "The clear needs two pieces";
+    simpleCopy = "The next " + setupFocus.nextPiece.piece +
+      " cannot clear garbage immediately, but the actual next two pieces have a demonstrated setup route.";
+    nextStep = "Place the first piece to preserve access to the opening, then use the next piece to clear it.";
+  } else if (recoveryFocus?.nextPiece && recoveryFocus.threePieceRecovery?.example && focusObservation === recoveryFocus) {
+    simpleTitle = "A three-piece recovery route exists";
+    simpleCopy = "There is no immediate clear for the next " + recoveryFocus.nextPiece.piece +
+      ", but the next three pieces have a demonstrated route to original garbage.";
+    nextStep = "Follow the displayed stages and check how each placement changes the open gaps.";
+  } else if (multiPieceFocus?.multiPieceRoute?.route && focusObservation === multiPieceFocus) {
+    const route = multiPieceFocus.multiPieceRoute;
+    simpleTitle = "A longer recovery route was found";
+    simpleCopy = "A bounded search found a " + route.route.length +
+      "-piece route using " + route.pieces.slice(0, route.route.length).join(" → ") + ".";
+    nextStep = "Follow the route stages. This is an untimed example, not proof of the fastest or safest route.";
+  } else if (noClearFocus?.nextPiece && focusObservation === noClearFocus) {
+    simpleTitle = "No immediate clear was found";
+    simpleCopy = "The next " + noClearFocus.nextPiece.piece +
+      " had no direct garbage-clearing landing in the positions the coach checked.";
+    nextStep = "Look at the following preview and plan a setup instead of forcing a blocked clear.";
+  } else if (openingFocus && focusObservation === openingFocus) {
+    simpleTitle = "Your placement changed a garbage opening";
+    simpleCopy = "Your piece filled some empty cells in a row that still contained original garbage.";
+    nextStep = "Check which gaps remain open before locking the next piece. Covering an opening is not automatically a mistake.";
+  }
+
+  replayCoachVisualTitle.textContent = simpleTitle;
+  replayCoachVisualCopy.textContent = simpleCopy;
+  replayCoachVisualNext.textContent = nextStep;
+  replayCoachJumpButton.disabled = false;
+  replayCoachJumpButton.onclick = () => {
     if (!replayPlayback) return;
     replayPlaybackRunning = false;
     replayPlaybackAccumulator = 0;
     replayPlaybackPreviousFrameTime = null;
+    replayPlayButton.textContent = "PLAY";
     renderReplayPlayback(replayPlayback.seek(focusObservation.tick + 1));
     replayResultBoardWrap.scrollIntoView({ behavior: "smooth", block: "center" });
-  });
-  summary.append(summaryLabel, summaryMetrics, summaryTitle, summaryDetail, summaryCaveat, focusButton);
-  replayAnalyticsElement.append(summary);
+  };
+
+  if (focusObservation.practiceState && focusObservation.practicePlacements) {
+    const practiceScenario = createReplayDownstackScenario(
+      focusObservation.practiceState,
+      focusObservation.tick,
+      focusObservation.practicePlacements,
+    );
+    replayCoachPracticeButton.hidden = false;
+    replayCoachPracticeButton.textContent = "PRACTISE THE " +
+      focusObservation.practicePlacements + "-PIECE CLEAR ROUTE";
+    replayCoachPracticeNote.hidden = false;
+    replayCoachPracticeButton.onclick = () => {
+      startTrainingScenario(practiceScenario, sourceReplay);
+      if (completeLineTrainingMode && completeLineScenario === practiceScenario) {
+        lastReplay = sourceReplay;
+        exportReplayButton.hidden = false;
+      }
+    };
+  }
+
+  const summaryMetrics = document.createElement("p");
+  summaryMetrics.className = "replay-analytics-note";
+  summaryMetrics.textContent = "Sampled " + observations.length + " confirmed lock(s) from this replay. " +
+    noImmediateClear.length + " sampled positions had no immediate clear; " +
+    changedOpenings.length + " changed a surviving garbage opening; " +
+    alternativesWithMoreOptions.length + " actual landings had sampled alternatives with more immediate options.";
+  replayAnalyticsElement.append(summaryMetrics);
 
   for (const observation of observations) {
     const item = document.createElement("div");
@@ -1781,51 +1873,84 @@ function renderPlacementContinuation(
   }
   placementContinuationStatusElement.textContent =
     `GEOMETRIC CONTINUATION · ${assessed.length} / ${results.length} SAMPLED LOCKS`;
-  const visualExample = assessed.find(result => result.continuation?.observedPlacement);
+  const visualExample = assessed.find(result =>
+    result.tick === replayCoachFocusTick && result.continuation?.observedPlacement,
+  ) ?? assessed.find(result => result.continuation?.observedPlacement);
   if (visualExample?.continuation?.observedPlacement) {
     const continuation = visualExample.continuation;
     const observed = continuation.observedPlacement;
-    const alternatives = [
-      { candidate: continuation.minimumAlternative, label: "FEWEST NEXT OPTIONS" },
-      { candidate: continuation.maximumAlternative, label: "MOST NEXT OPTIONS" },
-    ].filter(({ candidate }, index, all) =>
-      (candidate.x !== observed.x || candidate.y !== observed.y || candidate.orientation !== observed.orientation)
-      && all.findIndex(({ candidate: other }) => other.x === candidate.x && other.y === candidate.y
-        && other.orientation === candidate.orientation) === index,
-    );
+    const alternatives = [continuation.maximumAlternative, continuation.minimumAlternative]
+      .filter((candidate, index, all) =>
+        (candidate.x !== observed.x || candidate.y !== observed.y || candidate.orientation !== observed.orientation)
+        && all.findIndex(other => other.x === candidate.x && other.y === candidate.y
+          && other.orientation === candidate.orientation) === index,
+      );
+    const alternative = alternatives.find(candidate => candidate.landingCount > observed.landingCount)
+      ?? alternatives[0]
+      ?? null;
     const boards = [
-      { label: "YOUR PLACEMENT", detail: `${observed.landingCount} next-piece outcomes`, board: observed.resultingBoard },
-      ...alternatives.map(({ candidate, label }) => ({
-        label,
-        detail: `column ${candidate.x + 1} · orientation ${candidate.orientation} · ${candidate.landingCount} outcomes`,
-        board: candidate.resultingBoard,
-      })),
+      {
+        label: "YOUR PLACEMENT",
+        detail: "Next " + continuation.nextPiece + ": " + observed.landingCount + " possible landings",
+        board: observed.resultingBoard,
+        isActual: true,
+      },
+      ...(alternative ? [{
+        label: alternative.landingCount > observed.landingCount
+          ? "ALTERNATIVE · MORE NEXT-PIECE OPTIONS"
+          : "ANOTHER REACHABLE LANDING",
+        detail: "Next " + continuation.nextPiece + ": " + alternative.landingCount + " possible landings",
+        board: alternative.resultingBoard,
+        isActual: false,
+      }] : []),
     ];
     placementBoardComparisonElement.replaceChildren();
     for (const item of boards) {
-      const panel = document.createElement("div");
-      panel.className = "placement-board-panel";
+      const panel = document.createElement("article");
+      panel.className = "replay-coach-visual-board-panel";
       const heading = document.createElement("strong");
       heading.textContent = item.label;
       const detail = document.createElement("span");
-      const metrics = measureStackingBoard(Uint8Array.from(item.board));
-      detail.textContent = `${item.detail} · ${metrics.holes} holes · max height ${metrics.maxHeight}`;
+      detail.textContent = item.detail;
       const grid = document.createElement("div");
-      grid.className = "placement-board-grid";
+      grid.className = "replay-coach-visual-board";
+      grid.setAttribute("role", "img");
+      grid.setAttribute("aria-label", item.label + " resulting board");
       for (let y = 20; y < 40; y += 1) {
         for (let x = 0; x < 10; x += 1) {
+          const index = y * 10 + x;
           const cell = document.createElement("i");
-          cell.className = "placement-board-cell";
-          if (item.board[y * 10 + x] === 1) cell.classList.add("is-filled");
+          cell.className = "replay-coach-visual-cell";
+          const filled = item.board[index] === 1;
+          const actualFilled = observed.resultingBoard[index] === 1;
+          if (filled) cell.classList.add("is-filled");
+          if (alternative) {
+            if (item.isActual && actualFilled && alternative.resultingBoard[index] === 0) {
+              cell.classList.add("is-removed-in-alternative");
+            } else if (!item.isActual && filled && !actualFilled) {
+              cell.classList.add("is-added-in-alternative");
+            }
+          }
           grid.append(cell);
         }
       }
       panel.append(heading, detail, grid);
       placementBoardComparisonElement.append(panel);
     }
+    if (alternative) {
+      const legend = document.createElement("p");
+      legend.className = "replay-coach-visual-legend";
+      legend.textContent = "✓ Green: filled only in the alternative · × Red: filled only in your board.";
+      placementBoardComparisonElement.append(legend);
+    }
   } else {
     placementBoardComparisonElement.replaceChildren();
+    const note = document.createElement("p");
+    note.className = "replay-coach-visual-legend";
+    note.textContent = "No safe side-by-side placement comparison was available for the selected moment. The replay board and route evidence remain available.";
+    placementBoardComparisonElement.append(note);
   }
+
   const examples = assessed.slice(0, 3).map(result => {
     const continuation = result.continuation!;
     const observed = continuation.observedPlacement;
