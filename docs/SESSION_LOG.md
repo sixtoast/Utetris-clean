@@ -1,3 +1,15 @@
+## 2026-12-27 — PR #25 exact-head validation passed after move-number test correction
+
+- Latest source head: `290911183ca030c0cc243f6531b045ad3130b0aa` on existing branch `feat/visual-first-replay-review`; PR [#25](https://github.com/sixtoast/Utetris-clean/pull/25) remains draft/open/unmerged.
+- The move-number regression test now expects the correct `Executed` import status for a replay with no `expected_result`. No replay-import behaviour was changed.
+- Exact-head [UTetris CI #307](https://github.com/sixtoast/Utetris-clean/actions/runs/52123088387) passed simulation/web-input tests, browser production build and **64/64 Chromium E2E**. The delayed-lock move-number test passed, as did whole-run review of the real 10L, 18L and 100L replays and mobile Cheese export/retry tests.
+- Exact-head [Blockfish benchmark #128](https://github.com/sixtoast/Utetris-clean/actions/runs/52123088383) passed pinned solver build, three-seed canonical 100L corpus generation, comparison, coverage/report and artifact upload. [Benchmark artifact](https://github.com/sixtoast/Utetris-clean/actions/runs/52123088383/artifacts/17980839124).
+- Blockfish is an offline compatibility comparison on a bounded synthetic corpus, not proof of route optimality or coaching quality.
+- No merge, deployment, local test or physical iPhone Safari test is claimed. CI evidence is GitHub Actions; CircleCI project integration remains unconfirmed.
+- Downstack coaching remains incomplete. Still required: varied real-player samples, human review of multiple explanations/routes, and physical iPhone Safari route-review testing.
+
+---
+
 ## 2026-12-27 — PR #25 mobile layout regression checks passed
 
 - Continued on existing branch `feat/visual-first-replay-review`; no new branch.
