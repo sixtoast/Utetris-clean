@@ -579,7 +579,7 @@ test("analyses deterministic multi-lock Cheese replays across 10L, 18L and 100L"
     }
   }
 
-  assert.equal(replayCount, 9);
+  assert.equal(replayCount, 12);
   assert.equal(observedLockCount, simulatedLockCount);
   assert.ok(observedLockCount >= 24, `expected at least 24 observed locks, received ${observedLockCount}`);
 });
@@ -591,6 +591,7 @@ test("replays solver-guided garbage-directed placements through canonical Cheese
     seed,
     ["87654321", "0fedcba9", "c3d2e1f0", "8796a5b4"] as unknown as SeedWordsHex,
     ["a1b2c3d4", "10293847", "55667788", "90abcdef"] as unknown as SeedWordsHex,
+    ["fedcba98", "76543210", "13579bdf", "2468ace0"] as unknown as SeedWordsHex,
   ] as const;
   const targets = [
     { label: "10L", create: (caseSeed: SeedWordsHex) => createCheeseSimulation(caseSeed, 10), challenge: { mode: "cheese" as const, garbage_height: 10, garbage_generator_version: "utetris.cheese-garbage-v1" as const } },
