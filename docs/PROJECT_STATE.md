@@ -1,3 +1,15 @@
+## Authoritative validation update — 2026-12-27 (PR #25, exact head 2909111)
+
+- Latest source head: `290911183ca030c0cc243f6531b045ad3130b0aa`, branch `feat/visual-first-replay-review`; PR [#25](https://github.com/sixtoast/Utetris-clean/pull/25) is still draft/open/unmerged.
+- [UTetris CI #307](https://github.com/sixtoast/Utetris-clean/actions/runs/52123088387) passed simulation/web-input tests, browser production build and **64/64 Chromium E2E**. This includes the corrected delayed-lock move-number regression test and real 10L/18L/100L replay review journeys.
+- [Blockfish benchmark #128](https://github.com/sixtoast/Utetris-clean/actions/runs/52123088383) passed its pinned solver build, three-seed synthetic 100L corpus, comparison, coverage/report and artifact publication. [Artifact](https://github.com/sixtoast/Utetris-clean/actions/runs/52123088383/artifacts/17980839124).
+- The test correction aligns the test's expected status with existing behaviour: a replay without `expected_result` is reported as executed, not verified. No runtime import behaviour changed.
+- These checks do not establish human coaching quality, route optimality, exhaustive route search, or physical iPhone Safari compatibility. The deeper downstack sample remains bounded to 32 positions.
+- No merge or deployment. CircleCI integration remains unconfirmed; these exact-head checks ran on GitHub Actions.
+- Downstack coaching remains incomplete; do not advance to finesse/lookahead/T-spins/openers.
+
+---
+
 ## Authoritative validation update — 2026-12-27 (PR #25 mobile replay review)
 
 - Latest tested code head: `afa10e629be8104f4619264e9360922a6bd6ab5f`.
