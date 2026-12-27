@@ -210,9 +210,10 @@ export function identifyReplayKeyMoments(
         tick: observation.tick,
         moveNumber: observation.moveNumber ?? index + 1,
         kind: "hole-change",
-        label: increased ? "HOLES INCREASED" : "HOLES REDUCED",
-        detail: amount + " " + (increased ? "more" : "fewer") +
-          " buried hole" + (amount === 1 ? "" : "s") + " after this lock.",
+        label: increased ? "MORE TRAPPED GAPS" : "FEWER TRAPPED GAPS",
+        detail: "After this lock, the board had " + amount + " " +
+          (increased ? "more" : "fewer") + " empty space" + (amount === 1 ? "" : "s") +
+          " trapped below blocks.",
       });
       return;
     }
@@ -224,8 +225,8 @@ export function identifyReplayKeyMoments(
         tick: observation.tick,
         moveNumber: observation.moveNumber ?? index + 1,
         kind: "height-change",
-        label: increased ? "STACK HEIGHT ROSE" : "STACK HEIGHT FELL",
-        detail: "The tallest column " + (increased ? "rose" : "fell") +
+        label: increased ? "STACK GOT TALLER" : "STACK GOT LOWER",
+        detail: "The tallest part of the stack " + (increased ? "rose" : "fell") +
           " by " + amount + " cell" + (amount === 1 ? "" : "s") + ".",
       });
     }
