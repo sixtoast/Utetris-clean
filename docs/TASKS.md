@@ -478,3 +478,8 @@ The first mobile E2E attempt timed out on the 10L and 18L cases because the test
 ### CI finding — PR #24 run 52030649983
 
 Simulation/web-input tests passed (88 tests) and the production browser build passed. Chromium E2E passed 56 tests, then the new 10L touchscreen journey timed out waiting for `#mode-cheese-button`: the test created its own browser context but never navigated that page to the app. The 18L and 100L journeys did not run. Commit `b115fce1273f6cc22cc58d2e84147ba239965904` sets a base URL and explicitly loads the app before tapping. This is a regression-test harness fix only; it does not prove the iPhone Safari issue is fixed. Await a new exact-head CI run.
+
+
+### PR #24 accuracy correction — replay capture versus verification
+
+The latest exact-head CI run `52032098601` passed, including the 10L/18L/100L touchscreen-emulated journeys. Code review found that `createReplayPlayback()` validates the replay envelope and creates its initial state, but does not execute the event stream to the terminal tick. The Cheese result UI therefore must say **captured**, not **verified**, until playback reaches the end and `expectedResultVerified` becomes true. The result path still exposes export after structural validation; this wording correction does not claim full replay verification or physical iPhone Safari success. PR #24 remains open and unmerged pending a fresh exact-head CI run for this correction and owner device retest.
