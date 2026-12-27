@@ -1,3 +1,14 @@
+## 2026-12-27 — route execution regression suite green; mobile review check added
+
+- Continued on the existing `feat/visual-first-replay-review` branch and PR #25; no new branch created.
+- Exact-head CI #290 on `4286fb74ab6905abe6f5fec8bd27801782d2b5d0` passed 572 simulation-core tests, 91 web-input tests, 14 Blockfish adapter tests, the browser build and 60/60 Chromium E2E.
+- Blockfish #112 passed on the same head. Its artifact covers 30 synthetic 100L positions and 537 suggestions. All suggestions reproduced/applied; all 30 UTetris bottom-row route searches exhausted 512 nodes; 85 later landing divergences occurred with exact refill; 13 complete known-queue sequences and 524 terminal HOLD-only extensions were reported. These results do not establish route optimality or impossibility.
+- Confirmed executor regression coverage for due/recurring soft drops, stale held horizontal input, mismatched landing, gravity-induced divergence, lock-delay expiry, two-piece queue progression and exact 100L refill progression.
+- Added 390×844 responsive Chromium assertions to the real 10L replay-review route demonstration: no horizontal panel overflow, visible controls remain within viewport bounds and retain at least 38px height. Exact-head CI for this additional test is pending.
+- Remaining: real-player 18L/100L replays and broader 10L/18L/100L coverage, human review of multiple coaching explanations, explicit stale-analysis/retry regression, and physical iPhone Safari verification. No merge/deployment. Downstack remains incomplete.
+
+---
+
 ## 2026-12-27 — canonical route execution prototype in progress (PR #25)
 
 - Repository: `sixtoast/Utetris-clean`; active branch: `feat/visual-first-replay-review`; [PR #25](https://github.com/sixtoast/Utetris-clean/pull/25) remains draft, open and unmerged.

@@ -1,3 +1,16 @@
+## 2026-12-27 — downstack route playback validation and next acceptance gaps
+
+- [x] Validate canonical route playback against the real engine: soft-drop cadence, held-input release, gravity-induced landing divergence, lock-delay expiry, multi-piece queue progression and exact 100L refill-hole progression.
+- [x] Exact-head CI #290 passed: 572 simulation-core, 91 web-input and 14 Blockfish adapter tests; production browser build; 60/60 Chromium E2E.
+- [x] Exact-head Blockfish #112 completed its 30-position synthetic 100L corpus and comparison report. All 30 bounded UTetris bottom-row searches exhausted 512 nodes; no conclusion that a route is impossible is supported.
+- [ ] Run the new 390×844 replay-review route-panel overflow/control-size assertions on exact-head CI.
+- [ ] Obtain consented real-player 18L and 100L Cheese replays; broaden the real-player sample across 10L/18L/100L, outcomes and piece sequences.
+- [ ] Human-review multiple actual coaching moments for exact position, route fidelity, piece count, explanation clarity and unsupported claims.
+- [ ] Add an explicit retry/new-run stale-analysis regression and physically test route review on iPhone Safari.
+- Downstack remains incomplete. Keep the visual-first replay review in PR #25 draft; do not merge or deploy without the required approval. Do not start finesse/lookahead/T-spins before the downstack completion standard is met.
+
+---
+
 ## 2026-12-27 — canonical route execution prototype in progress (PR #25)
 
 - Repository: `sixtoast/Utetris-clean`; active branch: `feat/visual-first-replay-review`; [PR #25](https://github.com/sixtoast/Utetris-clean/pull/25) remains draft, open and unmerged.

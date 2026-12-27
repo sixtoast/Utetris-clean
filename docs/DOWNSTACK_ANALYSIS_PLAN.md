@@ -1,3 +1,13 @@
+## Current validation update — 2026-12-27 (PR #25)
+
+Canonical timed route execution is now covered by passing exact-head CI [#290](https://github.com/sixtoast/Utetris-clean/actions/runs/52105831780) on `4286fb74ab6905abe6f5fec8bd27801782d2b5d0`: 572 simulation-core tests, 91 web-input tests, 14 Blockfish adapter tests, production browser build and 60/60 Chromium E2E. Execution fixtures cover soft-drop cadence, stale held horizontal input, geometric mismatch, gravity-induced divergence, lock-delay expiry, two-piece queue progression and exact 100L refill-hole progression. These establish tested examples, not universal reachability.
+
+The pinned offline Blockfish benchmark [#112](https://github.com/sixtoast/Utetris-clean/actions/runs/52105831822) passed on the same head. Its 30 positions are synthetic 100L positions, not human runs. It processed 537 suggestions (537 reproduced and fully applied, none rejected or blocked); all 30 solver frontiers and all 30 UTetris 512-node initial-bottom-row searches hit their limits; 85 later exact-refill landing divergences occurred; 13 full sequences completed within the known queue and 524 ended with terminal HOLD-only extensions. Missing route witnesses remain inconclusive and Blockfish ratings are not move grades or optimality proof.
+
+A 390×844 responsive Chromium check is being added for the real 10L review route panel (overflow, visible controls and 38px minimum control height). Exact-head validation for this addition is pending. Still required: consented real-player 18L and 100L replays, broader real-player samples across all three targets, human review of multiple route explanations, explicit stale-analysis/retry regression and physical iPhone Safari testing. Downstack coaching remains incomplete.
+
+---
+
 ## Current status — PR #18 merged; human replay evaluation outstanding (2026-12-26)
 
 PR [#18](https://github.com/sixtoast/Utetris-clean/pull/18) is merged at `6445eea003d6b1f964822ae08aa74cbf51549ae5`. Full Blockfish multi-placement replay now carries the known piece queue, HOLD transitions and exact 100L refill sequence through UTetris's canonical simulation. Exact-head UTetris CI [#171](https://github.com/sixtoast/Utetris-clean/actions/runs/51981230089), Blockfish adapter smoke [#100](https://github.com/sixtoast/Utetris-clean/actions/runs/51981230102) and 30-position benchmark [#65](https://github.com/sixtoast/Utetris-clean/actions/runs/51981230075) passed.

@@ -1852,12 +1852,34 @@ test("reviews the owner's real 10L Cheese replay with a plain-language recap", a
   await expect(page.locator("#replay-coach-run-metrics .replay-coach-run-metric")).toHaveCount(11);
   await expect(page.locator("#replay-coach-run-metrics")).toContainText("LEFT MOVES");
   await expect(page.locator("#replay-coach-run-metrics")).toContainText("TOTAL ACTION INPUTS");
+  // Exercise the review's route panel at a narrow phone-sized viewport. This is
+  // responsive Chromium coverage, not physical iPhone Safari validation.
+  await page.setViewportSize({ width: 390, height: 844 });
   const routeDemo = page.locator("#replay-coach-route-demo");
+  await routeDemo.scrollIntoViewIfNeeded();
+  const routeDemoLayout = await routeDemo.evaluate(element => ({
+    clientWidth: element.clientWidth,
+    scrollWidth: element.scrollWidth,
+    viewportWidth: window.innerWidth,
+    renderedWidth: element.getBoundingClientRect().width,
+  }));
+  expect(routeDemoLayout.scrollWidth).toBeLessThanOrEqual(routeDemoLayout.clientWidth);
+  expect(routeDemoLayout.renderedWidth).toBeLessThanOrEqual(routeDemoLayout.viewportWidth);
   const routeStatus = routeDemo.locator(".replay-coach-route-status");
   const routeAnimation = routeDemo.locator(".replay-coach-route-animation-board");
   if (await routeStatus.count()) {
     await expect(routeDemo).toBeVisible();
     await expect(routeStatus).toContainText("MOVE 1 OF");
+    const visibleRouteControls = routeDemo.locator(".replay-coach-route-controls button:visible");
+    expect(await visibleRouteControls.count()).toBeGreaterThanOrEqual(2);
+    for (const control of await visibleRouteControls.all()) {
+      await expect(control).toBeVisible();
+      const bounds = await control.boundingBox();
+      expect(bounds).not.toBeNull();
+      expect(bounds!.x).toBeGreaterThanOrEqual(0);
+      expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(390);
+      expect(bounds!.height).toBeGreaterThanOrEqual(38);
+    }
     if (await routeAnimation.isVisible()) {
       await expect(routeAnimation).toHaveAttribute("data-route-replay", "verified");
       await routeDemo.getByRole("button", { name: "PLAY REPLAY" }).click();
