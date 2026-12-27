@@ -1,3 +1,15 @@
+## 2026-12-27 — narrow-screen route review and stale Cheese analysis validated
+
+- Continued on the existing `feat/visual-first-replay-review` branch and PR #25; no new branch created.
+- Fixed a real deferred-analysis race: `startRun` now increments a review generation, invalidating queued analysis from the previous Cheese run. It also resets the hidden View Run Analysis button's disabled state and label.
+- Added a browser regression that dispatches View Run Analysis and Run It Back synchronously before the zero-delay analysis callback runs. It verifies the retry remains active and the old review status is not written into the new run.
+- Added 390×844 responsive Chromium assertions to the real 10L review journey: route panel does not overflow horizontally; visible route controls stay within viewport bounds and are at least 38px high.
+- Exact-head UTetris CI [#292](https://github.com/sixtoast/Utetris-clean/actions/runs/52108116999) passed on `e92f39be5f7615422c9ba0a6887ca2512d4ec4b8`: 572 simulation-core, 91 web-input and 14 Blockfish adapter tests; production browser build; 61/61 Chromium E2E.
+- Exact-head Blockfish benchmark [#114](https://github.com/sixtoast/Utetris-clean/actions/runs/52108116992) passed on the same head. It reproduced and fully applied all 537 suggestions across 30 synthetic 100L positions. All 30 UTetris bottom-row searches exhausted 512 nodes; 85 later exact-refill landing divergences occurred; 13 known-queue sequences completed and 524 ended with terminal HOLD-only extensions. These are compatibility observations, not optimality evidence.
+- Remaining: consented real-player 18L/100L runs and broader sample coverage, human review of multiple coaching explanations and physical iPhone Safari verification. Downstack remains incomplete. No merge or deployment.
+
+---
+
 ## 2026-12-27 — route execution regression suite green; mobile review check added
 
 - Continued on the existing `feat/visual-first-replay-review` branch and PR #25; no new branch created.

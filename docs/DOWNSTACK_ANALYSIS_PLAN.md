@@ -1,5 +1,17 @@
 ## Current validation update — 2026-12-27 (PR #25)
 
+The canonical route-execution regression suite is now passing exact-head CI [#292](https://github.com/sixtoast/Utetris-clean/actions/runs/52108116999) on `e92f39be5f7615422c9ba0a6887ca2512d4ec4b8`: 572 simulation-core tests, 91 web-input tests, 14 Blockfish adapter tests, production browser build and 61/61 Chromium E2E. Fixtures cover soft-drop cadence, already-due soft drop, held-input release, geometric mismatch, gravity-induced divergence, lock-delay expiry, two-piece queue progression and exact 100L refill-hole progression.
+
+The 10L review journey also passes 390×844 responsive checks for horizontal overflow, visible route controls, viewport containment and minimum control height. A separate E2E verifies deferred Cheese analysis is discarded when the player immediately retries. These are Chromium checks only; physical iPhone Safari remains outstanding.
+
+The pinned offline Blockfish benchmark [#114](https://github.com/sixtoast/Utetris-clean/actions/runs/52108116992) passed on the same head. Its 30 positions are synthetic 100L positions, not human runs. It processed 537 suggestions (537 reproduced and fully applied, none rejected or blocked); all 30 solver frontiers and all 30 UTetris 512-node initial-bottom-row searches hit their limits; 85 later exact-refill landing divergences occurred; 13 full sequences completed within the known queue and 524 ended with terminal HOLD-only extensions. Missing route witnesses remain inconclusive; Blockfish ratings are not move grades or optimality proof.
+
+This update supersedes older notes below that describe the exact 100L refill, gravity-divergence, lock-delay or multi-piece queue execution fixtures as outstanding: those deterministic fixtures are now implemented and passed in CI #292. Still required: consented real-player 18L and 100L replays, broader varied real-player samples across all three targets, human review of multiple coaching explanations and physical iPhone Safari testing. Downstack coaching remains incomplete.
+
+---
+
+## Current validation update — 2026-12-27 (PR #25)
+
 Canonical timed route execution is now covered by passing exact-head CI [#290](https://github.com/sixtoast/Utetris-clean/actions/runs/52105831780) on `4286fb74ab6905abe6f5fec8bd27801782d2b5d0`: 572 simulation-core tests, 91 web-input tests, 14 Blockfish adapter tests, production browser build and 60/60 Chromium E2E. Execution fixtures cover soft-drop cadence, stale held horizontal input, geometric mismatch, gravity-induced divergence, lock-delay expiry, two-piece queue progression and exact 100L refill-hole progression. These establish tested examples, not universal reachability.
 
 The pinned offline Blockfish benchmark [#112](https://github.com/sixtoast/Utetris-clean/actions/runs/52105831822) passed on the same head. Its 30 positions are synthetic 100L positions, not human runs. It processed 537 suggestions (537 reproduced and fully applied, none rejected or blocked); all 30 solver frontiers and all 30 UTetris 512-node initial-bottom-row searches hit their limits; 85 later exact-refill landing divergences occurred; 13 full sequences completed within the known queue and 524 ended with terminal HOLD-only extensions. Missing route witnesses remain inconclusive and Blockfish ratings are not move grades or optimality proof.

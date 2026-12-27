@@ -1,3 +1,16 @@
+## 2026-12-27 — visual-first review mobile and stale-retry checks validated
+
+- Active branch: `feat/visual-first-replay-review`; [PR #25](https://github.com/sixtoast/Utetris-clean/pull/25) remains draft/open/unmerged. Validated code head: `e92f39be5f7615422c9ba0a6887ca2512d4ec4b8`.
+- Exact-head UTetris CI [#292](https://github.com/sixtoast/Utetris-clean/actions/runs/52108116999) passed: 572 simulation-core tests, 91 web-input tests, 14 Blockfish adapter tests, production browser build and 61/61 Chromium E2E.
+- The 10L replay-review E2E now checks the route panel at 390×844: no horizontal overflow, visible controls remain inside the viewport and each visible control is at least 38px high. This is responsive Chromium coverage, not physical iPhone Safari validation.
+- Added a deferred-analysis generation guard. Starting a retry/new run invalidates pending Cheese analysis; the new browser regression dispatches VIEW RUN ANALYSIS and RUN IT BACK in the same task and confirms the old callback cannot overwrite the new run's replay status. This test passed in CI #292.
+- Exact-head Blockfish benchmark [#114](https://github.com/sixtoast/Utetris-clean/actions/runs/52108116992) passed. Its 30 synthetic 100L positions produced 537 suggestions: 537/537 reproduced and fully applied, zero rejected/blocked paths, zero HOLD classification mismatches; all 30 solver frontiers and all 30 UTetris 512-node bottom-row searches hit their limits; 85 later exact-refill landing divergences; 13 full sequences completed within the known queue and 524 ended with terminal HOLD-only extensions. This is compatibility evidence, not move-quality or optimality proof.
+- Canonical execution fixtures passed for soft-drop cadence, already-due soft drop, held-input release, mismatched landing, gravity-induced divergence, lock-delay expiry, two-piece queue progression and exact 100L refill-hole progression.
+- Remaining: consented real-player 18L and 100L replays, broader varied real-player samples across all three targets, human review of multiple explanations/routes and physical iPhone Safari verification. The only real-player replay currently in the repository is the owner's 10L run.
+- Downstack coaching remains incomplete. Do not move to finesse/lookahead/T-spins. No merge or production deployment.
+
+---
+
 ## 2026-12-27 — canonical route execution fixtures validated; mobile review check added
 
 - Active branch: `feat/visual-first-replay-review`; PR [#25](https://github.com/sixtoast/Utetris-clean/pull/25) remains draft/open/unmerged. Latest validated code head before this documentation/test follow-up: `4286fb74ab6905abe6f5fec8bd27801782d2b5d0`.

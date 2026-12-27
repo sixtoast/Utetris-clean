@@ -1,3 +1,17 @@
+## 2026-12-27 — downstack route validation complete for current technical fixtures
+
+- [x] Canonical route execution fixtures: soft-drop cadence, held-input release, gravity divergence, lock-delay expiry, two-piece queue progression and exact 100L refill-hole progression.
+- [x] Exact-head CI #292: 572 simulation-core, 91 web-input and 14 Blockfish adapter tests; production browser build; 61/61 Chromium E2E.
+- [x] 390×844 responsive replay-review route-panel check: no horizontal overflow; visible controls stay within viewport and meet the 38px minimum height.
+- [x] Deferred Cheese analysis is invalidated on retry/new run; exact immediate-analysis-then-retry regression passed.
+- [x] Exact-head Blockfish #114 completed its 30-position synthetic 100L corpus and comparison report. All 30 bounded UTetris bottom-row searches exhausted 512 nodes; no conclusion that a route is impossible is supported.
+- [ ] Obtain consented real-player 18L and 100L Cheese replays; broaden the sample across 10L/18L/100L, outcomes and piece sequences.
+- [ ] Human-review multiple actual coaching moments for exact position, route fidelity, piece count, explanation clarity and unsupported claims.
+- [ ] Physically test route review on iPhone Safari.
+- Downstack remains incomplete. Keep PR #25 draft; do not merge or deploy without required approval. Do not start finesse/lookahead/T-spins before the downstack completion standard is met.
+
+---
+
 ## 2026-12-27 — downstack route playback validation and next acceptance gaps
 
 - [x] Validate canonical route playback against the real engine: soft-drop cadence, held-input release, gravity-induced landing divergence, lock-delay expiry, multi-piece queue progression and exact 100L refill-hole progression.
