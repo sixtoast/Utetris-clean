@@ -1,3 +1,16 @@
+## Authoritative current status — 2026-12-27 (PR #25 exact-head CI passed)
+
+- **Repository:** `sixtoast/Utetris-clean`; active branch `feat/visual-first-replay-review`; [PR #25](https://github.com/sixtoast/Utetris-clean/pull/25) remains draft/open/unmerged.
+- **Source head:** `e92f39be5f7615422c9ba0a6887ca2512d4ec4b8`.
+- **Exact-head validation:** GitHub Actions [UTetris CI run #292](https://github.com/sixtoast/Utetris-clean/actions/runs/52108116999) passed simulation-core, web-input and Blockfish-adapter tests, production browser build and **61/61 Chromium E2E**. The E2E includes the real 10L Cheese replay review (307/307 placements, multiple key moments, run metrics and route demonstration), the 390×844 route-panel layout check, deferred-analysis retry protection, and touchscreen-emulated Cheese 10L/18L/100L export/retry.
+- **Offline benchmark:** pinned Blockfish benchmark [run #114](https://github.com/sixtoast/Utetris-clean/actions/runs/52108116992) passed build, three-seed 100L corpus generation, comparisons and coverage/report steps. It remains synthetic compatibility evidence, not a route-quality oracle.
+- **Human evidence:** one real-player 10L replay is currently covered by the E2E review fixture. Real-player 18L/100L samples, broader varied-run coverage and human review of multiple explanations remain outstanding. Synthetic Blockfish positions and controlled traces are not a representative player corpus.
+- **Validation limits:** 390×844 Chromium responsive checks passed; physical iPhone Safari testing remains outstanding. No local test execution is claimed.
+- **CI policy discrepancy:** this exact-head validation ran through GitHub Actions even though the project preference is CircleCI. `.circleci/config.yml` exists, but this run does not validate CircleCI. Do not silently treat the two as equivalent; reconcile the active CI trigger/provider before changing or disabling workflows.
+- **Release state:** PR remains draft/unmerged. No production deployment has been made. Downstack coaching remains incomplete; do not move to finesse/lookahead/T-spins/openers.
+
+---
+
 ## 2026-12-27 — visual-first review mobile and stale-retry checks validated
 
 - Active branch: `feat/visual-first-replay-review`; [PR #25](https://github.com/sixtoast/Utetris-clean/pull/25) remains draft/open/unmerged. Validated code head: `e92f39be5f7615422c9ba0a6887ca2512d4ec4b8`.
