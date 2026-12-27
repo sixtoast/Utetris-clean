@@ -96,7 +96,8 @@ test("executes a downstack route through canonical gravity and soft-drop ticks",
       .map((frame) => frame.tick);
     assert.equal(softDropTicks.length, 2, "the route must execute both requested soft-drop steps");
     assert.equal(softDropTicks[1]! - softDropTicks[0]!, 12, "the repeated soft drop must honour its 12-tick cadence");
-    assert.equal(heldResult.ticksAdvanced, 26, "canonical ticks include both cadence waits and the final hard drop");
+    // The first drop is already due on the starting tick; only the second waits 12 ticks, then hard drop advances once more.
+    assert.equal(heldResult.ticksAdvanced, 14, "canonical ticks include the due-now drop, the second 12-tick cadence and the final hard drop");
     assert.deepEqual(Array.from(heldResult.finalState.board), Array.from(expectedBoard));
   }
 });
