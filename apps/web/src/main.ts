@@ -39,7 +39,7 @@ import { createCompleteTheLineScenario, createFourLineWellScenario, createReplay
 import { verifySprintFoundationsReplay } from "./sprint-foundations-verification.ts";
 
 declare const __UTETRIS_SIMULATION_BUILD_ID__: string;
-declare const __UTETRIS_E2E__: boolean;
+declare const __UTETRIS_E2E_MODE__: boolean;
 import heroImage from "../../../assets/incoming/IMG_2387.jpeg";
 import gridTexture from "../../../assets/incoming/IMG_2388.jpeg";
 import appIcon from "../../../assets/incoming/IMG_2386.png";
@@ -316,6 +316,7 @@ ROOT.innerHTML = `
                 <span id="replay-key-moment-status" aria-live="polite">NO KEY MOMENT SELECTED</span>
                 <button id="replay-key-moment-next" class="secondary-button" type="button" disabled>NEXT →</button>
               </div>
+              <div id="replay-key-moment-list" class="replay-key-moment-list" role="group" aria-label="All key moments in this run"></div>
               <p id="replay-key-moment-detail" class="replay-key-moment-detail" hidden></p>
             </div>
             <div id="replay-move-review-list" class="replay-move-review-list" role="group" aria-label="Piece placement review"></div>
@@ -2978,17 +2979,17 @@ function startRun(mode: GameMode = currentMode, seedOverride: SeedWordsHex | nul
   }
 }
 
-if (__UTETRIS_E2E__) {
+if (__UTETRIS_E2E_MODE__) {
   // This deterministic seam is compiled only for the dedicated Playwright mode.
   // Events still enter the normal pending-input queue and advance through the
   // production animation-frame, simulation, replay-capture and verification path.
   (window as Window & {
-    __UTETRIS_E2E__?: {
+    __UTETRIS_E2E_MODE__?: {
       setNextSeed(seed: string[]): void;
       getCurrentSeed(): string[];
       schedule(events: Array<{ tick: number; input: PendingInput }>): void;
     };
-  }).__UTETRIS_E2E__ = {
+  }).__UTETRIS_E2E_API__ = {
     setNextSeed(seed) {
       nextSeedOverride = seed as SeedWordsHex;
     },

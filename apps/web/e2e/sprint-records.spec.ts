@@ -54,11 +54,11 @@ test("a slower successful Sprint keeps the existing personal best and Foundation
 
   await page.evaluate(({ seed, scheduled }) => {
     const api = (window as Window & {
-      __UTETRIS_E2E__?: {
+      __UTETRIS_E2E_API__?: {
         setNextSeed(seed: string[]): void;
         schedule(events: Array<{ tick: number; input: unknown }>): void;
       };
-    }).__UTETRIS_E2E__;
+    }).__UTETRIS_E2E_API__;
     if (!api) throw new Error("E2E-only deterministic input seam is unavailable");
     api.setNextSeed(seed);
     api.schedule(scheduled);

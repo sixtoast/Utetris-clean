@@ -127,11 +127,11 @@ test("keeps failed Sprint runs out of personal-best and Foundations records", as
 
   await page.evaluate(({ seed, events }) => {
     const api = (window as Window & {
-      __UTETRIS_E2E__?: {
+      __UTETRIS_E2E_API__?: {
         setNextSeed(seed: string[]): void;
         schedule(events: Array<{ tick: number; input: { type: "press"; action: "hard_drop" } }>): void;
       };
-    }).__UTETRIS_E2E__;
+    }).__UTETRIS_E2E_API__;
     if (!api) throw new Error("E2E-only deterministic input seam is unavailable");
     api.setNextSeed(seed);
     api.schedule(events);
@@ -252,10 +252,10 @@ test("refreshes live Cheese downstack coaching after a piece locks", async ({ pa
   await page.locator("#mode-cheese-button").click();
   await page.evaluate(() => {
     const api = (window as Window & {
-      __UTETRIS_E2E__?: {
+      __UTETRIS_E2E_API__?: {
         schedule(events: Array<{ tick: number; input: unknown }>): void;
       };
-    }).__UTETRIS_E2E__;
+    }).__UTETRIS_E2E_API__;
     if (!api) throw new Error("E2E-only deterministic input seam is unavailable");
     api.schedule([{ tick: 0, input: { type: "press", action: "hard_drop" } }]);
   });
@@ -291,8 +291,8 @@ test("falls back to main-thread Cheese coaching when a worker response cannot be
   await page.locator("#mode-cheese-button").click();
   await page.evaluate(() => {
     const api = (window as Window & {
-      __UTETRIS_E2E__?: { schedule(events: Array<{ tick: number; input: unknown }>): void };
-    }).__UTETRIS_E2E__;
+      __UTETRIS_E2E_API__?: { schedule(events: Array<{ tick: number; input: unknown }>): void };
+    }).__UTETRIS_E2E_API__;
     if (!api) throw new Error("E2E-only deterministic input seam is unavailable");
     api.schedule([{ tick: 0, input: { type: "press", action: "hard_drop" } }]);
   });
@@ -894,10 +894,10 @@ test("completes a live seeded 40-line Sprint through replay capture and baseline
 
   await page.evaluate(({ seed, events }) => {
     const api = (window as Window & {
-      __UTETRIS_E2E__?: {
+      __UTETRIS_E2E_API__?: {
         schedule(events: Array<{ tick: number; input: unknown }>): void;
       };
-    }).__UTETRIS_E2E__;
+    }).__UTETRIS_E2E_API__;
     if (!api) throw new Error("E2E-only deterministic input seam is unavailable");
     api.setNextSeed(seed);
     api.schedule(events);
@@ -1037,11 +1037,11 @@ test("completes a live seeded 40-line Sprint through replay capture and baseline
   // Repeat the same verified run: an equal time must not be labelled a new PB.
   await page.evaluate(({ seed, events }) => {
     const api = (window as Window & {
-      __UTETRIS_E2E__?: {
+      __UTETRIS_E2E_API__?: {
         setNextSeed(seed: string[]): void;
         schedule(events: Array<{ tick: number; input: unknown }>): void;
       };
-    }).__UTETRIS_E2E__;
+    }).__UTETRIS_E2E_API__;
     if (!api) throw new Error("E2E-only deterministic input seam is unavailable");
     api.setNextSeed(seed);
     api.schedule(events);
@@ -1538,10 +1538,10 @@ test("clean-stacking drill does not pass without a confirmed piece placement", a
 test("HOLD practice verifies a real swap without recording a Sprint result", async ({ page }) => {
   await page.evaluate(() => {
     const api = (window as Window & {
-      __UTETRIS_E2E__?: {
+      __UTETRIS_E2E_API__?: {
         schedule(events: Array<{ tick: number; input: unknown }>): void;
       };
-    }).__UTETRIS_E2E__;
+    }).__UTETRIS_E2E_API__;
     if (!api) throw new Error("E2E-only deterministic input seam is unavailable");
     api.schedule([{ tick: 0, input: { type: "press", action: "hold" } }]);
   });
@@ -1582,11 +1582,11 @@ test("HOLD practice verifies a real swap without recording a Sprint result", asy
 test("rotation practice verifies a rotated piece is subsequently locked without recording a Sprint result", async ({ page }) => {
   await page.evaluate(() => {
     const api = (window as Window & {
-      __UTETRIS_E2E__?: {
+      __UTETRIS_E2E_API__?: {
         setNextSeed(seed: string[]): void;
         schedule(events: Array<{ tick: number; input: unknown }>): void;
       };
-    }).__UTETRIS_E2E__;
+    }).__UTETRIS_E2E_API__;
     if (!api) throw new Error("E2E-only deterministic input seam is unavailable");
     api.schedule([
       { tick: 0, input: { type: "press", action: "rotate_clockwise" } },
@@ -1742,11 +1742,11 @@ test("offers a fresh seeded Cheese challenge after a terminal run", async ({ pag
   await page.locator("#cheese-100-button").click();
   await page.evaluate(({ seed, events }) => {
     const api = (window as Window & {
-      __UTETRIS_E2E__?: {
+      __UTETRIS_E2E_API__?: {
         setNextSeed(seed: string[]): void;
         schedule(events: Array<{ tick: number; input: { type: "press"; action: "hard_drop" } }>): void;
       };
-    }).__UTETRIS_E2E__;
+    }).__UTETRIS_E2E_API__;
     if (!api) throw new Error("E2E-only deterministic input seam is unavailable");
     api.setNextSeed(seed);
     api.schedule(events);
@@ -1767,8 +1767,8 @@ test("offers a fresh seeded Cheese challenge after a terminal run", async ({ pag
   await expect(page.locator("#overlay-export-replay-button")).toBeInViewport();
   const originalSeed = await page.evaluate(() => {
     const api = (window as Window & {
-      __UTETRIS_E2E__?: { getCurrentSeed(): string[] };
-    }).__UTETRIS_E2E__;
+      __UTETRIS_E2E_API__?: { getCurrentSeed(): string[] };
+    }).__UTETRIS_E2E_API__;
     if (!api) throw new Error("E2E-only deterministic input seam is unavailable");
     return api.getCurrentSeed();
   });
@@ -1777,10 +1777,10 @@ test("offers a fresh seeded Cheese challenge after a terminal run", async ({ pag
 
   await page.evaluate((events) => {
     const api = (window as Window & {
-      __UTETRIS_E2E__?: {
+      __UTETRIS_E2E_API__?: {
         schedule(events: Array<{ tick: number; input: { type: "press"; action: "hard_drop" } }>): void;
       };
-    }).__UTETRIS_E2E__;
+    }).__UTETRIS_E2E_API__;
     if (!api) throw new Error("E2E-only deterministic input seam is unavailable");
     api.schedule(events);
   }, hardDropEvents);
@@ -1788,8 +1788,8 @@ test("offers a fresh seeded Cheese challenge after a terminal run", async ({ pag
   await expect(page.locator("#run-status")).toHaveText("TOP OUT");
   const retrySeed = await page.evaluate(() => {
     const api = (window as Window & {
-      __UTETRIS_E2E__?: { getCurrentSeed(): string[] };
-    }).__UTETRIS_E2E__;
+      __UTETRIS_E2E_API__?: { getCurrentSeed(): string[] };
+    }).__UTETRIS_E2E_API__;
     if (!api) throw new Error("E2E-only deterministic input seam is unavailable");
     return api.getCurrentSeed();
   });
@@ -1798,8 +1798,8 @@ test("offers a fresh seeded Cheese challenge after a terminal run", async ({ pag
 
   await page.evaluate((seed) => {
     const api = (window as Window & {
-      __UTETRIS_E2E__?: { setNextSeed(seed: string[]): void };
-    }).__UTETRIS_E2E__;
+      __UTETRIS_E2E_API__?: { setNextSeed(seed: string[]): void };
+    }).__UTETRIS_E2E_API__;
     if (!api) throw new Error("E2E-only deterministic input seam is unavailable");
     api.setNextSeed(seed);
   }, nextSeed);
@@ -1811,8 +1811,8 @@ test("offers a fresh seeded Cheese challenge after a terminal run", async ({ pag
   await expect(page.locator("#new-challenge-button")).toBeHidden();
   const activeSeed = await page.evaluate(() => {
     const api = (window as Window & {
-      __UTETRIS_E2E__?: { getCurrentSeed(): string[] };
-    }).__UTETRIS_E2E__;
+      __UTETRIS_E2E_API__?: { getCurrentSeed(): string[] };
+    }).__UTETRIS_E2E_API__;
     if (!api) throw new Error("E2E-only deterministic input seam is unavailable");
     return api.getCurrentSeed();
   });
@@ -1906,11 +1906,11 @@ test("captures and verifies a terminal 100L Cheese replay with the queued challe
   await page.locator("#cheese-100-button").click();
   await page.evaluate(({ seed, events }) => {
     const api = (window as Window & {
-      __UTETRIS_E2E__?: {
+      __UTETRIS_E2E_API__?: {
         setNextSeed(seed: string[]): void;
         schedule(events: Array<{ tick: number; input: { type: "press"; action: "hard_drop" } }>): void;
       };
-    }).__UTETRIS_E2E__;
+    }).__UTETRIS_E2E_API__;
     if (!api) throw new Error("E2E-only deterministic input seam is unavailable");
     api.setNextSeed(seed);
     api.schedule(events);
@@ -2041,7 +2041,7 @@ test("captures and verifies a terminal 100L Cheese replay with the queued challe
 
 test("prepared line-clear lesson verifies the objective and replays its exact solution", async ({ page }) => {
   await page.evaluate(() => {
-    const api = (window as Window & { __UTETRIS_E2E__?: { schedule(events: Array<{ tick: number; input: unknown }>): void } }).__UTETRIS_E2E__;
+    const api = (window as Window & { __UTETRIS_E2E_API__?: { schedule(events: Array<{ tick: number; input: unknown }>): void } }).__UTETRIS_E2E_API__;
     if (!api) throw new Error("E2E-only deterministic input seam is unavailable");
     api.schedule([{ tick: 0, input: { type: "press", action: "hard_drop" } }]);
   });
@@ -2075,7 +2075,7 @@ test("prepared line-clear lesson verifies the objective and replays its exact so
 
 test("prepared line-clear lesson explains a misplaced placement and permits retry", async ({ page }) => {
   await page.evaluate(() => {
-    const api = (window as Window & { __UTETRIS_E2E__?: { schedule(events: Array<{ tick: number; input: unknown }>): void } }).__UTETRIS_E2E__;
+    const api = (window as Window & { __UTETRIS_E2E_API__?: { schedule(events: Array<{ tick: number; input: unknown }>): void } }).__UTETRIS_E2E_API__;
     if (!api) throw new Error("E2E-only deterministic input seam is unavailable");
     api.schedule([
       { tick: 0, input: { type: "key_down", control: "left" } },
@@ -2094,7 +2094,7 @@ test("prepared line-clear lesson explains a misplaced placement and permits retr
 
 test("four-line well lesson verifies its movement, four-line clear and solution replay", async ({ page }) => {
   await page.evaluate(() => {
-    const api = (window as Window & { __UTETRIS_E2E__?: { schedule(events: Array<{ tick: number; input: unknown }>): void } }).__UTETRIS_E2E__;
+    const api = (window as Window & { __UTETRIS_E2E_API__?: { schedule(events: Array<{ tick: number; input: unknown }>): void } }).__UTETRIS_E2E_API__;
     if (!api) throw new Error("E2E-only deterministic input seam is unavailable");
     api.schedule([
       { tick: 0, input: { type: "key_down", control: "right" } },
@@ -2116,7 +2116,7 @@ test("four-line well lesson verifies its movement, four-line clear and solution 
 
 test("four-line well lesson explains a premature drop and restores the prepared board on retry", async ({ page }) => {
   await page.evaluate(() => {
-    const api = (window as Window & { __UTETRIS_E2E__?: { schedule(events: Array<{ tick: number; input: unknown }>): void } }).__UTETRIS_E2E__;
+    const api = (window as Window & { __UTETRIS_E2E_API__?: { schedule(events: Array<{ tick: number; input: unknown }>): void } }).__UTETRIS_E2E_API__;
     if (!api) throw new Error("E2E-only deterministic input seam is unavailable");
     api.schedule([{ tick: 0, input: { type: "press", action: "hard_drop" } }]);
   });
@@ -2161,11 +2161,11 @@ for (const targetRows of [10, 18, 100] as const) {
       await page.locator(`#cheese-${targetRows}-button`).tap();
       await page.evaluate(({ seed, events }) => {
         const api = (window as Window & {
-          __UTETRIS_E2E__?: {
+          __UTETRIS_E2E_API__?: {
             setNextSeed(seed: string[]): void;
             schedule(events: Array<{ tick: number; input: { type: "press"; action: "hard_drop" } }>): void;
           };
-        }).__UTETRIS_E2E__;
+        }).__UTETRIS_E2E_API__;
         if (!api) throw new Error("E2E-only deterministic input seam is unavailable");
         api.setNextSeed(seed);
         api.schedule(events);
