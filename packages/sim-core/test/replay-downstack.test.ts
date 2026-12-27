@@ -121,7 +121,7 @@ test("executes an exact 100L refill route through the canonical tick engine", ()
     ...startingState,
     board,
     garbageMask,
-    activePiece: { type: "I", orientation: 0, x: 3, y: 0 },
+    activePiece: { type: "I", orientation: 0, x: 3, y: 17 },
     garbageRowsTarget: 100,
     garbageRowsCleared: 0,
     garbageRowsGenerated: 1,
