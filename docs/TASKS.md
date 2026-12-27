@@ -454,3 +454,12 @@ A mobile Safari report showed a frozen Cheese board with no result panel. Replay
 ## Cheese result actions — merged; physical verification pending
 
 PR #23 was squash-merged to `main` at `46a286d805358aea003e7fa7a48a891aaba1b998` after exact-head simulation/web-input, browser build and Chromium E2E checks passed. Cheese retry explicitly restarts the same seeded challenge; verified replay export is no longer gated by optional coaching inspection. The 390×844 browser regression journey passed. Physical iPhone verification remains outstanding, and production deployment requires explicit owner approval.
+
+
+## Cheese result-screen responsiveness follow-up — validation pending
+
+The owner confirmed that PR #23's deployed fix still leaves both Cheese result actions unusable on iPhone, including on the exact deployment URL. The mobile-sized Chromium click test was insufficient evidence of Safari touch behaviour.
+
+The follow-up keeps the verified replay export and retry controls out of the synchronous coaching-analysis path. Cheese replay coaching is now prepared only after the player explicitly selects **VIEW RUN ANALYSIS**; the verified replay summary/playback and export remain available first. The focused E2E journey now uses a Playwright context with mobile emulation and touchscreen taps rather than desktop-style clicks.
+
+This is a targeted hypothesis-driven correction, not proof of an iPhone fix. Exact-head CI, production build, browser E2E and physical iPhone Safari verification remain pending. Do not merge or deploy until the exact PR head passes CI and the owner can retest the live result screen.
