@@ -1,3 +1,13 @@
+## Exact-head validation update — 2026-12-27 (PR #25)
+
+The latest PR head `732112efc550b7b5c0f598e46e05b3a5284ee7ef` passed [UTetris CI #299](https://github.com/sixtoast/Utetris-clean/actions/runs/52112866457): simulation/web-input tests, browser production build and 63/63 Chromium E2E. The 18L and 100L real-player browser review tests both passed, verifying full placement-list availability (14 and 91 entries respectively) and navigation to the final placement with run metrics. The existing 10L whole-run review test also passed.
+
+Pinned [Blockfish benchmark #120](https://github.com/sixtoast/Utetris-clean/actions/runs/52112866535) passed on the same head, including its three-seed synthetic corpus and comparison report. This is compatibility evidence, not human coaching-quality or optimality proof.
+
+Remaining acceptance work: broaden the real-player corpus beyond one failed run per target; human-review multiple coaching moments and routes; physically test iPhone Safari; reconcile CI provider preference. Deeper downstack route analysis remains bounded to 32 sampled positions, not exhaustive. Downstack coaching is not complete.
+
+---
+
 ## Current validation update — 2026-12-27 (three real-player replay executions)
 
 The canonical simulation regression now re-executes all three owner-uploaded Cheese replays and compares terminal outcome, failure reason, elapsed ticks, line clears, locked-piece count, garbage cleared and exact final board to each replay's recorded expected result. Exact source head `92338ef38b98c9461eac2aea9aa039d6a8fdd8ad` passed [UTetris CI #296](https://github.com/sixtoast/Utetris-clean/actions/runs/52111448187), including 61/61 Chromium E2E.
