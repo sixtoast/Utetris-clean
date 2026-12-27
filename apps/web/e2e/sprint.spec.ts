@@ -2070,9 +2070,12 @@ test("replay placement comparison renders the observed board and concrete altern
 
 for (const targetRows of [10, 18, 100] as const) {
   test(`mobile Cheese ${targetRows}L result actions export and retry through touchscreen input`, async ({ browser }) => {
-    const context = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true });
+    const context = await browser.newContext({ baseURL: "http://127.0.0.1:4173", viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true });
     const page = await context.newPage();
     try {
+      // A manually-created browser context does not inherit the page fixture's
+      // navigation. Load the app before tapping its controls.
+      await page.goto("/");
       const fixture = JSON.parse(readFileSync(
         new URL("../../../docs/fixtures/replay-40line-sprint40-v0.1.json", import.meta.url),
         "utf8",
