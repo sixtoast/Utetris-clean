@@ -665,3 +665,13 @@ kbd{font-family:var(--mono);font-size:9px;color:#c0cbe0;border:1px solid rgba(14
 .replay-coach-route-animation-board[hidden]{display:none}
 .replay-coach-route-controls button{min-width:0}
 @media(prefers-reduced-motion:reduce){.replay-coach-route-animation-board *{transition:none!important;animation:none!important}}
+
+
+/* A browsable timeline of every evidence-backed moment across the replay. */
+.replay-key-moment-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:6px;max-height:190px;overflow:auto;padding:2px 3px 3px 0;scrollbar-width:thin}
+.replay-key-moment-item{display:grid;gap:4px;min-width:0;padding:8px;border:1px solid rgba(109,228,237,.14);border-radius:5px;background:rgba(30,43,68,.28);color:#aebdd2;text-align:left;cursor:pointer}
+.replay-key-moment-item:hover,.replay-key-moment-item:focus-visible{border-color:rgba(109,228,237,.58);background:rgba(45,100,115,.28)}
+.replay-key-moment-item:focus-visible{outline:2px solid #6de4ed;outline-offset:2px}
+.replay-key-moment-item strong{color:#d6f1f3;font-family:var(--mono);font-size:8px;letter-spacing:.035em}
+.replay-key-moment-item span{color:#9aabc2;font-size:9px;line-height:1.4}
+@media(max-width:600px){.replay-key-moment-list{grid-template-columns:1fr;max-height:170px}.replay-key-moment-item{min-height:44px}}
