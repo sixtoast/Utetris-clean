@@ -2062,9 +2062,10 @@ test("replay placement comparison renders the observed board and concrete altern
     buffer: Buffer.from(JSON.stringify(buildGoldenReplay())),
   });
   await expect(page.locator("#replay-import-status")).toContainText("Verified golden-replay.json");
+  await page.locator("#replay-advanced-placement > summary").click();
   await expect(page.locator("#placement-continuation")).toBeVisible();
   await expect(page.locator("#placement-board-comparison .placement-board-panel").first()).toContainText("YOUR PLACEMENT");
-  await expect(page.locator("#placement-board-comparison .placement-board-panel").first()).toContainText("holes · max height");
+  await expect(page.locator("#placement-board-comparison .placement-board-panel").first()).toContainText("possible landings");
   const previewCells = await page.locator("#placement-board-comparison .placement-board-cell").count();
   expect(previewCells).toBeGreaterThanOrEqual(200);
 });
