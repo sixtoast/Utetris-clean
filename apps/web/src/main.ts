@@ -893,6 +893,7 @@ const replayKeyMomentNav = getElement<HTMLElement>("replay-key-moment-nav");
 const replayKeyMomentPrevious = getElement<HTMLButtonElement>("replay-key-moment-previous");
 const replayKeyMomentNext = getElement<HTMLButtonElement>("replay-key-moment-next");
 const replayKeyMomentStatus = getElement<HTMLElement>("replay-key-moment-status");
+const replayKeyMomentList = getElement<HTMLDivElement>("replay-key-moment-list");
 const replayKeyMomentDetail = getElement<HTMLElement>("replay-key-moment-detail");
 let replayKeyMoments: ReplayKeyMoment[] = [];
 let replayMoveReviewEntries: ReplayMoveReview[] = [];
@@ -1028,6 +1029,30 @@ function renderReplayMoveReview(
   replayKeyMoments = runReview.keyMoments;
   replayKeyMomentNav.hidden = replayKeyMoments.length === 0;
   replayKeyMomentStatus.textContent = replayKeyMoments.length + " EVIDENCE-BASED MOMENTS";
+  replayKeyMomentList.replaceChildren();
+  for (const moment of replayKeyMoments) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "replay-key-moment-item";
+    button.dataset.keyMomentTick = String(moment.tick);
+    button.dataset.keyMomentMove = String(moment.moveNumber);
+    button.setAttribute("aria-label", "Jump to move " + moment.moveNumber + ": " + moment.label);
+    const heading = document.createElement("strong");
+    heading.textContent = "MOVE " + moment.moveNumber + " · " + moment.label;
+    const detail = document.createElement("span");
+    detail.textContent = moment.detail;
+    button.append(heading, detail);
+    button.addEventListener("click", () => {
+      if (!replayPlayback) return;
+      replayPlaybackRunning = false;
+      replayPlaybackAccumulator = 0;
+      replayPlaybackPreviousFrameTime = null;
+      replayPlayButton.textContent = "PLAY";
+      renderReplayPlayback(replayPlayback.seek(moment.tick + 1));
+      replayResultBoardWrap.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    });
+    replayKeyMomentList.append(button);
+  }
   replayMoveReviewSelectedTick = null;
   replayCoachFeedbackByTick.clear();
   replayCoachFeedbackAssessment.value = "";
