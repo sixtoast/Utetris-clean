@@ -1917,7 +1917,7 @@ test("captures and verifies a terminal 100L Cheese replay with the queued challe
 
   const practiceButton = page.locator("#replay-coach-practice");
   const visualPracticeTick = await practiceButton.isVisible()
-    ? Number(await practiceButton.getAttribute("data-downstack-practice-tick"))
+    ? Number(await practiceButton.getAttribute("data-coach-practice-tick"))
     : null;
   const practiceEvidence = visualPracticeTick !== null
     ? page.locator(`[data-downstack-practice-tick="${visualPracticeTick}"]`).first()
