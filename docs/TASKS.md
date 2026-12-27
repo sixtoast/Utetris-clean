@@ -1,3 +1,14 @@
+## 2026-12-27 — full-run coaching and playable route demonstration (PR #25 in progress)
+
+- Replay stacking analysis already records every confirmed lock. The player-facing move list now displays up to 500 placements; the key-moment scan runs over **all** confirmed placements, including moments between any bounded list entries.
+- Cheese downstack and placement-continuation searches now inspect up to 32 evenly distributed positions rather than 8. These deeper geometric searches remain bounded samples, not exhaustive analysis of every placement.
+- The run recap reports how many placements are listed and how many full-run key moments were flagged. Placement explanations use simpler language (for example, “more trapped gaps” rather than raw metric terminology).
+- A playable step-through has been added for a found multi-piece route witness: Back, Play Demonstration and Next Move show each resulting board in sequence. It is a board-by-board replay of the solver's untimed geometric witness, not a timed-input replay or proof that the sequence is fastest, safest or executable under live gravity/lock delay.
+- **Validation:** implementation is on feat/visual-first-replay-review, PR [#25](https://github.com/sixtoast/Utetris-clean/pull/25), still open/draft. Exact-head CI is pending after these edits. No merge or production deployment has occurred.
+- **Still incomplete:** human review of explanations, varied real-player 10L/18L/100L replay coverage, and proof that recommended continuations are useful and faithful. Downstack is not complete; do not move to finesse.
+
+---
+
 ## 2026-12-27 — mobile post-run fix merged; Cloudflare production deployed
 
 - [x] Merge PR [#21](https://github.com/sixtoast/Utetris-clean/pull/21) after explicit owner approval; merge commit `55c5ded13a0366823ce54004fa3c416ec0ba71e0`.
