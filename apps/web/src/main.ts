@@ -1892,7 +1892,7 @@ function renderCheeseDownstackCoaching(
 
   const caveat = document.createElement("p");
   caveat.className = "replay-analytics-note";
-  caveat.textContent = "Placement comparisons and two-/three-piece routes use untimed geometric movement and SRS rotations. The three-piece search samples at most eight first-piece and eight second-piece landings per first placement. They omit DAS/ARR, gravity timing, lock-delay expiry and HOLD; they do not rank moves or prove routes fastest, safest or executable. More immediate next-piece clears are not necessarily strategically better. Up to eight locks are sampled across the run.";
+  caveat.textContent = "Placement comparisons and two-/three-piece routes use untimed geometric movement and SRS rotations. The three-piece search samples at most eight first-piece and eight second-piece landings per first placement. They omit DAS/ARR, gravity timing, lock-delay expiry and HOLD; they do not rank moves or prove routes fastest, safest or executable. More immediate next-piece clears are not necessarily strategically better. Up to 32 locks are sampled across the run.";
   replayAnalyticsElement.append(caveat);
 }
 
