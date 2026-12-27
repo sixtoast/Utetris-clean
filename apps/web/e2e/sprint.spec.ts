@@ -1819,6 +1819,26 @@ test("offers a fresh seeded Cheese challenge after a terminal run", async ({ pag
   expect(activeSeed).toEqual(nextSeed);
 });
 
+test("reviews the owner's real 10L Cheese replay with a plain-language recap", async ({ page }) => {
+  test.setTimeout(60_000);
+  const replayBuffer = readFileSync(
+    new URL("../../../utetris-cheese-failed-2026-12-27T01-03-00-026Z.json", import.meta.url),
+  );
+  await page.locator("#replay-file-input").setInputFiles({
+    name: "owner-10l-cheese.json",
+    mimeType: "application/json",
+    buffer: replayBuffer,
+  });
+
+  await expect(page.locator("#replay-import-status")).toContainText("Verified Cheese replay owner-10l-cheese.json", { timeout: 45_000 });
+  await expect(page.locator("#replay-coach-visual-summary")).toBeVisible();
+  await expect(page.locator("#replay-coach-run-recap")).toContainText("7 of 10 original garbage rows");
+  await expect(page.locator("#replay-coach-visual-title")).not.toBeEmpty();
+  await expect(page.locator("#replay-coach-visual-next")).not.toBeEmpty();
+  await expect(page.locator("#replay-advanced-analysis")).not.toHaveAttribute("open", "");
+  await expect(page.locator("#replay-coach-visual-boards .replay-coach-visual-board-panel").first()).toBeVisible();
+});
+
 test("captures and verifies a terminal 100L Cheese replay with the queued challenge descriptor", async ({ page }) => {
   const browserErrors: string[] = [];
   await page.setViewportSize({ width: 390, height: 844 });
