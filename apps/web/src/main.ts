@@ -1724,10 +1724,14 @@ function renderCheeseDownstackCoaching(
     );
     replayCoachPracticeButton.hidden = false;
     replayCoachPracticeButton.dataset.coachPracticeTick = String(practiceObservation.tick);
-    replayCoachPracticeButton.textContent = "PRACTISE A CLEAR ROUTE · MOVE " +
-      (practiceObservation.tick + 1);
+    const practiceMoveNumber = findReplayMoveNumber(replayMoveReviewEntries, practiceObservation.tick);
+    const practicePositionLabel = practiceMoveNumber === null
+      ? "tick " + practiceObservation.tick
+      : "move " + practiceMoveNumber;
+    replayCoachPracticeButton.textContent = "PRACTISE A CLEAR ROUTE · " +
+      (practiceMoveNumber === null ? "TICK " + practiceObservation.tick : "MOVE " + practiceMoveNumber);
     replayCoachPracticeNote.textContent =
-      "Starts from the board after move " + (practiceObservation.tick + 1) +
+      "Starts from the board after " + practicePositionLabel +
       " and uses the actual upcoming pieces from your replay.";
     replayCoachPracticeNote.hidden = false;
     replayCoachPracticeButton.onclick = () => {
