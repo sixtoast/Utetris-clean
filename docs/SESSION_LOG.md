@@ -1,3 +1,18 @@
+## 2026-12-27 — PR #25 exact-head CI #299 and Blockfish #120 passed
+
+- Continued on existing branch `feat/visual-first-replay-review`; no new branch. PR #25 remains draft/open/unmerged.
+- Exact code head: `732112efc550b7b5c0f598e46e05b3a5284ee7ef`.
+- [UTetris CI #299](https://github.com/sixtoast/Utetris-clean/actions/runs/52112866457) passed. Job log confirms simulation/web-input tests and browser production build passed, followed by **63 passed** Chromium E2E tests.
+- Crucially, the added browser tests passed against the actual uploaded replay files:
+  - 18L: all 14 placement entries available; selecting placement 14 updates the review label and run metrics.
+  - 100L garbage challenge: all 91 placement entries available; selecting placement 91 updates the review label and run metrics.
+- Existing 10L whole-run review test also passed, including the visual summary and all 307 placement entries.
+- [Blockfish benchmark #120](https://github.com/sixtoast/Utetris-clean/actions/runs/52112866535) passed its pinned solver build, three-seed canonical corpus generation, comparison, coverage/report and artifact upload. The artifact was published by the workflow.
+- This validates deterministic replay handling and review navigation in Chromium. It does not establish human coaching quality, route optimality or physical iPhone Safari compatibility.
+- No local tests, merge or production deployment are claimed. Current workflow used GitHub Actions; CircleCI preference still needs reconciliation. Downstack coaching remains incomplete.
+
+---
+
 ## 2026-12-27 — all three uploaded real-player Cheese replays pass canonical simulation (PR #25)
 
 - Continued on the existing `feat/visual-first-replay-review` branch; no new branch created. PR [#25](https://github.com/sixtoast/Utetris-clean/pull/25) remains draft/open/unmerged.
