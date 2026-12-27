@@ -82,12 +82,17 @@ test("executes a downstack route through canonical gravity and soft-drop ticks",
   assert.equal(heldResult.status, "executable");
   if (heldResult.status === "executable") {
     const softDropTicks = heldResult.frames
-      // A due soft-drop attempt advances its next scheduled tick by exactly
-      // the cadence interval, unlike ordinary gravity or wait ticks.
-      .filter((frame) =>
-        frame.state.dropTiming.softDropHeld &&
-        frame.state.dropTiming.softDropNextTick === frame.tick + 12,
-      )
+      // A due attempt is identified by consuming the deadline that was
+      // already scheduled before this tick. A key-down can also set the next
+      // deadline to tick + 12, but that is not itself a drop attempt.
+      .filter((frame, index, frames) => {
+        const previousDueTick = index === 0
+          ? alreadyHeld.dropTiming.softDropNextTick
+          : frames[index - 1]!.state.dropTiming.softDropNextTick;
+        return frame.state.dropTiming.softDropHeld &&
+          previousDueTick === frame.tick &&
+          frame.state.dropTiming.softDropNextTick === frame.tick + 12;
+      })
       .map((frame) => frame.tick);
     assert.equal(softDropTicks.length, 2, "the route must execute both requested soft-drop steps");
     assert.equal(softDropTicks[1]! - softDropTicks[0]!, 12, "the repeated soft drop must honour its 12-tick cadence");
