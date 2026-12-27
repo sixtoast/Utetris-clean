@@ -29,7 +29,7 @@ import { inspectReplayPlacementOpportunities } from "../../../packages/sim-core/
 import { inspectReplayStacking, measureStackingBoard, type ReplayStackingObservation } from "../../../packages/sim-core/src/replay-stacking.ts";
 import { buildReplayRunReview, findAdjacentReplayKeyMoment, type ReplayKeyMoment, type ReplayMoveReview, type ReplayDownstackKeyMomentEvidence } from "./replay-review.ts";
 import { createCoachFeedbackEntry, createCoachFeedbackExport, type CoachFeedbackAssessment, type CoachFeedbackEntry } from "./replay-review-feedback.ts";
-import { inspectGarbageOpenings, inspectNextPieceGarbageOpportunities, inspectTwoPieceSetupRoutes, inspectThreePieceRecoveryRoute, inspectReplayDownstackOpportunities } from "../../../packages/sim-core/src/replay-downstack.ts";
+import { inspectGarbageOpenings, inspectNextPieceGarbageOpportunities, inspectTwoPieceSetupRoutes, inspectThreePieceRecoveryRoute, inspectReplayDownstackOpportunities, type DownstackRouteStep } from "../../../packages/sim-core/src/replay-downstack.ts";
 import { isReplayStepDisabled } from "./replay-controls.ts";
 import { DEFAULT_SPRINT_FOUNDATIONS_PROGRESS, parseSprintFoundationsProgress, serializeSprintFoundationsProgress } from "./sprint-foundations.ts";
 import { parsePracticeProgress, recordPracticeAttempt, serializePracticeProgress, summariseComparablePracticeAttempts, summariseDownstackPracticeWindow, recommendPracticeRepeat, PRACTICE_RECOMMENDATION_SAMPLE_SIZE, PRACTICE_RECOMMENDATION_FAILURE_THRESHOLD, type PracticeExerciseId, type PracticeAttemptOutcome } from "./practice-progress.ts";
@@ -290,6 +290,7 @@ ROOT.innerHTML = `
             <div class="replay-coach-visual-heading"><span class="eyebrow">YOUR RUN REVIEW</span><h3 id="replay-coach-visual-title">Reviewing your run</h3><p id="replay-coach-visual-copy"></p></div>
             <div class="replay-coach-next-step"><strong>WHAT TO TRY</strong><p id="replay-coach-visual-next"></p></div>
             <div id="replay-coach-visual-boards" class="replay-coach-visual-boards" aria-label="Your placement compared with a possible alternative"></div>
+            <div id="replay-coach-route-demo" class="replay-coach-route-demo" hidden aria-label="Coach's multi-piece demonstration"></div>
             <p class="replay-coach-visual-caveat">The comparison shows reachable board outcomes and the next piece's options. It does not automatically make an alternative the best move.</p>
             <div class="replay-coach-visual-actions">
               <button id="replay-coach-jump" class="secondary-button" type="button">SHOW THIS MOVE</button>
@@ -870,10 +871,12 @@ const replayCoachVisualTitle = getElement<HTMLElement>("replay-coach-visual-titl
 const replayCoachVisualCopy = getElement<HTMLElement>("replay-coach-visual-copy");
 const replayCoachVisualNext = getElement<HTMLElement>("replay-coach-visual-next");
 const replayCoachVisualBoards = getElement<HTMLDivElement>("replay-coach-visual-boards");
+const replayCoachRouteDemo = getElement<HTMLDivElement>("replay-coach-route-demo");
 const replayCoachJumpButton = getElement<HTMLButtonElement>("replay-coach-jump");
 const replayCoachPracticeButton = getElement<HTMLButtonElement>("replay-coach-practice");
 const replayCoachPracticeNote = getElement<HTMLElement>("replay-coach-practice-note");
 let replayCoachFocusTick: number | null = null;
+let replayCoachRouteDemoTimer: number | null = null;
 const replayMoveReviewElement = getElement<HTMLElement>("replay-move-review");
 const replayMoveReviewCount = getElement<HTMLElement>("replay-move-review-count");
 const replayMoveReviewList = getElement<HTMLDivElement>("replay-move-review-list");
@@ -1211,6 +1214,117 @@ function renderReplayMoveReviewAlternatives(selected: ReplayMoveReview | null): 
   }
 }
 
+function renderCoachRouteDemonstration(
+  route: readonly DownstackRouteStep[] | null,
+  sourceTick: number | null,
+): void {
+  if (replayCoachRouteDemoTimer !== null) {
+    window.clearInterval(replayCoachRouteDemoTimer);
+    replayCoachRouteDemoTimer = null;
+  }
+  replayCoachRouteDemo.replaceChildren();
+  replayCoachRouteDemo.hidden = !route || route.length < 2;
+  if (!route || route.length < 2) return;
+
+  const heading = document.createElement("div");
+  heading.className = "replay-coach-route-heading";
+  const title = document.createElement("strong");
+  title.textContent = "WATCH THE COACH'S EXAMPLE";
+  const intro = document.createElement("p");
+  intro.textContent = "Starting from tick " + (sourceTick ?? "—") +
+    ", the coach plays the next " + route.length +
+    " pieces in sequence. Use the controls to step through each resulting board.";
+  heading.append(title, intro);
+
+  const status = document.createElement("p");
+  status.className = "replay-coach-route-status";
+  status.setAttribute("aria-live", "polite");
+  const stages = route.map((step, index) => {
+    const panel = document.createElement("div");
+    panel.className = "downstack-route-stage replay-coach-route-stage";
+    const label = document.createElement("strong");
+    label.textContent = "MOVE " + (index + 1) + " · " + step.piece +
+      " · COLUMN " + (step.landing.x + 1);
+    const board = document.createElement("div");
+    board.className = "downstack-route-board replay-coach-route-board";
+    board.setAttribute("role", "img");
+    board.setAttribute("aria-label", "Demonstration board after move " + (index + 1) + " with " + step.piece);
+    for (let cellIndex = 20 * 10; cellIndex < step.board.length; cellIndex += 1) {
+      const cell = document.createElement("i");
+      if (step.garbageMask[cellIndex] === 1) cell.classList.add("is-garbage");
+      else if (step.board[cellIndex] === 1) cell.classList.add("is-locked");
+      board.append(cell);
+    }
+    const detail = document.createElement("span");
+    detail.className = "replay-coach-route-detail";
+    detail.textContent = step.linesCleared > 0
+      ? "This placement clears " + step.linesCleared + " line" + (step.linesCleared === 1 ? "" : "s") +
+        (step.objectiveComplete ? " and reaches the garbage-clear goal." : ".")
+      : "The " + step.piece + " locks here. The next board shows how the route develops.";
+    panel.append(label, board, detail);
+    return panel;
+  });
+
+  const controls = document.createElement("div");
+  controls.className = "replay-coach-route-controls";
+  const previous = document.createElement("button");
+  previous.type = "button";
+  previous.textContent = "BACK";
+  const play = document.createElement("button");
+  play.type = "button";
+  play.textContent = "PLAY DEMONSTRATION";
+  const next = document.createElement("button");
+  next.type = "button";
+  next.textContent = "NEXT MOVE";
+  controls.append(previous, play, next);
+
+  let current = 0;
+  const stop = () => {
+    if (replayCoachRouteDemoTimer !== null) {
+      window.clearInterval(replayCoachRouteDemoTimer);
+      replayCoachRouteDemoTimer = null;
+    }
+    play.textContent = "PLAY DEMONSTRATION";
+  };
+  const show = () => {
+    stages.forEach((stage, index) => { stage.hidden = index !== current; });
+    status.textContent = "MOVE " + (current + 1) + " OF " + stages.length;
+    previous.disabled = current === 0;
+    next.disabled = current === stages.length - 1;
+  };
+  previous.addEventListener("click", () => {
+    stop();
+    current = Math.max(0, current - 1);
+    show();
+  });
+  next.addEventListener("click", () => {
+    stop();
+    current = Math.min(stages.length - 1, current + 1);
+    show();
+  });
+  play.addEventListener("click", () => {
+    if (replayCoachRouteDemoTimer !== null) {
+      stop();
+      return;
+    }
+    if (current === stages.length - 1) current = 0;
+    play.textContent = "PAUSE";
+    show();
+    replayCoachRouteDemoTimer = window.setInterval(() => {
+      if (current >= stages.length - 1) {
+        stop();
+        return;
+      }
+      current += 1;
+      show();
+      if (current === stages.length - 1) stop();
+    }, 1100);
+  });
+
+  replayCoachRouteDemo.append(heading, status, ...stages, controls);
+  show();
+}
+
 function renderCheeseDownstackCoaching(
   observations: ReturnType<typeof inspectReplayDownstackOpportunities>,
   sourceReplay: ReplayRecord,
@@ -1220,6 +1334,7 @@ function renderCheeseDownstackCoaching(
   replayCoachVisualSummary.hidden = false;
   replayCoachRunRecap.textContent = "This review uses your recorded board positions and piece queue.";
   replayCoachVisualBoards.replaceChildren();
+  renderCoachRouteDemonstration(null, null);
   replayCoachVisualTitle.textContent = "Reviewing your run";
   replayCoachVisualCopy.textContent = "Checking the actual board and piece queue at selected moments.";
   replayCoachVisualNext.textContent = "Choose a move below to inspect the board and see what the next piece can do.";
@@ -1285,6 +1400,13 @@ function renderCheeseDownstackCoaching(
     recoveryFocus ?? multiPieceFocus ?? noClearFocus ?? openingFocus ?? focusPool[0] ?? observations[0];
 
   replayCoachFocusTick = focusObservation.tick;
+  const routeDemoObservation = focusObservation.multiPieceRoute?.route?.length
+    ? focusObservation
+    : multiPieceFocus;
+  renderCoachRouteDemonstration(
+    routeDemoObservation?.multiPieceRoute?.route ?? null,
+    routeDemoObservation?.tick ?? null,
+  );
 
   let simpleTitle = "Review this board position";
   let simpleCopy = "The coach found a position worth inspecting in this replay.";
