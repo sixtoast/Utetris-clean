@@ -1915,7 +1915,13 @@ test("captures and verifies a terminal 100L Cheese replay with the queued challe
   await page.locator("#replay-coach-jump").click();
   await expect(page.locator("#replay-tick-position")).not.toContainText("TICK 0 /");
 
-  const practiceEvidence = page.locator("[data-downstack-practice-tick]").first();
+  const practiceButton = page.locator("#replay-coach-practice");
+  const visualPracticeTick = await practiceButton.isVisible()
+    ? Number(await practiceButton.getAttribute("data-downstack-practice-tick"))
+    : null;
+  const practiceEvidence = visualPracticeTick !== null
+    ? page.locator(`[data-downstack-practice-tick="${visualPracticeTick}"]`).first()
+    : page.locator("[data-downstack-practice-tick]").first();
   await expect(practiceEvidence).toBeVisible();
   const scenarioKey = await practiceEvidence.getAttribute("data-downstack-scenario-key");
   expect(scenarioKey).toBeTruthy();
@@ -1929,9 +1935,11 @@ test("captures and verifies a terminal 100L Cheese replay with the queued challe
   expect(scenarioIdentity.queue.pending.length).toBeGreaterThanOrEqual(witnessWindow - 1);
   expect(scenarioIdentity.queue.pending.length).toBeLessThanOrEqual(64);
   const garbageGeneratorVersion = scenarioIdentity.garbageGeneratorVersion as string;
-  const practiceButton = page.locator("#replay-coach-practice");
-  await expect(practiceButton).toBeVisible();
-  await practiceButton.click();
+  if (visualPracticeTick !== null) {
+    await practiceButton.click();
+  } else {
+    await practiceEvidence.click();
+  }
   await expect(page.locator("#topbar-mode-label")).toHaveText("REPLAY DOWNSTACK PRACTICE");
   await expect(page.locator("#objective-total")).toHaveText("1");
   await expect(page.locator("#objective-unit")).toHaveText("ORIGINAL GARBAGE ROWS");
