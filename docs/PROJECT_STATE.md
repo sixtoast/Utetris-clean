@@ -1,13 +1,17 @@
-## 2026-12-27 — PR #25 route selection widened; browser CI stalled
+## 2026-12-27 — canonical route execution prototype in progress (PR #25)
 
-- Latest branch commit: `6210ad64157584de5b578c657ed078441056c5b1` on `feat/visual-first-replay-review`, PR [#25](https://github.com/sixtoast/Utetris-clean/pull/25) (open, draft, unmerged).
-- The coach now accepts a verified multi-piece route of **two or more placements** for the route demonstration and key-moment review; the earlier four-placement threshold excluded valid shorter witnesses.
-- Exact-head UTetris CI [run #52093612049](https://github.com/sixtoast/Utetris-clean/actions/runs/52093612049): simulation/web-input tests passed and browser build passed. Chromium E2E remains reported as `in_progress`; the run's last recorded update was `2026-12-27T10:16:44Z`. Treat this as stalled/unvalidated, not a pass. No browser-test result is available.
-- Exact-head Blockfish benchmark [run #52093612062](https://github.com/sixtoast/Utetris-clean/actions/runs/52093612062) completed successfully. It is an offline synthetic benchmark, not validation of live route execution or optimality.
-- Current route animation still replays untimed geometric moves and SRS rotations; gravity, DAS/ARR and lock-delay timing are not simulated. Canonical-engine execution and survivability remain outstanding.
+- Repository: `sixtoast/Utetris-clean`; active branch: `feat/visual-first-replay-review`; [PR #25](https://github.com/sixtoast/Utetris-clean/pull/25) remains draft, open and unmerged.
+- The simulation core now has `executeDownstackRouteWithSimulation`, which starts from the exact captured `SimulationState` and advances the canonical tick engine for each route action. It checks actual locked poses, resulting boards, garbage provenance, line clears, per-step garbage clears/refills and the next active piece.
+- The executor respects gravity, soft-drop cadence, SRS and lock delay. It releases controls left held by the source replay before applying fresh route actions. A route that diverges, locks early, tops out or exceeds the tick budget is rejected.
+- The replay-review UI animates frames only for a route that passes the complete canonical execution check. Otherwise it labels the result as a static geometric witness and gives the reason; it does not present untimed geometry as playable.
+- Regression fixtures cover a successful timed soft-drop route, a mismatched landing, an already-due held soft drop and a held horizontal key whose ARR repeat would otherwise change the route.
+- Validation boundary: earlier CI on commit `84108d0` passed simulation/web-input tests and the browser build, but it predates the latest UI and held-input changes. Exact-head CI [run #52096184911](https://github.com/sixtoast/Utetris-clean/actions/runs/52096184911) was still running on the immediately preceding code head when this documentation update was prepared. Do not claim current-head CI or Chromium E2E success until a fresh run completes.
+- Blockfish benchmark [run #52095076235](https://github.com/sixtoast/Utetris-clean/actions/runs/52095076235) passed on commit `84108d0`; it is an offline synthetic 100L benchmark, not proof of route optimality or live execution.
+- Still outstanding: exact 100L refill-route fixture, gravity/lock-delay divergence fixtures, multi-piece queue progression coverage, varied consented real-player 10L/18L/100L replay corpus, and human review of multiple coaching moments.
 - No merge or production deployment has occurred. Downstack coaching remains incomplete; do not move to finesse/lookahead/T-spins.
 
 ---
+
 
 ## 2026-12-27 — complete move coverage and full-run key-moment timeline (PR #25 in progress)
 
