@@ -468,3 +468,8 @@ This is a targeted hypothesis-driven correction, not proof of an iPhone fix. Exa
 ### Owner observation: challenge-length-specific delay
 
 The owner reports that the frozen result screen and missing replay reproduce on Cheese 10L and 100L, while 18L eventually recovers and displays the updated result. This supports a workload-sensitive main-thread blocking hypothesis but does not prove it. The PR #24 mobile touchscreen regression journey now covers 10L, 18L and 100L separately, requiring replay export and same-challenge retry on each.
+
+
+### CI finding — PR #24 run 52029872918
+
+The first mobile E2E attempt timed out on the 10L and 18L cases because the test waited only for `TOP OUT`. Cheese can also terminate successfully with `CHEESE CLEARED`; the test did not accept both valid terminal outcomes. The custom browser context also closed during timeout teardown and masked the original assertion, so teardown now tolerates an already-closed context. The regression now waits for either terminal status before checking replay export and same-challenge retry. This corrects the test assumption; it does not establish the original iPhone bug is fixed. Re-run exact-head CI before any merge.
