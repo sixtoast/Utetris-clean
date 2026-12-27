@@ -627,3 +627,5 @@ kbd{font-family:var(--mono);font-size:9px;color:#c0cbe0;border:1px solid rgba(14
 .replay-advanced-details>.hold-drill{margin:12px}
 @media(max-width:600px){.replay-coach-visual-summary{padding:12px}.replay-coach-visual-boards{gap:6px}.replay-coach-visual-board-panel{padding:6px}.replay-coach-visual-board-panel>strong{font-size:8px}.replay-coach-visual-board-panel>span{font-size:9px}}
 @media(max-width:340px){.replay-coach-visual-boards{grid-template-columns:1fr}.replay-coach-visual-board-panel{max-width:220px}}
+
+.replay-coach-run-recap{margin:0;padding:10px 12px;border:1px solid rgba(114,139,184,.18);border-radius:6px;background:rgba(11,20,36,.58);color:#e4eef9;font-size:12px;font-weight:600;line-height:1.55}
