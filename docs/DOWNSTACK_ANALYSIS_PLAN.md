@@ -1,3 +1,13 @@
+## Mobile replay-review validation — 2026-12-27 (PR #25)
+
+Tested code head `afa10e629be8104f4619264e9360922a6bd6ab5f` passed [UTetris CI #302](https://github.com/sixtoast/Utetris-clean/actions/runs/52118424664): simulation/web-input tests, browser build and 63/63 Chromium E2E. The 18L and 100L real-player replay-review tests now include 390×844 checks for review-panel bounds, document horizontal overflow and move-list horizontal overflow; both passed. The 10L, 18L and 100L whole-run review tests all passed.
+
+[Blockfish benchmark #123](https://github.com/sixtoast/Utetris-clean/actions/runs/52118424671) passed the pinned solver build, three-seed synthetic corpus generation, comparison and report upload. [Artifact](https://github.com/sixtoast/Utetris-clean/actions/runs/52118424671/artifacts/17979697621).
+
+This is responsive Chromium evidence, not physical iPhone Safari validation. Human review of coaching quality and broader real-player coverage remain outstanding. The deeper route analysis remains bounded to 32 sampled positions, not exhaustive. Downstack coaching is not complete.
+
+---
+
 ## Exact-head validation update — 2026-12-27 (PR #25)
 
 The latest PR head `732112efc550b7b5c0f598e46e05b3a5284ee7ef` passed [UTetris CI #299](https://github.com/sixtoast/Utetris-clean/actions/runs/52112866457): simulation/web-input tests, browser production build and 63/63 Chromium E2E. The 18L and 100L real-player browser review tests both passed, verifying full placement-list availability (14 and 91 entries respectively) and navigation to the final placement with run metrics. The existing 10L whole-run review test also passed.
