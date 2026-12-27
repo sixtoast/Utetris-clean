@@ -102,6 +102,53 @@ test("executes a downstack route through canonical gravity and soft-drop ticks",
   }
 });
 
+test("executes an exact 100L refill route through the canonical tick engine", () => {
+  const startingState = createCheeseRaceSimulation(seed, 1);
+  const board = createEmptyBoard();
+  const garbageMask = new Uint8Array(board.length);
+  const bottom = (BOARD_HEIGHT - 1) * BOARD_WIDTH;
+
+  // A deterministic four-cell opening lets the I piece clear the tracked row;
+  // the next row must use the second recorded hole, not a generated guess.
+  for (let x = 0; x < BOARD_WIDTH; x += 1) {
+    if (x >= 3 && x <= 6) continue;
+    board[bottom + x] = 1;
+    garbageMask[bottom + x] = 1;
+  }
+  const holes = [...startingState.garbageHoles!];
+  holes[1] = 2;
+  const exactStart: SimulationState = {
+    ...startingState,
+    board,
+    garbageMask,
+    activePiece: { type: "I", orientation: 0, x: 3, y: 0 },
+    garbageRowsTarget: 100,
+    garbageRowsCleared: 0,
+    garbageRowsGenerated: 1,
+    garbageHoles: holes,
+  };
+
+  const witness = inspectMultiPieceDownstackRoute(board, garbageMask, ["I"], {
+    maxNodes: 8,
+    maxCandidatesPerNode: 128,
+    refill: { holes, rowsGenerated: 1, rowsCleared: 0, rowsTarget: 100 },
+  });
+  assert.equal(witness.status, "found");
+  assert.equal(witness.route?.length, 1);
+  const execution = executeDownstackRouteWithSimulation(exactStart, witness.route!);
+
+  assert.equal(execution.status, "executable");
+  if (execution.status !== "executable") return;
+  assert.equal(execution.finalState.garbageRowsCleared, 1);
+  assert.equal(execution.finalState.garbageRowsGenerated, 2);
+  assert.equal(execution.finalState.garbageRowsTarget, 100);
+  assert.equal(execution.finalState.garbageHoles?.[1], 2);
+  assert.equal(execution.finalState.board[bottom + 2], 0);
+  assert.equal(execution.finalState.garbageMask?.[bottom + 2], 0);
+  assert.equal(execution.finalState.board[bottom + 3], 1);
+  assert.equal(execution.finalState.garbageMask?.[bottom + 3], 1);
+});
+
 test("releases controls held by the source replay before applying a fresh route tap", () => {
   const startingState = createSimulation(seed);
   const leftHeldState = {
