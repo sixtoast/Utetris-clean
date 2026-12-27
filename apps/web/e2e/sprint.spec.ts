@@ -1838,6 +1838,15 @@ test("reviews the owner's real 10L Cheese replay with a plain-language recap", a
   await expect(page.locator("#replay-import-status")).toContainText("Verified Cheese replay owner-10l-cheese.json", { timeout: 45_000 });
   await expect(page.locator("#replay-coach-visual-summary")).toBeVisible();
   await expect(page.locator("#replay-coach-run-recap")).toContainText("7 of 10 original garbage rows");
+  await expect(page.locator("#replay-move-review-count")).toContainText("307 / 307 PLACEMENTS REVIEWED");
+  const routeDemo = page.locator("#replay-coach-route-demo");
+  if (await routeDemo.isVisible()) {
+    await expect(routeDemo.locator(".replay-coach-route-status")).toContainText("MOVE 1 OF");
+    await routeDemo.getByRole("button", { name: "NEXT MOVE" }).click();
+    await expect(routeDemo.locator(".replay-coach-route-status")).toContainText("MOVE 2 OF");
+    await routeDemo.getByRole("button", { name: "BACK" }).click();
+    await expect(routeDemo.locator(".replay-coach-route-status")).toContainText("MOVE 1 OF");
+  }
   const visualSummaryPrecedesMoveReview = await page.evaluate(() => {
     const summary = document.querySelector("#replay-coach-visual-summary");
     const moveReview = document.querySelector("#replay-move-review");
