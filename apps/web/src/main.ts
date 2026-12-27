@@ -27,7 +27,7 @@ import { deriveReplayAnalytics } from "../../../packages/sim-core/src/replay-ana
 import { inspectReplayHoldSwaps, inspectReplayRotationPlacements, inspectReplayLineClears, inspectReplayMultiLineClears, inspectReplayHardDrops, inspectReplaySoftDrops, inspectReplayHorizontalRepeats, inspectReplayCleanStackPlacements } from "../../../packages/sim-core/src/replay-drills.ts";
 import { inspectReplayPlacementOpportunities } from "../../../packages/sim-core/src/replay-placement-opportunity.ts";
 import { inspectReplayStacking, measureStackingBoard, type ReplayStackingObservation } from "../../../packages/sim-core/src/replay-stacking.ts";
-import { findAdjacentReplayKeyMoment, identifyReplayKeyMoments, sampleReplayMoveReview, type ReplayKeyMoment, type ReplayMoveReview, type ReplayDownstackKeyMomentEvidence } from "./replay-review.ts";
+import { buildReplayRunReview, findAdjacentReplayKeyMoment, type ReplayKeyMoment, type ReplayMoveReview, type ReplayDownstackKeyMomentEvidence } from "./replay-review.ts";
 import { createCoachFeedbackEntry, createCoachFeedbackExport, type CoachFeedbackAssessment, type CoachFeedbackEntry } from "./replay-review-feedback.ts";
 import { inspectGarbageOpenings, inspectNextPieceGarbageOpportunities, inspectTwoPieceSetupRoutes, inspectThreePieceRecoveryRoute, inspectReplayDownstackOpportunities } from "../../../packages/sim-core/src/replay-downstack.ts";
 import { isReplayStepDisabled } from "./replay-controls.ts";
@@ -1017,12 +1017,9 @@ function renderReplayMoveReview(
   observations: readonly ReplayStackingObservation[],
   downstackEvidence: readonly ReplayDownstackKeyMomentEvidence[] = [],
 ): void {
-  replayMoveReviewEntries = sampleReplayMoveReview(
-    observations,
-    200,
-    downstackEvidence.map(evidence => evidence.tick),
-  );
-  replayKeyMoments = identifyReplayKeyMoments(replayMoveReviewEntries, downstackEvidence);
+  const runReview = buildReplayRunReview(observations, downstackEvidence, 500);
+  replayMoveReviewEntries = runReview.placements;
+  replayKeyMoments = runReview.keyMoments;
   replayKeyMomentNav.hidden = replayKeyMoments.length === 0;
   replayKeyMomentStatus.textContent = replayKeyMoments.length + " EVIDENCE-BASED MOMENTS";
   replayMoveReviewSelectedTick = null;
@@ -1037,8 +1034,8 @@ function renderReplayMoveReview(
   replayMoveReviewList.replaceChildren();
   replayMoveReviewElement.hidden = replayMoveReviewEntries.length === 0;
   replayMoveReviewCount.textContent = replayMoveReviewEntries.length === observations.length
-    ? observations.length + " PLACEMENTS"
-    : replayMoveReviewEntries.length + " / " + observations.length + " SAMPLED";
+    ? observations.length + " / " + observations.length + " PLACEMENTS REVIEWED"
+    : replayMoveReviewEntries.length + " / " + observations.length + " PLACEMENTS SHOWN · ALL KEY MOMENTS CHECKED";
   replayMoveReviewLabel.textContent = "SELECT A PLACEMENT";
   replayMoveReviewHeadline.textContent = "Choose a move to inspect its board state.";
   replayMoveReviewExplanation.textContent = "Select any placement below to jump the replay board to that moment and see what changed.";
@@ -2234,8 +2231,8 @@ replayFileInput.addEventListener("change", async () => {
     });
     if (session.snapshot().state.garbageMask !== undefined) {
       const verifiedCheese = session.seek(session.snapshot().durationTicks);
-      const downstackObservations = inspectReplayDownstackOpportunities(replay, session, 8);
-      const placementContinuation = inspectReplayPlacementOpportunities(replay, session, 8);
+      const downstackObservations = inspectReplayDownstackOpportunities(replay, session, 32);
+      const placementContinuation = inspectReplayPlacementOpportunities(replay, session, 32);
       const moveReview = inspectReplayStacking(replay, session);
       const initialCheese = session.reset();
       replayPlayback = session;
@@ -3669,8 +3666,8 @@ viewAnalysisButton.addEventListener("click", () => {
     viewAnalysisButton.textContent = "PREPARING ANALYSIS…";
     window.setTimeout(() => {
       try {
-        const downstackObservations = inspectReplayDownstackOpportunities(pending.replay, pending.playback, 8);
-        const placementContinuation = inspectReplayPlacementOpportunities(pending.replay, pending.playback, 8);
+        const downstackObservations = inspectReplayDownstackOpportunities(pending.replay, pending.playback, 32);
+        const placementContinuation = inspectReplayPlacementOpportunities(pending.replay, pending.playback, 32);
         const moveReview = inspectReplayStacking(pending.replay, pending.playback);
         renderReplayMoveReview(moveReview.observations, downstackObservations);
         renderCheeseDownstackCoaching(downstackObservations, pending.replay, placementContinuation);
