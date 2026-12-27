@@ -1254,9 +1254,9 @@ function renderCoachRouteDemonstration(
     replayCoachRouteDemoTimer = null;
   }
   replayCoachRouteDemo.replaceChildren();
-  const hasRoute = Boolean(route && route.length >= 2);
+  const hasRoute = route !== null && route.length >= 2;
   replayCoachRouteDemo.hidden = !hasRoute && !noRouteMessage;
-  if (!hasRoute) {
+  if (!route || route.length < 2) {
     if (noRouteMessage) {
       const heading = document.createElement("div");
       heading.className = "replay-coach-route-heading";
