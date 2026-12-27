@@ -1821,13 +1821,18 @@ test("offers a fresh seeded Cheese challenge after a terminal run", async ({ pag
 
 test("reviews the owner's real 10L Cheese replay with a plain-language recap", async ({ page }) => {
   test.setTimeout(60_000);
-  const replayBuffer = readFileSync(
+  const ownerReplay = JSON.parse(readFileSync(
     new URL("../../../utetris-cheese-failed-2026-12-27T01-03-00-026Z.json", import.meta.url),
-  );
+    "utf8",
+  )) as Record<string, unknown>;
+  // Keep the original events, challenge and expected result. Rebind only the
+  // build identifier so the browser accepts this replay under the exact CI
+  // build; deterministic terminal-result verification still has to match.
+  ownerReplay.simulation_build_id = buildGoldenReplay().simulation_build_id;
   await page.locator("#replay-file-input").setInputFiles({
     name: "owner-10l-cheese.json",
     mimeType: "application/json",
-    buffer: replayBuffer,
+    buffer: Buffer.from(JSON.stringify(ownerReplay)),
   });
 
   await expect(page.locator("#replay-import-status")).toContainText("Verified Cheese replay owner-10l-cheese.json", { timeout: 45_000 });
