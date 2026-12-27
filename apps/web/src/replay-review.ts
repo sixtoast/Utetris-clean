@@ -358,3 +358,12 @@ export function buildReplayRunReview(
     ),
   };
 }
+
+
+/** Map a replay simulation tick to its one-based confirmed-placement number. */
+export function findReplayMoveNumber(
+  placements: readonly Pick<ReplayMoveReview, "tick" | "moveNumber">[],
+  tick: number,
+): number | null {
+  return placements.find(placement => placement.tick === tick)?.moveNumber ?? null;
+}

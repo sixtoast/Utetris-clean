@@ -4,6 +4,7 @@ import {
   buildReplayRunReview,
   describeReplayPlacement,
   findAdjacentReplayKeyMoment,
+  findReplayMoveNumber,
   identifyReplayKeyMoments,
   sampleReplayMoveReview,
   type ReplayDownstackKeyMomentEvidence,
@@ -23,6 +24,18 @@ function observation(overrides: Partial<ReplayMoveReviewSource> = {}): ReplayMov
     ...overrides,
   };
 }
+
+test("maps simulation ticks to one-based confirmed-placement numbers", () => {
+  const placements = [
+    { tick: 17, moveNumber: 1 },
+    { tick: 46, moveNumber: 2 },
+    { tick: 93, moveNumber: 3 },
+  ];
+  assert.equal(findReplayMoveNumber(placements, 17), 1);
+  assert.equal(findReplayMoveNumber(placements, 46), 2);
+  assert.equal(findReplayMoveNumber(placements, 93), 3);
+  assert.equal(findReplayMoveNumber(placements, 18), null);
+});
 
 test("describes measured hole increases without calling the move a mistake", () => {
   const insight = describeReplayPlacement(observation());

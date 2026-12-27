@@ -28,7 +28,7 @@ import { deriveReplayAnalytics } from "../../../packages/sim-core/src/replay-ana
 import { inspectReplayHoldSwaps, inspectReplayRotationPlacements, inspectReplayLineClears, inspectReplayMultiLineClears, inspectReplayHardDrops, inspectReplaySoftDrops, inspectReplayHorizontalRepeats, inspectReplayCleanStackPlacements } from "../../../packages/sim-core/src/replay-drills.ts";
 import { inspectReplayPlacementOpportunities } from "../../../packages/sim-core/src/replay-placement-opportunity.ts";
 import { inspectReplayStacking, measureStackingBoard, type ReplayStackingObservation } from "../../../packages/sim-core/src/replay-stacking.ts";
-import { buildReplayRunReview, findAdjacentReplayKeyMoment, type ReplayKeyMoment, type ReplayMoveReview, type ReplayDownstackKeyMomentEvidence } from "./replay-review.ts";
+import { buildReplayRunReview, findAdjacentReplayKeyMoment, findReplayMoveNumber, type ReplayKeyMoment, type ReplayMoveReview, type ReplayDownstackKeyMomentEvidence } from "./replay-review.ts";
 import { createCoachFeedbackEntry, createCoachFeedbackExport, type CoachFeedbackAssessment, type CoachFeedbackEntry } from "./replay-review-feedback.ts";
 import { executeDownstackRouteWithSimulation, inspectGarbageOpenings, inspectNextPieceGarbageOpportunities, inspectTwoPieceSetupRoutes, inspectThreePieceRecoveryRoute, inspectReplayDownstackOpportunities, type DownstackRouteStep } from "../../../packages/sim-core/src/replay-downstack.ts";
 import { isReplayStepDisabled } from "./replay-controls.ts";
@@ -2255,6 +2255,8 @@ function renderPlacementContinuation(
   ) ?? (replayCoachFocusTick === null ? assessed[0] : undefined);
   if (visualExample?.continuation?.observedPlacement) {
     const continuation = visualExample.continuation;
+    const moveNumber = findReplayMoveNumber(replayMoveReviewEntries, visualExample.tick);
+    const positionLabel = moveNumber === null ? `tick ${visualExample.tick}` : `move ${moveNumber}`;
     const observed = continuation.observedPlacement;
     const alternatives = [continuation.maximumAlternative, continuation.minimumAlternative]
       .filter((candidate, index, all) =>
@@ -2331,8 +2333,9 @@ function renderPlacementContinuation(
       replayCoachPracticeButton.hidden = false;
       replayCoachPracticeButton.dataset.coachPracticeTick = String(visualExample.tick);
       replayCoachPracticeButton.dataset.coachPracticeKind = "sampled-alternative";
-      replayCoachPracticeButton.textContent = "TRY THIS ALTERNATIVE · MOVE " + (visualExample.tick + 1);
-      replayCoachPracticeNote.textContent = "Starts before move " + (visualExample.tick + 1) +
+      replayCoachPracticeButton.textContent = "TRY THIS ALTERNATIVE · " +
+        (moveNumber === null ? "TICK " + visualExample.tick : "MOVE " + moveNumber);
+      replayCoachPracticeNote.textContent = "Starts before " + positionLabel +
         " with the same piece and queue. This sampled landing leaves " + additionalOptions +
         " more untimed landing option(s) for the next piece; it is not a timed-control guarantee.";
       replayCoachPracticeNote.hidden = false;
@@ -2365,7 +2368,9 @@ function renderPlacementContinuation(
           `column ${candidate.x + 1}, orientation ${candidate.orientation}: ${candidate.landingCount} outcomes`,
         ).join("; ")
       : "no distinct comparison placement was found";
-    return `step ${result.tick + 1}: you locked ${result.lockedPiece.type} at column ${observed.x + 1}, orientation ${observed.orientation}; the next ${continuation.nextPiece} had ${observed.landingCount} untimed landing outcomes. Other reachable placements included ${alternativesText}`;
+    const moveNumber = findReplayMoveNumber(replayMoveReviewEntries, result.tick);
+    const positionLabel = moveNumber === null ? `tick ${result.tick}` : `move ${moveNumber}`;
+    return `${positionLabel}: you locked ${result.lockedPiece.type} at column ${observed.x + 1}, orientation ${observed.orientation}; the next ${continuation.nextPiece} had ${observed.landingCount} untimed landing outcomes. Other reachable placements included ${alternativesText}`;
   });
   placementContinuationFeedbackElement.textContent =
     `${examples.join("; ")}. A sample of up to 12 locks is spread across the replay to keep analysis responsive. These are geometric alternatives, not ranked moves: more next-piece outcomes do not automatically mean a better placement. The search omits DAS/ARR, gravity timing and lock-delay expiry, so it does not prove timed reachability or survivability.`;

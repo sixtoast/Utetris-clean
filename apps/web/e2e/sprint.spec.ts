@@ -2274,6 +2274,28 @@ test("four-line well lesson explains a premature drop and restores the prepared 
   await expect(page.locator("#board .is-active")).toHaveCount(4);
 });
 
+test("placement continuation labels confirmed move numbers rather than simulation ticks", async ({ page }) => {
+  const replay = buildGoldenReplay();
+  replay.events = [
+    { tick: 5, seq: 0, type: "press", action: "hard_drop" },
+    { tick: 15, seq: 1, type: "press", action: "hard_drop" },
+    { tick: 25, seq: 2, type: "press", action: "hard_drop" },
+  ];
+  replay.duration_ticks = 26;
+  replay.expected_result = null;
+  await page.locator("#replay-file-input").setInputFiles({
+    name: "delayed-locks.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify(replay)),
+  });
+  await expect(page.locator("#replay-import-status")).toContainText("Verified delayed-locks.json");
+  await page.locator("#replay-advanced-placement > summary").click();
+  const feedback = page.locator("#placement-continuation-feedback");
+  await expect(feedback).toContainText("move 1:");
+  await expect(feedback).toContainText("move 2:");
+  await expect(feedback).not.toContainText("step 6:");
+});
+
 test("replay placement comparison renders the observed board and concrete alternatives", async ({ page }) => {
   await page.locator("#replay-file-input").setInputFiles({
     name: "golden-replay.json", mimeType: "application/json",
