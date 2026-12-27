@@ -27,7 +27,7 @@ function observation(overrides: Partial<ReplayMoveReviewSource> = {}): ReplayMov
 test("describes measured hole increases without calling the move a mistake", () => {
   const insight = describeReplayPlacement(observation());
   assert.equal(insight.label, "MORE TRAPPED GAPS");
-  assert.match(insight.explanation, /factual cue, not a mistake verdict/);
+  assert.match(insight.explanation, /not automatically a mistake/);
   assert.equal(insight.holesText, "+1");
 });
 
@@ -113,7 +113,7 @@ test("identifies key moments only from explicit replay evidence", () => {
     [21, "height-change", "STACK GOT TALLER"],
     [33, "line-clear", "2-LINE CLEAR"],
   ]);
-  assert.match(moments[1]?.detail ?? "", /2 more buried holes/);
+  assert.match(moments[1]?.detail ?? "", /2 more empty spaces trapped below blocks/);
   const sampledMoment = identifyReplayKeyMoments([{ ...observation({ tick: 45, holesDelta: 1 }), moveNumber: 19 }]);
   assert.equal(sampledMoment[0]?.moveNumber, 19);
 });
