@@ -1,0 +1,5031 @@
+{
+  "replay_schema_version": "utetris.replay@0.2",
+  "ruleset_id": "utetris.sprint40",
+  "ruleset_version": "0.1.0",
+  "randomiser_version": "xoshiro128ss-fy-v1",
+  "seed": [
+    "62463366",
+    "2c88fa89",
+    "ea5f46a2",
+    "ec319d4f"
+  ],
+  "simulation_build_id": "local-development",
+  "duration_ticks": 66347,
+  "events": [
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 197,
+      "seq": 0
+    },
+    {
+      "type": "key_down",
+      "control": "left",
+      "tick": 262,
+      "seq": 1
+    },
+    {
+      "type": "key_up",
+      "control": "left",
+      "tick": 279,
+      "seq": 2
+    },
+    {
+      "type": "press",
+      "action": "hard_drop",
+      "tick": 382,
+      "seq": 3
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 621,
+      "seq": 4
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 751,
+      "seq": 5
+    },
+    {
+      "type": "key_down",
+      "control": "left",
+      "tick": 859,
+      "seq": 6
+    },
+    {
+      "type": "key_up",
+      "control": "left",
+      "tick": 877,
+      "seq": 7
+    },
+    {
+      "type": "press",
+      "action": "hard_drop",
+      "tick": 963,
+      "seq": 8
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 1045,
+      "seq": 9
+    },
+    {
+      "type": "key_down",
+      "control": "left",
+      "tick": 1117,
+      "seq": 10
+    },
+    {
+      "type": "key_up",
+      "control": "left",
+      "tick": 1195,
+      "seq": 11
+    },
+    {
+      "type": "press",
+      "action": "hard_drop",
+      "tick": 1265,
+      "seq": 12
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 1399,
+      "seq": 13
+    },
+    {
+      "type": "key_down",
+      "control": "right",
+      "tick": 1477,
+      "seq": 14
+    },
+    {
+      "type": "key_up",
+      "control": "right",
+      "tick": 1499,
+      "seq": 15
+    },
+    {
+      "type": "key_down",
+      "control": "right",
+      "tick": 1643,
+      "seq": 16
+    },
+    {
+      "type": "key_up",
+      "control": "right",
+      "tick": 1666,
+      "seq": 17
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 1718,
+      "seq": 18
+    },
+    {
+      "type": "key_down",
+      "control": "right",
+      "tick": 1842,
+      "seq": 19
+    },
+    {
+      "type": "key_up",
+      "control": "right",
+      "tick": 1893,
+      "seq": 20
+    },
+    {
+      "type": "press",
+      "action": "hard_drop",
+      "tick": 2005,
+      "seq": 21
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 2174,
+      "seq": 22
+    },
+    {
+      "type": "key_down",
+      "control": "right",
+      "tick": 2244,
+      "seq": 23
+    },
+    {
+      "type": "key_up",
+      "control": "right",
+      "tick": 2317,
+      "seq": 24
+    },
+    {
+      "type": "press",
+      "action": "hard_drop",
+      "tick": 2416,
+      "seq": 25
+    },
+    {
+      "type": "key_down",
+      "control": "right",
+      "tick": 2553,
+      "seq": 26
+    },
+    {
+      "type": "key_up",
+      "control": "right",
+      "tick": 2571,
+      "seq": 27
+    },
+    {
+      "type": "key_down",
+      "control": "left",
+      "tick": 2663,
+      "seq": 28
+    },
+    {
+      "type": "key_up",
+      "control": "left",
+      "tick": 2691,
+      "seq": 29
+    },
+    {
+      "type": "key_down",
+      "control": "left",
+      "tick": 2723,
+      "seq": 30
+    },
+    {
+      "type": "key_up",
+      "control": "left",
+      "tick": 2745,
+      "seq": 31
+    },
+    {
+      "type": "key_down",
+      "control": "left",
+      "tick": 2796,
+      "seq": 32
+    },
+    {
+      "type": "key_up",
+      "control": "left",
+      "tick": 2813,
+      "seq": 33
+    },
+    {
+      "type": "press",
+      "action": "hard_drop",
+      "tick": 2866,
+      "seq": 34
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 2952,
+      "seq": 35
+    },
+    {
+      "type": "key_down",
+      "control": "right",
+      "tick": 3042,
+      "seq": 36
+    },
+    {
+      "type": "key_up",
+      "control": "right",
+      "tick": 3065,
+      "seq": 37
+    },
+    {
+      "type": "key_down",
+      "control": "right",
+      "tick": 3236,
+      "seq": 38
+    },
+    {
+      "type": "key_up",
+      "control": "right",
+      "tick": 3269,
+      "seq": 39
+    },
+    {
+      "type": "key_down",
+      "control": "right",
+      "tick": 3292,
+      "seq": 40
+    },
+    {
+      "type": "key_up",
+      "control": "right",
+      "tick": 3315,
+      "seq": 41
+    },
+    {
+      "type": "press",
+      "action": "hold",
+      "tick": 3430,
+      "seq": 42
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 3532,
+      "seq": 43
+    },
+    {
+      "type": "key_down",
+      "control": "right",
+      "tick": 3614,
+      "seq": 44
+    },
+    {
+      "type": "key_up",
+      "control": "right",
+      "tick": 3643,
+      "seq": 45
+    },
+    {
+      "type": "key_down",
+      "control": "left",
+      "tick": 3770,
+      "seq": 46
+    },
+    {
+      "type": "key_up",
+      "control": "left",
+      "tick": 3787,
+      "seq": 47
+    },
+    {
+      "type": "key_down",
+      "control": "right",
+      "tick": 4084,
+      "seq": 48
+    },
+    {
+      "type": "key_up",
+      "control": "right",
+      "tick": 4153,
+      "seq": 49
+    },
+    {
+      "type": "key_down",
+      "control": "left",
+      "tick": 4200,
+      "seq": 50
+    },
+    {
+      "type": "key_up",
+      "control": "left",
+      "tick": 4213,
+      "seq": 51
+    },
+    {
+      "type": "press",
+      "action": "rotate_clockwise",
+      "tick": 4431,
+      "seq": 52
+    },
+    {
+      "type": "press",
+      "action": "rotate_clockwise",
+      "tick": 4513,
+      "seq": 53
+    },
+    {
+      "type": "key_down",
+      "control": "left",
+      "tick": 4602,
+      "seq": 54
+    },
+    {
+      "type": "key_up",
+      "control": "left",
+      "tick": 4617,
+      "seq": 55
+    },
+    {
+      "type": "press",
+      "action": "hard_drop",
+      "tick": 4840,
+      "seq": 56
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 4983,
+      "seq": 57
+    },
+    {
+      "type": "key_down",
+      "control": "right",
+      "tick": 5055,
+      "seq": 58
+    },
+    {
+      "type": "key_up",
+      "control": "right",
+      "tick": 5127,
+      "seq": 59
+    },
+    {
+      "type": "key_down",
+      "control": "left",
+      "tick": 5428,
+      "seq": 60
+    },
+    {
+      "type": "key_up",
+      "control": "left",
+      "tick": 5450,
+      "seq": 61
+    },
+    {
+      "type": "press",
+      "action": "hard_drop",
+      "tick": 5597,
+      "seq": 62
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 5763,
+      "seq": 63
+    },
+    {
+      "type": "key_down",
+      "control": "left",
+      "tick": 5878,
+      "seq": 64
+    },
+    {
+      "type": "key_up",
+      "control": "left",
+      "tick": 5901,
+      "seq": 65
+    },
+    {
+      "type": "key_down",
+      "control": "right",
+      "tick": 6494,
+      "seq": 66
+    },
+    {
+      "type": "key_up",
+      "control": "right",
+      "tick": 6538,
+      "seq": 67
+    },
+    {
+      "type": "press",
+      "action": "hold",
+      "tick": 6655,
+      "seq": 68
+    },
+    {
+      "type": "press",
+      "action": "rotate_clockwise",
+      "tick": 6809,
+      "seq": 69
+    },
+    {
+      "type": "key_down",
+      "control": "right",
+      "tick": 6855,
+      "seq": 70
+    },
+    {
+      "type": "key_up",
+      "control": "right",
+      "tick": 6912,
+      "seq": 71
+    },
+    {
+      "type": "key_down",
+      "control": "left",
+      "tick": 7158,
+      "seq": 72
+    },
+    {
+      "type": "key_up",
+      "control": "left",
+      "tick": 7178,
+      "seq": 73
+    },
+    {
+      "type": "press",
+      "action": "hard_drop",
+      "tick": 7278,
+      "seq": 74
+    },
+    {
+      "type": "key_down",
+      "control": "left",
+      "tick": 7367,
+      "seq": 75
+    },
+    {
+      "type": "key_up",
+      "control": "left",
+      "tick": 7385,
+      "seq": 76
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 7470,
+      "seq": 77
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 7606,
+      "seq": 78
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 7657,
+      "seq": 79
+    },
+    {
+      "type": "key_down",
+      "control": "right",
+      "tick": 7776,
+      "seq": 80
+    },
+    {
+      "type": "key_up",
+      "control": "right",
+      "tick": 7811,
+      "seq": 81
+    },
+    {
+      "type": "key_down",
+      "control": "right",
+      "tick": 7896,
+      "seq": 82
+    },
+    {
+      "type": "key_up",
+      "control": "right",
+      "tick": 7913,
+      "seq": 83
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 7978,
+      "seq": 84
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 8091,
+      "seq": 85
+    },
+    {
+      "type": "key_down",
+      "control": "right",
+      "tick": 8236,
+      "seq": 86
+    },
+    {
+      "type": "key_up",
+      "control": "right",
+      "tick": 8252,
+      "seq": 87
+    },
+    {
+      "type": "key_down",
+      "control": "left",
+      "tick": 9273,
+      "seq": 88
+    },
+    {
+      "type": "key_up",
+      "control": "left",
+      "tick": 9291,
+      "seq": 89
+    },
+    {
+      "type": "press",
+      "action": "hard_drop",
+      "tick": 9417,
+      "seq": 90
+    },
+    {
+      "type": "press",
+      "action": "hard_drop",
+      "tick": 9672,
+      "seq": 91
+    },
+    {
+      "type": "key_down",
+      "control": "left",
+      "tick": 9730,
+      "seq": 92
+    },
+    {
+      "type": "key_up",
+      "control": "left",
+      "tick": 9752,
+      "seq": 93
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 9845,
+      "seq": 94
+    },
+    {
+      "type": "key_down",
+      "control": "left",
+      "tick": 9892,
+      "seq": 95
+    },
+    {
+      "type": "key_up",
+      "control": "left",
+      "tick": 9946,
+      "seq": 96
+    },
+    {
+      "type": "press",
+      "action": "hard_drop",
+      "tick": 10060,
+      "seq": 97
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 10254,
+      "seq": 98
+    },
+    {
+      "type": "key_down",
+      "control": "right",
+      "tick": 10296,
+      "seq": 99
+    },
+    {
+      "type": "key_up",
+      "control": "right",
+      "tick": 10328,
+      "seq": 100
+    },
+    {
+      "type": "key_down",
+      "control": "right",
+      "tick": 10364,
+      "seq": 101
+    },
+    {
+      "type": "key_up",
+      "control": "right",
+      "tick": 10388,
+      "seq": 102
+    },
+    {
+      "type": "press",
+      "action": "hard_drop",
+      "tick": 10472,
+      "seq": 103
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 10677,
+      "seq": 104
+    },
+    {
+      "type": "key_down",
+      "control": "right",
+      "tick": 10689,
+      "seq": 105
+    },
+    {
+      "type": "key_up",
+      "control": "right",
+      "tick": 10793,
+      "seq": 106
+    },
+    {
+      "type": "press",
+      "action": "hard_drop",
+      "tick": 10856,
+      "seq": 107
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 11060,
+      "seq": 108
+    },
+    {
+      "type": "key_down",
+      "control": "left",
+      "tick": 11359,
+      "seq": 109
+    },
+    {
+      "type": "key_up",
+      "control": "left",
+      "tick": 11387,
+      "seq": 110
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 11453,
+      "seq": 111
+    },
+    {
+      "type": "key_down",
+      "control": "left",
+      "tick": 11496,
+      "seq": 112
+    },
+    {
+      "type": "key_up",
+      "control": "left",
+      "tick": 11520,
+      "seq": 113
+    },
+    {
+      "type": "key_down",
+      "control": "right",
+      "tick": 11726,
+      "seq": 114
+    },
+    {
+      "type": "key_up",
+      "control": "right",
+      "tick": 11745,
+      "seq": 115
+    },
+    {
+      "type": "press",
+      "action": "hard_drop",
+      "tick": 11989,
+      "seq": 116
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 12090,
+      "seq": 117
+    },
+    {
+      "type": "key_down",
+      "control": "right",
+      "tick": 12185,
+      "seq": 118
+    },
+    {
+      "type": "key_up",
+      "control": "right",
+      "tick": 12216,
+      "seq": 119
+    },
+    {
+      "type": "press",
+      "action": "hard_drop",
+      "tick": 12320,
+      "seq": 120
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 12477,
+      "seq": 121
+    },
+    {
+      "type": "key_down",
+      "control": "left",
+      "tick": 12524,
+      "seq": 122
+    },
+    {
+      "type": "key_up",
+      "control": "left",
+      "tick": 12595,
+      "seq": 123
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 12684,
+      "seq": 124
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 12736,
+      "seq": 125
+    },
+    {
+      "type": "key_down",
+      "control": "left",
+      "tick": 12820,
+      "seq": 126
+    },
+    {
+      "type": "key_up",
+      "control": "left",
+      "tick": 12848,
+      "seq": 127
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 13162,
+      "seq": 128
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 13308,
+      "seq": 129
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 13363,
+      "seq": 130
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 13496,
+      "seq": 131
+    },
+    {
+      "type": "key_down",
+      "control": "left",
+      "tick": 13680,
+      "seq": 132
+    },
+    {
+      "type": "key_up",
+      "control": "left",
+      "tick": 13703,
+      "seq": 133
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 14345,
+      "seq": 134
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 14390,
+      "seq": 135
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 14435,
+      "seq": 136
+    },
+    {
+      "type": "key_down",
+      "control": "left",
+      "tick": 14682,
+      "seq": 137
+    },
+    {
+      "type": "key_up",
+      "control": "left",
+      "tick": 14706,
+      "seq": 138
+    },
+    {
+      "type": "key_down",
+      "control": "left",
+      "tick": 14736,
+      "seq": 139
+    },
+    {
+      "type": "key_up",
+      "control": "left",
+      "tick": 14753,
+      "seq": 140
+    },
+    {
+      "type": "key_down",
+      "control": "left",
+      "tick": 14774,
+      "seq": 141
+    },
+    {
+      "type": "key_up",
+      "control": "left",
+      "tick": 14795,
+      "seq": 142
+    },
+    {
+      "type": "key_down",
+      "control": "left",
+      "tick": 14826,
+      "seq": 143
+    },
+    {
+      "type": "key_up",
+      "control": "left",
+      "tick": 14848,
+      "seq": 144
+    },
+    {
+      "type": "press",
+      "action": "hard_drop",
+      "tick": 14934,
+      "seq": 145
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 15043,
+      "seq": 146
+    },
+    {
+      "type": "key_down",
+      "control": "right",
+      "tick": 15145,
+      "seq": 147
+    },
+    {
+      "type": "key_up",
+      "control": "right",
+      "tick": 15198,
+      "seq": 148
+    },
+    {
+      "type": "key_down",
+      "control": "right",
+      "tick": 15317,
+      "seq": 149
+    },
+    {
+      "type": "key_up",
+      "control": "right",
+      "tick": 15338,
+      "seq": 150
+    },
+    {
+      "type": "key_down",
+      "control": "left",
+      "tick": 15492,
+      "seq": 151
+    },
+    {
+      "type": "key_up",
+      "control": "left",
+      "tick": 15526,
+      "seq": 152
+    },
+    {
+      "type": "key_down",
+      "control": "left",
+      "tick": 15656,
+      "seq": 153
+    },
+    {
+      "type": "key_up",
+      "control": "left",
+      "tick": 15674,
+      "seq": 154
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 15759,
+      "seq": 155
+    },
+    {
+      "type": "key_down",
+      "control": "left",
+      "tick": 15844,
+      "seq": 156
+    },
+    {
+      "type": "key_up",
+      "control": "left",
+      "tick": 15872,
+      "seq": 157
+    },
+    {
+      "type": "key_down",
+      "control": "left",
+      "tick": 15908,
+      "seq": 158
+    },
+    {
+      "type": "key_up",
+      "control": "left",
+      "tick": 15927,
+      "seq": 159
+    },
+    {
+      "type": "key_down",
+      "control": "right",
+      "tick": 15993,
+      "seq": 160
+    },
+    {
+      "type": "key_up",
+      "control": "right",
+      "tick": 16019,
+      "seq": 161
+    },
+    {
+      "type": "press",
+      "action": "hard_drop",
+      "tick": 16083,
+      "seq": 162
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 16182,
+      "seq": 163
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 16313,
+      "seq": 164
+    },
+    {
+      "type": "key_down",
+      "control": "right",
+      "tick": 16451,
+      "seq": 165
+    },
+    {
+      "type": "key_up",
+      "control": "right",
+      "tick": 16487,
+      "seq": 166
+    },
+    {
+      "type": "key_down",
+      "control": "right",
+      "tick": 16526,
+      "seq": 167
+    },
+    {
+      "type": "key_up",
+      "control": "right",
+      "tick": 16543,
+      "seq": 168
+    },
+    {
+      "type": "key_down",
+      "control": "right",
+      "tick": 16565,
+      "seq": 169
+    },
+    {
+      "type": "key_up",
+      "control": "right",
+      "tick": 16578,
+      "seq": 170
+    },
+    {
+      "type": "press",
+      "action": "hard_drop",
+      "tick": 16678,
+      "seq": 171
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 16842,
+      "seq": 172
+    },
+    {
+      "type": "key_down",
+      "control": "left",
+      "tick": 17101,
+      "seq": 173
+    },
+    {
+      "type": "key_up",
+      "control": "left",
+      "tick": 17134,
+      "seq": 174
+    },
+    {
+      "type": "key_down",
+      "control": "left",
+      "tick": 17249,
+      "seq": 175
+    },
+    {
+      "type": "key_up",
+      "control": "left",
+      "tick": 17270,
+      "seq": 176
+    },
+    {
+      "type": "key_down",
+      "control": "right",
+      "tick": 17761,
+      "seq": 177
+    },
+    {
+      "type": "key_up",
+      "control": "right",
+      "tick": 17790,
+      "seq": 178
+    },
+    {
+      "type": "key_down",
+      "control": "right",
+      "tick": 17813,
+      "seq": 179
+    },
+    {
+      "type": "key_up",
+      "control": "right",
+      "tick": 17929,
+      "seq": 180
+    },
+    {
+      "type": "press",
+      "action": "hard_drop",
+      "tick": 18065,
+      "seq": 181
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 18227,
+      "seq": 182
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 18537,
+      "seq": 183
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 18623,
+      "seq": 184
+    },
+    {
+      "type": "key_down",
+      "control": "right",
+      "tick": 18746,
+      "seq": 185
+    },
+    {
+      "type": "key_up",
+      "control": "right",
+      "tick": 18753,
+      "seq": 186
+    },
+    {
+      "type": "key_down",
+      "control": "left",
+      "tick": 18854,
+      "seq": 187
+    },
+    {
+      "type": "key_up",
+      "control": "left",
+      "tick": 18869,
+      "seq": 188
+    },
+    {
+      "type": "key_down",
+      "control": "left",
+      "tick": 19041,
+      "seq": 189
+    },
+    {
+      "type": "key_up",
+      "control": "left",
+      "tick": 19061,
+      "seq": 190
+    },
+    {
+      "type": "key_down",
+      "control": "left",
+      "tick": 19089,
+      "seq": 191
+    },
+    {
+      "type": "key_up",
+      "control": "left",
+      "tick": 19107,
+      "seq": 192
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 19196,
+      "seq": 193
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 19340,
+      "seq": 194
+    },
+    {
+      "type": "press",
+      "action": "hard_drop",
+      "tick": 19477,
+      "seq": 195
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 19546,
+      "seq": 196
+    },
+    {
+      "type": "press",
+      "action": "hard_drop",
+      "tick": 19730,
+      "seq": 197
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 19878,
+      "seq": 198
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 20020,
+      "seq": 199
+    },
+    {
+      "type": "key_down",
+      "control": "left",
+      "tick": 20280,
+      "seq": 200
+    },
+    {
+      "type": "key_up",
+      "control": "left",
+      "tick": 20301,
+      "seq": 201
+    },
+    {
+      "type": "key_down",
+      "control": "left",
+      "tick": 20341,
+      "seq": 202
+    },
+    {
+      "type": "key_up",
+      "control": "left",
+      "tick": 20360,
+      "seq": 203
+    },
+    {
+      "type": "press",
+      "action": "hold",
+      "tick": 20607,
+      "seq": 204
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 20685,
+      "seq": 205
+    },
+    {
+      "type": "press",
+      "action": "hard_drop",
+      "tick": 20855,
+      "seq": 206
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 20960,
+      "seq": 207
+    },
+    {
+      "type": "key_down",
+      "control": "right",
+      "tick": 21027,
+      "seq": 208
+    },
+    {
+      "type": "key_up",
+      "control": "right",
+      "tick": 21083,
+      "seq": 209
+    },
+    {
+      "type": "press",
+      "action": "hard_drop",
+      "tick": 21188,
+      "seq": 210
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 21277,
+      "seq": 211
+    },
+    {
+      "type": "key_down",
+      "control": "right",
+      "tick": 21375,
+      "seq": 212
+    },
+    {
+      "type": "key_up",
+      "control": "right",
+      "tick": 21387,
+      "seq": 213
+    },
+    {
+      "type": "key_down",
+      "control": "left",
+      "tick": 21435,
+      "seq": 214
+    },
+    {
+      "type": "key_up",
+      "control": "left",
+      "tick": 21501,
+      "seq": 215
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 21568,
+      "seq": 216
+    },
+    {
+      "type": "press",
+      "action": "hold",
+      "tick": 21705,
+      "seq": 217
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 21844,
+      "seq": 218
+    },
+    {
+      "type": "key_down",
+      "control": "right",
+      "tick": 21923,
+      "seq": 219
+    },
+    {
+      "type": "key_up",
+      "control": "right",
+      "tick": 21948,
+      "seq": 220
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 22005,
+      "seq": 221
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 22050,
+      "seq": 222
+    },
+    {
+      "type": "press",
+      "action": "hard_drop",
+      "tick": 22184,
+      "seq": 223
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 22325,
+      "seq": 224
+    },
+    {
+      "type": "key_down",
+      "control": "left",
+      "tick": 22377,
+      "seq": 225
+    },
+    {
+      "type": "key_up",
+      "control": "left",
+      "tick": 22427,
+      "seq": 226
+    },
+    {
+      "type": "press",
+      "action": "hold",
+      "tick": 23029,
+      "seq": 227
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 23128,
+      "seq": 228
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 23239,
+      "seq": 229
+    },
+    {
+      "type": "key_down",
+      "control": "right",
+      "tick": 23280,
+      "seq": 230
+    },
+    {
+      "type": "key_up",
+      "control": "right",
+      "tick": 23332,
+      "seq": 231
+    },
+    {
+      "type": "press",
+      "action": "hard_drop",
+      "tick": 23454,
+      "seq": 232
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 23597,
+      "seq": 233
+    },
+    {
+      "type": "key_down",
+      "control": "left",
+      "tick": 23662,
+      "seq": 234
+    },
+    {
+      "type": "key_up",
+      "control": "left",
+      "tick": 23705,
+      "seq": 235
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 23779,
+      "seq": 236
+    },
+    {
+      "type": "key_down",
+      "control": "left",
+      "tick": 23903,
+      "seq": 237
+    },
+    {
+      "type": "key_up",
+      "control": "left",
+      "tick": 23923,
+      "seq": 238
+    },
+    {
+      "type": "key_down",
+      "control": "right",
+      "tick": 24022,
+      "seq": 239
+    },
+    {
+      "type": "key_up",
+      "control": "right",
+      "tick": 24051,
+      "seq": 240
+    },
+    {
+      "type": "key_down",
+      "control": "right",
+      "tick": 24155,
+      "seq": 241
+    },
+    {
+      "type": "key_up",
+      "control": "right",
+      "tick": 24177,
+      "seq": 242
+    },
+    {
+      "type": "key_down",
+      "control": "right",
+      "tick": 24303,
+      "seq": 243
+    },
+    {
+      "type": "key_up",
+      "control": "right",
+      "tick": 24321,
+      "seq": 244
+    },
+    {
+      "type": "press",
+      "action": "hard_drop",
+      "tick": 24414,
+      "seq": 245
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 24544,
+      "seq": 246
+    },
+    {
+      "type": "key_down",
+      "control": "left",
+      "tick": 24618,
+      "seq": 247
+    },
+    {
+      "type": "key_up",
+      "control": "left",
+      "tick": 24652,
+      "seq": 248
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 24714,
+      "seq": 249
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 24765,
+      "seq": 250
+    },
+    {
+      "type": "key_down",
+      "control": "left",
+      "tick": 24822,
+      "seq": 251
+    },
+    {
+      "type": "key_up",
+      "control": "left",
+      "tick": 24909,
+      "seq": 252
+    },
+    {
+      "type": "press",
+      "action": "hard_drop",
+      "tick": 24990,
+      "seq": 253
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 25123,
+      "seq": 254
+    },
+    {
+      "type": "key_down",
+      "control": "left",
+      "tick": 25302,
+      "seq": 255
+    },
+    {
+      "type": "key_up",
+      "control": "left",
+      "tick": 25317,
+      "seq": 256
+    },
+    {
+      "type": "key_down",
+      "control": "right",
+      "tick": 25358,
+      "seq": 257
+    },
+    {
+      "type": "key_up",
+      "control": "right",
+      "tick": 25396,
+      "seq": 258
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 25465,
+      "seq": 259
+    },
+    {
+      "type": "key_down",
+      "control": "right",
+      "tick": 25667,
+      "seq": 260
+    },
+    {
+      "type": "key_up",
+      "control": "right",
+      "tick": 25729,
+      "seq": 261
+    },
+    {
+      "type": "key_down",
+      "control": "left",
+      "tick": 25779,
+      "seq": 262
+    },
+    {
+      "type": "key_up",
+      "control": "left",
+      "tick": 25898,
+      "seq": 263
+    },
+    {
+      "type": "press",
+      "action": "hard_drop",
+      "tick": 26044,
+      "seq": 264
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 26205,
+      "seq": 265
+    },
+    {
+      "type": "key_down",
+      "control": "left",
+      "tick": 26310,
+      "seq": 266
+    },
+    {
+      "type": "key_up",
+      "control": "left",
+      "tick": 26335,
+      "seq": 267
+    },
+    {
+      "type": "key_down",
+      "control": "left",
+      "tick": 26372,
+      "seq": 268
+    },
+    {
+      "type": "key_up",
+      "control": "left",
+      "tick": 26378,
+      "seq": 269
+    },
+    {
+      "type": "press",
+      "action": "hard_drop",
+      "tick": 26477,
+      "seq": 270
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 26651,
+      "seq": 271
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 26727,
+      "seq": 272
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 26770,
+      "seq": 273
+    },
+    {
+      "type": "key_down",
+      "control": "left",
+      "tick": 26969,
+      "seq": 274
+    },
+    {
+      "type": "key_up",
+      "control": "left",
+      "tick": 27042,
+      "seq": 275
+    },
+    {
+      "type": "press",
+      "action": "hard_drop",
+      "tick": 27132,
+      "seq": 276
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 27267,
+      "seq": 277
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 27394,
+      "seq": 278
+    },
+    {
+      "type": "key_down",
+      "control": "left",
+      "tick": 27539,
+      "seq": 279
+    },
+    {
+      "type": "key_up",
+      "control": "left",
+      "tick": 27553,
+      "seq": 280
+    },
+    {
+      "type": "press",
+      "action": "hard_drop",
+      "tick": 27650,
+      "seq": 281
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 27762,
+      "seq": 282
+    },
+    {
+      "type": "key_down",
+      "control": "left",
+      "tick": 27883,
+      "seq": 283
+    },
+    {
+      "type": "key_up",
+      "control": "left",
+      "tick": 27908,
+      "seq": 284
+    },
+    {
+      "type": "key_down",
+      "control": "left",
+      "tick": 27972,
+      "seq": 285
+    },
+    {
+      "type": "key_up",
+      "control": "left",
+      "tick": 27990,
+      "seq": 286
+    },
+    {
+      "type": "press",
+      "action": "hard_drop",
+      "tick": 28074,
+      "seq": 287
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 28165,
+      "seq": 288
+    },
+    {
+      "type": "key_down",
+      "control": "right",
+      "tick": 28219,
+      "seq": 289
+    },
+    {
+      "type": "key_up",
+      "control": "right",
+      "tick": 28294,
+      "seq": 290
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 28324,
+      "seq": 291
+    },
+    {
+      "type": "press",
+      "action": "hard_drop",
+      "tick": 28487,
+      "seq": 292
+    },
+    {
+      "type": "key_down",
+      "control": "right",
+      "tick": 28664,
+      "seq": 293
+    },
+    {
+      "type": "key_up",
+      "control": "right",
+      "tick": 28671,
+      "seq": 294
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 28699,
+      "seq": 295
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 28848,
+      "seq": 296
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 28954,
+      "seq": 297
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 29007,
+      "seq": 298
+    },
+    {
+      "type": "press",
+      "action": "hard_drop",
+      "tick": 29124,
+      "seq": 299
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 29295,
+      "seq": 300
+    },
+    {
+      "type": "key_down",
+      "control": "right",
+      "tick": 29318,
+      "seq": 301
+    },
+    {
+      "type": "key_up",
+      "control": "right",
+      "tick": 29368,
+      "seq": 302
+    },
+    {
+      "type": "key_down",
+      "control": "right",
+      "tick": 29577,
+      "seq": 303
+    },
+    {
+      "type": "key_up",
+      "control": "right",
+      "tick": 29592,
+      "seq": 304
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 29624,
+      "seq": 305
+    },
+    {
+      "type": "key_down",
+      "control": "left",
+      "tick": 29797,
+      "seq": 306
+    },
+    {
+      "type": "key_up",
+      "control": "left",
+      "tick": 29839,
+      "seq": 307
+    },
+    {
+      "type": "key_down",
+      "control": "left",
+      "tick": 29860,
+      "seq": 308
+    },
+    {
+      "type": "key_up",
+      "control": "left",
+      "tick": 29966,
+      "seq": 309
+    },
+    {
+      "type": "press",
+      "action": "hard_drop",
+      "tick": 30058,
+      "seq": 310
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 30130,
+      "seq": 311
+    },
+    {
+      "type": "press",
+      "action": "rotate_clockwise",
+      "tick": 30325,
+      "seq": 312
+    },
+    {
+      "type": "press",
+      "action": "hard_drop",
+      "tick": 30405,
+      "seq": 313
+    },
+    {
+      "type": "key_down",
+      "control": "right",
+      "tick": 30523,
+      "seq": 314
+    },
+    {
+      "type": "key_up",
+      "control": "right",
+      "tick": 30575,
+      "seq": 315
+    },
+    {
+      "type": "key_down",
+      "control": "right",
+      "tick": 30695,
+      "seq": 316
+    },
+    {
+      "type": "key_up",
+      "control": "right",
+      "tick": 30721,
+      "seq": 317
+    },
+    {
+      "type": "press",
+      "action": "hard_drop",
+      "tick": 30794,
+      "seq": 318
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 30992,
+      "seq": 319
+    },
+    {
+      "type": "key_down",
+      "control": "right",
+      "tick": 31040,
+      "seq": 320
+    },
+    {
+      "type": "key_up",
+      "control": "right",
+      "tick": 31060,
+      "seq": 321
+    },
+    {
+      "type": "key_down",
+      "control": "left",
+      "tick": 31143,
+      "seq": 322
+    },
+    {
+      "type": "key_up",
+      "control": "left",
+      "tick": 31231,
+      "seq": 323
+    },
+    {
+      "type": "key_down",
+      "control": "right",
+      "tick": 31272,
+      "seq": 324
+    },
+    {
+      "type": "key_up",
+      "control": "right",
+      "tick": 31343,
+      "seq": 325
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 31406,
+      "seq": 326
+    },
+    {
+      "type": "key_down",
+      "control": "left",
+      "tick": 31542,
+      "seq": 327
+    },
+    {
+      "type": "key_up",
+      "control": "left",
+      "tick": 31555,
+      "seq": 328
+    },
+    {
+      "type": "key_down",
+      "control": "right",
+      "tick": 31623,
+      "seq": 329
+    },
+    {
+      "type": "key_up",
+      "control": "right",
+      "tick": 31658,
+      "seq": 330
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 31750,
+      "seq": 331
+    },
+    {
+      "type": "press",
+      "action": "hard_drop",
+      "tick": 31937,
+      "seq": 332
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 32068,
+      "seq": 333
+    },
+    {
+      "type": "key_down",
+      "control": "left",
+      "tick": 32136,
+      "seq": 334
+    },
+    {
+      "type": "key_up",
+      "control": "left",
+      "tick": 32154,
+      "seq": 335
+    },
+    {
+      "type": "press",
+      "action": "hard_drop",
+      "tick": 32268,
+      "seq": 336
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 32348,
+      "seq": 337
+    },
+    {
+      "type": "key_down",
+      "control": "left",
+      "tick": 32450,
+      "seq": 338
+    },
+    {
+      "type": "key_up",
+      "control": "left",
+      "tick": 32501,
+      "seq": 339
+    },
+    {
+      "type": "key_down",
+      "control": "left",
+      "tick": 32561,
+      "seq": 340
+    },
+    {
+      "type": "key_up",
+      "control": "left",
+      "tick": 32573,
+      "seq": 341
+    },
+    {
+      "type": "press",
+      "action": "hard_drop",
+      "tick": 32654,
+      "seq": 342
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 32752,
+      "seq": 343
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 32962,
+      "seq": 344
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 33072,
+      "seq": 345
+    },
+    {
+      "type": "key_down",
+      "control": "left",
+      "tick": 33126,
+      "seq": 346
+    },
+    {
+      "type": "key_up",
+      "control": "left",
+      "tick": 33170,
+      "seq": 347
+    },
+    {
+      "type": "key_down",
+      "control": "left",
+      "tick": 33215,
+      "seq": 348
+    },
+    {
+      "type": "key_up",
+      "control": "left",
+      "tick": 33232,
+      "seq": 349
+    },
+    {
+      "type": "key_down",
+      "control": "right",
+      "tick": 33305,
+      "seq": 350
+    },
+    {
+      "type": "key_up",
+      "control": "right",
+      "tick": 33325,
+      "seq": 351
+    },
+    {
+      "type": "press",
+      "action": "hard_drop",
+      "tick": 33398,
+      "seq": 352
+    },
+    {
+      "type": "key_down",
+      "control": "right",
+      "tick": 33552,
+      "seq": 353
+    },
+    {
+      "type": "key_up",
+      "control": "right",
+      "tick": 33640,
+      "seq": 354
+    },
+    {
+      "type": "key_down",
+      "control": "left",
+      "tick": 33690,
+      "seq": 355
+    },
+    {
+      "type": "key_up",
+      "control": "left",
+      "tick": 33785,
+      "seq": 356
+    },
+    {
+      "type": "key_down",
+      "control": "right",
+      "tick": 33901,
+      "seq": 357
+    },
+    {
+      "type": "key_up",
+      "control": "right",
+      "tick": 33929,
+      "seq": 358
+    },
+    {
+      "type": "key_down",
+      "control": "right",
+      "tick": 33991,
+      "seq": 359
+    },
+    {
+      "type": "key_up",
+      "control": "right",
+      "tick": 34013,
+      "seq": 360
+    },
+    {
+      "type": "press",
+      "action": "hard_drop",
+      "tick": 34085,
+      "seq": 361
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 34218,
+      "seq": 362
+    },
+    {
+      "type": "key_down",
+      "control": "right",
+      "tick": 34386,
+      "seq": 363
+    },
+    {
+      "type": "key_up",
+      "control": "right",
+      "tick": 34405,
+      "seq": 364
+    },
+    {
+      "type": "key_down",
+      "control": "right",
+      "tick": 34436,
+      "seq": 365
+    },
+    {
+      "type": "key_up",
+      "control": "right",
+      "tick": 34494,
+      "seq": 366
+    },
+    {
+      "type": "press",
+      "action": "hold",
+      "tick": 34920,
+      "seq": 367
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 35053,
+      "seq": 368
+    },
+    {
+      "type": "key_down",
+      "control": "right",
+      "tick": 35065,
+      "seq": 369
+    },
+    {
+      "type": "key_up",
+      "control": "right",
+      "tick": 35128,
+      "seq": 370
+    },
+    {
+      "type": "key_down",
+      "control": "right",
+      "tick": 35171,
+      "seq": 371
+    },
+    {
+      "type": "key_up",
+      "control": "right",
+      "tick": 35198,
+      "seq": 372
+    },
+    {
+      "type": "press",
+      "action": "hard_drop",
+      "tick": 35282,
+      "seq": 373
+    },
+    {
+      "type": "key_down",
+      "control": "left",
+      "tick": 35392,
+      "seq": 374
+    },
+    {
+      "type": "key_up",
+      "control": "left",
+      "tick": 35421,
+      "seq": 375
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 35663,
+      "seq": 376
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 35716,
+      "seq": 377
+    },
+    {
+      "type": "key_down",
+      "control": "left",
+      "tick": 35759,
+      "seq": 378
+    },
+    {
+      "type": "key_up",
+      "control": "left",
+      "tick": 35806,
+      "seq": 379
+    },
+    {
+      "type": "press",
+      "action": "hold",
+      "tick": 35886,
+      "seq": 380
+    },
+    {
+      "type": "key_down",
+      "control": "left",
+      "tick": 36011,
+      "seq": 381
+    },
+    {
+      "type": "key_up",
+      "control": "left",
+      "tick": 36074,
+      "seq": 382
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 36199,
+      "seq": 383
+    },
+    {
+      "type": "key_down",
+      "control": "right",
+      "tick": 36372,
+      "seq": 384
+    },
+    {
+      "type": "key_up",
+      "control": "right",
+      "tick": 36460,
+      "seq": 385
+    },
+    {
+      "type": "key_down",
+      "control": "left",
+      "tick": 36509,
+      "seq": 386
+    },
+    {
+      "type": "key_up",
+      "control": "left",
+      "tick": 36534,
+      "seq": 387
+    },
+    {
+      "type": "key_down",
+      "control": "left",
+      "tick": 36579,
+      "seq": 388
+    },
+    {
+      "type": "key_up",
+      "control": "left",
+      "tick": 36599,
+      "seq": 389
+    },
+    {
+      "type": "key_down",
+      "control": "left",
+      "tick": 36673,
+      "seq": 390
+    },
+    {
+      "type": "key_up",
+      "control": "left",
+      "tick": 36693,
+      "seq": 391
+    },
+    {
+      "type": "press",
+      "action": "hard_drop",
+      "tick": 36787,
+      "seq": 392
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 36888,
+      "seq": 393
+    },
+    {
+      "type": "key_down",
+      "control": "right",
+      "tick": 36935,
+      "seq": 394
+    },
+    {
+      "type": "key_up",
+      "control": "right",
+      "tick": 36982,
+      "seq": 395
+    },
+    {
+      "type": "key_down",
+      "control": "right",
+      "tick": 37031,
+      "seq": 396
+    },
+    {
+      "type": "key_up",
+      "control": "right",
+      "tick": 37104,
+      "seq": 397
+    },
+    {
+      "type": "press",
+      "action": "hard_drop",
+      "tick": 37158,
+      "seq": 398
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 37301,
+      "seq": 399
+    },
+    {
+      "type": "key_down",
+      "control": "right",
+      "tick": 37322,
+      "seq": 400
+    },
+    {
+      "type": "key_up",
+      "control": "right",
+      "tick": 37356,
+      "seq": 401
+    },
+    {
+      "type": "key_down",
+      "control": "right",
+      "tick": 37419,
+      "seq": 402
+    },
+    {
+      "type": "key_up",
+      "control": "right",
+      "tick": 37441,
+      "seq": 403
+    },
+    {
+      "type": "key_down",
+      "control": "right",
+      "tick": 37506,
+      "seq": 404
+    },
+    {
+      "type": "key_up",
+      "control": "right",
+      "tick": 37534,
+      "seq": 405
+    },
+    {
+      "type": "press",
+      "action": "hard_drop",
+      "tick": 37614,
+      "seq": 406
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 37814,
+      "seq": 407
+    },
+    {
+      "type": "key_down",
+      "control": "right",
+      "tick": 37931,
+      "seq": 408
+    },
+    {
+      "type": "key_up",
+      "control": "right",
+      "tick": 37995,
+      "seq": 409
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 38077,
+      "seq": 410
+    },
+    {
+      "type": "key_down",
+      "control": "left",
+      "tick": 38169,
+      "seq": 411
+    },
+    {
+      "type": "key_up",
+      "control": "left",
+      "tick": 38188,
+      "seq": 412
+    },
+    {
+      "type": "key_down",
+      "control": "left",
+      "tick": 38225,
+      "seq": 413
+    },
+    {
+      "type": "key_up",
+      "control": "left",
+      "tick": 38246,
+      "seq": 414
+    },
+    {
+      "type": "press",
+      "action": "hard_drop",
+      "tick": 38339,
+      "seq": 415
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 38448,
+      "seq": 416
+    },
+    {
+      "type": "key_down",
+      "control": "left",
+      "tick": 38636,
+      "seq": 417
+    },
+    {
+      "type": "key_up",
+      "control": "left",
+      "tick": 38731,
+      "seq": 418
+    },
+    {
+      "type": "press",
+      "action": "hard_drop",
+      "tick": 38775,
+      "seq": 419
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 38908,
+      "seq": 420
+    },
+    {
+      "type": "key_down",
+      "control": "right",
+      "tick": 38990,
+      "seq": 421
+    },
+    {
+      "type": "key_up",
+      "control": "right",
+      "tick": 39044,
+      "seq": 422
+    },
+    {
+      "type": "press",
+      "action": "hard_drop",
+      "tick": 39161,
+      "seq": 423
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 39254,
+      "seq": 424
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 39434,
+      "seq": 425
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 39515,
+      "seq": 426
+    },
+    {
+      "type": "key_down",
+      "control": "left",
+      "tick": 39557,
+      "seq": 427
+    },
+    {
+      "type": "key_up",
+      "control": "left",
+      "tick": 39601,
+      "seq": 428
+    },
+    {
+      "type": "key_down",
+      "control": "left",
+      "tick": 39655,
+      "seq": 429
+    },
+    {
+      "type": "key_up",
+      "control": "left",
+      "tick": 39673,
+      "seq": 430
+    },
+    {
+      "type": "press",
+      "action": "hard_drop",
+      "tick": 39813,
+      "seq": 431
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 39884,
+      "seq": 432
+    },
+    {
+      "type": "key_down",
+      "control": "right",
+      "tick": 40013,
+      "seq": 433
+    },
+    {
+      "type": "key_up",
+      "control": "right",
+      "tick": 40037,
+      "seq": 434
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 40098,
+      "seq": 435
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 40289,
+      "seq": 436
+    },
+    {
+      "type": "key_down",
+      "control": "left",
+      "tick": 40360,
+      "seq": 437
+    },
+    {
+      "type": "key_up",
+      "control": "left",
+      "tick": 40385,
+      "seq": 438
+    },
+    {
+      "type": "press",
+      "action": "hard_drop",
+      "tick": 40475,
+      "seq": 439
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 40552,
+      "seq": 440
+    },
+    {
+      "type": "key_down",
+      "control": "right",
+      "tick": 40629,
+      "seq": 441
+    },
+    {
+      "type": "key_up",
+      "control": "right",
+      "tick": 40699,
+      "seq": 442
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 40769,
+      "seq": 443
+    },
+    {
+      "type": "key_down",
+      "control": "left",
+      "tick": 40850,
+      "seq": 444
+    },
+    {
+      "type": "key_up",
+      "control": "left",
+      "tick": 40871,
+      "seq": 445
+    },
+    {
+      "type": "press",
+      "action": "hard_drop",
+      "tick": 40959,
+      "seq": 446
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 41042,
+      "seq": 447
+    },
+    {
+      "type": "key_down",
+      "control": "right",
+      "tick": 41220,
+      "seq": 448
+    },
+    {
+      "type": "key_up",
+      "control": "right",
+      "tick": 41247,
+      "seq": 449
+    },
+    {
+      "type": "press",
+      "action": "rotate_clockwise",
+      "tick": 41326,
+      "seq": 450
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 41411,
+      "seq": 451
+    },
+    {
+      "type": "press",
+      "action": "hard_drop",
+      "tick": 41571,
+      "seq": 452
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 41669,
+      "seq": 453
+    },
+    {
+      "type": "key_down",
+      "control": "left",
+      "tick": 41730,
+      "seq": 454
+    },
+    {
+      "type": "key_up",
+      "control": "left",
+      "tick": 41769,
+      "seq": 455
+    },
+    {
+      "type": "key_down",
+      "control": "left",
+      "tick": 41810,
+      "seq": 456
+    },
+    {
+      "type": "key_up",
+      "control": "left",
+      "tick": 41835,
+      "seq": 457
+    },
+    {
+      "type": "key_down",
+      "control": "left",
+      "tick": 41914,
+      "seq": 458
+    },
+    {
+      "type": "key_up",
+      "control": "left",
+      "tick": 41939,
+      "seq": 459
+    },
+    {
+      "type": "press",
+      "action": "hard_drop",
+      "tick": 42021,
+      "seq": 460
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 42066,
+      "seq": 461
+    },
+    {
+      "type": "key_down",
+      "control": "right",
+      "tick": 42149,
+      "seq": 462
+    },
+    {
+      "type": "key_up",
+      "control": "right",
+      "tick": 42240,
+      "seq": 463
+    },
+    {
+      "type": "press",
+      "action": "hard_drop",
+      "tick": 42301,
+      "seq": 464
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 42476,
+      "seq": 465
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 42593,
+      "seq": 466
+    },
+    {
+      "type": "key_down",
+      "control": "right",
+      "tick": 42641,
+      "seq": 467
+    },
+    {
+      "type": "key_up",
+      "control": "right",
+      "tick": 42699,
+      "seq": 468
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 42736,
+      "seq": 469
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 42786,
+      "seq": 470
+    },
+    {
+      "type": "key_down",
+      "control": "left",
+      "tick": 42848,
+      "seq": 471
+    },
+    {
+      "type": "key_up",
+      "control": "left",
+      "tick": 42862,
+      "seq": 472
+    },
+    {
+      "type": "press",
+      "action": "hard_drop",
+      "tick": 42942,
+      "seq": 473
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 43135,
+      "seq": 474
+    },
+    {
+      "type": "key_down",
+      "control": "right",
+      "tick": 43313,
+      "seq": 475
+    },
+    {
+      "type": "key_up",
+      "control": "right",
+      "tick": 43349,
+      "seq": 476
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 43469,
+      "seq": 477
+    },
+    {
+      "type": "key_down",
+      "control": "right",
+      "tick": 43524,
+      "seq": 478
+    },
+    {
+      "type": "key_up",
+      "control": "right",
+      "tick": 43555,
+      "seq": 479
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 43599,
+      "seq": 480
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 43706,
+      "seq": 481
+    },
+    {
+      "type": "press",
+      "action": "hard_drop",
+      "tick": 43831,
+      "seq": 482
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 43989,
+      "seq": 483
+    },
+    {
+      "type": "key_down",
+      "control": "left",
+      "tick": 44075,
+      "seq": 484
+    },
+    {
+      "type": "key_up",
+      "control": "left",
+      "tick": 44094,
+      "seq": 485
+    },
+    {
+      "type": "press",
+      "action": "hard_drop",
+      "tick": 44188,
+      "seq": 486
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 44328,
+      "seq": 487
+    },
+    {
+      "type": "key_down",
+      "control": "left",
+      "tick": 44405,
+      "seq": 488
+    },
+    {
+      "type": "key_up",
+      "control": "left",
+      "tick": 44436,
+      "seq": 489
+    },
+    {
+      "type": "key_down",
+      "control": "left",
+      "tick": 44503,
+      "seq": 490
+    },
+    {
+      "type": "key_up",
+      "control": "left",
+      "tick": 44529,
+      "seq": 491
+    },
+    {
+      "type": "key_down",
+      "control": "right",
+      "tick": 44805,
+      "seq": 492
+    },
+    {
+      "type": "key_up",
+      "control": "right",
+      "tick": 44853,
+      "seq": 493
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 44879,
+      "seq": 494
+    },
+    {
+      "type": "key_down",
+      "control": "right",
+      "tick": 44958,
+      "seq": 495
+    },
+    {
+      "type": "key_up",
+      "control": "right",
+      "tick": 44980,
+      "seq": 496
+    },
+    {
+      "type": "key_down",
+      "control": "left",
+      "tick": 45033,
+      "seq": 497
+    },
+    {
+      "type": "key_up",
+      "control": "left",
+      "tick": 45057,
+      "seq": 498
+    },
+    {
+      "type": "press",
+      "action": "hard_drop",
+      "tick": 45130,
+      "seq": 499
+    },
+    {
+      "type": "key_down",
+      "control": "left",
+      "tick": 45184,
+      "seq": 500
+    },
+    {
+      "type": "key_up",
+      "control": "left",
+      "tick": 45202,
+      "seq": 501
+    },
+    {
+      "type": "key_down",
+      "control": "right",
+      "tick": 45333,
+      "seq": 502
+    },
+    {
+      "type": "key_up",
+      "control": "right",
+      "tick": 45427,
+      "seq": 503
+    },
+    {
+      "type": "press",
+      "action": "hard_drop",
+      "tick": 45478,
+      "seq": 504
+    },
+    {
+      "type": "key_down",
+      "control": "left",
+      "tick": 45617,
+      "seq": 505
+    },
+    {
+      "type": "key_up",
+      "control": "left",
+      "tick": 45669,
+      "seq": 506
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 45737,
+      "seq": 507
+    },
+    {
+      "type": "key_down",
+      "control": "right",
+      "tick": 45821,
+      "seq": 508
+    },
+    {
+      "type": "key_up",
+      "control": "right",
+      "tick": 45848,
+      "seq": 509
+    },
+    {
+      "type": "press",
+      "action": "hard_drop",
+      "tick": 45921,
+      "seq": 510
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 46000,
+      "seq": 511
+    },
+    {
+      "type": "key_down",
+      "control": "right",
+      "tick": 46115,
+      "seq": 512
+    },
+    {
+      "type": "key_up",
+      "control": "right",
+      "tick": 46159,
+      "seq": 513
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 46419,
+      "seq": 514
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 46456,
+      "seq": 515
+    },
+    {
+      "type": "key_down",
+      "control": "left",
+      "tick": 46486,
+      "seq": 516
+    },
+    {
+      "type": "key_up",
+      "control": "left",
+      "tick": 46520,
+      "seq": 517
+    },
+    {
+      "type": "key_down",
+      "control": "left",
+      "tick": 46551,
+      "seq": 518
+    },
+    {
+      "type": "key_up",
+      "control": "left",
+      "tick": 46567,
+      "seq": 519
+    },
+    {
+      "type": "key_down",
+      "control": "left",
+      "tick": 46727,
+      "seq": 520
+    },
+    {
+      "type": "key_up",
+      "control": "left",
+      "tick": 46748,
+      "seq": 521
+    },
+    {
+      "type": "press",
+      "action": "hard_drop",
+      "tick": 46815,
+      "seq": 522
+    },
+    {
+      "type": "key_down",
+      "control": "left",
+      "tick": 46883,
+      "seq": 523
+    },
+    {
+      "type": "key_up",
+      "control": "left",
+      "tick": 46897,
+      "seq": 524
+    },
+    {
+      "type": "key_down",
+      "control": "left",
+      "tick": 47145,
+      "seq": 525
+    },
+    {
+      "type": "key_up",
+      "control": "left",
+      "tick": 47153,
+      "seq": 526
+    },
+    {
+      "type": "press",
+      "action": "hold",
+      "tick": 47346,
+      "seq": 527
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 47415,
+      "seq": 528
+    },
+    {
+      "type": "key_down",
+      "control": "left",
+      "tick": 47513,
+      "seq": 529
+    },
+    {
+      "type": "key_up",
+      "control": "left",
+      "tick": 47573,
+      "seq": 530
+    },
+    {
+      "type": "key_down",
+      "control": "right",
+      "tick": 47801,
+      "seq": 531
+    },
+    {
+      "type": "key_up",
+      "control": "right",
+      "tick": 47881,
+      "seq": 532
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 47963,
+      "seq": 533
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 48185,
+      "seq": 534
+    },
+    {
+      "type": "key_down",
+      "control": "right",
+      "tick": 48235,
+      "seq": 535
+    },
+    {
+      "type": "key_up",
+      "control": "right",
+      "tick": 48263,
+      "seq": 536
+    },
+    {
+      "type": "key_down",
+      "control": "left",
+      "tick": 48326,
+      "seq": 537
+    },
+    {
+      "type": "key_up",
+      "control": "left",
+      "tick": 48347,
+      "seq": 538
+    },
+    {
+      "type": "key_down",
+      "control": "left",
+      "tick": 48384,
+      "seq": 539
+    },
+    {
+      "type": "key_up",
+      "control": "left",
+      "tick": 48424,
+      "seq": 540
+    },
+    {
+      "type": "key_down",
+      "control": "left",
+      "tick": 48461,
+      "seq": 541
+    },
+    {
+      "type": "key_up",
+      "control": "left",
+      "tick": 48482,
+      "seq": 542
+    },
+    {
+      "type": "key_down",
+      "control": "left",
+      "tick": 48548,
+      "seq": 543
+    },
+    {
+      "type": "key_up",
+      "control": "left",
+      "tick": 48567,
+      "seq": 544
+    },
+    {
+      "type": "key_down",
+      "control": "left",
+      "tick": 48847,
+      "seq": 545
+    },
+    {
+      "type": "key_up",
+      "control": "left",
+      "tick": 48894,
+      "seq": 546
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 48946,
+      "seq": 547
+    },
+    {
+      "type": "key_down",
+      "control": "left",
+      "tick": 48983,
+      "seq": 548
+    },
+    {
+      "type": "key_up",
+      "control": "left",
+      "tick": 49018,
+      "seq": 549
+    },
+    {
+      "type": "press",
+      "action": "hold",
+      "tick": 49240,
+      "seq": 550
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 49307,
+      "seq": 551
+    },
+    {
+      "type": "key_down",
+      "control": "left",
+      "tick": 49391,
+      "seq": 552
+    },
+    {
+      "type": "key_up",
+      "control": "left",
+      "tick": 49463,
+      "seq": 553
+    },
+    {
+      "type": "press",
+      "action": "hard_drop",
+      "tick": 49539,
+      "seq": 554
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 49711,
+      "seq": 555
+    },
+    {
+      "type": "key_down",
+      "control": "right",
+      "tick": 49761,
+      "seq": 556
+    },
+    {
+      "type": "key_up",
+      "control": "right",
+      "tick": 49811,
+      "seq": 557
+    },
+    {
+      "type": "key_down",
+      "control": "left",
+      "tick": 49881,
+      "seq": 558
+    },
+    {
+      "type": "key_up",
+      "control": "left",
+      "tick": 49925,
+      "seq": 559
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 50004,
+      "seq": 560
+    },
+    {
+      "type": "key_down",
+      "control": "left",
+      "tick": 50060,
+      "seq": 561
+    },
+    {
+      "type": "key_up",
+      "control": "left",
+      "tick": 50118,
+      "seq": 562
+    },
+    {
+      "type": "key_down",
+      "control": "right",
+      "tick": 50181,
+      "seq": 563
+    },
+    {
+      "type": "key_up",
+      "control": "right",
+      "tick": 50253,
+      "seq": 564
+    },
+    {
+      "type": "key_down",
+      "control": "right",
+      "tick": 50315,
+      "seq": 565
+    },
+    {
+      "type": "key_up",
+      "control": "right",
+      "tick": 50353,
+      "seq": 566
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 50433,
+      "seq": 567
+    },
+    {
+      "type": "press",
+      "action": "hard_drop",
+      "tick": 50744,
+      "seq": 568
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 50972,
+      "seq": 569
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 51048,
+      "seq": 570
+    },
+    {
+      "type": "key_down",
+      "control": "left",
+      "tick": 51092,
+      "seq": 571
+    },
+    {
+      "type": "key_up",
+      "control": "left",
+      "tick": 51145,
+      "seq": 572
+    },
+    {
+      "type": "press",
+      "action": "hold",
+      "tick": 51466,
+      "seq": 573
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 51539,
+      "seq": 574
+    },
+    {
+      "type": "key_down",
+      "control": "left",
+      "tick": 51630,
+      "seq": 575
+    },
+    {
+      "type": "key_up",
+      "control": "left",
+      "tick": 51674,
+      "seq": 576
+    },
+    {
+      "type": "key_down",
+      "control": "right",
+      "tick": 51737,
+      "seq": 577
+    },
+    {
+      "type": "key_up",
+      "control": "right",
+      "tick": 51762,
+      "seq": 578
+    },
+    {
+      "type": "key_down",
+      "control": "right",
+      "tick": 51787,
+      "seq": 579
+    },
+    {
+      "type": "key_up",
+      "control": "right",
+      "tick": 51809,
+      "seq": 580
+    },
+    {
+      "type": "key_down",
+      "control": "right",
+      "tick": 51834,
+      "seq": 581
+    },
+    {
+      "type": "key_up",
+      "control": "right",
+      "tick": 51862,
+      "seq": 582
+    },
+    {
+      "type": "key_down",
+      "control": "right",
+      "tick": 51880,
+      "seq": 583
+    },
+    {
+      "type": "key_up",
+      "control": "right",
+      "tick": 51907,
+      "seq": 584
+    },
+    {
+      "type": "key_down",
+      "control": "right",
+      "tick": 51968,
+      "seq": 585
+    },
+    {
+      "type": "key_up",
+      "control": "right",
+      "tick": 51994,
+      "seq": 586
+    },
+    {
+      "type": "key_down",
+      "control": "right",
+      "tick": 52013,
+      "seq": 587
+    },
+    {
+      "type": "key_up",
+      "control": "right",
+      "tick": 52033,
+      "seq": 588
+    },
+    {
+      "type": "key_down",
+      "control": "right",
+      "tick": 52084,
+      "seq": 589
+    },
+    {
+      "type": "key_up",
+      "control": "right",
+      "tick": 52110,
+      "seq": 590
+    },
+    {
+      "type": "press",
+      "action": "hard_drop",
+      "tick": 52161,
+      "seq": 591
+    },
+    {
+      "type": "key_down",
+      "control": "right",
+      "tick": 52327,
+      "seq": 592
+    },
+    {
+      "type": "key_up",
+      "control": "right",
+      "tick": 52361,
+      "seq": 593
+    },
+    {
+      "type": "key_down",
+      "control": "right",
+      "tick": 52391,
+      "seq": 594
+    },
+    {
+      "type": "key_up",
+      "control": "right",
+      "tick": 52412,
+      "seq": 595
+    },
+    {
+      "type": "press",
+      "action": "hard_drop",
+      "tick": 52474,
+      "seq": 596
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 52575,
+      "seq": 597
+    },
+    {
+      "type": "press",
+      "action": "hard_drop",
+      "tick": 52858,
+      "seq": 598
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 53008,
+      "seq": 599
+    },
+    {
+      "type": "key_down",
+      "control": "left",
+      "tick": 53063,
+      "seq": 600
+    },
+    {
+      "type": "key_up",
+      "control": "left",
+      "tick": 53116,
+      "seq": 601
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 53179,
+      "seq": 602
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 53259,
+      "seq": 603
+    },
+    {
+      "type": "key_down",
+      "control": "left",
+      "tick": 53383,
+      "seq": 604
+    },
+    {
+      "type": "key_up",
+      "control": "left",
+      "tick": 53404,
+      "seq": 605
+    },
+    {
+      "type": "press",
+      "action": "hard_drop",
+      "tick": 53756,
+      "seq": 606
+    },
+    {
+      "type": "key_down",
+      "control": "right",
+      "tick": 53959,
+      "seq": 607
+    },
+    {
+      "type": "key_up",
+      "control": "right",
+      "tick": 53994,
+      "seq": 608
+    },
+    {
+      "type": "key_down",
+      "control": "right",
+      "tick": 54019,
+      "seq": 609
+    },
+    {
+      "type": "key_up",
+      "control": "right",
+      "tick": 54041,
+      "seq": 610
+    },
+    {
+      "type": "key_down",
+      "control": "right",
+      "tick": 54090,
+      "seq": 611
+    },
+    {
+      "type": "key_up",
+      "control": "right",
+      "tick": 54104,
+      "seq": 612
+    },
+    {
+      "type": "press",
+      "action": "hard_drop",
+      "tick": 54162,
+      "seq": 613
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 54263,
+      "seq": 614
+    },
+    {
+      "type": "key_down",
+      "control": "left",
+      "tick": 54363,
+      "seq": 615
+    },
+    {
+      "type": "key_up",
+      "control": "left",
+      "tick": 54422,
+      "seq": 616
+    },
+    {
+      "type": "key_down",
+      "control": "right",
+      "tick": 54510,
+      "seq": 617
+    },
+    {
+      "type": "key_up",
+      "control": "right",
+      "tick": 54542,
+      "seq": 618
+    },
+    {
+      "type": "key_down",
+      "control": "right",
+      "tick": 54617,
+      "seq": 619
+    },
+    {
+      "type": "key_up",
+      "control": "right",
+      "tick": 54637,
+      "seq": 620
+    },
+    {
+      "type": "press",
+      "action": "hard_drop",
+      "tick": 54734,
+      "seq": 621
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 54908,
+      "seq": 622
+    },
+    {
+      "type": "key_down",
+      "control": "right",
+      "tick": 54982,
+      "seq": 623
+    },
+    {
+      "type": "key_up",
+      "control": "right",
+      "tick": 55010,
+      "seq": 624
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 55173,
+      "seq": 625
+    },
+    {
+      "type": "press",
+      "action": "hard_drop",
+      "tick": 55299,
+      "seq": 626
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 55563,
+      "seq": 627
+    },
+    {
+      "type": "key_down",
+      "control": "left",
+      "tick": 55625,
+      "seq": 628
+    },
+    {
+      "type": "key_up",
+      "control": "left",
+      "tick": 55683,
+      "seq": 629
+    },
+    {
+      "type": "key_down",
+      "control": "right",
+      "tick": 55859,
+      "seq": 630
+    },
+    {
+      "type": "key_up",
+      "control": "right",
+      "tick": 55984,
+      "seq": 631
+    },
+    {
+      "type": "press",
+      "action": "hard_drop",
+      "tick": 56092,
+      "seq": 632
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 56230,
+      "seq": 633
+    },
+    {
+      "type": "key_down",
+      "control": "left",
+      "tick": 56326,
+      "seq": 634
+    },
+    {
+      "type": "key_up",
+      "control": "left",
+      "tick": 56386,
+      "seq": 635
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 56485,
+      "seq": 636
+    },
+    {
+      "type": "press",
+      "action": "hold",
+      "tick": 56638,
+      "seq": 637
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 56753,
+      "seq": 638
+    },
+    {
+      "type": "key_down",
+      "control": "left",
+      "tick": 56870,
+      "seq": 639
+    },
+    {
+      "type": "key_up",
+      "control": "left",
+      "tick": 56916,
+      "seq": 640
+    },
+    {
+      "type": "key_down",
+      "control": "left",
+      "tick": 56975,
+      "seq": 641
+    },
+    {
+      "type": "key_up",
+      "control": "left",
+      "tick": 57000,
+      "seq": 642
+    },
+    {
+      "type": "press",
+      "action": "hard_drop",
+      "tick": 57098,
+      "seq": 643
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 57406,
+      "seq": 644
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 57523,
+      "seq": 645
+    },
+    {
+      "type": "key_down",
+      "control": "left",
+      "tick": 57573,
+      "seq": 646
+    },
+    {
+      "type": "key_up",
+      "control": "left",
+      "tick": 57605,
+      "seq": 647
+    },
+    {
+      "type": "key_down",
+      "control": "left",
+      "tick": 57685,
+      "seq": 648
+    },
+    {
+      "type": "key_up",
+      "control": "left",
+      "tick": 57714,
+      "seq": 649
+    },
+    {
+      "type": "press",
+      "action": "hard_drop",
+      "tick": 57787,
+      "seq": 650
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 57899,
+      "seq": 651
+    },
+    {
+      "type": "key_down",
+      "control": "right",
+      "tick": 57961,
+      "seq": 652
+    },
+    {
+      "type": "key_up",
+      "control": "right",
+      "tick": 57995,
+      "seq": 653
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 58369,
+      "seq": 654
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 58460,
+      "seq": 655
+    },
+    {
+      "type": "key_down",
+      "control": "left",
+      "tick": 58504,
+      "seq": 656
+    },
+    {
+      "type": "key_up",
+      "control": "left",
+      "tick": 58600,
+      "seq": 657
+    },
+    {
+      "type": "press",
+      "action": "hard_drop",
+      "tick": 58665,
+      "seq": 658
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 58851,
+      "seq": 659
+    },
+    {
+      "type": "key_down",
+      "control": "right",
+      "tick": 58914,
+      "seq": 660
+    },
+    {
+      "type": "key_up",
+      "control": "right",
+      "tick": 58945,
+      "seq": 661
+    },
+    {
+      "type": "key_down",
+      "control": "right",
+      "tick": 59082,
+      "seq": 662
+    },
+    {
+      "type": "key_up",
+      "control": "right",
+      "tick": 59120,
+      "seq": 663
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 59184,
+      "seq": 664
+    },
+    {
+      "type": "key_down",
+      "control": "left",
+      "tick": 59327,
+      "seq": 665
+    },
+    {
+      "type": "key_up",
+      "control": "left",
+      "tick": 59356,
+      "seq": 666
+    },
+    {
+      "type": "key_down",
+      "control": "right",
+      "tick": 59577,
+      "seq": 667
+    },
+    {
+      "type": "key_up",
+      "control": "right",
+      "tick": 59603,
+      "seq": 668
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 59637,
+      "seq": 669
+    },
+    {
+      "type": "key_down",
+      "control": "right",
+      "tick": 59686,
+      "seq": 670
+    },
+    {
+      "type": "key_up",
+      "control": "right",
+      "tick": 59717,
+      "seq": 671
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 59908,
+      "seq": 672
+    },
+    {
+      "type": "key_down",
+      "control": "right",
+      "tick": 60012,
+      "seq": 673
+    },
+    {
+      "type": "key_up",
+      "control": "right",
+      "tick": 60033,
+      "seq": 674
+    },
+    {
+      "type": "key_down",
+      "control": "right",
+      "tick": 60064,
+      "seq": 675
+    },
+    {
+      "type": "key_up",
+      "control": "right",
+      "tick": 60084,
+      "seq": 676
+    },
+    {
+      "type": "key_down",
+      "control": "left",
+      "tick": 60234,
+      "seq": 677
+    },
+    {
+      "type": "key_up",
+      "control": "left",
+      "tick": 60253,
+      "seq": 678
+    },
+    {
+      "type": "press",
+      "action": "hard_drop",
+      "tick": 60310,
+      "seq": 679
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 60413,
+      "seq": 680
+    },
+    {
+      "type": "key_down",
+      "control": "right",
+      "tick": 60513,
+      "seq": 681
+    },
+    {
+      "type": "key_up",
+      "control": "right",
+      "tick": 60569,
+      "seq": 682
+    },
+    {
+      "type": "key_down",
+      "control": "left",
+      "tick": 60670,
+      "seq": 683
+    },
+    {
+      "type": "key_up",
+      "control": "left",
+      "tick": 60712,
+      "seq": 684
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 60768,
+      "seq": 685
+    },
+    {
+      "type": "key_down",
+      "control": "left",
+      "tick": 60812,
+      "seq": 686
+    },
+    {
+      "type": "key_up",
+      "control": "left",
+      "tick": 60855,
+      "seq": 687
+    },
+    {
+      "type": "key_down",
+      "control": "left",
+      "tick": 60912,
+      "seq": 688
+    },
+    {
+      "type": "key_up",
+      "control": "left",
+      "tick": 60925,
+      "seq": 689
+    },
+    {
+      "type": "key_down",
+      "control": "right",
+      "tick": 61013,
+      "seq": 690
+    },
+    {
+      "type": "key_up",
+      "control": "right",
+      "tick": 61080,
+      "seq": 691
+    },
+    {
+      "type": "press",
+      "action": "hard_drop",
+      "tick": 61188,
+      "seq": 692
+    },
+    {
+      "type": "key_down",
+      "control": "left",
+      "tick": 61303,
+      "seq": 693
+    },
+    {
+      "type": "key_up",
+      "control": "left",
+      "tick": 61323,
+      "seq": 694
+    },
+    {
+      "type": "press",
+      "action": "hard_drop",
+      "tick": 61603,
+      "seq": 695
+    },
+    {
+      "type": "key_down",
+      "control": "right",
+      "tick": 61711,
+      "seq": 696
+    },
+    {
+      "type": "key_up",
+      "control": "right",
+      "tick": 61807,
+      "seq": 697
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 61859,
+      "seq": 698
+    },
+    {
+      "type": "key_down",
+      "control": "right",
+      "tick": 61891,
+      "seq": 699
+    },
+    {
+      "type": "key_up",
+      "control": "right",
+      "tick": 61931,
+      "seq": 700
+    },
+    {
+      "type": "key_down",
+      "control": "right",
+      "tick": 62008,
+      "seq": 701
+    },
+    {
+      "type": "key_up",
+      "control": "right",
+      "tick": 62029,
+      "seq": 702
+    },
+    {
+      "type": "press",
+      "action": "hard_drop",
+      "tick": 62141,
+      "seq": 703
+    },
+    {
+      "type": "key_down",
+      "control": "left",
+      "tick": 62362,
+      "seq": 704
+    },
+    {
+      "type": "key_up",
+      "control": "left",
+      "tick": 62437,
+      "seq": 705
+    },
+    {
+      "type": "press",
+      "action": "hard_drop",
+      "tick": 62485,
+      "seq": 706
+    },
+    {
+      "type": "key_down",
+      "control": "left",
+      "tick": 62677,
+      "seq": 707
+    },
+    {
+      "type": "key_up",
+      "control": "left",
+      "tick": 62698,
+      "seq": 708
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 62807,
+      "seq": 709
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 62933,
+      "seq": 710
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 62999,
+      "seq": 711
+    },
+    {
+      "type": "key_down",
+      "control": "left",
+      "tick": 63081,
+      "seq": 712
+    },
+    {
+      "type": "key_up",
+      "control": "left",
+      "tick": 63098,
+      "seq": 713
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 63302,
+      "seq": 714
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 63483,
+      "seq": 715
+    },
+    {
+      "type": "key_down",
+      "control": "right",
+      "tick": 63579,
+      "seq": 716
+    },
+    {
+      "type": "key_up",
+      "control": "right",
+      "tick": 63629,
+      "seq": 717
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 63732,
+      "seq": 718
+    },
+    {
+      "type": "key_down",
+      "control": "left",
+      "tick": 63855,
+      "seq": 719
+    },
+    {
+      "type": "key_up",
+      "control": "left",
+      "tick": 63879,
+      "seq": 720
+    },
+    {
+      "type": "press",
+      "action": "hard_drop",
+      "tick": 63959,
+      "seq": 721
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 64144,
+      "seq": 722
+    },
+    {
+      "type": "key_down",
+      "control": "right",
+      "tick": 64157,
+      "seq": 723
+    },
+    {
+      "type": "key_up",
+      "control": "right",
+      "tick": 64223,
+      "seq": 724
+    },
+    {
+      "type": "key_down",
+      "control": "left",
+      "tick": 64274,
+      "seq": 725
+    },
+    {
+      "type": "key_up",
+      "control": "left",
+      "tick": 64291,
+      "seq": 726
+    },
+    {
+      "type": "key_down",
+      "control": "right",
+      "tick": 64362,
+      "seq": 727
+    },
+    {
+      "type": "key_up",
+      "control": "right",
+      "tick": 64388,
+      "seq": 728
+    },
+    {
+      "type": "press",
+      "action": "hard_drop",
+      "tick": 64452,
+      "seq": 729
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 64584,
+      "seq": 730
+    },
+    {
+      "type": "press",
+      "action": "hard_drop",
+      "tick": 64696,
+      "seq": 731
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 64854,
+      "seq": 732
+    },
+    {
+      "type": "key_down",
+      "control": "left",
+      "tick": 64914,
+      "seq": 733
+    },
+    {
+      "type": "key_up",
+      "control": "left",
+      "tick": 64939,
+      "seq": 734
+    },
+    {
+      "type": "press",
+      "action": "hard_drop",
+      "tick": 65029,
+      "seq": 735
+    },
+    {
+      "type": "key_down",
+      "control": "left",
+      "tick": 65201,
+      "seq": 736
+    },
+    {
+      "type": "key_up",
+      "control": "left",
+      "tick": 65221,
+      "seq": 737
+    },
+    {
+      "type": "key_down",
+      "control": "right",
+      "tick": 65248,
+      "seq": 738
+    },
+    {
+      "type": "key_up",
+      "control": "right",
+      "tick": 65281,
+      "seq": 739
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 65346,
+      "seq": 740
+    },
+    {
+      "type": "key_down",
+      "control": "right",
+      "tick": 65493,
+      "seq": 741
+    },
+    {
+      "type": "key_up",
+      "control": "right",
+      "tick": 65524,
+      "seq": 742
+    },
+    {
+      "type": "press",
+      "action": "hard_drop",
+      "tick": 65608,
+      "seq": 743
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 65682,
+      "seq": 744
+    },
+    {
+      "type": "key_down",
+      "control": "right",
+      "tick": 65752,
+      "seq": 745
+    },
+    {
+      "type": "key_up",
+      "control": "right",
+      "tick": 65803,
+      "seq": 746
+    },
+    {
+      "type": "key_down",
+      "control": "left",
+      "tick": 65803,
+      "seq": 747
+    },
+    {
+      "type": "key_up",
+      "control": "left",
+      "tick": 65953,
+      "seq": 748
+    },
+    {
+      "type": "key_down",
+      "control": "right",
+      "tick": 66034,
+      "seq": 749
+    },
+    {
+      "type": "key_up",
+      "control": "right",
+      "tick": 66061,
+      "seq": 750
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 66159,
+      "seq": 751
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 66226,
+      "seq": 752
+    }
+  ],
+  "expected_result": {
+    "status": "failed",
+    "elapsed_ticks": 66347,
+    "lines_cleared": 32,
+    "pieces_locked": 91,
+    "final_board": [
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        1,
+        1,
+        0,
+        0,
+        1,
+        1,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      [
+        1,
+        1,
+        0,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      [
+        1,
+        1,
+        1,
+        0,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      [
+        0,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        0
+      ],
+      [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        0,
+        1,
+        1,
+        1
+      ],
+      [
+        1,
+        0,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      [
+        1,
+        1,
+        1,
+        1,
+        1,
+        0,
+        1,
+        1,
+        1,
+        1
+      ],
+      [
+        1,
+        1,
+        1,
+        0,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        0
+      ],
+      [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        0,
+        1
+      ],
+      [
+        1,
+        0,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      [
+        1,
+        1,
+        1,
+        1,
+        1,
+        0,
+        1,
+        1,
+        1,
+        1
+      ],
+      [
+        1,
+        1,
+        1,
+        1,
+        0,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        0,
+        1,
+        1
+      ],
+      [
+        1,
+        1,
+        1,
+        0,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        0,
+        1,
+        1
+      ],
+      [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        0
+      ]
+    ],
+    "failure_reason": "hidden_row_topout",
+    "garbage_rows_cleared": 3,
+    "garbage_cells_cleared": 27
+  },
+  "challenge": {
+    "mode": "cheese",
+    "garbage_height": 10,
+    "garbage_rows_target": 100,
+    "garbage_generator_version": "utetris.cheese-garbage-queue-v1"
+  }
+}

@@ -1,0 +1,1160 @@
+{
+  "replay_schema_version": "utetris.replay@0.2",
+  "ruleset_id": "utetris.sprint40",
+  "ruleset_version": "0.1.0",
+  "randomiser_version": "xoshiro128ss-fy-v1",
+  "seed": [
+    "bd427e05",
+    "93016d6b",
+    "3a131f18",
+    "3906b98b"
+  ],
+  "simulation_build_id": "local-development",
+  "duration_ticks": 7740,
+  "events": [
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 164,
+      "seq": 0
+    },
+    {
+      "type": "key_down",
+      "control": "left",
+      "tick": 216,
+      "seq": 1
+    },
+    {
+      "type": "key_up",
+      "control": "left",
+      "tick": 320,
+      "seq": 2
+    },
+    {
+      "type": "press",
+      "action": "hard_drop",
+      "tick": 436,
+      "seq": 3
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 579,
+      "seq": 4
+    },
+    {
+      "type": "press",
+      "action": "hard_drop",
+      "tick": 671,
+      "seq": 5
+    },
+    {
+      "type": "key_down",
+      "control": "right",
+      "tick": 779,
+      "seq": 6
+    },
+    {
+      "type": "key_up",
+      "control": "right",
+      "tick": 847,
+      "seq": 7
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 899,
+      "seq": 8
+    },
+    {
+      "type": "key_down",
+      "control": "right",
+      "tick": 999,
+      "seq": 9
+    },
+    {
+      "type": "key_up",
+      "control": "right",
+      "tick": 1023,
+      "seq": 10
+    },
+    {
+      "type": "press",
+      "action": "hard_drop",
+      "tick": 1095,
+      "seq": 11
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 1290,
+      "seq": 12
+    },
+    {
+      "type": "key_down",
+      "control": "left",
+      "tick": 1338,
+      "seq": 13
+    },
+    {
+      "type": "key_up",
+      "control": "left",
+      "tick": 1367,
+      "seq": 14
+    },
+    {
+      "type": "key_down",
+      "control": "left",
+      "tick": 1411,
+      "seq": 15
+    },
+    {
+      "type": "key_up",
+      "control": "left",
+      "tick": 1431,
+      "seq": 16
+    },
+    {
+      "type": "press",
+      "action": "hard_drop",
+      "tick": 1549,
+      "seq": 17
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 1665,
+      "seq": 18
+    },
+    {
+      "type": "key_down",
+      "control": "right",
+      "tick": 1696,
+      "seq": 19
+    },
+    {
+      "type": "key_up",
+      "control": "right",
+      "tick": 1733,
+      "seq": 20
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 1775,
+      "seq": 21
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 1822,
+      "seq": 22
+    },
+    {
+      "type": "key_down",
+      "control": "right",
+      "tick": 1848,
+      "seq": 23
+    },
+    {
+      "type": "key_up",
+      "control": "right",
+      "tick": 1884,
+      "seq": 24
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 1958,
+      "seq": 25
+    },
+    {
+      "type": "press",
+      "action": "hard_drop",
+      "tick": 2063,
+      "seq": 26
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 2234,
+      "seq": 27
+    },
+    {
+      "type": "key_down",
+      "control": "right",
+      "tick": 2283,
+      "seq": 28
+    },
+    {
+      "type": "key_up",
+      "control": "right",
+      "tick": 2332,
+      "seq": 29
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 2475,
+      "seq": 30
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 2518,
+      "seq": 31
+    },
+    {
+      "type": "key_down",
+      "control": "right",
+      "tick": 2560,
+      "seq": 32
+    },
+    {
+      "type": "key_up",
+      "control": "right",
+      "tick": 2584,
+      "seq": 33
+    },
+    {
+      "type": "key_down",
+      "control": "left",
+      "tick": 2662,
+      "seq": 34
+    },
+    {
+      "type": "key_up",
+      "control": "left",
+      "tick": 2681,
+      "seq": 35
+    },
+    {
+      "type": "press",
+      "action": "hard_drop",
+      "tick": 2744,
+      "seq": 36
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 2844,
+      "seq": 37
+    },
+    {
+      "type": "key_down",
+      "control": "right",
+      "tick": 3004,
+      "seq": 38
+    },
+    {
+      "type": "key_up",
+      "control": "right",
+      "tick": 3045,
+      "seq": 39
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 3164,
+      "seq": 40
+    },
+    {
+      "type": "key_down",
+      "control": "left",
+      "tick": 3204,
+      "seq": 41
+    },
+    {
+      "type": "key_up",
+      "control": "left",
+      "tick": 3228,
+      "seq": 42
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 3316,
+      "seq": 43
+    },
+    {
+      "type": "press",
+      "action": "hold",
+      "tick": 3520,
+      "seq": 44
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 3648,
+      "seq": 45
+    },
+    {
+      "type": "key_down",
+      "control": "right",
+      "tick": 3695,
+      "seq": 46
+    },
+    {
+      "type": "key_up",
+      "control": "right",
+      "tick": 3727,
+      "seq": 47
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 3952,
+      "seq": 48
+    },
+    {
+      "type": "key_down",
+      "control": "left",
+      "tick": 4038,
+      "seq": 49
+    },
+    {
+      "type": "key_up",
+      "control": "left",
+      "tick": 4059,
+      "seq": 50
+    },
+    {
+      "type": "key_down",
+      "control": "right",
+      "tick": 4134,
+      "seq": 51
+    },
+    {
+      "type": "key_up",
+      "control": "right",
+      "tick": 4164,
+      "seq": 52
+    },
+    {
+      "type": "press",
+      "action": "hard_drop",
+      "tick": 4236,
+      "seq": 53
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 4395,
+      "seq": 54
+    },
+    {
+      "type": "key_down",
+      "control": "left",
+      "tick": 4437,
+      "seq": 55
+    },
+    {
+      "type": "key_up",
+      "control": "left",
+      "tick": 4493,
+      "seq": 56
+    },
+    {
+      "type": "key_down",
+      "control": "left",
+      "tick": 4544,
+      "seq": 57
+    },
+    {
+      "type": "press",
+      "action": "hard_drop",
+      "tick": 4662,
+      "seq": 58
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 4737,
+      "seq": 59
+    },
+    {
+      "type": "key_down",
+      "control": "right",
+      "tick": 4824,
+      "seq": 60
+    },
+    {
+      "type": "key_up",
+      "control": "right",
+      "tick": 4850,
+      "seq": 61
+    },
+    {
+      "type": "key_down",
+      "control": "right",
+      "tick": 4905,
+      "seq": 62
+    },
+    {
+      "type": "key_up",
+      "control": "right",
+      "tick": 4920,
+      "seq": 63
+    },
+    {
+      "type": "key_down",
+      "control": "right",
+      "tick": 4954,
+      "seq": 64
+    },
+    {
+      "type": "key_up",
+      "control": "right",
+      "tick": 4985,
+      "seq": 65
+    },
+    {
+      "type": "key_down",
+      "control": "right",
+      "tick": 5027,
+      "seq": 66
+    },
+    {
+      "type": "key_up",
+      "control": "right",
+      "tick": 5038,
+      "seq": 67
+    },
+    {
+      "type": "key_down",
+      "control": "right",
+      "tick": 5067,
+      "seq": 68
+    },
+    {
+      "type": "key_up",
+      "control": "right",
+      "tick": 5151,
+      "seq": 69
+    },
+    {
+      "type": "key_down",
+      "control": "right",
+      "tick": 5279,
+      "seq": 70
+    },
+    {
+      "type": "key_up",
+      "control": "right",
+      "tick": 5335,
+      "seq": 71
+    },
+    {
+      "type": "key_down",
+      "control": "right",
+      "tick": 5380,
+      "seq": 72
+    },
+    {
+      "type": "key_up",
+      "control": "right",
+      "tick": 5447,
+      "seq": 73
+    },
+    {
+      "type": "key_down",
+      "control": "right",
+      "tick": 5482,
+      "seq": 74
+    },
+    {
+      "type": "key_up",
+      "control": "right",
+      "tick": 5522,
+      "seq": 75
+    },
+    {
+      "type": "key_down",
+      "control": "right",
+      "tick": 5682,
+      "seq": 76
+    },
+    {
+      "type": "key_up",
+      "control": "right",
+      "tick": 5713,
+      "seq": 77
+    },
+    {
+      "type": "key_down",
+      "control": "right",
+      "tick": 5746,
+      "seq": 78
+    },
+    {
+      "type": "key_up",
+      "control": "right",
+      "tick": 5789,
+      "seq": 79
+    },
+    {
+      "type": "key_down",
+      "control": "left",
+      "tick": 5827,
+      "seq": 80
+    },
+    {
+      "type": "key_down",
+      "control": "right",
+      "tick": 5864,
+      "seq": 81
+    },
+    {
+      "type": "key_up",
+      "control": "right",
+      "tick": 5925,
+      "seq": 82
+    },
+    {
+      "type": "key_down",
+      "control": "right",
+      "tick": 6077,
+      "seq": 83
+    },
+    {
+      "type": "key_up",
+      "control": "right",
+      "tick": 6123,
+      "seq": 84
+    },
+    {
+      "type": "key_down",
+      "control": "right",
+      "tick": 6168,
+      "seq": 85
+    },
+    {
+      "type": "key_up",
+      "control": "right",
+      "tick": 6249,
+      "seq": 86
+    },
+    {
+      "type": "key_down",
+      "control": "right",
+      "tick": 6267,
+      "seq": 87
+    },
+    {
+      "type": "key_up",
+      "control": "right",
+      "tick": 6318,
+      "seq": 88
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 6366,
+      "seq": 89
+    },
+    {
+      "type": "key_down",
+      "control": "right",
+      "tick": 6448,
+      "seq": 90
+    },
+    {
+      "type": "key_up",
+      "control": "right",
+      "tick": 6521,
+      "seq": 91
+    },
+    {
+      "type": "key_down",
+      "control": "left",
+      "tick": 6585,
+      "seq": 92
+    },
+    {
+      "type": "key_up",
+      "control": "left",
+      "tick": 6604,
+      "seq": 93
+    },
+    {
+      "type": "key_down",
+      "control": "right",
+      "tick": 6654,
+      "seq": 94
+    },
+    {
+      "type": "key_up",
+      "control": "right",
+      "tick": 6689,
+      "seq": 95
+    },
+    {
+      "type": "key_down",
+      "control": "right",
+      "tick": 6712,
+      "seq": 96
+    },
+    {
+      "type": "key_up",
+      "control": "right",
+      "tick": 6722,
+      "seq": 97
+    },
+    {
+      "type": "press",
+      "action": "hard_drop",
+      "tick": 6887,
+      "seq": 98
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 7027,
+      "seq": 99
+    },
+    {
+      "type": "press",
+      "action": "hard_drop",
+      "tick": 7203,
+      "seq": 100
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 7293,
+      "seq": 101
+    },
+    {
+      "type": "key_down",
+      "control": "left",
+      "tick": 7355,
+      "seq": 102
+    },
+    {
+      "type": "key_up",
+      "control": "left",
+      "tick": 7397,
+      "seq": 103
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 7476,
+      "seq": 104
+    },
+    {
+      "type": "press",
+      "action": "rotate_counter_clockwise",
+      "tick": 7619,
+      "seq": 105
+    },
+    {
+      "type": "key_down",
+      "control": "left",
+      "tick": 7668,
+      "seq": 106
+    },
+    {
+      "type": "key_up",
+      "control": "left",
+      "tick": 7693,
+      "seq": 107
+    }
+  ],
+  "expected_result": {
+    "status": "failed",
+    "elapsed_ticks": 7740,
+    "lines_cleared": 5,
+    "pieces_locked": 14,
+    "final_board": [
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        1,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        1,
+        1,
+        1,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        1,
+        0,
+        0,
+        1,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        1,
+        0,
+        0,
+        1,
+        1,
+        1,
+        1,
+        0,
+        1,
+        1
+      ],
+      [
+        1,
+        0,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        0,
+        1
+      ],
+      [
+        1,
+        0,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        0,
+        1
+      ],
+      [
+        1,
+        1,
+        1,
+        0,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      [
+        0,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        0
+      ],
+      [
+        1,
+        1,
+        0,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        0,
+        1,
+        1
+      ],
+      [
+        1,
+        1,
+        1,
+        1,
+        0,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        0
+      ],
+      [
+        1,
+        1,
+        1,
+        1,
+        0,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      [
+        1,
+        1,
+        1,
+        1,
+        0,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      [
+        1,
+        1,
+        1,
+        1,
+        1,
+        0,
+        1,
+        1,
+        1,
+        1
+      ],
+      [
+        1,
+        1,
+        1,
+        1,
+        1,
+        0,
+        1,
+        1,
+        1,
+        1
+      ],
+      [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        0,
+        1
+      ],
+      [
+        0,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      [
+        1,
+        0,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      [
+        0,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ]
+    ],
+    "failure_reason": "hidden_row_topout",
+    "garbage_rows_cleared": 3,
+    "garbage_cells_cleared": 27
+  },
+  "challenge": {
+    "mode": "cheese",
+    "garbage_height": 18,
+    "garbage_generator_version": "utetris.cheese-garbage-v1"
+  }
+}
