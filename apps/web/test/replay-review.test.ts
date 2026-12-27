@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  buildReplayRunReview,
   describeReplayPlacement,
   findAdjacentReplayKeyMoment,
   identifyReplayKeyMoments,
@@ -76,6 +77,24 @@ test("retains exact downstack evidence ticks in the bounded move list for long r
 
 });
 
+
+test("checks key moments across every replay placement even when the visible move list is bounded", () => {
+  const observations = Array.from({ length: 401 }, (_, index) =>
+    observation({
+      tick: index * 3,
+      holesDelta: index === 400 ? 2 : 0,
+      maxHeightDelta: 0,
+    }),
+  );
+  const review = buildReplayRunReview(observations, [], 200);
+  assert.equal(review.placements.length, 200);
+  assert.equal(review.placements[0]?.moveNumber, 1);
+  assert.equal(review.placements.at(-1)?.moveNumber, 401);
+  assert.deepEqual(
+    review.keyMoments.map(moment => [moment.tick, moment.moveNumber, moment.kind]),
+    [[1200, 401, "hole-change"]],
+  );
+});
 
 test("identifies key moments only from explicit replay evidence", () => {
   const moments = identifyReplayKeyMoments([
