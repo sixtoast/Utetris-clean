@@ -2820,6 +2820,7 @@ let completeLineInitialLines = 0;
 let completeLineInitialGarbageRows = 0;
 let completeLineScenario: PreparedTrainingScenario | null = null;
 let lastReplay: ReplayRecord | null = null;
+let cheeseReviewGeneration = 0;
 let pendingCheeseReview: {
   replay: ReplayRecord;
   playback: ReplayPlaybackSession;
@@ -2951,6 +2952,8 @@ function enqueue(event: PendingInput): void {
 }
 
 function startRun(mode: GameMode = currentMode, seedOverride: SeedWordsHex | null = null): void {
+  // Invalidate any deferred analysis belonging to the previous run.
+  cheeseReviewGeneration += 1;
   const overlayWasVisible = !overlay.classList.contains("is-hidden");
   abandonActivePractice();
   completeLineTrainingMode = false;
@@ -2982,6 +2985,8 @@ function startRun(mode: GameMode = currentMode, seedOverride: SeedWordsHex | nul
   gameLayoutElement.classList.remove("is-run-finished");
   newChallengeButton.hidden = true;
   viewAnalysisButton.hidden = true;
+  viewAnalysisButton.disabled = false;
+  viewAnalysisButton.textContent = "VIEW RUN ANALYSIS ↓";
   replayImportResult.hidden = true;
   holdDrillElement.hidden = true;
   rotationDrillElement.hidden = true;
@@ -4006,11 +4011,15 @@ exportReplayButton.addEventListener("click", downloadReplay);
 overlayExportReplayButton.addEventListener("click", downloadReplay);
 viewAnalysisButton.addEventListener("click", () => {
   const pending = pendingCheeseReview;
+  const generation = cheeseReviewGeneration;
   if (pending) {
     pendingCheeseReview = null;
     viewAnalysisButton.disabled = true;
     viewAnalysisButton.textContent = "PREPARING ANALYSIS…";
     window.setTimeout(() => {
+      // A retry/new run may happen before this deferred task gets a turn.
+      // Never let the previous run replace the new run's replay state.
+      if (generation !== cheeseReviewGeneration) return;
       try {
         const verifiedCheese = pending.playback.seek(pending.playback.snapshot().durationTicks);
         const cheeseAnalytics = deriveReplayAnalytics(pending.replay, verifiedCheese);

@@ -1928,6 +1928,49 @@ test("reviews the owner's real 10L Cheese replay with a plain-language recap", a
   await expect(page.locator("#replay-coach-visual-summary")).toBeVisible();
 });
 
+test("discards deferred Cheese analysis when the player immediately retries", async ({ page }) => {
+  test.setTimeout(60_000);
+  const fixture = JSON.parse(readFileSync(
+    new URL("../../../docs/fixtures/replay-40line-sprint40-v0.1.json", import.meta.url),
+    "utf8",
+  )) as { seed_words_hex: string[] };
+
+  await page.goto("/");
+  await page.locator("#mode-cheese-button").click();
+  await page.locator("#cheese-100-button").click();
+  await page.evaluate(({ seed }) => {
+    const api = (window as Window & {
+      __UTETRIS_E2E_API__?: {
+        setNextSeed(seed: string[]): void;
+        schedule(events: Array<{ tick: number; input: { type: "press"; action: "hard_drop" } }>): void;
+      };
+    }).__UTETRIS_E2E_API__;
+    if (!api) throw new Error("E2E-only deterministic input seam is unavailable");
+    api.setNextSeed(seed);
+    api.schedule(Array.from({ length: 100 }, (_, tick) => ({
+      tick,
+      input: { type: "press" as const, action: "hard_drop" as const },
+    })));
+  }, { seed: fixture.seed_words_hex });
+
+  await page.locator("#start-button").click();
+  await expect(page.locator("#run-status")).toHaveText("TOP OUT", { timeout: 10_000 });
+  await expect(page.locator("#view-analysis-button")).toBeVisible();
+
+  // Dispatch both actions in one browser task so retry happens before the
+  // zero-delay analysis callback can execute.
+  await page.evaluate(() => {
+    document.querySelector<HTMLButtonElement>("#view-analysis-button")!.click();
+    document.querySelector<HTMLButtonElement>("#start-button")!.click();
+  });
+  await expect(page.locator("#run-status")).toHaveText("RUNNING");
+  await page.waitForTimeout(50);
+  await expect(page.locator("#replay-import-status"))
+    .toHaveText("Complete a Sprint to see its analysis here, or choose a saved replay.");
+  await expect(page.locator("#view-analysis-button")).toBeHidden();
+  await expect(page.locator("#replay-result-summary")).toBeHidden();
+});
+
 test("captures and verifies a terminal 100L Cheese replay with the queued challenge descriptor", async ({ page }) => {
   const browserErrors: string[] = [];
   await page.setViewportSize({ width: 390, height: 844 });
