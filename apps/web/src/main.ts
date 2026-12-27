@@ -287,6 +287,7 @@ ROOT.innerHTML = `
           <div id="replay-result-board-wrap" class="replay-result-board-wrap"><span class="control-group-label">REPLAY PLAYFIELD · VISIBLE 20 ROWS</span><div id="replay-result-board" class="replay-result-board" role="img" aria-label="Replay final board"></div></div>
           <section id="replay-coach-visual-summary" class="replay-coach-visual-summary" aria-labelledby="replay-coach-visual-title" hidden>
             <p id="replay-coach-run-recap" class="replay-coach-run-recap"></p>
+            <div id="replay-coach-run-metrics" class="replay-coach-run-metrics" aria-label="Whole-run performance summary"></div>
             <div class="replay-coach-visual-heading"><span class="eyebrow">YOUR RUN REVIEW</span><h3 id="replay-coach-visual-title">Reviewing your run</h3><p id="replay-coach-visual-copy"></p></div>
             <div class="replay-coach-next-step"><strong>WHAT TO TRY</strong><p id="replay-coach-visual-next"></p></div>
             <div id="replay-coach-visual-boards" class="replay-coach-visual-boards" aria-label="Your placement compared with a possible alternative"></div>
@@ -867,6 +868,7 @@ const replayResultBoard = getElement<HTMLDivElement>("replay-result-board");
 const replayAnalyticsElement = getElement<HTMLDivElement>("replay-analytics");
 const replayCoachVisualSummary = getElement<HTMLElement>("replay-coach-visual-summary");
 const replayCoachRunRecap = getElement<HTMLElement>("replay-coach-run-recap");
+const replayCoachRunMetrics = getElement<HTMLDivElement>("replay-coach-run-metrics");
 const replayCoachVisualTitle = getElement<HTMLElement>("replay-coach-visual-title");
 const replayCoachVisualCopy = getElement<HTMLElement>("replay-coach-visual-copy");
 const replayCoachVisualNext = getElement<HTMLElement>("replay-coach-visual-next");
@@ -1328,11 +1330,13 @@ function renderCoachRouteDemonstration(
 function renderCheeseDownstackCoaching(
   observations: ReturnType<typeof inspectReplayDownstackOpportunities>,
   sourceReplay: ReplayRecord,
-  placementResults: ReturnType<typeof inspectReplayPlacementOpportunities> = [],
+  placementResults: ReturnType<typeof inspectReplayPlacementOpportunities>,
+  analytics: ReturnType<typeof deriveReplayAnalytics>,
 ): void {
   replayAnalyticsElement.replaceChildren();
   replayCoachVisualSummary.hidden = false;
-  replayCoachRunRecap.textContent = "This review uses your recorded board positions and piece queue.";
+  replayCoachRunRecap.textContent = "This review uses your complete recorded run, including every confirmed placement."; 
+  replayCoachRunMetrics.replaceChildren();
   replayCoachVisualBoards.replaceChildren();
   renderCoachRouteDemonstration(null, null);
   replayCoachVisualTitle.textContent = "Reviewing your run";
@@ -1479,6 +1483,28 @@ function renderCheeseDownstackCoaching(
   replayCoachRunRecap.textContent += " The move list covers " + replayMoveReviewEntries.length +
     " placements; key moments were checked across the full run, with " +
     replayKeyMoments.length + " moments flagged for a closer look.";
+  const wholeRunMetrics: [string, string][] = [
+    ["RUN TIME", formatTime(analytics.durationTicks)],
+    ["LINES CLEARED", analytics.linesCleared.toLocaleString()],
+    ["PIECES PLACED", analytics.piecesLocked.toLocaleString()],
+    ["ROTATIONS", analytics.inputs.rotationPresses.toLocaleString()],
+    ["HOLD USES", analytics.inputs.holdPresses.toLocaleString()],
+    ["HARD DROPS", analytics.inputs.hardDropPresses.toLocaleString()],
+  ];
+  for (const [label, value] of wholeRunMetrics) {
+    const item = document.createElement("div");
+    item.className = "replay-coach-run-metric";
+    const caption = document.createElement("span");
+    caption.textContent = label;
+    const metric = document.createElement("strong");
+    metric.textContent = value;
+    item.append(caption, metric);
+    replayCoachRunMetrics.append(item);
+  }
+  const metricNote = document.createElement("p");
+  metricNote.className = "replay-coach-visual-caveat";
+  metricNote.textContent = "These totals cover the entire replay. Input counts show recorded actions, not whether every action succeeded.";
+  replayCoachRunMetrics.append(metricNote);
   replayCoachVisualTitle.textContent = simpleTitle;
   replayCoachVisualCopy.textContent = simpleCopy;
   replayCoachVisualNext.textContent = nextStep;
@@ -2356,6 +2382,7 @@ replayFileInput.addEventListener("change", async () => {
     });
     if (session.snapshot().state.garbageMask !== undefined) {
       const verifiedCheese = session.seek(session.snapshot().durationTicks);
+      const cheeseAnalytics = deriveReplayAnalytics(replay, verifiedCheese);
       const downstackObservations = inspectReplayDownstackOpportunities(replay, session, 32);
       const placementContinuation = inspectReplayPlacementOpportunities(replay, session, 32);
       const moveReview = inspectReplayStacking(replay, session);
@@ -2368,7 +2395,7 @@ replayFileInput.addEventListener("change", async () => {
         multiLineClearDrillElement, hardDropDrillElement, dasArrDrillElement,
         cleanStackDrillElement, softDropDrillElement,
       ]) element.hidden = true;
-      renderCheeseDownstackCoaching(downstackObservations, replay, placementContinuation);
+      renderCheeseDownstackCoaching(downstackObservations, replay, placementContinuation, cheeseAnalytics);
       renderPlacementContinuation(placementContinuation, replay);
       const summary = document.createElement("p");
       summary.className = verifiedCheese.result?.status === "complete" ? "replay-valid" : "replay-partial";
@@ -3791,11 +3818,13 @@ viewAnalysisButton.addEventListener("click", () => {
     viewAnalysisButton.textContent = "PREPARING ANALYSIS…";
     window.setTimeout(() => {
       try {
+        const verifiedCheese = pending.playback.seek(pending.playback.snapshot().durationTicks);
+        const cheeseAnalytics = deriveReplayAnalytics(pending.replay, verifiedCheese);
         const downstackObservations = inspectReplayDownstackOpportunities(pending.replay, pending.playback, 32);
         const placementContinuation = inspectReplayPlacementOpportunities(pending.replay, pending.playback, 32);
         const moveReview = inspectReplayStacking(pending.replay, pending.playback);
         renderReplayMoveReview(moveReview.observations, downstackObservations);
-        renderCheeseDownstackCoaching(downstackObservations, pending.replay, placementContinuation);
+        renderCheeseDownstackCoaching(downstackObservations, pending.replay, placementContinuation, cheeseAnalytics);
         renderPlacementContinuation(placementContinuation, pending.replay);
         const replayStart = pending.playback.reset();
         replayPlayback = pending.playback;
