@@ -334,6 +334,7 @@ ROOT.innerHTML = `
             </section>
           </section>
           <section id="replay-coach-visual-summary" class="replay-coach-visual-summary" aria-labelledby="replay-coach-visual-title" hidden>
+            <p id="replay-coach-run-recap" class="replay-coach-run-recap"></p>
             <div class="replay-coach-visual-heading"><span class="eyebrow">YOUR RUN REVIEW</span><h3 id="replay-coach-visual-title">Reviewing your run</h3><p id="replay-coach-visual-copy"></p></div>
             <div class="replay-coach-next-step"><strong>WHAT TO TRY</strong><p id="replay-coach-visual-next"></p></div>
             <div id="replay-coach-visual-boards" class="replay-coach-visual-boards" aria-label="Your placement compared with a possible alternative"></div>
@@ -863,6 +864,7 @@ const replayResultBoardWrap = getElement<HTMLDivElement>("replay-result-board-wr
 const replayResultBoard = getElement<HTMLDivElement>("replay-result-board");
 const replayAnalyticsElement = getElement<HTMLDivElement>("replay-analytics");
 const replayCoachVisualSummary = getElement<HTMLElement>("replay-coach-visual-summary");
+const replayCoachRunRecap = getElement<HTMLElement>("replay-coach-run-recap");
 const replayCoachVisualTitle = getElement<HTMLElement>("replay-coach-visual-title");
 const replayCoachVisualCopy = getElement<HTMLElement>("replay-coach-visual-copy");
 const replayCoachVisualNext = getElement<HTMLElement>("replay-coach-visual-next");
@@ -1217,6 +1219,7 @@ function renderCheeseDownstackCoaching(
 ): void {
   replayAnalyticsElement.replaceChildren();
   replayCoachVisualSummary.hidden = false;
+  replayCoachRunRecap.textContent = "This review uses your recorded board positions and piece queue.";
   replayCoachVisualBoards.replaceChildren();
   replayCoachVisualTitle.textContent = "Reviewing your run";
   replayCoachVisualCopy.textContent = "Checking the actual board and piece queue at selected moments.";
@@ -1237,6 +1240,7 @@ function renderCheeseDownstackCoaching(
     empty.className = "replay-analytics-note";
     empty.textContent = "No confirmed Cheese placements were available to review.";
     replayAnalyticsElement.append(empty);
+    replayCoachRunRecap.textContent = "No completed Cheese result was available to summarise.";
     replayCoachVisualTitle.textContent = "No move could be reviewed";
     replayCoachVisualCopy.textContent = "This replay did not contain a confirmed Cheese placement for the coach to inspect.";
     replayCoachVisualNext.textContent = "Try another Cheese run and open its replay review after the result.";
@@ -1315,6 +1319,19 @@ function renderCheeseDownstackCoaching(
     nextStep = "Check which gaps remain open before locking the next piece. Covering an opening is not automatically a mistake.";
   }
 
+  const expectedResult = sourceReplay.expected_result;
+  const targetGarbageRows = sourceReplay.challenge?.mode === "cheese"
+    ? sourceReplay.challenge.garbage_height
+    : null;
+  const clearedGarbageRows = expectedResult?.garbage_rows_cleared;
+  if (typeof targetGarbageRows === "number" && typeof clearedGarbageRows === "number") {
+    replayCoachRunRecap.textContent = "You cleared " + clearedGarbageRows + " of " +
+      targetGarbageRows + " original garbage rows" +
+      (expectedResult?.failure_reason === "hidden_row_topout" ? " before the stack reached the top." : ".") +
+      (typeof expectedResult?.lines_cleared === "number" ? " You cleared " + expectedResult.lines_cleared + " lines in total." : "");
+  } else {
+    replayCoachRunRecap.textContent = "This review follows the board and piece queue from your recorded run.";
+  }
   replayCoachVisualTitle.textContent = simpleTitle;
   replayCoachVisualCopy.textContent = simpleCopy;
   replayCoachVisualNext.textContent = nextStep;
@@ -1331,7 +1348,7 @@ function renderCheeseDownstackCoaching(
 
   const practiceObservation = focusObservation.practiceState && focusObservation.practicePlacements
     ? focusObservation
-    : observations.find(observation => observation.practiceState && observation.practicePlacements);
+    : null;
   if (practiceObservation?.practiceState && practiceObservation.practicePlacements) {
     const practiceScenario = createReplayDownstackScenario(
       practiceObservation.practiceState,
@@ -1842,7 +1859,7 @@ function renderPlacementContinuation(
     `GEOMETRIC CONTINUATION · ${assessed.length} / ${results.length} SAMPLED LOCKS`;
   const visualExample = assessed.find(result =>
     result.tick === replayCoachFocusTick && result.continuation?.observedPlacement,
-  ) ?? assessed.find(result => result.continuation?.observedPlacement);
+  );
   if (visualExample?.continuation?.observedPlacement) {
     const continuation = visualExample.continuation;
     const observed = continuation.observedPlacement;
