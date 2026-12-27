@@ -334,3 +334,29 @@ export function findAdjacentReplayKeyMoment(
   }
   return null;
 }
+
+
+/**
+ * Build the player-facing review from the entire replay. The placement list is
+ * bounded for usability, while key moments are identified from every confirmed
+ * lock so events between displayed placements are not silently missed.
+ */
+export function buildReplayRunReview(
+  observations: readonly ReplayMoveReviewSource[],
+  downstackEvidence: readonly ReplayDownstackKeyMomentEvidence[] = [],
+  maximumPlacements = 500,
+): { placements: ReplayMoveReview[]; keyMoments: ReplayKeyMoment[] } {
+  const placements = sampleReplayMoveReview(
+    observations,
+    maximumPlacements,
+    downstackEvidence.map(evidence => evidence.tick),
+  );
+  const fullRun = observations.map((observation, index) => ({
+    ...observation,
+    moveNumber: index + 1,
+  }));
+  return {
+    placements,
+    keyMoments: identifyReplayKeyMoments(fullRun, downstackEvidence),
+  };
+}
