@@ -1524,7 +1524,7 @@ function renderCheeseDownstackCoaching(
   renderCoachRouteDemonstration(
     routeDemoObservation?.multiPieceRoute?.route ?? null,
     routeDemoObservation?.tick ?? null,
-    routeDemoObservation?.practiceState ?? null,
+    routeDemoObservation?.routeStartState ?? null,
   );
 
   let simpleTitle = "Review this board position";
