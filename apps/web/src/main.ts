@@ -1527,7 +1527,10 @@ function renderCheeseDownstackCoaching(
   const recoveryFocus = noImmediateClear.find((observation) =>
     observation.threePieceRecovery?.example !== null && observation.threePieceRecovery?.example !== undefined,
   );
-  const multiPieceFocus = focusPool.find((observation) =>
+  // Route searches are sampled independently from placement-continuation
+  // analysis. Do not discard a verified route just because its lock is absent
+  // from the separate continuation sample.
+  const multiPieceFocus = observations.find((observation) =>
     observation.multiPieceRoute?.status === "found" &&
     (observation.multiPieceRoute.route?.length ?? 0) >= 4,
   );
