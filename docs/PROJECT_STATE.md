@@ -1,3 +1,15 @@
+## Authoritative validation update — 2026-12-27 (PR #25 exact-head CI #299)
+
+- Latest source head: `732112efc550b7b5c0f598e46e05b3a5284ee7ef`.
+- [UTetris CI #299](https://github.com/sixtoast/Utetris-clean/actions/runs/52112866457) passed all simulation/web-input tests, production browser build and **63/63 Chromium E2E tests**. The newly added real-player 18L and 100L replay-review tests both passed, checking every placement and final-placement navigation.
+- [Blockfish benchmark #120](https://github.com/sixtoast/Utetris-clean/actions/runs/52112866535) passed on the same head, including pinned solver build, three-seed corpus generation, comparison, coverage/report and artifact upload.
+- PR [#25](https://github.com/sixtoast/Utetris-clean/pull/25) remains draft/open/unmerged. No deployment has occurred.
+- Existing real-player replay outcomes remain: 10L = 307 locks / 116 lines; 18L = 14 locks / 5 lines; 100L garbage challenge = 91 locks / 32 lines before failure. The 100L replay is not a completed 100-line clear.
+- Validation remains browser CI, not physical iPhone Safari. One failed real-player run per target is insufficient for broad coaching-quality claims. Human review of multiple coaching explanations/routes and more varied player runs remain outstanding.
+- Downstack coaching remains incomplete. The 32-position deeper-analysis sample is bounded, not exhaustive. Do not advance to finesse/lookahead/T-spins/openers yet.
+
+---
+
 ## Authoritative current status — 2026-12-27 (three real-player Cheese replays validated)
 
 - **Repository:** `sixtoast/Utetris-clean`; active branch `feat/visual-first-replay-review`; [PR #25](https://github.com/sixtoast/Utetris-clean/pull/25) remains draft/open/unmerged.
