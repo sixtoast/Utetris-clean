@@ -475,6 +475,7 @@ test("analyses deterministic multi-lock Cheese replays across 10L, 18L and 100L"
     seed,
     ["87654321", "0fedcba9", "c3d2e1f0", "8796a5b4"] as unknown as SeedWordsHex,
     ["a1b2c3d4", "10293847", "55667788", "90abcdef"] as unknown as SeedWordsHex,
+    ["fedcba98", "76543210", "13579bdf", "2468ace0"] as unknown as SeedWordsHex,
   ] as const;
   const targets = [
     {
@@ -601,6 +602,7 @@ test("replays solver-guided garbage-directed placements through canonical Cheese
   let directClearPlacements = 0;
   let fallbackPlacements = 0;
   let lockObservations = 0;
+  let routeSearchCount = 0;
   const routeDepths: number[] = [];
   const runOutcomes: Array<{ target: string; locks: number; garbageRowsCleared: number; status: SimulationState["status"] }> = [];
 
@@ -610,15 +612,15 @@ test("replays solver-guided garbage-directed placements through canonical Cheese
       const events: ReplayRecord["events"][number][] = [];
       let nextSequence = 0;
       for (let lock = 0; lock < 3 && state.status === "active"; lock += 1) {
-        // Run the expensive bounded route search once per replay. Later locks
-        // still exercise canonical direct-clear and fallback placement handling.
-        const route = lock === 0
-          ? inspectReplayPositionMultiPieceDownstackRoute(state, {
-              maxNodes: 48,
-              maxCandidatesPerNode: 8,
-              maxRoutes: 2,
-            })
-          : null;
+        // Search from every exact post-lock position, not just the replay start.
+        // The active piece and queue have advanced through canonical simulation,
+        // so each witness is tied to the actual state reached by the prior locks.
+        const route = inspectReplayPositionMultiPieceDownstackRoute(state, {
+          maxNodes: 48,
+          maxCandidatesPerNode: 8,
+          maxRoutes: 2,
+        });
+        routeSearchCount += 1;
         const direct = state.garbageMask
           ? inspectNextPieceGarbageOpportunities(
               state.board,
@@ -700,13 +702,15 @@ test("replays solver-guided garbage-directed placements through canonical Cheese
     }
   }
 
-  assert.equal(replayCount, 9);
+  assert.equal(replayCount, 12);
   const selectedPlacements = routeGuidedPlacements + directClearPlacements + fallbackPlacements;
   assert.equal(selectedPlacements, lockObservations);
+  assert.equal(routeSearchCount, lockObservations, "each observed lock must receive a bounded search from its exact post-lock state");
   assert.ok(routeGuidedPlacements + directClearPlacements > 0, "at least one placement should follow a discovered route or direct-clear witness");
   t.diagnostic("Synthetic policy coverage: " + JSON.stringify({
     replayCount,
     lockObservations,
+    routeSearchCount,
     routeGuidedPlacements,
     directClearPlacements,
     fallbackPlacements,
