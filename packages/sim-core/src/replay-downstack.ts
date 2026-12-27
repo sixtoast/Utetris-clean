@@ -6,7 +6,7 @@ import { measureStackingBoard } from "./replay-stacking.ts";
 import type { ReplayPlaybackSession, ReplayRecord } from "./replay.ts";
 import type { PieceState } from "./pieces.ts";
 import type { Piece } from "./randomiser.ts";
-import { advanceSimulationTickWithTransitions, type SimulationEvent, type SimulationState } from "./simulation.ts";
+import { advanceSimulationTickWithTransitions, type LockedPieceTransition, type SimulationEvent, type SimulationState, type SimulationTickTransition } from "./simulation.ts";
 
 export const MAX_REPLAY_DOWNSTACK_SAMPLE = 32;
 
