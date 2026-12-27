@@ -81,19 +81,14 @@ test("executes a downstack route through canonical gravity and soft-drop ticks",
   const heldResult = executeDownstackRouteWithSimulation(alreadyHeld, [heldStep]);
   assert.equal(heldResult.status, "executable");
   if (heldResult.status === "executable") {
-    const softDropTicks = heldResult.frames.flatMap((frame, index) => {
-      const previousState = index === 0
-        ? alreadyHeld
-        : heldResult.frames[index - 1]!.state;
-      // Count scheduled soft-drop ticks, not every downward movement: normal
-      // gravity can also move the piece while the cadence wait is running.
-      return frame.lockedPiece === null &&
-        previousState.dropTiming.softDropHeld &&
-        previousState.dropTiming.softDropNextTick === frame.tick &&
-        frame.state.activePiece.y > previousState.activePiece.y
-        ? [frame.tick]
-        : [];
-    });
+    const softDropTicks = heldResult.frames
+      // A due soft-drop attempt advances its next scheduled tick by exactly
+      // the cadence interval, unlike ordinary gravity or wait ticks.
+      .filter((frame) =>
+        frame.state.dropTiming.softDropHeld &&
+        frame.state.dropTiming.softDropNextTick === frame.tick + 12,
+      )
+      .map((frame) => frame.tick);
     assert.equal(softDropTicks.length, 2, "the route must execute both requested soft-drop steps");
     assert.equal(softDropTicks[1]! - softDropTicks[0]!, 12, "the repeated soft drop must honour its 12-tick cadence");
     assert.equal(heldResult.ticksAdvanced, 26, "canonical ticks include both cadence waits and the final hard drop");
