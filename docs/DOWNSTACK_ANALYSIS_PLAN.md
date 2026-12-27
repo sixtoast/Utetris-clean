@@ -1,3 +1,15 @@
+## Current validation update — 2026-12-27 (three real-player replay executions)
+
+The canonical simulation regression now re-executes all three owner-uploaded Cheese replays and compares terminal outcome, failure reason, elapsed ticks, line clears, locked-piece count, garbage cleared and exact final board to each replay's recorded expected result. Exact source head `92338ef38b98c9461eac2aea9aa039d6a8fdd8ad` passed [UTetris CI #296](https://github.com/sixtoast/Utetris-clean/actions/runs/52111448187), including 61/61 Chromium E2E.
+
+Recorded runs: 10L = 307 locks / 116 lines; 18L = 14 locks / 5 lines; 100L garbage challenge = 91 locks / 32 lines before failure. The last is not a completed 100-line clear. This adds replay-fidelity coverage, not proof that coaching routes are high quality or optimal.
+
+Pinned Blockfish benchmark [#117](https://github.com/sixtoast/Utetris-clean/actions/runs/52111448219) passed its three-seed synthetic 100L workflow. It remains an offline compatibility comparison, not ground truth.
+
+Still required: broaden real-player samples beyond one failed run per target; stratify by target/ruleset/generator/mechanics and outcome; human-review multiple actual explanations/routes; physical iPhone Safari validation. Downstack coaching remains incomplete.
+
+---
+
 ## Current validation update — 2026-12-27 (PR #25)
 
 The canonical route-execution regression suite is now passing exact-head CI [#292](https://github.com/sixtoast/Utetris-clean/actions/runs/52108116999) on `e92f39be5f7615422c9ba0a6887ca2512d4ec4b8`: 572 simulation-core tests, 91 web-input tests, 14 Blockfish adapter tests, production browser build and 61/61 Chromium E2E. Fixtures cover soft-drop cadence, already-due soft drop, held-input release, geometric mismatch, gravity-induced divergence, lock-delay expiry, two-piece queue progression and exact 100L refill-hole progression.
