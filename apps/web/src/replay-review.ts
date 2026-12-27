@@ -338,26 +338,23 @@ export function findAdjacentReplayKeyMoment(
 
 
 /**
- * Build the player-facing review from the entire replay. The placement list is
- * bounded for usability, while key moments are identified from every confirmed
- * lock so events between displayed placements are not silently missed.
+ * Build the player-facing review from every confirmed placement in the replay.
+ * The UI list is scrollable, so no move is silently omitted from long runs.
  */
 export function buildReplayRunReview(
   observations: readonly ReplayMoveReviewSource[],
   downstackEvidence: readonly ReplayDownstackKeyMomentEvidence[] = [],
-  maximumPlacements = 500,
 ): { placements: ReplayMoveReview[]; keyMoments: ReplayKeyMoment[] } {
-  const placements = sampleReplayMoveReview(
-    observations,
-    maximumPlacements,
-    downstackEvidence.map(evidence => evidence.tick),
-  );
-  const fullRun = observations.map((observation, index) => ({
+  const placements = observations.map((observation, index) => ({
     ...observation,
     moveNumber: index + 1,
+    insight: describeReplayPlacement(observation),
   }));
   return {
     placements,
-    keyMoments: identifyReplayKeyMoments(fullRun, downstackEvidence),
+    keyMoments: identifyReplayKeyMoments(
+      observations.map((observation, index) => ({ ...observation, moveNumber: index + 1 })),
+      downstackEvidence,
+    ),
   };
 }
