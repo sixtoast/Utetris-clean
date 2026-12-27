@@ -549,3 +549,7 @@ Run [#52041107657](https://github.com/sixtoast/Utetris-clean/actions/runs/520411
 
 The exact-head CI run `52100056793` failed one assertion in the held-soft-drop fixture (567/568 simulation tests passed; browser build and E2E were skipped). The fixture starts with soft drop already due on the initial tick, so the first drop does not incur a 12-tick wait. The second drop is 12 ticks later and hard drop takes one more tick: 14 total, not 26. The test now expects 14 while retaining checks for exactly two drops, 12-tick spacing and the exact resulting board. Correction commit: `c44aa0d622b0de602f2c850c65cc101a6a9863e8`. Exact-head CI is pending. Continue on the same branch; do not merge/deploy or move on from downstack.
 
+## PR #25 — exact 100L canonical route execution
+
+Added commit `e41f93efcf4453b56fee45d23f08e47845090709` with a simulation regression that obtains a one-piece 100L route witness and executes it through the canonical engine, asserting the exact next refill hole, garbage counters, board and provenance. Exact-head CI #282 is pending. Continue with gravity-induced divergence, lock-delay/survivability, and multi-piece queue progression; retain real-player replay, human-review and physical iPhone requirements. Do not merge/deploy or mark downstack complete.
+
