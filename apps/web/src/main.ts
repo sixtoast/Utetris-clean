@@ -1268,52 +1268,6 @@ function renderCheeseDownstackCoaching(
   const focusObservation = blockedAndNoClear ?? alternativeFocus ?? setupFocus ??
     recoveryFocus ?? multiPieceFocus ?? noClearFocus ?? openingFocus ?? observations[0];
 
-  let focusTitle = "Review the post-clear field";
-  let focusDetail = "Check what the next preview can do on the board after this lock. This replay did not surface a stronger cue in the sampled positions.";
-  if (blockedAndNoClear?.nextPiece) {
-    const blockedColumns = [...new Set(blockedAndNoClear.openingChanges.flatMap(change => change.blockedColumns))]
-      .sort((left, right) => left - right)
-      .map(column => column + 1);
-    focusTitle = "Check access to the next garbage opening";
-    focusDetail = "At tick " + blockedAndNoClear.tick + ", your lock filled previously empty cells in a surviving original-garbage row" +
-      (blockedColumns.length > 0 ? " at column(s) " + blockedColumns.join(", ") : "") +
-      ". The next " + blockedAndNoClear.nextPiece.piece +
-      " had no immediate garbage-clearing landing. Community downstack guidance warns that covering a route can leave extra pieces to clear before reaching the garbage; inspect the next previews and whether a setup keeps access open. This is a cue to inspect, not a mistake verdict.";
-  } else if (alternativeFocus?.placementImpact) {
-    const impact = alternativeFocus.placementImpact;
-    focusTitle = "Compare your landing with the sampled alternatives";
-    focusDetail = "At tick " + alternativeFocus.tick + ", your " + impact.lockedPiece +
-      " landing left " + impact.actualNextPieceClearOptions + " direct garbage-clearing option(s) for the next " +
-      impact.nextPiece + ". " + impact.alternativeLandingsWithMoreOptions +
-      " sampled alternative landing(s) left more immediate options. This is a local comparison, not proof that an alternative was better overall.";
-  } else if (setupFocus?.nextPiece && setupFocus.twoPieceSetup) {
-    focusTitle = "Use the preview to build a two-piece route";
-    focusDetail = "At tick " + setupFocus.tick + ", the next " + setupFocus.nextPiece.piece +
-      " had no direct clear, but the actual next-two-piece queue has " +
-      setupFocus.twoPieceSetup.setupRoutes + " geometric setup route(s). Review what the first placement leaves for the second piece.";
-  } else if (recoveryFocus?.nextPiece && recoveryFocus.threePieceRecovery?.example) {
-    focusTitle = "Recover when the immediate route is unavailable";
-    focusDetail = "At tick " + recoveryFocus.tick + ", the next " + recoveryFocus.nextPiece.piece +
-      " had no direct clear, but a bounded three-piece search found a recovery witness. Inspect its board stages before deciding whether it fits the position.";
-  } else if (multiPieceFocus?.multiPieceRoute?.route) {
-    const route = multiPieceFocus.multiPieceRoute;
-    focusTitle = "Inspect the longer recovery route";
-    focusDetail = "At tick " + multiPieceFocus.tick + ", a bounded search found a " +
-      route.route.length + "-placement route using " + route.pieces.slice(0, route.route.length).join(" → ") +
-      ". The route uses only the known preview and the exact recorded 100L refill sequence when available. " +
-      (route.searchComplete
-        ? "The retained deduplicated search completed within its limits, but this is not a timed or optimal recommendation."
-        : "The search hit candidate-sampling, node-budget or route-count limits, so this is one demonstrated witness, not proof that no other or better route exists.");
-  } else if (noClearFocus?.nextPiece) {
-    focusTitle = "Plan beyond the immediate clear";
-    focusDetail = "At tick " + noClearFocus.tick + ", no immediate garbage clear was found for the next " +
-      noClearFocus.nextPiece.piece + ". The search is bounded and untimed, so this does not prove no route exists. Use the preview to inspect a setup and the field it leaves behind.";
-  } else if (openingFocus) {
-    focusTitle = "Notice how your placement changed the opening";
-    focusDetail = "At tick " + openingFocus.tick +
-      ", your lock filled previously empty cells in a surviving original-garbage row. Review the remaining columns and the next preview; covering an opening is not automatically a mistake.";
-  }
-
   replayCoachFocusTick = focusObservation.tick;
 
   let simpleTitle = "Review this board position";
@@ -1871,6 +1825,10 @@ function renderPlacementContinuation(
   );
   if (assessed.length === 0) {
     placementBoardComparisonElement.replaceChildren();
+    const noComparison = document.createElement("p");
+    noComparison.className = "replay-coach-visual-legend";
+    noComparison.textContent = "No safe side-by-side placement comparison was available for the sampled positions.";
+    placementBoardComparisonElement.append(noComparison);
     placementContinuationStatusElement.textContent = "NOT ASSESSED · 0 MATCHED CONTINUATIONS";
     placementContinuationFeedbackElement.textContent = results.length === 0
       ? "No confirmed piece locks were available for this replay."
