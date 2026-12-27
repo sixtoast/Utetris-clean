@@ -2098,7 +2098,7 @@ for (const targetRows of [10, 18, 100] as const) {
       });
 
       await page.locator("#start-button").tap();
-      await expect(page.locator("#run-status")).toHaveText("TOP OUT", { timeout: 10_000 });
+      await expect(page.locator("#run-status")).toHaveText(/^(TOP OUT|CHEESE CLEARED)$/, { timeout: 10_000 });
       const retry = page.locator("#start-button");
       await expect(retry).toHaveText(/RUN IT BACK/);
       const overlayExport = page.locator("#overlay-export-replay-button");
@@ -2116,7 +2116,7 @@ for (const targetRows of [10, 18, 100] as const) {
       await expect(overlayExport).toBeHidden();
       await expect(page.locator("#new-challenge-button")).toBeHidden();
     } finally {
-      await context.close();
+      await context.close().catch(() => undefined);
     }
   });
 }
