@@ -1876,6 +1876,10 @@ test("reviews the owner's real 10L Cheese replay with a plain-language recap", a
   await expect(page.locator("#replay-coach-visual-next")).not.toBeEmpty();
   await expect(page.locator("#replay-advanced-analysis")).not.toHaveAttribute("open", "");
   await expect(page.locator("#replay-coach-visual-boards .replay-coach-visual-board-panel").first()).toBeVisible();
+  const routeIntro = page.locator("#replay-coach-route-intro");
+  if (await routeIntro.count()) {
+    await expect(routeIntro).toContainText(/canonical|geometric witness/i);
+  }
 
   const alternativePractice = page.locator("#replay-coach-practice[data-coach-practice-kind='sampled-alternative']");
   await expect(alternativePractice).toBeVisible();

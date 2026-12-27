@@ -30,7 +30,7 @@ import { inspectReplayPlacementOpportunities } from "../../../packages/sim-core/
 import { inspectReplayStacking, measureStackingBoard, type ReplayStackingObservation } from "../../../packages/sim-core/src/replay-stacking.ts";
 import { buildReplayRunReview, findAdjacentReplayKeyMoment, type ReplayKeyMoment, type ReplayMoveReview, type ReplayDownstackKeyMomentEvidence } from "./replay-review.ts";
 import { createCoachFeedbackEntry, createCoachFeedbackExport, type CoachFeedbackAssessment, type CoachFeedbackEntry } from "./replay-review-feedback.ts";
-import { inspectGarbageOpenings, inspectNextPieceGarbageOpportunities, inspectTwoPieceSetupRoutes, inspectThreePieceRecoveryRoute, inspectReplayDownstackOpportunities, type DownstackRouteStep } from "../../../packages/sim-core/src/replay-downstack.ts";
+import { executeDownstackRouteWithSimulation, inspectGarbageOpenings, inspectNextPieceGarbageOpportunities, inspectTwoPieceSetupRoutes, inspectThreePieceRecoveryRoute, inspectReplayDownstackOpportunities, type DownstackRouteStep } from "../../../packages/sim-core/src/replay-downstack.ts";
 import { isReplayStepDisabled } from "./replay-controls.ts";
 import { DEFAULT_SPRINT_FOUNDATIONS_PROGRESS, parseSprintFoundationsProgress, serializeSprintFoundationsProgress } from "./sprint-foundations.ts";
 import { parsePracticeProgress, recordPracticeAttempt, serializePracticeProgress, summariseComparablePracticeAttempts, summariseDownstackPracticeWindow, recommendPracticeRepeat, PRACTICE_RECOMMENDATION_SAMPLE_SIZE, PRACTICE_RECOMMENDATION_FAILURE_THRESHOLD, type PracticeExerciseId, type PracticeAttemptOutcome } from "./practice-progress.ts";
@@ -1264,72 +1264,87 @@ function renderCoachRouteDemonstration(
     action: string;
   };
   const frames: RouteFrame[] = [];
-  let routeCanBeReplayed = startingState !== null;
-  if (startingState) {
-    let board = startingState.board.slice();
-    let garbageMask = startingState.garbageMask?.slice() ?? new Uint8Array(board.length);
-    for (let stepIndex = 0; stepIndex < route.length && routeCanBeReplayed; stepIndex += 1) {
-      const step = route[stepIndex]!;
-      let pose = stepIndex === 0
-        ? { ...startingState.activePiece }
-        : createSpawnState(step.piece);
-      if (pose.type !== step.piece || collides(board, pose)) {
-        routeCanBeReplayed = false;
-        break;
-      }
-      frames.push({ board: board.slice(), garbageMask: garbageMask.slice(), activePiece: { ...pose }, move: stepIndex + 1, action: "SPAWN" });
-      let reachedHardDrop = false;
-      for (const action of step.inputPath) {
-        let next: PieceState | null = null;
-        if (action === "left") next = movePiece(board, pose, -1, 0);
-        else if (action === "right") next = movePiece(board, pose, 1, 0);
-        else if (action === "down") next = movePiece(board, pose, 0, 1);
-        else if (action === "rotate_cw") next = rotatePiece(board, pose, "cw")?.state ?? null;
-        else if (action === "rotate_ccw") next = rotatePiece(board, pose, "ccw")?.state ?? null;
-        else if (action === "hard_drop") {
-          next = hardDrop(board, pose);
-          reachedHardDrop = true;
+  const execution = startingState
+    ? executeDownstackRouteWithSimulation(startingState, route)
+    : null;
+  const routeCanBeReplayed = execution?.status === "executable";
+  const routeExecutionFailure = execution?.status === "not-executable"
+    ? execution.reason
+    : startingState
+      ? "The canonical simulation could not verify this route."
+      : "No exact starting simulation state was available.";
+
+  if (routeCanBeReplayed && startingState && execution.status === "executable") {
+    frames.push({
+      board: startingState.board.slice(),
+      garbageMask: startingState.garbageMask?.slice() ?? new Uint8Array(startingState.board.length),
+      activePiece: { ...startingState.activePiece },
+      move: 1,
+      action: "SPAWN",
+    });
+    let previousPose = { ...startingState.activePiece };
+    let previousLinesCleared = startingState.linesCleared;
+    for (const frame of execution.frames) {
+      const completedPlacements = frame.state.piecesLocked - startingState.piecesLocked;
+      const move = Math.min(route.length, Math.max(1, completedPlacements + (frame.lockedPiece ? 0 : 1)));
+      const garbageMask = frame.state.garbageMask?.slice() ?? new Uint8Array(frame.state.board.length);
+      if (frame.lockedPiece) {
+        const lines = frame.state.linesCleared - previousLinesCleared;
+        previousLinesCleared = frame.state.linesCleared;
+        frames.push({
+          board: frame.state.board.slice(),
+          garbageMask,
+          activePiece: null,
+          move,
+          action: lines > 0 ? "LOCKED · CLEARED " + lines + " LINE" + (lines === 1 ? "" : "S") : "LOCKED",
+        });
+        if (move < route.length && frame.state.status === "active") {
+          frames.push({
+            board: frame.state.board.slice(),
+            garbageMask: garbageMask.slice(),
+            activePiece: { ...frame.state.activePiece },
+            move: move + 1,
+            action: "SPAWN",
+          });
         }
-        if (!next) {
-          routeCanBeReplayed = false;
-          break;
-        }
-        pose = next;
-        const actionLabel = action === "left" ? "MOVE LEFT"
-          : action === "right" ? "MOVE RIGHT"
-          : action === "down" ? "SOFT DROP"
-          : action === "rotate_cw" ? "ROTATE CLOCKWISE"
-          : action === "rotate_ccw" ? "ROTATE COUNTER-CLOCKWISE"
-          : "HARD DROP · LANDING";
-        frames.push({ board: board.slice(), garbageMask: garbageMask.slice(), activePiece: { ...pose }, move: stepIndex + 1, action: actionLabel });
+        previousPose = { ...frame.state.activePiece };
+        continue;
       }
-      if (!routeCanBeReplayed || !reachedHardDrop ||
-          pose.type !== step.landing.type || pose.x !== step.landing.x ||
-          pose.y !== step.landing.y || pose.orientation !== step.landing.orientation) {
-        routeCanBeReplayed = false;
-        break;
+
+      const pose = frame.state.activePiece;
+      if (
+        pose.type !== previousPose.type ||
+        pose.orientation !== previousPose.orientation ||
+        pose.x !== previousPose.x ||
+        pose.y !== previousPose.y
+      ) {
+        const action = pose.type !== previousPose.type ? "SPAWN"
+          : pose.orientation !== previousPose.orientation ? "ROTATE"
+          : pose.x < previousPose.x ? "MOVE LEFT"
+          : pose.x > previousPose.x ? "MOVE RIGHT"
+          : "DROP";
+        frames.push({
+          board: frame.state.board.slice(),
+          garbageMask,
+          activePiece: { ...pose },
+          move,
+          action,
+        });
       }
-      board = Uint8Array.from(step.board);
-      garbageMask = Uint8Array.from(step.garbageMask);
-      frames.push({
-        board: board.slice(),
-        garbageMask: garbageMask.slice(),
-        activePiece: null,
-        move: stepIndex + 1,
-        action: step.linesCleared > 0 ? "LOCKED · CLEARED " + step.linesCleared + " LINE" + (step.linesCleared === 1 ? "" : "S") : "LOCKED",
-      });
+      previousPose = { ...pose };
     }
   }
-  if (!routeCanBeReplayed) frames.length = 0;
+
 
   const heading = document.createElement("div");
   heading.className = "replay-coach-route-heading";
   const title = document.createElement("strong");
-  title.textContent = routeCanBeReplayed ? "WATCH THE COACH'S MOVE-BY-MOVE REPLAY" : "COACH'S ROUTE · BOARD-BY-BOARD";
+  title.textContent = routeCanBeReplayed ? "WATCH THE VERIFIED GAMEPLAY REPLAY" : "COACH'S ROUTE · GEOMETRIC WITNESS";
   const intro = document.createElement("p");
+  intro.id = "replay-coach-route-intro";
   intro.textContent = routeCanBeReplayed
-    ? "Starting from tick " + (sourceTick ?? "—") + ", this replays the route's actual one-cell moves and SRS rotations, then shows each lock. It is untimed: gravity, DAS/ARR and lock delay are not simulated."
-    : "Starting from tick " + (sourceTick ?? "—") + ", the route's resulting boards are shown below. Its input path could not be reconstructed safely from this starting state, so no movement replay is claimed.";
+    ? "Starting from tick " + (sourceTick ?? "—") + ", this route was executed through the same deterministic tick engine as the game. Gravity, soft-drop timing, SRS, lock delay, line clears and Cheese refill were applied, and every lock matched the route witness."
+    : "Starting from tick " + (sourceTick ?? "—") + ", this route did not pass canonical game simulation: " + routeExecutionFailure + " The boards below are a static geometric witness only, not a playable timed route.";
   heading.append(title, intro);
 
   const status = document.createElement("p");
@@ -1423,6 +1438,7 @@ function renderCoachRouteDemonstration(
     status.textContent = "MOVE " + frame.move + " OF " + route.length + " · " + frame.action;
     animationBoard.setAttribute("aria-label", "Move " + frame.move + " of " + route.length + ": " + frame.action);
     animationBoard.dataset.routeReplay = "verified";
+    animationBoard.dataset.routeExecution = "canonical";
     animationBoard.dataset.routeFrame = String(frameIndex);
     animationBoard.dataset.routeMove = String(frame.move);
     animationBoard.dataset.routeAction = frame.action;
@@ -1458,7 +1474,7 @@ function renderCoachRouteDemonstration(
       }
       showFrame(currentFrame + 1);
       if (currentFrame >= frames.length - 1) stop();
-    }, 260);
+    }, 180);
   });
 
   replayCoachRouteDemo.append(heading, status, animationBoard, ...stages, controls);
