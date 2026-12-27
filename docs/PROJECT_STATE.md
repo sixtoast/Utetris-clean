@@ -1260,3 +1260,10 @@ PR #24 (`fix/cheese-result-actions`) is still open and unmerged. Its initial exa
 - Review of `packages/sim-core/src/replay.ts` confirmed that `createReplayPlayback()` validates the replay structure and constructs the initial state, but canonical result verification only occurs after playback reaches `duration_ticks` and `assertReplayExpectedResult()` succeeds.
 - Corrected the Cheese result copy and E2E assertions to call the record **captured** until terminal playback verifies it. This avoids claiming full canonical replay verification before it has run.
 - A follow-up commit is now being validated by CI. PR #24 remains open/unmerged. Chromium touchscreen emulation is not physical iPhone Safari testing; no production deployment or merge has occurred.
+
+
+## 2026-12-27 — Cheese result actions integrated; visual review active
+
+PR #24 was squash-merged to `main` at `43a4ceda2c559254abf9b042d650e41262a8ed24`. Its exact-head CI passed and the owner confirmed the Cloudflare preview's 10L, 18L and 100L result actions on iPhone. This is owner-confirmed preview testing, not independent device testing. No production deployment is claimed or authorised by the merge record.
+
+PR #25 (`feat/visual-first-replay-review`) is the active draft for visual-first Cheese review. It re-executes the uploaded 10L replay, checks the recorded final result/board, and adds a short recap, same-position comparison presentation and closed-by-default advanced details. Exact-head CI is running; no merge or deployment is authorised.
