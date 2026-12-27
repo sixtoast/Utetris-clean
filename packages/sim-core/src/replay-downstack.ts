@@ -6,7 +6,7 @@ import { measureStackingBoard } from "./replay-stacking.ts";
 import type { ReplayPlaybackSession, ReplayRecord } from "./replay.ts";
 import type { PieceState } from "./pieces.ts";
 import type { Piece } from "./randomiser.ts";
-import type { SimulationState } from "./simulation.ts";
+import { advanceSimulationTickWithTransitions, type SimulationEvent, type SimulationState } from "./simulation.ts";
 
 export const MAX_REPLAY_DOWNSTACK_SAMPLE = 32;
 
@@ -1434,4 +1434,189 @@ export function inspectReplayDownstackOpportunities(
   }
 
   return observations;
+}
+
+
+export type CanonicalDownstackRouteFrame = {
+  tick: number;
+  state: SimulationState;
+  lockedPiece: PieceState | null;
+};
+
+export type CanonicalDownstackRouteExecution =
+  | {
+      status: "executable";
+      frames: CanonicalDownstackRouteFrame[];
+      finalState: SimulationState;
+      ticksAdvanced: number;
+    }
+  | {
+      status: "not-executable";
+      reason: string;
+      frames: CanonicalDownstackRouteFrame[];
+      finalState: SimulationState;
+      ticksAdvanced: number;
+    };
+
+function sameNumberArray(left: ArrayLike<number>, right: readonly number[]): boolean {
+  if (left.length !== right.length) return false;
+  for (let index = 0; index < left.length; index += 1) {
+    if (left[index] !== right[index]) return false;
+  }
+  return true;
+}
+
+/**
+ * Execute a geometric Cheese route witness through the canonical tick engine.
+ *
+ * Unlike the geometric search, this includes actual gravity, soft-drop cadence,
+ * DAS/ARR scheduling, SRS, lock delay, line clears, top-out and 100L refill.
+ * A route is accepted only when every canonical lock matches the witness.
+ */
+export function executeDownstackRouteWithSimulation(
+  startingState: SimulationState,
+  route: readonly DownstackRouteStep[],
+  options: { maxTicks?: number } = {},
+): CanonicalDownstackRouteExecution {
+  const maxTicks = options.maxTicks ?? 2_400;
+  if (!Number.isSafeInteger(maxTicks) || maxTicks < 1 || maxTicks > 10_000) {
+    throw new RangeError("Canonical route tick budget must be from 1 through 10000");
+  }
+  if (route.length === 0 || route.length > 5) {
+    throw new RangeError("Canonical route execution requires one to five route steps");
+  }
+  if (startingState.status !== "active") {
+    throw new RangeError("Canonical route execution requires an active starting state");
+  }
+
+  let state = startingState;
+  let ticksAdvanced = 0;
+  const frames: CanonicalDownstackRouteFrame[] = [];
+  const fail = (reason: string): CanonicalDownstackRouteExecution => ({
+    status: "not-executable",
+    reason,
+    frames,
+    finalState: state,
+    ticksAdvanced,
+  });
+
+  const advance = (events: readonly SimulationEvent[] = []): SimulationTickTransition | null => {
+    if (ticksAdvanced >= maxTicks) return null;
+    const tick = state.nextTick;
+    const transition = advanceSimulationTickWithTransitions(state, events);
+    state = transition.state;
+    ticksAdvanced += 1;
+    frames.push({
+      tick,
+      state,
+      lockedPiece: transition.lockTransition ? { ...transition.lockTransition.piece } : null,
+    });
+    return transition;
+  };
+
+  for (let stepIndex = 0; stepIndex < route.length; stepIndex += 1) {
+    const step = route[stepIndex]!;
+    if (state.status !== "active" || state.activePiece.type !== step.piece) {
+      return fail("The canonical active piece does not match route step " + (stepIndex + 1) + ".");
+    }
+    if (step.inputPath.at(-1) !== "hard_drop") {
+      return fail("Route step " + (stepIndex + 1) + " has no final hard drop.");
+    }
+
+    let lockTransition: LockedPieceTransition | null = null;
+    const runTick = (events: readonly SimulationEvent[] = []): boolean => {
+      const transition = advance(events);
+      if (!transition) return false;
+      if (transition.lockTransition) {
+        if (lockTransition !== null) return false;
+        lockTransition = transition.lockTransition;
+      }
+      return state.status === "active" || stepIndex === route.length - 1;
+    };
+
+    for (const action of step.inputPath) {
+      if (lockTransition) return fail("The piece locked before its route hard drop.");
+      const tick = state.nextTick;
+      let events: SimulationEvent[] = [];
+      let sequence = 0;
+
+      if (action !== "down" && state.dropTiming.softDropHeld) {
+        events.push({ tick, seq: sequence++, type: "key_up", control: "soft_drop" });
+      }
+
+      if (action === "left" || action === "right") {
+        events.push(
+          { tick, seq: sequence++, type: "key_down", control: action },
+          { tick, seq: sequence++, type: "key_up", control: action },
+        );
+        if (!runTick(events)) return fail("The canonical tick budget was exceeded or the run ended during horizontal movement.");
+      } else if (action === "rotate_cw" || action === "rotate_ccw") {
+        events.push({
+          tick,
+          seq: sequence++,
+          type: "press",
+          action: action === "rotate_cw" ? "rotate_clockwise" : "rotate_counter_clockwise",
+        });
+        if (!runTick(events)) return fail("The canonical tick budget was exceeded or the run ended during rotation.");
+      } else if (action === "down") {
+        if (!state.dropTiming.softDropHeld) {
+          events.push({ tick, seq: sequence++, type: "key_down", control: "soft_drop" });
+        }
+        if (!runTick(events)) return fail("The canonical tick budget was exceeded or the run ended while starting soft drop.");
+        while (state.dropTiming.softDropHeld && state.dropTiming.softDropNextTick !== state.nextTick) {
+          const dueTick = state.dropTiming.softDropNextTick;
+          if (dueTick === null || dueTick < state.nextTick) {
+            return fail("The canonical soft-drop schedule diverged from the expected tick.");
+          }
+          if (!runTick()) return fail("The canonical tick budget was exceeded or the run ended while waiting for soft drop.");
+        }
+        if (state.dropTiming.softDropHeld && !runTick()) {
+          return fail("The canonical tick budget was exceeded or the run ended on the soft-drop tick.");
+        }
+      } else if (action === "hard_drop") {
+        events.push({ tick, seq: sequence++, type: "press", action: "hard_drop" });
+        if (!runTick(events)) return fail("The canonical tick budget was exceeded or the run ended during hard drop.");
+      }
+      if (state.status === "failed") return fail("The route caused a top-out under canonical simulation.");
+    }
+
+    if (!lockTransition) {
+      return fail("The canonical engine did not lock route step " + (stepIndex + 1) + ".");
+    }
+    if (
+      lockTransition.piece.type !== step.landing.type ||
+      lockTransition.piece.x !== step.landing.x ||
+      lockTransition.piece.y !== step.landing.y ||
+      lockTransition.piece.orientation !== step.landing.orientation
+    ) {
+      return fail("The canonical landing differs from the geometric witness at route step " + (stepIndex + 1) + ".");
+    }
+    if (!sameNumberArray(state.board, step.board)) {
+      return fail("The canonical board differs from the geometric witness after route step " + (stepIndex + 1) + ".");
+    }
+    const actualGarbageMask = state.garbageMask ?? new Uint8Array(state.board.length);
+    if (!sameNumberArray(actualGarbageMask, step.garbageMask)) {
+      return fail("The canonical garbage provenance differs from the geometric witness after route step " + (stepIndex + 1) + ".");
+    }
+    if (lockTransition.linesCleared !== step.linesCleared) {
+      return fail("The canonical line-clear count differs from the geometric witness at route step " + (stepIndex + 1) + ".");
+    }
+    if (
+      state.garbageRowsCleared !== undefined &&
+      (state.garbageRowsCleared - (startingState.garbageRowsCleared ?? 0)) < step.garbageRowsCleared
+    ) {
+      return fail("The canonical original-garbage clear count is below the route witness.");
+    }
+    if (step.topOut || state.status === "failed") {
+      return fail("The route witness ends in top-out.");
+    }
+    if (stepIndex < route.length - 1 && state.status !== "active") {
+      return fail("The run became terminal before the route was complete.");
+    }
+    if (stepIndex < route.length - 1 && state.activePiece.type !== route[stepIndex + 1]!.piece) {
+      return fail("The canonical next piece differs from route step " + (stepIndex + 2) + ".");
+    }
+  }
+
+  return { status: "executable", frames, finalState: state, ticksAdvanced };
 }
