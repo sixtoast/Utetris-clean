@@ -35,7 +35,7 @@ export type ReplayPlacementOpportunityResult = {
  * Continuation counts measure immediate geometric flexibility only. They do
  * not rank board quality, prove timed reachability, or predict survivability.
  */
-export const MAX_PLACEMENT_OPPORTUNITY_SAMPLE = 12;
+export const MAX_PLACEMENT_OPPORTUNITY_SAMPLE = 32;
 
 export function inspectReplayPlacementOpportunities(
   replay: Pick<ReplayRecord, "duration_ticks" | "events">,
