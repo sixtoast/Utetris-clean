@@ -2288,7 +2288,7 @@ test("placement continuation labels confirmed move numbers rather than simulatio
     mimeType: "application/json",
     buffer: Buffer.from(JSON.stringify(replay)),
   });
-  await expect(page.locator("#replay-import-status")).toContainText("Verified delayed-locks.json");
+  await expect(page.locator("#replay-import-status")).toContainText("Executed delayed-locks.json");
   await page.locator("#replay-advanced-placement > summary").click();
   const feedback = page.locator("#placement-continuation-feedback");
   await expect(feedback).toContainText("move 1:");
