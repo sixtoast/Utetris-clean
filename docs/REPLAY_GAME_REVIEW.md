@@ -218,3 +218,12 @@ When a Cheese replay exceeds the 200-placement review limit, the move-list sampl
 ### Progressive replay-retry hints
 
 The one-placement replay retry now reveals three progressively specific hints derived from the selected replay lock: first the locked piece and a board-reading prompt, then the recorded orientation/column alongside the retry's starting orientation, and finally the exact recorded pose and line-clear result. The final hint explicitly frames the original landing as a comparison reference, not a strategic best-move claim. These hints are generated from the selected replay evidence rather than a fixed generic sequence. A unit regression test checks the revealed details against a deliberately different recorded pose and line-clear count.
+
+
+## 2026-12-27 — visual-first Cheese review, first real-player replay
+
+The Cheese replay review now opens with a short run recap and one plain-language coaching focus. It shows the observed placement beside a sampled reachable alternative when both can be compared at the same replay tick. Red/green cell differences are relative to the observed resulting board; next-piece landing counts are descriptive evidence, not a move-quality score. The main summary remains visible while detailed per-position metrics and route-search limitations are behind the closed **Advanced analysis** disclosure.
+
+The first real-player fixture is the owner's uploaded 10L Cheese replay. Its recorded result is 7 of 10 original garbage rows cleared before hidden-row top-out, 116 total lines and 307 locked pieces. A dedicated simulation test re-executes it and compares the terminal result and final board with the replay's expected result. The browser journey also imports this exact replay and checks the plain-language recap. A comparison board and practice action must refer to the same selected tick; practice is shown only when a route exists from that exact position.
+
+The alternatives are generated from UTetris's own deterministic simulation and bounded untimed geometric search. They are not Blockfish output, not timed execution guarantees, and not proof of a best move. Downstack coaching remains incomplete until varied real-player replays and human review establish that the guidance is accurate and useful.
