@@ -1,3 +1,17 @@
+## 2026-12-27 — three real-player Cheese replay fixtures validated on exact head
+
+- [x] Re-execute the real-player 10L, 18L and 100L Cheese replay JSON files through the canonical `executeReplay` simulation.
+- [x] For each replay, assert terminal failed status and `hidden_row_topout`, elapsed tick count, lines cleared, pieces locked, garbage rows/cells cleared, and exact final board against the replay's expected result.
+- [x] Exact source head `92338ef38b98c9461eac2aea9aa039d6a8fdd8ad` passed [UTetris CI #296](https://github.com/sixtoast/Utetris-clean/actions/runs/52111448187), including simulation/web-input tests, production browser build and 61/61 Chromium E2E.
+- [x] Exact-head pinned Blockfish 30-position benchmark [#117](https://github.com/sixtoast/Utetris-clean/actions/runs/52111448219) passed build, three-seed corpus generation, comparison, coverage/report and artifact publication.
+- [ ] Collect more varied real-player runs per target, including different queues, stack states and outcomes; current coverage is one failed run per target.
+- [ ] Human-review multiple coaching moments for exact position, route fidelity, placement count, explanation clarity and unsupported claims.
+- [ ] Physically test replay review and route playback on iPhone Safari; Chromium checks are not device validation.
+- [ ] Reconcile the active CI provider with the CircleCI project preference; do not change workflows until the live integration is understood.
+- Downstack remains incomplete. Keep PR #25 draft; do not merge/deploy or start finesse/lookahead/T-spins before the documented completion standard and approval requirements are met.
+
+---
+
 ## 2026-12-27 — PR #25 exact-head CI passed; human downstack evidence remains
 
 - [x] Exact source head `e92f39be5f7615422c9ba0a6887ca2512d4ec4b8` passed UTetris CI [#292](https://github.com/sixtoast/Utetris-clean/actions/runs/52108116999): simulation/web-input/Blockfish-adapter tests, production build and 61/61 Chromium E2E.
