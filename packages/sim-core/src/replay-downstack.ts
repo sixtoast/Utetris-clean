@@ -1581,7 +1581,7 @@ export function executeDownstackRouteWithSimulation(
         if (events.length > 0 && !runTick(events)) {
           return fail("The canonical tick budget was exceeded or the run ended while preparing soft drop.");
         }
-        if (!softDropDueNow) {
+        if (!softDropDueNow || events.length === 0) {
           while (state.dropTiming.softDropHeld && state.dropTiming.softDropNextTick !== state.nextTick) {
             const dueTick = state.dropTiming.softDropNextTick;
             if (dueTick === null || dueTick < state.nextTick) {
