@@ -3256,3 +3256,18 @@ This entry is a durable checkpoint. Update its commit reference after the contin
 - The 390×844 Playwright journey verified the export download and retry. This is browser validation only; no local test run or physical iPhone test is claimed.
 - No production deployment has been performed. Vercel's free daily deployment limit remains blocked; Cloudflare is the preferred fallback, subject to explicit deployment approval.
 - Downstack coaching remains incomplete pending real-player Cheese replay coverage and human review. Do not advance to finesse.
+
+
+---
+
+## 2026-12-27 — Cheese result actions: keep coaching off the critical result path
+
+**Repository:** `sixtoast/Utetris-clean`  
+**Branch:** `fix/cheese-result-actions`  
+**Base:** `7c7e5074d2c6ac622bc4b5eec4de746d2c201cac`
+
+- The owner confirmed PR #23's live deployment still has both reported failures on iPhone: replay export is absent and RUN IT BACK does nothing, including when opened through the exact deployment URL.
+- Re-traced the terminal path. Although the overlay and export button were assigned visible state before coaching, all replay move-review/downstack/placement inspections still ran synchronously in the same task. DOM changes cannot paint and touch events cannot dispatch until that task yields.
+- Changed Cheese terminal handling to expose the verified replay, playback summary, export and retry path without running coaching searches. The expensive coaching pass is now opt-in through VIEW RUN ANALYSIS; a new run clears any pending review.
+- Changed the focused regression journey to use a Playwright mobile context with `isMobile`, `hasTouch` and actual `tap()` actions for mode selection, run start, export and retry.
+- No local tests or build were run. Exact-head CI and physical iPhone Safari verification remain pending. No merge or deployment is claimed.
