@@ -1,3 +1,17 @@
+## 2026-12-27 — PR #25 exact-head validation complete
+
+- [x] Latest code head `732112efc550b7b5c0f598e46e05b3a5284ee7ef`: [UTetris CI #299](https://github.com/sixtoast/Utetris-clean/actions/runs/52112866457) passed simulation/web-input tests, production build and **63/63 Chromium E2E**.
+- [x] New 18L browser review test passed: imports the real player replay, verifies all 14 placement entries, selects the last placement and checks run metrics.
+- [x] New 100L browser review test passed: imports the real player replay, verifies all 91 placement entries, selects the last placement and checks run metrics.
+- [x] [Blockfish benchmark #120](https://github.com/sixtoast/Utetris-clean/actions/runs/52112866535) passed on the same head; benchmark artifact published.
+- [ ] Gather more varied real-player Cheese runs per target, including varied queues, stack states and outcomes.
+- [ ] Human-review multiple actual coaching moments and route demonstrations for accuracy, usefulness, clarity and unsupported claims.
+- [ ] Physically test replay review and route playback on iPhone Safari.
+- [ ] Resolve the CircleCI preference versus current GitHub Actions validation discrepancy without disrupting working CI.
+- Keep PR #25 draft/unmerged; no deployment. Downstack coaching remains incomplete and later training stages remain blocked.
+
+---
+
 ## 2026-12-27 — three real-player Cheese replay fixtures validated on exact head
 
 - [x] Re-execute the real-player 10L, 18L and 100L Cheese replay JSON files through the canonical `executeReplay` simulation.
