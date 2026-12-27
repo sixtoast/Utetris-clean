@@ -1871,30 +1871,30 @@ test("captures and verifies a terminal 100L Cheese replay with the queued challe
   await expect(page.locator("#replay-move-review-alternatives-title")).toContainText("Your landing vs alternative landings");
   await expect(page.locator("#replay-move-review-alternatives-boards .replay-move-review-alternative").first()).toContainText("YOUR PLACEMENT");
 
-  const runSummary = page.locator("[data-downstack-run-summary]");
-  await expect(runSummary).toBeVisible();
-  await expect(runSummary).toContainText("NEXT PRACTICE FOCUS");
-  await expect(runSummary).toContainText("Based on this replay only");
+  const visualSummary = page.locator("#replay-coach-visual-summary");
+  await expect(visualSummary).toBeVisible();
+  await expect(page.locator("#replay-coach-visual-title")).not.toBeEmpty();
+  await expect(page.locator("#replay-coach-visual-copy")).not.toBeEmpty();
+  await expect(page.locator("#replay-coach-visual-next")).not.toBeEmpty();
+  await expect(page.locator("#replay-coach-jump")).toBeVisible();
+  await expect(page.locator("#replay-advanced-analysis")).not.toHaveAttribute("open", "");
+  await expect(page.locator("#replay-coach-visual-boards .replay-coach-visual-board-panel").first()).toBeVisible();
 
+  await page.locator("#replay-advanced-analysis > summary").click();
   const downstackReview = await page.locator("#replay-analytics").innerText();
-  // A route description is conditional on the sampled position containing an
-  // immediate-clear witness. The player-facing practice action is the stable
-  // contract: it appears only when a bounded geometric witness exists.
+  // Detailed metrics and per-position evidence remain available, but are
+  // secondary to the plain-language visual review.
   expect(downstackReview).toContain("PRACTISE THIS POSITION");
 
-  const reviewButton = page.locator("[data-downstack-focus]").first();
-  await expect(reviewButton).toBeVisible();
-  const reviewTick = Number(await reviewButton.getAttribute("data-downstack-review-tick"));
-  expect(Number.isSafeInteger(reviewTick)).toBe(true);
-  await reviewButton.click();
-  await expect(page.locator("#replay-tick-position")).toContainText(`TICK ${reviewTick + 1} /`);
+  await page.locator("#replay-coach-jump").click();
+  await expect(page.locator("#replay-tick-position")).not.toContainText("TICK 0 /");
 
-  const practiceButton = page.locator("[data-downstack-practice-tick]").first();
-  await expect(practiceButton).toBeVisible();
-  const scenarioKey = await practiceButton.getAttribute("data-downstack-scenario-key");
+  const practiceEvidence = page.locator("[data-downstack-practice-tick]").first();
+  await expect(practiceEvidence).toBeVisible();
+  const scenarioKey = await practiceEvidence.getAttribute("data-downstack-scenario-key");
   expect(scenarioKey).toBeTruthy();
   const scenarioIdentity = JSON.parse(scenarioKey!);
-  const witnessWindow = Number(await practiceButton.getAttribute("data-downstack-witness-window"));
+  const witnessWindow = Number(await practiceEvidence.getAttribute("data-downstack-witness-window"));
   expect(witnessWindow).toBe(scenarioIdentity.maxPlacements);
   expect(scenarioIdentity.board).toHaveLength(400);
   expect(scenarioIdentity.garbageMask).toHaveLength(400);
@@ -1903,6 +1903,8 @@ test("captures and verifies a terminal 100L Cheese replay with the queued challe
   expect(scenarioIdentity.queue.pending.length).toBeGreaterThanOrEqual(witnessWindow - 1);
   expect(scenarioIdentity.queue.pending.length).toBeLessThanOrEqual(64);
   const garbageGeneratorVersion = scenarioIdentity.garbageGeneratorVersion as string;
+  const practiceButton = page.locator("#replay-coach-practice");
+  await expect(practiceButton).toBeVisible();
   await practiceButton.click();
   await expect(page.locator("#topbar-mode-label")).toHaveText("REPLAY DOWNSTACK PRACTICE");
   await expect(page.locator("#objective-total")).toHaveText("1");
