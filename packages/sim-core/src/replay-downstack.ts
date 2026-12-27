@@ -1519,6 +1519,8 @@ export function executeDownstackRouteWithSimulation(
     if (state.status !== "active" || state.activePiece.type !== step.piece) {
       return fail("The canonical active piece does not match route step " + (stepIndex + 1) + ".");
     }
+    const garbageRowsClearedBefore = state.garbageRowsCleared ?? 0;
+    const garbageRowsGeneratedBefore = state.garbageRowsGenerated ?? 0;
     if (step.inputPath.at(-1) !== "hard_drop") {
       return fail("Route step " + (stepIndex + 1) + " has no final hard drop.");
     }
@@ -1603,9 +1605,15 @@ export function executeDownstackRouteWithSimulation(
     }
     if (
       state.garbageRowsCleared !== undefined &&
-      (state.garbageRowsCleared - (startingState.garbageRowsCleared ?? 0)) < step.garbageRowsCleared
+      state.garbageRowsCleared - garbageRowsClearedBefore !== step.garbageRowsCleared
     ) {
-      return fail("The canonical original-garbage clear count is below the route witness.");
+      return fail("The canonical original-garbage clear count differs from the route witness at route step " + (stepIndex + 1) + ".");
+    }
+    if (
+      state.garbageRowsGenerated !== undefined &&
+      state.garbageRowsGenerated - garbageRowsGeneratedBefore !== step.garbageRowsFed
+    ) {
+      return fail("The canonical 100L refill count differs from the route witness at route step " + (stepIndex + 1) + ".");
     }
     if (step.topOut || state.status === "failed") {
       return fail("The route witness ends in top-out.");
