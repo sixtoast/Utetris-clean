@@ -645,3 +645,12 @@ kbd{font-family:var(--mono);font-size:9px;color:#c0cbe0;border:1px solid rgba(14
 .replay-coach-route-controls button{min-height:38px;padding:7px 12px}
 .replay-coach-route-controls button:disabled{opacity:.4;cursor:not-allowed}
 @media(max-width:600px){.replay-coach-route-demo{padding:9px}.replay-coach-route-controls{display:grid;grid-template-columns:1fr 1fr}.replay-coach-route-controls button:nth-child(2){grid-column:1/-1;grid-row:1}.replay-coach-route-stage{max-width:100%}}
+
+
+/* Compact whole-run metrics keep the replay review readable without losing context. */
+.replay-coach-run-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.replay-coach-run-metric{display:grid;gap:4px;min-width:0;padding:9px;border:1px solid rgba(114,139,184,.16);border-radius:6px;background:rgba(30,43,68,.3)}
+.replay-coach-run-metric>span{color:#8f9fbb;font-family:var(--mono);font-size:8px;letter-spacing:.06em}
+.replay-coach-run-metric>strong{color:#e2edf9;font-size:15px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.replay-coach-run-metrics>.replay-coach-visual-caveat{grid-column:1/-1}
+@media(max-width:600px){.replay-coach-run-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.replay-coach-run-metric{padding:8px}.replay-coach-run-metric>strong{font-size:14px}}
