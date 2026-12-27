@@ -1252,3 +1252,11 @@ PR #24 (`fix/cheese-result-actions`) is still open and unmerged. Its initial exa
 - Run `52030649983`: simulation/web-input tests passed (88 tests), browser build passed, and 56 Chromium E2E tests passed. The first new mobile Cheese test failed before interacting with the app because its manually-created Playwright context remained on `about:blank`; 18L and 100L cases did not run.
 - Commit `b115fce1273f6cc22cc58d2e84147ba239965904` now sets the context base URL and calls `page.goto("/")` before the touch journey.
 - Await exact-head CI. PR #24 remains open/unmerged; physical iPhone Safari verification remains outstanding. No merge or deployment is authorised.
+
+
+## 2026-12-27 — PR #24 CI passed; replay status wording corrected
+
+- Exact-head run `52032098601` passed on `74495cd0c4defcb1be728845da578f1c5bb5b48a`: simulation/web-input tests, browser production build and Chromium E2E, including separate touchscreen-emulated Cheese 10L, 18L and 100L export/retry journeys.
+- Review of `packages/sim-core/src/replay.ts` confirmed that `createReplayPlayback()` validates the replay structure and constructs the initial state, but canonical result verification only occurs after playback reaches `duration_ticks` and `assertReplayExpectedResult()` succeeds.
+- Corrected the Cheese result copy and E2E assertions to call the record **captured** until terminal playback verifies it. This avoids claiming full canonical replay verification before it has run.
+- A follow-up commit is now being validated by CI. PR #24 remains open/unmerged. Chromium touchscreen emulation is not physical iPhone Safari testing; no production deployment or merge has occurred.
