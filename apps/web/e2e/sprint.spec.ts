@@ -1853,7 +1853,13 @@ test("reviews the owner's real 10L Cheese replay with a plain-language recap", a
   const selectedMoveNumber = Number(selectedPlacementLabel.match(/PLACEMENT (\d+)/)?.[1]);
   expect(Number.isSafeInteger(selectedMoveNumber)).toBe(true);
   await expect(downstackPractice).toContainText("MOVE " + selectedMoveNumber);
-  await expect(page.locator("#replay-coach-practice-note")).toContainText("after move " + selectedMoveNumber);
+  const practiceKind = await downstackPractice.getAttribute("data-coach-practice-kind");
+  const practiceNote = page.locator("#replay-coach-practice-note");
+  if (practiceKind === "sampled-alternative") {
+    await expect(practiceNote).toContainText("before move " + selectedMoveNumber);
+  } else {
+    await expect(practiceNote).toContainText("after move " + selectedMoveNumber);
+  }
   await expect(page.locator("#replay-coach-run-metrics")).toContainText("116");
   await expect(page.locator("#replay-coach-run-metrics")).toContainText("307");
   await expect(page.locator("#replay-coach-run-metrics .replay-coach-run-metric")).toHaveCount(11);
