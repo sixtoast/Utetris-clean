@@ -1844,6 +1844,13 @@ test("reviews the owner's real 10L Cheese replay with a plain-language recap", a
   const routeDemo = page.locator("#replay-coach-route-demo");
   if (await routeDemo.isVisible()) {
     await expect(routeDemo.locator(".replay-coach-route-status")).toContainText("MOVE 1 OF");
+    const routeAnimation = routeDemo.locator(".replay-coach-route-animation-board");
+    if (await routeAnimation.isVisible()) {
+      await expect(routeAnimation).toHaveAttribute("data-route-replay", "verified");
+      await routeDemo.getByRole("button", { name: "PLAY REPLAY" }).click();
+      await expect.poll(async () => routeAnimation.getAttribute("data-route-frame")).toMatch(/^[1-9]\d*$/);
+      await routeDemo.getByRole("button", { name: "PAUSE" }).click();
+    }
     await routeDemo.getByRole("button", { name: "NEXT MOVE" }).click();
     await expect(routeDemo.locator(".replay-coach-route-status")).toContainText("MOVE 2 OF");
     await routeDemo.getByRole("button", { name: "BACK" }).click();
