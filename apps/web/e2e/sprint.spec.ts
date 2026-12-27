@@ -1850,7 +1850,7 @@ test("reviews the owner's real 10L Cheese replay with a plain-language recap", a
   const downstackPractice = page.locator("#replay-coach-practice");
   await expect(downstackPractice).toBeVisible();
   const selectedPlacementLabel = await page.locator("#replay-move-review-label").innerText();
-  const selectedMoveNumber = Number(selectedPlacementLabel.match(/PLACEMENT (\\d+)/)?.[1]);
+  const selectedMoveNumber = Number(selectedPlacementLabel.match(/PLACEMENT (\d+)/)?.[1]);
   expect(Number.isSafeInteger(selectedMoveNumber)).toBe(true);
   await expect(downstackPractice).toContainText("MOVE " + selectedMoveNumber);
   await expect(page.locator("#replay-coach-practice-note")).toContainText("after move " + selectedMoveNumber);
