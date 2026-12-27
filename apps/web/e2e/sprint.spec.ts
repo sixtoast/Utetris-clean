@@ -1960,6 +1960,26 @@ for (const replayCase of [
     await expect(page.locator("#replay-import-status"))
       .toContainText(`Verified Cheese replay owner-${replayCase.target.toLowerCase()}-cheese.json`, { timeout: 120_000 });
     await expect(page.locator("#replay-coach-visual-summary")).toBeVisible();
+    // The full real-player review must remain navigable at a phone-sized
+    // viewport, not only in the desktop CI layout.
+    await page.setViewportSize({ width: 390, height: 844 });
+    const mobileReviewLayout = await page.evaluate(() => {
+      const review = document.querySelector<HTMLElement>("#replay-move-review");
+      const moveList = document.querySelector<HTMLElement>("#replay-move-review-list");
+      if (!review || !moveList) throw new Error("Replay review layout is unavailable");
+      return {
+        viewportWidth: window.innerWidth,
+        documentWidth: document.documentElement.scrollWidth,
+        reviewLeft: review.getBoundingClientRect().left,
+        reviewRight: review.getBoundingClientRect().right,
+        moveListWidth: moveList.clientWidth,
+        moveListScrollWidth: moveList.scrollWidth,
+      };
+    });
+    expect(mobileReviewLayout.documentWidth).toBeLessThanOrEqual(mobileReviewLayout.viewportWidth);
+    expect(mobileReviewLayout.reviewLeft).toBeGreaterThanOrEqual(0);
+    expect(mobileReviewLayout.reviewRight).toBeLessThanOrEqual(mobileReviewLayout.viewportWidth);
+    expect(mobileReviewLayout.moveListScrollWidth).toBeLessThanOrEqual(mobileReviewLayout.moveListWidth);
     await expect(page.locator("#replay-move-review-count"))
       .toContainText(`${replayCase.pieces} / ${replayCase.pieces} PLACEMENTS REVIEWED`);
 
