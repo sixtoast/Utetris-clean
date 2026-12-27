@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { BOARD_HEIGHT, BOARD_WIDTH, createEmptyBoard } from "../src/board.ts";
-import { getDownstackRouteRefill, inspectReplayPositionMultiPieceDownstackRoute, inspectDownstackPlacementImpact, inspectDownstackRouteResidue, inspectGarbageOpeningChanges, inspectMultiPieceDownstackRoute, inspectNextPieceGarbageOpportunities, inspectReplayDownstackOpportunities, inspectThreePieceRecoveryRoute, inspectTwoPieceSetupRoutes } from "../src/replay-downstack.ts";
+import { BOARD_HEIGHT, BOARD_WIDTH, createEmptyBoard, hardDrop, lockPiece } from "../src/board.ts";
+import { executeDownstackRouteWithSimulation, getDownstackRouteRefill, inspectReplayPositionMultiPieceDownstackRoute, inspectDownstackPlacementImpact, inspectDownstackRouteResidue, inspectGarbageOpeningChanges, inspectMultiPieceDownstackRoute, inspectNextPieceGarbageOpportunities, inspectReplayDownstackOpportunities, inspectThreePieceRecoveryRoute, inspectTwoPieceSetupRoutes } from "../src/replay-downstack.ts";
 import { createReplayPlayback, REPLAY_SCHEMA_VERSION, type ReplayRecord } from "../src/replay.ts";
 import { CHEESE_RACE_GARBAGE_GENERATOR_VERSION, pushCheeseGarbageRow } from "../src/cheese-garbage.ts";
-import { advanceSimulationTickWithTransitions, createCheeseRaceSimulation, createCheeseSimulation, RANDOMISER_VERSION, RULESET_ID, RULESET_VERSION, type SimulationEvent, type SimulationState } from "../src/simulation.ts";
+import { advanceSimulationTickWithTransitions, createCheeseRaceSimulation, createCheeseSimulation, createSimulation, RANDOMISER_VERSION, RULESET_ID, RULESET_VERSION, type SimulationEvent, type SimulationState } from "../src/simulation.ts";
 import type { SeedWordsHex } from "../src/randomiser.ts";
 
 const seed = ["12345678", "9abcdef0", "0badf00d", "c001d00d"] as unknown as SeedWordsHex;
@@ -29,6 +29,63 @@ function cheeseReplay(events: ReplayRecord["events"], durationTicks = 1): Replay
     },
   };
 }
+
+test("executes a downstack route through canonical gravity and soft-drop ticks", () => {
+  const startingState = createSimulation(seed);
+  const landing = hardDrop(startingState.board, startingState.activePiece);
+  const expectedBoard = lockPiece(startingState.board, landing);
+  const step = {
+    piece: landing.type,
+    landing,
+    landingCells: pieceCells(landing),
+    inputPath: ["down", "hard_drop"] as const,
+    board: Array.from(expectedBoard),
+    garbageMask: Array.from(new Uint8Array(expectedBoard.length)),
+    linesCleared: 0,
+    clearedRows: [],
+    garbageRowsCleared: 0,
+    garbageRowsFed: 0,
+    remainingGarbageRows: 0,
+    objectiveComplete: true,
+    topOut: false,
+  };
+
+  const result = executeDownstackRouteWithSimulation(startingState, [step]);
+  assert.equal(result.status, "executable");
+  if (result.status !== "executable") return;
+  assert.equal(result.finalState.piecesLocked, 1);
+  assert.deepEqual(Array.from(result.finalState.board), Array.from(expectedBoard));
+  assert.ok(result.ticksAdvanced >= 13, "one soft-drop step must respect its 12-tick cadence");
+  assert.ok(result.frames.some((frame) => frame.state.activePiece.y > startingState.activePiece.y));
+  assert.ok(result.frames.some((frame) => frame.lockedPiece !== null));
+});
+
+test("rejects a geometric route when its expected landing differs from the canonical lock", () => {
+  const startingState = createSimulation(seed);
+  const landing = hardDrop(startingState.board, startingState.activePiece);
+  const expectedBoard = lockPiece(startingState.board, landing);
+  const step = {
+    piece: landing.type,
+    landing: { ...landing, x: landing.x + 1 },
+    landingCells: pieceCells(landing),
+    inputPath: ["hard_drop"] as const,
+    board: Array.from(expectedBoard),
+    garbageMask: Array.from(new Uint8Array(expectedBoard.length)),
+    linesCleared: 0,
+    clearedRows: [],
+    garbageRowsCleared: 0,
+    garbageRowsFed: 0,
+    remainingGarbageRows: 0,
+    objectiveComplete: true,
+    topOut: false,
+  };
+
+  const result = executeDownstackRouteWithSimulation(startingState, [step]);
+  assert.equal(result.status, "not-executable");
+  if (result.status === "not-executable") {
+    assert.match(result.reason, /landing differs/i);
+  }
+});
 
 test("next-piece downstack opportunities respect the active piece's current side of the field", () => {
   const board = createEmptyBoard();
