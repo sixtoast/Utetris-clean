@@ -8,6 +8,8 @@ import { CHEESE_RACE_GARBAGE_GENERATOR_VERSION, pushCheeseGarbageRow } from "../
 import { advanceSimulationTickWithTransitions, createCheeseRaceSimulation, createCheeseSimulation, createSimulation, RANDOMISER_VERSION, RULESET_ID, RULESET_VERSION, type SimulationEvent, type SimulationState } from "../src/simulation.ts";
 import { pieceCells } from "../src/pieces.ts";
 import { createLockDelayState } from "../src/lock-delay.ts";
+import { createDropTimingState } from "../src/drop-timing.ts";
+import { createSpawnState } from "../src/pieces.ts";
 import type { SeedWordsHex } from "../src/randomiser.ts";
 
 const seed = ["12345678", "9abcdef0", "0badf00d", "c001d00d"] as unknown as SeedWordsHex;
@@ -143,6 +145,96 @@ test("rejects a route when exhausted lock delay locks before its planned hard dr
     assert.equal(result.frames[0]?.lockedPiece?.type, "O");
     assert.equal(result.frames[0]?.lockedPiece?.x, 0);
   }
+});
+
+test("rejects a geometric landing when canonical gravity changes the reachable route", () => {
+  const base = createSimulation(seed);
+  const board = createEmptyBoard();
+  // The O can move left at its starting height, but after the due gravity
+  // step the same move is blocked by this cell.
+  board[(12 * BOARD_WIDTH) + 3] = 1;
+  const startingPiece = { type: "O" as const, orientation: 0 as const, x: 3, y: 10 };
+  const geometricLanding = hardDrop(board, startingPiece);
+  const expectedBoard = lockPiece(board, geometricLanding);
+  const startingState: SimulationState = {
+    ...base,
+    board,
+    activePiece: startingPiece,
+    dropTiming: createDropTimingState(239),
+  };
+  const step: DownstackRouteStep = {
+    piece: "O",
+    landing: geometricLanding,
+    landingCells: pieceCells(geometricLanding),
+    // Geometric search assumes the right-then-left path stays at one height.
+    // Canonical gravity drops the piece between those taps, making the left
+    // tap collide with the overhang and changing the eventual landing.
+    inputPath: ["right", "left", "hard_drop"],
+    board: Array.from(expectedBoard),
+    garbageMask: Array.from(new Uint8Array(expectedBoard.length)),
+    linesCleared: 0,
+    clearedRows: [],
+    garbageRowsCleared: 0,
+    garbageRowsFed: 0,
+    remainingGarbageRows: 0,
+    objectiveComplete: true,
+    topOut: false,
+  };
+
+  const result = executeDownstackRouteWithSimulation(startingState, [step]);
+  assert.equal(result.status, "not-executable");
+  if (result.status === "not-executable") {
+    assert.match(result.reason, /landing differs from the geometric witness/i);
+    assert.equal(result.frames[0]?.state.activePiece.y, 11);
+    assert.equal(result.ticksAdvanced, 3);
+  }
+});
+
+test("executes a two-piece route through canonical queue progression and garbage clear", () => {
+  const base = createCheeseSimulation(seed, 1);
+  const board = createEmptyBoard();
+  const garbageMask = new Uint8Array(board.length);
+  const bottom = (BOARD_HEIGHT - 1) * BOARD_WIDTH;
+  for (const x of [0, 1, 2, 7, 8, 9]) {
+    board[bottom + x] = 1;
+    garbageMask[bottom + x] = 1;
+  }
+
+  const pieces = ["O", "O"] as const;
+  const witness = inspectMultiPieceDownstackRoute(board, garbageMask, pieces, {
+    maxNodes: 96,
+    maxCandidatesPerNode: 128,
+    maxRoutes: 32,
+  });
+  assert.equal(witness.status, "found");
+  assert.equal(witness.route?.length, 2);
+  const startingState: SimulationState = {
+    ...base,
+    board,
+    garbageMask,
+    activePiece: createSpawnState("O"),
+    queue: {
+      ...base.queue,
+      pending: ["O", "O", ...base.queue.pending.slice(2)] as typeof base.queue.pending,
+    },
+    garbageRowsTarget: 1,
+    garbageRowsCleared: 0,
+    garbageCellsCleared: 0,
+  };
+
+  const execution = executeDownstackRouteWithSimulation(startingState, witness.route!);
+  assert.equal(execution.status, "executable");
+  if (execution.status !== "executable") return;
+  assert.equal(execution.finalState.piecesLocked, 2);
+  assert.equal(execution.finalState.garbageRowsCleared, 1);
+  assert.equal(execution.finalState.status, "complete");
+  assert.deepEqual(Array.from(execution.finalState.board), witness.route![1]!.board);
+  assert.deepEqual(
+    Array.from(execution.finalState.garbageMask!),
+    witness.route![1]!.garbageMask,
+  );
+  assert.ok(execution.frames.some((frame) => frame.lockedPiece?.type === "O"));
+  assert.equal(execution.frames.filter((frame) => frame.lockedPiece !== null).length, 2);
 });
 
 test("executes an exact 100L refill route through the canonical tick engine", () => {
