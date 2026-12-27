@@ -1,3 +1,15 @@
+## Authoritative validation update — 2026-12-27 (PR #25 exact head 9a80966)
+
+- Source commit: `9a80966f77b73267666e081f58395fbf15680a90` on `feat/visual-first-replay-review`; PR [#25](https://github.com/sixtoast/Utetris-clean/pull/25) remains draft/open/unmerged.
+- Exact-head [UTetris CI #311](https://github.com/sixtoast/Utetris-clean/actions/runs/52127849795) passed: 574 simulation-core tests, 92 web-input tests, 14 Blockfish-adapter tests, production browser build, and **64/64 Chromium E2E tests**.
+- The final E2E assertion now distinguishes the two practice flows correctly: sampled-alternative retry starts before the selected placement; downstack-route practice starts after it. This corrected the test expectation; no gameplay runtime code changed in commit `9a80966f77b73267666e081f58395fbf15680a90`.
+- Exact-head [Blockfish benchmark #132](https://github.com/sixtoast/Utetris-clean/actions/runs/52127849794) passed the pinned solver build, three-seed synthetic 100L corpus generation, canonical comparison, coverage/report and artifact upload. [Benchmark artifact](https://github.com/sixtoast/Utetris-clean/actions/runs/52127849794/artifacts/17983785652) (artifact ID `17983785652`, SHA-256 `4086cea2e5fd6b55cd24705390f598618e4ce9d84e011fe58254ef1acc859b51`). This is bounded synthetic compatibility evidence, not proof of route optimality or human coaching quality.
+- These checks validate the code at `9a80966f77b73267666e081f58395fbf15680a90`; documentation-only follow-up commits do not change runtime code. Any new source changes require fresh exact-head validation.
+- No merge, production deployment, local test run or physical iPhone Safari test is claimed. The PR remains preview-only. Current exact-head checks used GitHub Actions; CircleCI project integration remains unconfirmed.
+- Downstack coaching remains incomplete. The deeper replay analysis is sampled at up to 32 positions, route search is bounded, and human review plus broader varied real-player runs and physical iPhone Safari route-review testing remain outstanding. Do not move to finesse/lookahead/T-spins/openers.
+
+---
+
 ## Authoritative validation update — 2026-12-27 (PR #25, exact head 2909111)
 
 - Latest source head: `290911183ca030c0cc243f6531b045ad3130b0aa`, branch `feat/visual-first-replay-review`; PR [#25](https://github.com/sixtoast/Utetris-clean/pull/25) is still draft/open/unmerged.

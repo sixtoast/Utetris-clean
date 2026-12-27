@@ -648,3 +648,13 @@ The exact-head CI run `52100056793` failed one assertion in the held-soft-drop f
 
 Added commit `e41f93efcf4453b56fee45d23f08e47845090709` with a simulation regression that obtains a one-piece 100L route witness and executes it through the canonical engine, asserting the exact next refill hole, garbage counters, board and provenance. Exact-head CI #282 is pending. Continue with gravity-induced divergence, lock-delay/survivability, and multi-piece queue progression; retain real-player replay, human-review and physical iPhone requirements. Do not merge/deploy or mark downstack complete.
 
+
+
+## PR #25 — exact-head validation checkpoint (2026-12-27)
+
+- Source head `9a80966f77b73267666e081f58395fbf15680a90` on the existing `feat/visual-first-replay-review` branch; keep PR #25 draft and unmerged.
+- [UTetris CI #311](https://github.com/sixtoast/Utetris-clean/actions/runs/52127849795) passed 574 simulation-core, 92 web-input and 14 Blockfish-adapter tests, browser production build and 64/64 Chromium E2E tests.
+- The move-number/practice-position regression is green: sampled-alternative practice begins before the selected move; downstack-route practice begins after it. The latest commit changes only the E2E assertion.
+- [Blockfish #132](https://github.com/sixtoast/Utetris-clean/actions/runs/52127849794) passed its pinned build and bounded three-seed synthetic 100L comparison; [artifact](https://github.com/sixtoast/Utetris-clean/actions/runs/52127849794/artifacts/17983785652). Compatibility evidence only, not optimality proof.
+- Next highest-value work: broaden varied real-player Cheese runs, human-review multiple replay moments and canonical routes, and physically test route review on iPhone Safari. Keep the 32-position analysis/search bounds explicit. Downstack completion remains blocked on these criteria.
+- No merge, deployment, local test or physical-device test is claimed. GitHub Actions ran these checks; CircleCI integration remains unconfirmed.
