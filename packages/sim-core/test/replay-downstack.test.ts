@@ -152,8 +152,8 @@ test("rejects a geometric landing when canonical gravity changes the reachable r
   const board = createEmptyBoard();
   // The O can move left at its starting height, but after the due gravity
   // step the same move is blocked by this cell.
-  board[(12 * BOARD_WIDTH) + 3] = 1;
-  const startingPiece = { type: "O" as const, orientation: 0 as const, x: 3, y: 10 };
+  board[(30 * BOARD_WIDTH) + 3] = 1;
+  const startingPiece = { type: "O" as const, orientation: 0 as const, x: 3, y: 28 };
   const geometricLanding = hardDrop(board, startingPiece);
   const expectedBoard = lockPiece(board, geometricLanding);
   const startingState: SimulationState = {
@@ -185,7 +185,7 @@ test("rejects a geometric landing when canonical gravity changes the reachable r
   assert.equal(result.status, "not-executable");
   if (result.status === "not-executable") {
     assert.match(result.reason, /landing differs from the geometric witness/i);
-    assert.equal(result.frames[0]?.state.activePiece.y, 11);
+    assert.equal(result.frames[0]?.state.activePiece.y, 29);
     assert.equal(result.ticksAdvanced, 3);
   }
 });
