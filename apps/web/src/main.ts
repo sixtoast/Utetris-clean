@@ -11,11 +11,12 @@ import {
   type SimulationEvent,
   type SimulationState,
 } from "../../../packages/sim-core/src/simulation.ts";
-import { hardDrop, movePiece } from "../../../packages/sim-core/src/board.ts";
+import { collides, hardDrop, movePiece } from "../../../packages/sim-core/src/board.ts";
 import { CHEESE_GARBAGE_GENERATOR_VERSION, CHEESE_RACE_GARBAGE_GENERATOR_VERSION } from "../../../packages/sim-core/src/cheese-garbage.ts";
 import { NORMAL_GRAVITY_INTERVAL_TICKS, SOFT_DROP_INTERVAL_TICKS } from "../../../packages/sim-core/src/drop-timing.ts";
-import { PIECE_MASKS, pieceCells } from "../../../packages/sim-core/src/pieces.ts";
+import { PIECE_MASKS, createSpawnState, pieceCells, type PieceState } from "../../../packages/sim-core/src/pieces.ts";
 import { getPreviewPieces } from "../../../packages/sim-core/src/queue.ts";
+import { rotatePiece } from "../../../packages/sim-core/src/rotation.ts";
 import { advanceTickWithTerminalCutoff, controlTapReleaseTick, keyboardDownInput, keyboardUpInput, shouldIgnoreGameKeyboardTarget, shouldPreventDefaultKeyboardCode, stampPendingEvents, type PendingInput } from "./input.ts";
 import { filterProfileNameInput, normalizeProfileName, parseLocalProfile, serializeLocalProfile } from "./profile.ts";
 import { parseLocalProgress, recordLocalRun, serializeLocalProgress, startLocalRun, summariseRecentRuns } from "./progress.ts";
@@ -1219,6 +1220,7 @@ function renderReplayMoveReviewAlternatives(selected: ReplayMoveReview | null): 
 function renderCoachRouteDemonstration(
   route: readonly DownstackRouteStep[] | null,
   sourceTick: number | null,
+  startingState: SimulationState | null = null,
 ): void {
   if (replayCoachRouteDemoTimer !== null) {
     window.clearInterval(replayCoachRouteDemoTimer);
@@ -1228,19 +1230,94 @@ function renderCoachRouteDemonstration(
   replayCoachRouteDemo.hidden = !route || route.length < 2;
   if (!route || route.length < 2) return;
 
+  type RouteFrame = {
+    board: Uint8Array;
+    garbageMask: Uint8Array;
+    activePiece: PieceState | null;
+    move: number;
+    action: string;
+  };
+  const frames: RouteFrame[] = [];
+  let routeCanBeReplayed = startingState !== null;
+  if (startingState) {
+    let board = startingState.board.slice();
+    let garbageMask = startingState.garbageMask?.slice() ?? new Uint8Array(board.length);
+    for (let stepIndex = 0; stepIndex < route.length && routeCanBeReplayed; stepIndex += 1) {
+      const step = route[stepIndex]!;
+      let pose = stepIndex === 0
+        ? { ...startingState.activePiece }
+        : createSpawnState(step.piece);
+      if (pose.type !== step.piece || collides(board, pose)) {
+        routeCanBeReplayed = false;
+        break;
+      }
+      frames.push({ board: board.slice(), garbageMask: garbageMask.slice(), activePiece: { ...pose }, move: stepIndex + 1, action: "SPAWN" });
+      let reachedHardDrop = false;
+      for (const action of step.inputPath) {
+        let next: PieceState | null = null;
+        if (action === "left") next = movePiece(board, pose, -1, 0);
+        else if (action === "right") next = movePiece(board, pose, 1, 0);
+        else if (action === "down") next = movePiece(board, pose, 0, 1);
+        else if (action === "rotate_cw") next = rotatePiece(board, pose, "cw")?.state ?? null;
+        else if (action === "rotate_ccw") next = rotatePiece(board, pose, "ccw")?.state ?? null;
+        else if (action === "hard_drop") {
+          next = hardDrop(board, pose);
+          reachedHardDrop = true;
+        }
+        if (!next) {
+          routeCanBeReplayed = false;
+          break;
+        }
+        pose = next;
+        const actionLabel = action === "left" ? "MOVE LEFT"
+          : action === "right" ? "MOVE RIGHT"
+          : action === "down" ? "SOFT DROP"
+          : action === "rotate_cw" ? "ROTATE CLOCKWISE"
+          : action === "rotate_ccw" ? "ROTATE COUNTER-CLOCKWISE"
+          : "HARD DROP · LANDING";
+        frames.push({ board: board.slice(), garbageMask: garbageMask.slice(), activePiece: { ...pose }, move: stepIndex + 1, action: actionLabel });
+      }
+      if (!routeCanBeReplayed || !reachedHardDrop ||
+          pose.type !== step.landing.type || pose.x !== step.landing.x ||
+          pose.y !== step.landing.y || pose.orientation !== step.landing.orientation) {
+        routeCanBeReplayed = false;
+        break;
+      }
+      board = Uint8Array.from(step.board);
+      garbageMask = Uint8Array.from(step.garbageMask);
+      frames.push({
+        board: board.slice(),
+        garbageMask: garbageMask.slice(),
+        activePiece: null,
+        move: stepIndex + 1,
+        action: step.linesCleared > 0 ? "LOCKED · CLEARED " + step.linesCleared + " LINE" + (step.linesCleared === 1 ? "" : "S") : "LOCKED",
+      });
+    }
+  }
+  if (!routeCanBeReplayed) frames.length = 0;
+
   const heading = document.createElement("div");
   heading.className = "replay-coach-route-heading";
   const title = document.createElement("strong");
-  title.textContent = "WATCH THE COACH'S EXAMPLE";
+  title.textContent = routeCanBeReplayed ? "WATCH THE COACH'S MOVE-BY-MOVE REPLAY" : "COACH'S ROUTE · BOARD-BY-BOARD";
   const intro = document.createElement("p");
-  intro.textContent = "Starting from tick " + (sourceTick ?? "—") +
-    ", the coach plays the next " + route.length +
-    " pieces in sequence. Use the controls to step through each resulting board.";
+  intro.textContent = routeCanBeReplayed
+    ? "Starting from tick " + (sourceTick ?? "—") + ", this replays the route's actual one-cell moves and SRS rotations, then shows each lock. It is untimed: gravity, DAS/ARR and lock delay are not simulated."
+    : "Starting from tick " + (sourceTick ?? "—") + ", the route's resulting boards are shown below. Its input path could not be reconstructed safely from this starting state, so no movement replay is claimed.";
   heading.append(title, intro);
 
   const status = document.createElement("p");
   status.className = "replay-coach-route-status";
   status.setAttribute("aria-live", "polite");
+  const animationBoard = document.createElement("div");
+  animationBoard.className = "downstack-route-board replay-coach-route-board replay-coach-route-animation-board";
+  animationBoard.setAttribute("role", "img");
+  const animationCells = Array.from({ length: 200 }, () => {
+    const cell = document.createElement("i");
+    cell.className = "replay-coach-route-cell";
+    animationBoard.append(cell);
+    return cell;
+  });
   const stages = route.map((step, index) => {
     const panel = document.createElement("div");
     panel.className = "downstack-route-stage replay-coach-route-stage";
@@ -1250,7 +1327,7 @@ function renderCoachRouteDemonstration(
     const board = document.createElement("div");
     board.className = "downstack-route-board replay-coach-route-board";
     board.setAttribute("role", "img");
-    board.setAttribute("aria-label", "Demonstration board after move " + (index + 1) + " with " + step.piece);
+    board.setAttribute("aria-label", "Resulting board after move " + (index + 1) + " with " + step.piece);
     for (let cellIndex = 20 * 10; cellIndex < step.board.length; cellIndex += 1) {
       const cell = document.createElement("i");
       if (step.garbageMask[cellIndex] === 1) cell.classList.add("is-garbage");
@@ -1274,58 +1351,95 @@ function renderCoachRouteDemonstration(
   previous.textContent = "BACK";
   const play = document.createElement("button");
   play.type = "button";
-  play.textContent = "PLAY DEMONSTRATION";
+  play.textContent = "PLAY REPLAY";
+  play.hidden = !routeCanBeReplayed;
   const next = document.createElement("button");
   next.type = "button";
   next.textContent = "NEXT MOVE";
   controls.append(previous, play, next);
 
-  let current = 0;
+  let currentMove = 0;
+  let currentFrame = 0;
   const stop = () => {
     if (replayCoachRouteDemoTimer !== null) {
       window.clearInterval(replayCoachRouteDemoTimer);
       replayCoachRouteDemoTimer = null;
     }
-    play.textContent = "PLAY DEMONSTRATION";
+    play.textContent = "PLAY REPLAY";
   };
-  const show = () => {
-    stages.forEach((stage, index) => { stage.hidden = index !== current; });
-    status.textContent = "MOVE " + (current + 1) + " OF " + stages.length;
-    previous.disabled = current === 0;
-    next.disabled = current === stages.length - 1;
+  const showStaticMove = () => {
+    stages.forEach((stage, index) => { stage.hidden = index !== currentMove; });
+    animationBoard.hidden = true;
+    status.textContent = "MOVE " + (currentMove + 1) + " OF " + stages.length + " · RESULTING BOARD";
+    previous.disabled = currentMove === 0;
+    next.disabled = currentMove === stages.length - 1;
   };
+  const showFrame = (frameIndex: number) => {
+    const frame = frames[frameIndex];
+    if (!frame) return;
+    currentFrame = frameIndex;
+    currentMove = frame.move - 1;
+    stages.forEach((stage, index) => { stage.hidden = index !== currentMove; });
+    animationBoard.hidden = false;
+    const activeCells = new Set(
+      frame.activePiece
+        ? pieceCells(frame.activePiece).map(cell => cell.y * 10 + cell.x)
+        : [],
+    );
+    for (let offset = 0; offset < animationCells.length; offset += 1) {
+      const boardIndex = 20 * 10 + offset;
+      const cell = animationCells[offset]!;
+      cell.className = "replay-coach-route-cell";
+      if (frame.garbageMask[boardIndex] === 1) cell.classList.add("is-garbage");
+      else if (frame.board[boardIndex] === 1) cell.classList.add("is-locked");
+      if (activeCells.has(boardIndex)) cell.classList.add("is-active");
+    }
+    status.textContent = "MOVE " + frame.move + " OF " + route.length + " · " + frame.action;
+    animationBoard.setAttribute("aria-label", "Move " + frame.move + " of " + route.length + ": " + frame.action);
+    animationBoard.dataset.routeReplay = "verified";
+    animationBoard.dataset.routeFrame = String(frameIndex);
+    animationBoard.dataset.routeMove = String(frame.move);
+    animationBoard.dataset.routeAction = frame.action;
+    previous.disabled = frame.move === 1;
+    next.disabled = frame.move === route.length;
+  };
+  const firstFrameForMove = (move: number) => frames.findIndex(frame => frame.move === move);
   previous.addEventListener("click", () => {
     stop();
-    current = Math.max(0, current - 1);
-    show();
+    currentMove = Math.max(0, currentMove - 1);
+    if (routeCanBeReplayed) showFrame(firstFrameForMove(currentMove + 1));
+    else showStaticMove();
   });
   next.addEventListener("click", () => {
     stop();
-    current = Math.min(stages.length - 1, current + 1);
-    show();
+    currentMove = Math.min(stages.length - 1, currentMove + 1);
+    if (routeCanBeReplayed) showFrame(firstFrameForMove(currentMove + 1));
+    else showStaticMove();
   });
   play.addEventListener("click", () => {
+    if (!routeCanBeReplayed) return;
     if (replayCoachRouteDemoTimer !== null) {
       stop();
       return;
     }
-    if (current === stages.length - 1) current = 0;
+    if (currentFrame >= frames.length - 1) currentFrame = 0;
     play.textContent = "PAUSE";
-    show();
+    showFrame(currentFrame);
     replayCoachRouteDemoTimer = window.setInterval(() => {
-      if (current >= stages.length - 1) {
+      if (currentFrame >= frames.length - 1) {
         stop();
         return;
       }
-      current += 1;
-      show();
-      if (current === stages.length - 1) stop();
-    }, 1100);
+      showFrame(currentFrame + 1);
+      if (currentFrame >= frames.length - 1) stop();
+    }, 260);
   });
 
-  replayCoachRouteDemo.append(heading, status, ...stages, controls);
-  show();
+  replayCoachRouteDemo.append(heading, status, animationBoard, ...stages, controls);
+  if (routeCanBeReplayed) showFrame(0);
+  else showStaticMove();
 }
+
 
 function renderCheeseDownstackCoaching(
   observations: ReturnType<typeof inspectReplayDownstackOpportunities>,
@@ -1338,7 +1452,7 @@ function renderCheeseDownstackCoaching(
   replayCoachRunRecap.textContent = "This review uses your complete recorded run, including every confirmed placement."; 
   replayCoachRunMetrics.replaceChildren();
   replayCoachVisualBoards.replaceChildren();
-  renderCoachRouteDemonstration(null, null);
+  renderCoachRouteDemonstration(null, null, null);
   replayCoachVisualTitle.textContent = "Reviewing your run";
   replayCoachVisualCopy.textContent = "Checking the actual board and piece queue at selected moments.";
   replayCoachVisualNext.textContent = "Choose a move below to inspect the board and see what the next piece can do.";
@@ -1410,6 +1524,7 @@ function renderCheeseDownstackCoaching(
   renderCoachRouteDemonstration(
     routeDemoObservation?.multiPieceRoute?.route ?? null,
     routeDemoObservation?.tick ?? null,
+    routeDemoObservation?.practiceState ?? null,
   );
 
   let simpleTitle = "Review this board position";
@@ -1487,9 +1602,14 @@ function renderCheeseDownstackCoaching(
     ["RUN TIME", formatTime(analytics.durationTicks)],
     ["LINES CLEARED", analytics.linesCleared.toLocaleString()],
     ["PIECES PLACED", analytics.piecesLocked.toLocaleString()],
+    ["AVERAGE LINES / PIECE", analytics.linesPerPiece === null ? "—" : analytics.linesPerPiece.toFixed(2)],
+    ["LEFT MOVES", analytics.inputs.leftPresses.toLocaleString()],
+    ["RIGHT MOVES", analytics.inputs.rightPresses.toLocaleString()],
+    ["SOFT DROPS", analytics.inputs.softDropPresses.toLocaleString()],
     ["ROTATIONS", analytics.inputs.rotationPresses.toLocaleString()],
-    ["HOLD USES", analytics.inputs.holdPresses.toLocaleString()],
     ["HARD DROPS", analytics.inputs.hardDropPresses.toLocaleString()],
+    ["HOLDS", analytics.inputs.holdPresses.toLocaleString()],
+    ["TOTAL ACTION INPUTS", analytics.inputs.totalActionInputs.toLocaleString()],
   ];
   for (const [label, value] of wholeRunMetrics) {
     const item = document.createElement("div");
