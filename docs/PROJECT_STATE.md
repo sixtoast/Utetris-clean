@@ -1,3 +1,13 @@
+## 2026-12-27 — exact 100L canonical route execution fixture added (PR #25)
+
+- Active branch `feat/visual-first-replay-review`; [PR #25](https://github.com/sixtoast/Utetris-clean/pull/25) remains draft/open/unmerged.
+- The corrected soft-drop test commit `1318b6ed118cb4a03311043fc1e26f22903cbc51` passed all simulation/web-input tests and the browser production build in CI run [#52100551642](https://github.com/sixtoast/Utetris-clean/actions/runs/52100551642). Chromium E2E was still running at the last poll; do not claim it passed yet.
+- Blockfish benchmark [#52100551677](https://github.com/sixtoast/Utetris-clean/actions/runs/52100551677) passed on the same code commit. Its artifact reports 30/30 synthetic positions frontier-limited; 537/537 suggestions reproduced and fully applied; 85 later landing divergences with exact 100L refill; all 30 UTetris initial-bottom-row route searches exhausted their 512-node budgets without finding a retained route. This is inconclusive, not evidence that recovery is impossible. The corpus is synthetic, not human replay data; Blockfish ratings are not move grades or proof of optimality.
+- Added a canonical execution regression that constructs a deterministic 100L Cheese Race state, obtains a one-piece route witness, then checks the canonical tick engine consumes the exact next recorded refill hole and preserves board/provenance. Commit: `e41f93efcf4453b56fee45d23f08e47845090709`. Exact-head CI [#52101187105](https://github.com/sixtoast/Utetris-clean/actions/runs/52101187105) and Blockfish rerun [#52101187074](https://github.com/sixtoast/Utetris-clean/actions/runs/52101187074) are pending/in progress.
+- Remaining acceptance: gravity-induced divergence, lock-delay/survivability failure, multi-piece queue progression, stale-result handling, narrow/mobile controls, varied real-player 10L/18L/100L replays, human review and physical iPhone verification. Downstack remains incomplete. No merge or production deployment.
+
+---
+
 ## 2026-12-27 — correct already-due soft-drop tick regression (PR #25)
 
 - Exact-head CI run [#52100056793](https://github.com/sixtoast/Utetris-clean/actions/runs/52100056793) failed in simulation/web-input tests: 567/568 tests passed; browser build and Chromium E2E were skipped.
