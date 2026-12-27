@@ -473,3 +473,8 @@ The owner reports that the frozen result screen and missing replay reproduce on 
 ### CI finding — PR #24 run 52029872918
 
 The first mobile E2E attempt timed out on the 10L and 18L cases because the test waited only for `TOP OUT`. Cheese can also terminate successfully with `CHEESE CLEARED`; the test did not accept both valid terminal outcomes. The custom browser context also closed during timeout teardown and masked the original assertion, so teardown now tolerates an already-closed context. The regression now waits for either terminal status before checking replay export and same-challenge retry. This corrects the test assumption; it does not establish the original iPhone bug is fixed. Re-run exact-head CI before any merge.
+
+
+### CI finding — PR #24 run 52030649983
+
+Simulation/web-input tests passed (88 tests) and the production browser build passed. Chromium E2E passed 56 tests, then the new 10L touchscreen journey timed out waiting for `#mode-cheese-button`: the test created its own browser context but never navigated that page to the app. The 18L and 100L journeys did not run. Commit `b115fce1273f6cc22cc58d2e84147ba239965904` sets a base URL and explicitly loads the app before tapping. This is a regression-test harness fix only; it does not prove the iPhone Safari issue is fixed. Await a new exact-head CI run.
