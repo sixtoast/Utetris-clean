@@ -1853,18 +1853,24 @@ test("reviews the owner's real 10L Cheese replay with a plain-language recap", a
   await expect(page.locator("#replay-coach-run-metrics")).toContainText("LEFT MOVES");
   await expect(page.locator("#replay-coach-run-metrics")).toContainText("TOTAL ACTION INPUTS");
   const routeDemo = page.locator("#replay-coach-route-demo");
+  const routeStatus = routeDemo.locator(".replay-coach-route-status");
   const routeAnimation = routeDemo.locator(".replay-coach-route-animation-board");
-  if (await routeAnimation.isVisible()) {
+  if (await routeStatus.count()) {
     await expect(routeDemo).toBeVisible();
-    await expect(routeDemo.locator(".replay-coach-route-status")).toContainText("MOVE 1 OF");
-    await expect(routeAnimation).toHaveAttribute("data-route-replay", "verified");
-    await routeDemo.getByRole("button", { name: "PLAY REPLAY" }).click();
-    await expect.poll(async () => routeAnimation.getAttribute("data-route-frame")).toMatch(/^[1-9]\d*$/);
-    await routeDemo.getByRole("button", { name: "PAUSE" }).click();
+    await expect(routeStatus).toContainText("MOVE 1 OF");
+    if (await routeAnimation.isVisible()) {
+      await expect(routeAnimation).toHaveAttribute("data-route-replay", "verified");
+      await routeDemo.getByRole("button", { name: "PLAY REPLAY" }).click();
+      await expect.poll(async () => routeAnimation.getAttribute("data-route-frame")).toMatch(/^[1-9]\d*$/);
+      await routeDemo.getByRole("button", { name: "PAUSE" }).click();
+    } else {
+      await expect(routeDemo.locator("#replay-coach-route-intro")).toContainText("static geometric witness");
+      await expect(routeDemo.locator(".replay-coach-route-stage").first()).toBeVisible();
+    }
     await routeDemo.getByRole("button", { name: "NEXT MOVE" }).click();
-    await expect(routeDemo.locator(".replay-coach-route-status")).toContainText("MOVE 2 OF");
+    await expect(routeStatus).toContainText("MOVE 2 OF");
     await routeDemo.getByRole("button", { name: "BACK" }).click();
-    await expect(routeDemo.locator(".replay-coach-route-status")).toContainText("MOVE 1 OF");
+    await expect(routeStatus).toContainText("MOVE 1 OF");
   } else {
     await expect(routeDemo).toBeVisible();
     await expect(routeDemo.locator("#replay-coach-route-search-status"))
