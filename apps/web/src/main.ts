@@ -1247,14 +1247,29 @@ function renderCoachRouteDemonstration(
   route: readonly DownstackRouteStep[] | null,
   sourceTick: number | null,
   startingState: SimulationState | null = null,
+  noRouteMessage: string | null = null,
 ): void {
   if (replayCoachRouteDemoTimer !== null) {
     window.clearInterval(replayCoachRouteDemoTimer);
     replayCoachRouteDemoTimer = null;
   }
   replayCoachRouteDemo.replaceChildren();
-  replayCoachRouteDemo.hidden = !route || route.length < 2;
-  if (!route || route.length < 2) return;
+  const hasRoute = Boolean(route && route.length >= 2);
+  replayCoachRouteDemo.hidden = !hasRoute && !noRouteMessage;
+  if (!hasRoute) {
+    if (noRouteMessage) {
+      const heading = document.createElement("div");
+      heading.className = "replay-coach-route-heading";
+      const title = document.createElement("strong");
+      title.textContent = "MULTI-PIECE ROUTE CHECK";
+      const explanation = document.createElement("p");
+      explanation.id = "replay-coach-route-search-status";
+      explanation.textContent = noRouteMessage;
+      heading.append(title, explanation);
+      replayCoachRouteDemo.append(heading);
+    }
+    return;
+  }
 
   type RouteFrame = {
     board: Uint8Array;
@@ -1566,10 +1581,24 @@ function renderCheeseDownstackCoaching(
   const routeDemoObservation = focusObservation.multiPieceRoute?.route?.length
     ? focusObservation
     : multiPieceFocus;
+  const attemptedMultiPieceSearches = observations
+    .map(observation => observation.multiPieceRoute)
+    .filter(result => result?.status === "not-found-within-search");
+  const routeSearchMessage = routeDemoObservation
+    ? null
+    : attemptedMultiPieceSearches.length > 0
+      ? "No multi-piece route was found within the bounded searches. This does not prove that no route exists. Across " +
+        attemptedMultiPieceSearches.length + " sampled position(s), the searches examined " +
+        attemptedMultiPieceSearches.reduce((total, result) => total + result.nodesExpanded, 0) +
+        " board states and " +
+        attemptedMultiPieceSearches.reduce((total, result) => total + result.candidatesExamined, 0) +
+        " landing candidates."
+      : "No multi-piece search was run at the sampled positions: a shorter clear route was already available, or fewer than four known pieces remained. This review does not infer that a longer route is impossible.";
   renderCoachRouteDemonstration(
     routeDemoObservation?.multiPieceRoute?.route ?? null,
     routeDemoObservation?.tick ?? null,
     routeDemoObservation?.routeStartState ?? null,
+    routeSearchMessage,
   );
 
   let simpleTitle = "Review this board position";
