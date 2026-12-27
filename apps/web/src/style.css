@@ -654,3 +654,14 @@ kbd{font-family:var(--mono);font-size:9px;color:#c0cbe0;border:1px solid rgba(14
 .replay-coach-run-metric>strong{color:#e2edf9;font-size:15px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .replay-coach-run-metrics>.replay-coach-visual-caveat{grid-column:1/-1}
 @media(max-width:600px){.replay-coach-run-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.replay-coach-run-metric{padding:8px}.replay-coach-run-metric>strong{font-size:14px}}
+
+
+/* Replay the solver's verified one-cell path, including the active piece on the board. */
+.replay-coach-route-animation-board{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));grid-template-rows:repeat(20,minmax(0,1fr));gap:1px;width:min(100%,260px);aspect-ratio:1/2;padding:4px;border:1px solid rgba(109,228,237,.24);border-radius:6px;background:#080e1c}
+.replay-coach-route-cell{min-width:0;min-height:0;border-radius:1px;background:rgba(75,96,133,.08)}
+.replay-coach-route-cell.is-locked{background:linear-gradient(145deg,#566b91,#354768)}
+.replay-coach-route-cell.is-garbage{background:linear-gradient(145deg,#9a7250,#63462f)}
+.replay-coach-route-cell.is-active{background:#6de4ed;box-shadow:inset 0 0 0 1px rgba(231,255,255,.95)}
+.replay-coach-route-animation-board[hidden]{display:none}
+.replay-coach-route-controls button{min-width:0}
+@media(prefers-reduced-motion:reduce){.replay-coach-route-animation-board *{transition:none!important;animation:none!important}}
