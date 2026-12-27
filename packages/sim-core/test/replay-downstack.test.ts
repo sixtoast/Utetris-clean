@@ -7,6 +7,7 @@ import { createReplayPlayback, REPLAY_SCHEMA_VERSION, type ReplayRecord } from "
 import { CHEESE_RACE_GARBAGE_GENERATOR_VERSION, pushCheeseGarbageRow } from "../src/cheese-garbage.ts";
 import { advanceSimulationTickWithTransitions, createCheeseRaceSimulation, createCheeseSimulation, createSimulation, RANDOMISER_VERSION, RULESET_ID, RULESET_VERSION, type SimulationEvent, type SimulationState } from "../src/simulation.ts";
 import { pieceCells } from "../src/pieces.ts";
+import { createLockDelayState } from "../src/lock-delay.ts";
 import type { SeedWordsHex } from "../src/randomiser.ts";
 
 const seed = ["12345678", "9abcdef0", "0badf00d", "c001d00d"] as unknown as SeedWordsHex;
@@ -99,6 +100,48 @@ test("executes a downstack route through canonical gravity and soft-drop ticks",
     // The first drop is already due on the starting tick; only the second waits 12 ticks, then hard drop advances once more.
     assert.equal(heldResult.ticksAdvanced, 14, "canonical ticks include the due-now drop, the second 12-tick cadence and the final hard drop");
     assert.deepEqual(Array.from(heldResult.finalState.board), Array.from(expectedBoard));
+  }
+});
+
+test("rejects a route when exhausted lock delay locks before its planned hard drop", () => {
+  const base = createSimulation(seed);
+  const startingState: SimulationState = {
+    ...base,
+    board: createEmptyBoard(),
+    activePiece: { type: "O", orientation: 0, x: 0, y: BOARD_HEIGHT - 2 },
+    lockDelay: createLockDelayState({
+      grounded: true,
+      elapsedGroundedTicks: 119,
+      resetsUsed: 15,
+    }),
+  };
+  const landing = hardDrop(startingState.board, startingState.activePiece);
+  const expectedBoard = lockPiece(startingState.board, landing);
+  const step: DownstackRouteStep = {
+    piece: "O",
+    landing,
+    landingCells: pieceCells(landing),
+    // The left tap is blocked by the wall. With all resets used, the 120th
+    // grounded tick locks the O before the following hard-drop action.
+    inputPath: ["left", "hard_drop"],
+    board: Array.from(expectedBoard),
+    garbageMask: Array.from(new Uint8Array(expectedBoard.length)),
+    linesCleared: 0,
+    clearedRows: [],
+    garbageRowsCleared: 0,
+    garbageRowsFed: 0,
+    remainingGarbageRows: 0,
+    objectiveComplete: true,
+    topOut: false,
+  };
+
+  const result = executeDownstackRouteWithSimulation(startingState, [step]);
+  assert.equal(result.status, "not-executable");
+  if (result.status === "not-executable") {
+    assert.match(result.reason, /locked before its route hard drop/i);
+    assert.equal(result.ticksAdvanced, 1);
+    assert.equal(result.frames[0]?.lockedPiece?.type, "O");
+    assert.equal(result.frames[0]?.lockedPiece?.x, 0);
   }
 });
 
