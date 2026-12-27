@@ -62,16 +62,26 @@ test("executes a downstack route through canonical gravity and soft-drop ticks",
 
   const alreadyHeld = {
     ...startingState,
+    horizontal: {
+      leftHeld: true,
+      rightHeld: false,
+      activeDirection: "left" as const,
+      nextRepeatTick: startingState.nextTick + 1,
+    },
     dropTiming: {
       ...startingState.dropTiming,
       softDropHeld: true,
       softDropNextTick: startingState.nextTick,
     },
   };
-  const heldResult = executeDownstackRouteWithSimulation(alreadyHeld, [step]);
+  const heldStep: DownstackRouteStep = {
+    ...step,
+    inputPath: ["down", "down", "hard_drop"],
+  };
+  const heldResult = executeDownstackRouteWithSimulation(alreadyHeld, [heldStep]);
   assert.equal(heldResult.status, "executable");
   if (heldResult.status === "executable") {
-    assert.equal(heldResult.ticksAdvanced, 2, "an already-due held soft drop must move once, not wait for a second drop interval");
+    assert.equal(heldResult.ticksAdvanced, 14, "two soft-drop steps must respect cadence while clearing source-replay held keys before ARR repeats");
     assert.deepEqual(Array.from(heldResult.finalState.board), Array.from(expectedBoard));
   }
 });
