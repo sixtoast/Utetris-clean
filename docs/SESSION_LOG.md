@@ -3291,3 +3291,18 @@ The owner clarified that the result-screen freeze is most persistent on 10L and 
 - The new journey incorrectly required the terminal status to be `TOP OUT`. Cheese also has a valid successful terminal state, `CHEESE CLEARED`; the assertion now accepts either terminal state before testing export and retry.
 - The manually created Playwright context could already be closed by the test timeout, causing `context.close()` in `finally` to mask the original failure. Teardown now tolerates an already-closed context so future failures remain diagnosable.
 - This is a correction to the regression test's terminal-state assumption, not evidence that the iPhone Safari issue is fixed. Exact-head CI must be rerun; no merge or deployment has occurred.
+
+
+---
+
+## 2026-12-27 — Fix the mobile E2E harness navigation
+
+**Repository:** `sixtoast/Utetris-clean`  
+**Branch:** `fix/cheese-result-actions`  
+**PR:** [#24](https://github.com/sixtoast/Utetris-clean/pull/24)  
+**Code commit:** `b115fce1273f6cc22cc58d2e84147ba239965904`
+
+- Exact-head CI run `52030649983` completed with simulation/web-input tests passing (88 tests) and the production browser build passing.
+- Chromium E2E ran 56 tests successfully, then the new 10L mobile journey timed out before gameplay because its manually-created browser context never navigated to the app. The failing locator was `#mode-cheese-button` on the blank page. The 18L and 100L journeys therefore did not run.
+- Corrected the test harness by setting its local base URL and explicitly navigating to `/` before tapping controls. This is a test-harness correction, not evidence that the original iPhone Safari issue is fixed.
+- Exact-head CI must run again. No merge or deployment has occurred.
