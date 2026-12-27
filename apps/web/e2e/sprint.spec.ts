@@ -1856,6 +1856,8 @@ test("captures and verifies a terminal 100L Cheese replay with the queued challe
   if (!(await exportReplayButton.isVisible())) {
     throw new Error("Verified Cheese replay was not exportable. Browser errors: " + browserErrors.join(" | "));
   }
+  await page.locator("#view-analysis-button").click();
+  await expect(page.locator("#replay-move-review-list .replay-move-review-entry").first()).toBeVisible({ timeout: 10_000 });
   await expect(page.locator("#replay-move-review")).toBeVisible();
   await expect(page.locator("#replay-key-moment-nav")).toBeVisible();
   await expect(page.locator("#replay-key-moment-detail")).not.toBeEmpty();
