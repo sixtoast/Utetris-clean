@@ -1229,6 +1229,7 @@ function renderCheeseDownstackCoaching(
   replayCoachJumpButton.disabled = true;
   replayCoachPracticeButton.hidden = true;
   replayCoachPracticeButton.onclick = null;
+  delete replayCoachPracticeButton.dataset.coachPracticeKind;
   replayCoachPracticeNote.hidden = true;
   replayCoachFocusTick = null;
 
@@ -1275,9 +1276,15 @@ function renderCheeseDownstackCoaching(
     (observation.multiPieceRoute.route?.length ?? 0) >= 4,
   );
   const alternativeFocus = alternativesWithMoreOptions[0];
+  const alternativeContinuationFocus = comparableObservations.find(observation => {
+    const result = placementResults.find(candidate => candidate.tick === observation.tick);
+    return result?.continuation?.observedPlacement !== null &&
+      result?.continuation?.observedPlacement !== undefined &&
+      result.continuation.maximumAlternative.landingCount > result.continuation.observedPlacement.landingCount;
+  });
   const noClearFocus = noImmediateClear[0];
   const openingFocus = changedOpenings[0];
-  const focusObservation = blockedAndNoClear ?? alternativeFocus ?? setupFocus ??
+  const focusObservation = alternativeContinuationFocus ?? blockedAndNoClear ?? alternativeFocus ?? setupFocus ??
     recoveryFocus ?? multiPieceFocus ?? noClearFocus ?? openingFocus ?? focusPool[0] ?? observations[0];
 
   replayCoachFocusTick = focusObservation.tick;
@@ -1285,7 +1292,18 @@ function renderCheeseDownstackCoaching(
   let simpleTitle = "Review this board position";
   let simpleCopy = "The coach found a position worth inspecting in this replay.";
   let nextStep = "Compare the two boards and check whether the next piece can reach an original garbage opening.";
-  if (blockedAndNoClear?.nextPiece && focusObservation === blockedAndNoClear) {
+  if (alternativeContinuationFocus && focusObservation === alternativeContinuationFocus) {
+    const evidence = placementResults.find(result => result.tick === alternativeContinuationFocus.tick)?.continuation;
+    if (evidence?.observedPlacement) {
+      const additionalOptions = evidence.maximumAlternative.landingCount - evidence.observedPlacement.landingCount;
+      simpleTitle = "A different landing left more options for the next piece";
+      simpleCopy = "A sampled landing for your " + alternativeContinuationFocus.lockedPiece.type +
+        " left the next " + evidence.nextPiece + " with " + evidence.maximumAlternative.landingCount +
+        " possible landings instead of " + evidence.observedPlacement.landingCount +
+        " (" + additionalOptions + " more). This measures immediate untimed options only.";
+      nextStep = "Try the highlighted alternative from this exact starting position, then compare the resulting board.";
+    }
+  } else if (blockedAndNoClear?.nextPiece && focusObservation === blockedAndNoClear) {
     simpleTitle = "The next piece could not clear garbage straight away";
     simpleCopy = "Your " + blockedAndNoClear.lockedPiece.type +
       " filled part of a row that still contained original garbage. The next " +
@@ -1836,8 +1854,33 @@ function renderRotationDrill(
     `At step ${rotation.tick + 1}, the ${rotation.piece} piece rotated ${rotation.direction} (orientation ${rotation.fromOrientation} → ${rotation.toOrientation}), then locked at step ${first.lockTick + 1}. Replay execution confirms the same piece was placed.${resultEvidence}`;
 }
 
+function startReplayPlacementPractice(sourceReplay: ReplayRecord, sourceTick: number,
+  expectedPlacement: ReplayPlacementScenario["expectedPlacement"], expectedBoard: readonly number[],
+  expectedLinesCleared: number, comparison: ReplayPlacementScenario["comparison"]): void {
+  if (!replayPlayback) return;
+  replayPlaybackRunning = false; replayPlaybackAccumulator = 0; replayPlaybackPreviousFrameTime = null;
+  const before = replayPlayback.seek(sourceTick);
+  const after = replayPlayback.seek(sourceTick + 1);
+  replayPlaybackSnapshot = after;
+  replayRetryReturnState = { playback: replayPlayback, snapshot: after, mode: currentMode,
+    cheeseHeight: cheeseGarbageHeight, lastReplay: sourceReplay,
+    exportReplayHidden: exportReplayButton.hidden, viewAnalysisHidden: viewAnalysisButton.hidden };
+  try {
+    const practiceScenario = createReplayPlacementScenario(before.state, sourceTick, expectedPlacement,
+      new Uint8Array(expectedBoard), expectedLinesCleared, comparison);
+    startTrainingScenario(practiceScenario);
+    if (completeLineScenario !== practiceScenario) { replayRetryReturnState = null; return; }
+    pauseButton.focus();
+  } catch (error) {
+    replayRetryReturnState = null;
+    replayCoachVisualCopy.textContent = "This sampled placement cannot be practised safely: " +
+      (error instanceof Error ? error.message : "the prepared state was invalid") + ".";
+  }
+}
+
 function renderPlacementContinuation(
   results: ReturnType<typeof inspectReplayPlacementOpportunities>,
+  sourceReplay: ReplayRecord,
 ): void {
   placementContinuationElement.hidden = false;
   replayPlacementContinuationResults = results;
@@ -1877,9 +1920,8 @@ function renderPlacementContinuation(
         && all.findIndex(other => other.x === candidate.x && other.y === candidate.y
           && other.orientation === candidate.orientation) === index,
       );
-    const alternative = alternatives.find(candidate => candidate.landingCount > observed.landingCount)
-      ?? alternatives[0]
-      ?? null;
+    const recommendedAlternative = alternatives.find(candidate => candidate.landingCount > observed.landingCount) ?? null;
+    const alternative = recommendedAlternative ?? alternatives[0] ?? null;
     const boards = [
       {
         label: "YOUR PLACEMENT",
@@ -1891,7 +1933,8 @@ function renderPlacementContinuation(
         label: alternative.landingCount > observed.landingCount
           ? "ALTERNATIVE · MORE NEXT-PIECE OPTIONS"
           : "ANOTHER REACHABLE LANDING",
-        detail: "Next " + continuation.nextPiece + ": " + alternative.landingCount + " possible landings",
+        detail: "Next " + continuation.nextPiece + ": " + alternative.landingCount + " possible landings" +
+          (recommendedAlternative ? " · +" + (recommendedAlternative.landingCount - observed.landingCount) + " vs your placement" : ""),
         board: alternative.resultingBoard,
         isActual: false,
       }] : []),
@@ -1940,6 +1983,21 @@ function renderPlacementContinuation(
       for (const child of placementBoardComparisonElement.children) {
         replayCoachVisualBoards.append(child.cloneNode(true));
       }
+    }
+    if (recommendedAlternative) {
+      const additionalOptions = recommendedAlternative.landingCount - observed.landingCount;
+      replayCoachPracticeButton.hidden = false;
+      replayCoachPracticeButton.dataset.coachPracticeTick = String(visualExample.tick);
+      replayCoachPracticeButton.dataset.coachPracticeKind = "sampled-alternative";
+      replayCoachPracticeButton.textContent = "TRY THIS ALTERNATIVE · MOVE " + (visualExample.tick + 1);
+      replayCoachPracticeNote.textContent = "Starts before move " + (visualExample.tick + 1) +
+        " with the same piece and queue. This sampled landing leaves " + additionalOptions +
+        " more untimed landing option(s) for the next piece; it is not a timed-control guarantee.";
+      replayCoachPracticeNote.hidden = false;
+      replayCoachPracticeButton.onclick = () => startReplayPlacementPractice(sourceReplay, visualExample.tick,
+        { type: visualExample.lockedPiece.type, orientation: recommendedAlternative.orientation,
+          x: recommendedAlternative.x, y: recommendedAlternative.y },
+        recommendedAlternative.resultingBoard, recommendedAlternative.linesCleared, "sampled-alternative");
     }
   } else {
     placementBoardComparisonElement.replaceChildren();
@@ -2189,7 +2247,7 @@ replayFileInput.addEventListener("change", async () => {
         cleanStackDrillElement, softDropDrillElement,
       ]) element.hidden = true;
       renderCheeseDownstackCoaching(downstackObservations, replay, placementContinuation);
-      renderPlacementContinuation(placementContinuation);
+      renderPlacementContinuation(placementContinuation, replay);
       const summary = document.createElement("p");
       summary.className = verifiedCheese.result?.status === "complete" ? "replay-valid" : "replay-partial";
       summary.textContent = "CHEESE REPLAY · " +
@@ -2236,7 +2294,7 @@ replayFileInput.addEventListener("change", async () => {
     renderHardDropDrill(hardDropInspection.successfulDrops);
     renderDasArrDrill(horizontalRepeatInspection.successfulRepeats);
     renderCleanStackDrill(cleanStackInspection);
-    renderPlacementContinuation(placementContinuation);
+    renderPlacementContinuation(placementContinuation, replay);
     renderSoftDropDrill(softDropInspection.successfulSteps);
     const summary = document.createElement("p");
     summary.className = result?.status === "complete" ? "replay-valid" : "replay-partial";
@@ -3117,27 +3175,30 @@ function finishReplayPlacementTraining(scenario: ReplayPlacementScenario): void 
     const pose = (piece: typeof actual) =>
       piece.type + " · column " + (piece.x + 1) +
       " · row " + (piece.y + 1) + " · orientation " + piece.orientation;
+    const comparisonName = scenario.comparison === "sampled-alternative" ? "sampled alternative" : "original replay landing";
     completeLineStatusElement.textContent = matched
-      ? "MATCHED ORIGINAL LANDING"
+      ? scenario.comparison === "sampled-alternative" ? "MATCHED SAMPLED ALTERNATIVE" : "MATCHED ORIGINAL LANDING"
       : "ALTERNATIVE LANDING · REVIEW THE RESULT";
     completeLineFeedbackElement.textContent =
       (matched
-        ? "You reproduced the original replay landing exactly. "
-        : "Your retry produced a different result from the original replay. ") +
-      "Original: " + pose(expected) + ". Your retry: " + pose(actual) + ". " +
+        ? "You reproduced the " + comparisonName + " exactly. "
+        : "Your retry produced a different result from the " + comparisonName + ". ") +
+      (scenario.comparison === "sampled-alternative" ? "Target: " : "Original: ") + pose(expected) + ". Your retry: " + pose(actual) + ". " +
       (matchedLines ? "The line-clear result also matched. " : "The line-clear result differed. ") +
       (matchedBoard
         ? "The post-lock board is identical. "
         : differingCells + " board cells differ; holes " + actualMetrics.holes +
           " vs " + expectedMetrics.holes + ", maximum height " + actualMetrics.maxHeight +
           " vs " + expectedMetrics.maxHeight + ". ") +
-      "This is a comparison with your own recorded placement, not a move grade or proof of optimal play.";
+      (scenario.comparison === "sampled-alternative"
+        ? "This checks whether you reproduced the sampled geometric alternative; it is not a move grade or proof of timed reachability."
+        : "This is a comparison with your own recorded placement, not a move grade or proof of optimal play.");
     statusElement.textContent = "REPLAY RETRY REVIEWED";
     statusElement.className = "status-ready";
   } catch (error) {
     completeLineStatusElement.textContent = "RETRY COULD NOT BE VERIFIED";
     completeLineFeedbackElement.textContent =
-      "The placement could not be compared with the original replay (" +
+      "The placement could not be compared with the " + (scenario.comparison === "sampled-alternative" ? "sampled alternative" : "original replay") + " (" +
       (error instanceof Error ? error.message : "unknown replay verification error") +
       "). No move grade was assigned. You can retry this position.";
     statusElement.textContent = "RETRY NOT VERIFIED";
@@ -3613,7 +3674,7 @@ viewAnalysisButton.addEventListener("click", () => {
         const moveReview = inspectReplayStacking(pending.replay, pending.playback);
         renderReplayMoveReview(moveReview.observations, downstackObservations);
         renderCheeseDownstackCoaching(downstackObservations, pending.replay, placementContinuation);
-        renderPlacementContinuation(placementContinuation);
+        renderPlacementContinuation(placementContinuation, pending.replay);
         const replayStart = pending.playback.reset();
         replayPlayback = pending.playback;
         replayPlaybackSnapshot = replayStart;

@@ -1849,6 +1849,19 @@ test("reviews the owner's real 10L Cheese replay with a plain-language recap", a
   await expect(page.locator("#replay-coach-visual-next")).not.toBeEmpty();
   await expect(page.locator("#replay-advanced-analysis")).not.toHaveAttribute("open", "");
   await expect(page.locator("#replay-coach-visual-boards .replay-coach-visual-board-panel").first()).toBeVisible();
+
+  const alternativePractice = page.locator("#replay-coach-practice[data-coach-practice-kind='sampled-alternative']");
+  await expect(alternativePractice).toBeVisible();
+  const alternativeTick = Number(await alternativePractice.getAttribute("data-coach-practice-tick"));
+  expect(Number.isSafeInteger(alternativeTick)).toBe(true);
+  await alternativePractice.click();
+  await expect(page.locator("#topbar-mode-label")).toHaveText("REPLAY PLACEMENT RETRY");
+  await expect(page.locator("#complete-line-status")).toHaveText("IN PROGRESS · 0 / 1 PLACEMENTS LOCKED");
+  await page.keyboard.press("Space");
+  await expect(page.locator("#complete-line-status")).toHaveText(/MATCHED SAMPLED ALTERNATIVE|ALTERNATIVE LANDING · REVIEW THE RESULT/);
+  await expect(page.locator("#complete-line-feedback")).toContainText("sampled alternative");
+  await page.locator("#complete-line-return").click();
+  await expect(page.locator("#replay-coach-visual-summary")).toBeVisible();
 });
 
 test("captures and verifies a terminal 100L Cheese replay with the queued challenge descriptor", async ({ page }) => {

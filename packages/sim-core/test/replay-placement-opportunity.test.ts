@@ -43,6 +43,8 @@ test("matches a normal hard-drop placement and records next-piece continuation c
   assert.equal(results[0].continuation.minimumAlternative.landingCount, results[0].continuation.minimumCount);
   assert.equal(results[0].continuation.maximumAlternative.landingCount, results[0].continuation.maximumCount);
   assert.equal(results[0].continuation.observedPlacement?.resultingBoard.length, 400);
+  assert.ok(Number.isSafeInteger(results[0].continuation.observedPlacement?.linesCleared));
+  assert.ok(Number.isSafeInteger(results[0].continuation.maximumAlternative.linesCleared));
   assert.equal(results[0].continuation.minimumAlternative.resultingBoard.length, 400);
   assert.equal(results[0].continuation.maximumAlternative.resultingBoard.length, 400);
   assert.ok(results[0].continuation.observedPlacement?.resultingBoard.every((cell) => cell === 0 || cell === 1));
