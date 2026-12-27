@@ -1476,6 +1476,9 @@ function renderCheeseDownstackCoaching(
   } else {
     replayCoachRunRecap.textContent = "This review follows the board and piece queue from your recorded run.";
   }
+  replayCoachRunRecap.textContent += " The move list covers " + replayMoveReviewEntries.length +
+    " placements; key moments were checked across the full run, with " +
+    replayKeyMoments.length + " moments flagged for a closer look.";
   replayCoachVisualTitle.textContent = simpleTitle;
   replayCoachVisualCopy.textContent = simpleCopy;
   replayCoachVisualNext.textContent = nextStep;
