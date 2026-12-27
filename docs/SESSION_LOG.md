@@ -3271,3 +3271,8 @@ This entry is a durable checkpoint. Update its commit reference after the contin
 - Changed Cheese terminal handling to expose the verified replay, playback summary, export and retry path without running coaching searches. The expensive coaching pass is now opt-in through VIEW RUN ANALYSIS; a new run clears any pending review.
 - Changed the focused regression journey to use a Playwright mobile context with `isMobile`, `hasTouch` and actual `tap()` actions for mode selection, run start, export and retry.
 - No local tests or build were run. Exact-head CI and physical iPhone Safari verification remain pending. No merge or deployment is claimed.
+
+
+### Additional reproduction detail — 10L / 18L / 100L
+
+The owner clarified that the result-screen freeze is most persistent on 10L and 100L; 18L eventually updates and exposes the current result UI. Updated PR #24's touchscreen-emulated E2E coverage to run the export/retry journey independently for all three Cheese lengths. This is diagnostic coverage, not a claim of device validation.
