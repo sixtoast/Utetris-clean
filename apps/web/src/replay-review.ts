@@ -54,24 +54,24 @@ export function describeReplayPlacement(
     "This lock did not clear a line. Inspect the resulting surface and the next pieces before deciding what the placement achieved.";
 
   if (holes !== null && holes > 0) {
-    label = "HOLES INCREASED";
-    headline = holes + " more buried hole" + (holes === 1 ? "" : "s");
+    label = "MORE TRAPPED GAPS";
+    headline = holes + " more gap" + (holes === 1 ? "" : "s") + " trapped under blocks";
     explanation =
-      "The measured hole count increased by " + holes +
-      " after this lock. Review the board and upcoming queue; this is a factual cue, not a mistake verdict.";
+      "After this piece locked, the board had " + holes +
+      " more empty space trapped below blocks. That can make future clears harder, but it is not automatically a mistake. Check the next pieces and the board shape.";
   } else if (holes !== null && holes < 0) {
-    label = "HOLES REDUCED";
-    headline = Math.abs(holes) + " fewer buried holes";
+    label = "FEWER TRAPPED GAPS";
+    headline = Math.abs(holes) + " fewer trapped gap" + (Math.abs(holes) === 1 ? "" : "s");
     explanation =
-      "The measured hole count decreased by " + Math.abs(holes) +
-      " after this lock. Check whether the resulting surface still gives the next pieces useful access.";
+      "This placement reduced the number of empty spaces trapped below blocks by " + Math.abs(holes) +
+      ". Check that the next pieces can still reach the openings you need.";
   } else if (height !== null && height > 0) {
-    label = "STACK HEIGHT ROSE";
-    headline = "Highest column +" + height;
+    label = "STACK GOT TALLER";
+    headline = "Tallest column rose " + height + " cell" + (height === 1 ? "" : "s");
     explanation =
-      "The highest column increased by " + height +
+      "The tallest part of the stack rose by " + height +
       " cell" + (height === 1 ? "" : "s") +
-      ". Inspect how the next pieces fit this surface; height alone does not determine placement quality.";
+      ". Check whether the next pieces can fit the surface without trapping more gaps.";
   }
 
   return {
@@ -248,7 +248,7 @@ export function identifyReplayKeyMoments(
         kind: "direct-garbage-clear",
         label: "DIRECT GARBAGE CLEAR",
         detail: "The next " + evidence.nextPiece.piece + " has " +
-          evidence.nextPiece.placementsClearingGarbage + " untimed landing option(s) that clear original garbage. " +
+          evidence.nextPiece.placementsClearingGarbage + " possible placements that clear original garbage. " +
           "One reproducible example clears " + evidence.nextPiece.example.garbageRowsCleared + " row(s).",
       };
     } else if (evidence.twoPieceSetup?.example && evidence.twoPieceSetup.setupRoutes > 0) {
