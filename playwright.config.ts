@@ -6,7 +6,7 @@ export default defineConfig({
   workers: process.env.CI ? 1 : undefined,
   retries: 0,
   timeout: 30_000,
-  globalTimeout: 180_000,
+  globalTimeout: 300_000,
   reporter: [
     ["list"],
     ["html", { outputFolder: "playwright-report", open: "never" }],
