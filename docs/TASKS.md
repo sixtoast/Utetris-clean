@@ -496,3 +496,8 @@ Use the owner's uploaded `utetris-cheese-failed-2026-12-27T01-03-00-026Z.json` a
 - Validate sampled-alternative practice against the owner's 10L replay: exact pre-lock state and queue, alternative landing, line-clear result, resulting board and return to the original review.
 - Require exact-head CI, inspect any failing browser assertion, and retain the explicit limitations around untimed geometric evidence. Review varied 10L/18L/100L Cheese replays and human feedback before calling downstack coaching complete.
 - PR #25 remains draft and unmerged. Do not merge or deploy without explicit owner approval.
+
+
+### Latest CI correction
+
+Run `52040552213` passed simulation/web-input tests and the browser build; 59/60 Chromium E2E tests passed. The 100L failure was a test-only selector assumption that visual alternative practice and downstack practice must share a tick. The test now validates the downstack drill through its own evidence button. Re-run exact-head CI before considering the PR complete.

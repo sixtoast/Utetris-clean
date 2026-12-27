@@ -3338,3 +3338,11 @@ The owner clarified that the result-screen freeze is most persistent on 10L and 
 - Practice starts from the exact pre-lock state and actual queue. The resulting pose, lines and board are compared with the sampled target; feedback labels it as a sampled alternative rather than the player's recorded move. Returning restores the original replay.
 - Added a real-player 10L E2E journey for this practice path and a unit test for alternative-specific scenario copy. Exact-head CI is pending. No local test run, merge, deployment or physical iPhone test is claimed.
 - PR #24's merge push automatically triggered Cloudflare Pages deployment `https://f03964a9.utetris.pages.dev`; no manual deployment action was taken. PR #25 remains preview-only.
+
+
+### CI finding — PR #25 run 52040552213
+
+- Simulation/web-input tests and the browser production build passed. Chromium E2E passed 59/60 tests.
+- The new 10L real-player sampled-alternative practice journey passed, including start from the pre-lock position, one canonical placement and return to the review.
+- The 100L downstack test failed because it assumed the visual practice CTA and the independent downstack drill evidence referred to the same tick. The selected visual CTA can now represent a sampled alternative while the downstack drill remains a separate action. Corrected the test to click its own downstack evidence rather than coupling the two.
+- Exact-head CI must run again. No local tests, merge, production deployment or physical iPhone test are claimed.

@@ -1275,3 +1275,10 @@ PR #25 (`feat/visual-first-replay-review`) is the active draft for visual-first 
 - The player can start a one-placement retry from the exact pre-lock board, active piece and queue, targeting that sampled alternative. The canonical simulation checks the resulting piece pose, line clears and board; returning restores the original replay.
 - The comparison names its measured difference (additional next-piece landing options) and explicitly avoids claiming timed-control reachability or global move optimality. If no alternative has a measurable increase, this CTA is not shown.
 - A real-player 10L browser journey checks the alternative-practice flow. Exact-head CI is pending for the current correction. PR #25 remains draft/unmerged and has not been deployed; physical iPhone testing remains outstanding. Downstack coaching is not complete.
+
+
+## 2026-12-27 — PR #25 alternative practice E2E findings
+
+- Exact-head run `52040552213` passed simulation/web-input tests and the browser production build. Chromium E2E passed 59/60 tests.
+- The new real-player 10L review and sampled-alternative practice journey passed. The single 100L failure was a test assumption: it tried to pair the visual alternative CTA with downstack practice evidence at the same tick, although these are separate practice paths. The test now selects the downstack evidence directly for its downstack-specific assertion.
+- Re-run exact-head CI. PR #25 remains draft/unmerged and preview-only. The Vercel status check remains rate-limited; the Cloudflare Pages preview check succeeded. No production deployment was initiated for PR #25.
