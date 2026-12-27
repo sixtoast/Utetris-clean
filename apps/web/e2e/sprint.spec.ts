@@ -1928,6 +1928,51 @@ test("reviews the owner's real 10L Cheese replay with a plain-language recap", a
   await expect(page.locator("#replay-coach-visual-summary")).toBeVisible();
 });
 
+for (const replayCase of [
+  {
+    target: "18L",
+    filename: "utetris-cheese-failed-2026-12-27T12-41-31-435Z.json",
+    pieces: 14,
+    lines: 5,
+  },
+  {
+    target: "100L",
+    filename: "utetris-cheese-failed-2026-12-27T12-47-52-383Z.json",
+    pieces: 91,
+    lines: 32,
+  },
+]) {
+  test(`reviews the owner's real ${replayCase.target} Cheese replay across every placement`, async ({ page }) => {
+    test.setTimeout(180_000);
+    const ownerReplay = JSON.parse(readFileSync(
+      new URL(`../../../${replayCase.filename}`, import.meta.url),
+      "utf8",
+    )) as Record<string, unknown>;
+    // Preserve the recorded inputs and expected result; only bind the replay
+    // to the current CI simulation build so the browser can verify it.
+    ownerReplay.simulation_build_id = buildGoldenReplay().simulation_build_id;
+    await page.locator("#replay-file-input").setInputFiles({
+      name: `owner-${replayCase.target.toLowerCase()}-cheese.json`,
+      mimeType: "application/json",
+      buffer: Buffer.from(JSON.stringify(ownerReplay)),
+    });
+
+    await expect(page.locator("#replay-import-status"))
+      .toContainText(`Verified Cheese replay owner-${replayCase.target.toLowerCase()}-cheese.json`, { timeout: 120_000 });
+    await expect(page.locator("#replay-coach-visual-summary")).toBeVisible();
+    await expect(page.locator("#replay-move-review-count"))
+      .toContainText(`${replayCase.pieces} / ${replayCase.pieces} PLACEMENTS REVIEWED`);
+
+    const entries = page.locator("#replay-move-review-list .replay-move-review-entry");
+    await expect(entries).toHaveCount(replayCase.pieces);
+    await entries.last().click();
+    await expect(page.locator("#replay-move-review-label"))
+      .toContainText(`PLACEMENT ${replayCase.pieces}`);
+    await expect(page.locator("#replay-coach-run-metrics")).toContainText(String(replayCase.lines));
+    await expect(page.locator("#replay-coach-run-metrics")).toContainText(String(replayCase.pieces));
+  });
+}
+
 test("discards deferred Cheese analysis when the player immediately retries", async ({ page }) => {
   test.setTimeout(60_000);
   const fixture = JSON.parse(readFileSync(
