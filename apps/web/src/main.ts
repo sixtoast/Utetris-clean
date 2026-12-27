@@ -370,6 +370,7 @@ ROOT.innerHTML = `
               <p class="hold-drill-objective">See how many untimed geometric landing outcomes the next preview piece had after a placement, compared with alternative current-piece placements. This is immediate flexibility evidence, not a move-quality score.</p>
               <div id="placement-continuation-status" class="hold-drill-status" role="status" aria-live="polite"></div>
               <p id="placement-continuation-feedback" class="hold-drill-feedback"></p>
+              <div id="placement-board-comparison" class="placement-board-comparison" aria-label="Resulting board comparison"></div>
             </section>
           </details>
           <section id="soft-drop-drill" class="hold-drill" aria-labelledby="soft-drop-drill-title" hidden>
@@ -479,7 +480,7 @@ const completeLineHintButton = getElement<HTMLButtonElement>("complete-line-hint
 const completeLineReturnButton = getElement<HTMLButtonElement>("complete-line-return");
 const completeLineStatusElement = getElement<HTMLElement>("complete-line-status");
 const completeLineFeedbackElement = getElement<HTMLElement>("complete-line-feedback");
-const placementBoardComparisonElement = getElement<HTMLDivElement>("replay-coach-visual-boards");
+const placementBoardComparisonElement = getElement<HTMLDivElement>("placement-board-comparison");
 const practiceHistoryRowsElement = getElement<HTMLDivElement>("practice-history-rows");
 const practiceCoachingRecommendationElement = getElement<HTMLElement>("practice-coaching-recommendation");
 profileNameElement.textContent = localProfile.name;
@@ -1825,10 +1826,12 @@ function renderPlacementContinuation(
   );
   if (assessed.length === 0) {
     placementBoardComparisonElement.replaceChildren();
+    replayCoachVisualBoards.replaceChildren();
     const noComparison = document.createElement("p");
     noComparison.className = "replay-coach-visual-legend";
     noComparison.textContent = "No safe side-by-side placement comparison was available for the sampled positions.";
-    placementBoardComparisonElement.append(noComparison);
+    placementBoardComparisonElement.append(noComparison.cloneNode(true));
+    if (!replayCoachVisualSummary.hidden) replayCoachVisualBoards.append(noComparison);
     placementContinuationStatusElement.textContent = "NOT ASSESSED · 0 MATCHED CONTINUATIONS";
     placementContinuationFeedbackElement.textContent = results.length === 0
       ? "No confirmed piece locks were available for this replay."
@@ -1869,22 +1872,23 @@ function renderPlacementContinuation(
       }] : []),
     ];
     placementBoardComparisonElement.replaceChildren();
+    replayCoachVisualBoards.replaceChildren();
     for (const item of boards) {
       const panel = document.createElement("article");
-      panel.className = "replay-coach-visual-board-panel";
+      panel.className = "placement-board-panel replay-coach-visual-board-panel";
       const heading = document.createElement("strong");
       heading.textContent = item.label;
       const detail = document.createElement("span");
       detail.textContent = item.detail;
       const grid = document.createElement("div");
-      grid.className = "replay-coach-visual-board";
+      grid.className = "placement-board-grid replay-coach-visual-board";
       grid.setAttribute("role", "img");
       grid.setAttribute("aria-label", item.label + " resulting board");
       for (let y = 20; y < 40; y += 1) {
         for (let x = 0; x < 10; x += 1) {
           const index = y * 10 + x;
           const cell = document.createElement("i");
-          cell.className = "replay-coach-visual-cell";
+          cell.className = "placement-board-cell replay-coach-visual-cell";
           const filled = item.board[index] === 1;
           const actualFilled = observed.resultingBoard[index] === 1;
           if (filled) cell.classList.add("is-filled");
@@ -1907,12 +1911,19 @@ function renderPlacementContinuation(
       legend.textContent = "✓ Green: filled only in the alternative · × Red: filled only in your board.";
       placementBoardComparisonElement.append(legend);
     }
+    if (!replayCoachVisualSummary.hidden) {
+      for (const child of placementBoardComparisonElement.children) {
+        replayCoachVisualBoards.append(child.cloneNode(true));
+      }
+    }
   } else {
     placementBoardComparisonElement.replaceChildren();
+    replayCoachVisualBoards.replaceChildren();
     const note = document.createElement("p");
     note.className = "replay-coach-visual-legend";
     note.textContent = "No safe side-by-side placement comparison was available for the selected moment. The replay board and route evidence remain available.";
-    placementBoardComparisonElement.append(note);
+    placementBoardComparisonElement.append(note.cloneNode(true));
+    if (!replayCoachVisualSummary.hidden) replayCoachVisualBoards.append(note);
   }
 
   const examples = assessed.slice(0, 3).map(result => {
