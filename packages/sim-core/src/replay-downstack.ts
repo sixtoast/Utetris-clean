@@ -1573,18 +1573,25 @@ export function executeDownstackRouteWithSimulation(
         if (!state.dropTiming.softDropHeld) {
           events.push({ tick, seq: sequence++, type: "key_down", control: "soft_drop" });
         }
+        // Releasing stale horizontal holds can require a preparatory tick. If
+        // soft drop was already due on that tick, the engine consumes the
+        // requested step there; do not wait for and consume a second step.
+        const softDropDueNow = state.dropTiming.softDropHeld &&
+          state.dropTiming.softDropNextTick === tick;
         if (events.length > 0 && !runTick(events)) {
           return fail("The canonical tick budget was exceeded or the run ended while preparing soft drop.");
         }
-        while (state.dropTiming.softDropHeld && state.dropTiming.softDropNextTick !== state.nextTick) {
-          const dueTick = state.dropTiming.softDropNextTick;
-          if (dueTick === null || dueTick < state.nextTick) {
-            return fail("The canonical soft-drop schedule diverged from the expected tick.");
+        if (!softDropDueNow) {
+          while (state.dropTiming.softDropHeld && state.dropTiming.softDropNextTick !== state.nextTick) {
+            const dueTick = state.dropTiming.softDropNextTick;
+            if (dueTick === null || dueTick < state.nextTick) {
+              return fail("The canonical soft-drop schedule diverged from the expected tick.");
+            }
+            if (!runTick()) return fail("The canonical tick budget was exceeded or the run ended while waiting for soft drop.");
           }
-          if (!runTick()) return fail("The canonical tick budget was exceeded or the run ended while waiting for soft drop.");
-        }
-        if (state.dropTiming.softDropHeld && !runTick()) {
-          return fail("The canonical tick budget was exceeded or the run ended on the soft-drop tick.");
+          if (state.dropTiming.softDropHeld && !runTick()) {
+            return fail("The canonical tick budget was exceeded or the run ended on the soft-drop tick.");
+          }
         }
       } else if (action === "hard_drop") {
         events.push({ tick, seq: sequence++, type: "press", action: "hard_drop" });
