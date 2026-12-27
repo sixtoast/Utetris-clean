@@ -1245,3 +1245,10 @@ A new canonical replay integration test covers HOLD → clockwise rotation and c
 ## Active issue — Cheese result actions on mobile
 
 PR #24 (`fix/cheese-result-actions`) is still open and unmerged. Its initial exact-head CI run `52029872918` passed simulation/web-input tests and browser build, but the Chromium E2E run failed in two new 10L/18L journeys; 56 browser tests passed and the 100L journey did not run. The immediate test defect was an overly narrow `TOP OUT` assertion that ignored the valid `CHEESE CLEARED` terminal state. Commit `ee764afc2b40096e7a690c5661f70ddb6e146e14` updates the assertion to accept either terminal result and prevents context teardown from masking failures. Re-run exact-head CI. Physical iPhone Safari verification remains required; no merge or deployment is authorised by this status update.
+
+
+### PR #24 follow-up — CI harness correction
+
+- Run `52030649983`: simulation/web-input tests passed (88 tests), browser build passed, and 56 Chromium E2E tests passed. The first new mobile Cheese test failed before interacting with the app because its manually-created Playwright context remained on `about:blank`; 18L and 100L cases did not run.
+- Commit `b115fce1273f6cc22cc58d2e84147ba239965904` now sets the context base URL and calls `page.goto("/")` before the touch journey.
+- Await exact-head CI. PR #24 remains open/unmerged; physical iPhone Safari verification remains outstanding. No merge or deployment is authorised.
