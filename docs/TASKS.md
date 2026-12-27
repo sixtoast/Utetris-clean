@@ -451,6 +451,6 @@ The retry's fixed generic hint text has been replaced with a three-step sequence
 A mobile Safari report showed a frozen Cheese board with no result panel. Replay verification and multiple coaching inspections were running synchronously immediately after the result overlay was revealed. The focused fix defers that work until after a browser frame/task boundary and guards against stale completion after a retry. A 390×844 Cheese terminal E2E viewport was added. Exact-head validation is pending; do not merge or deploy until checks pass.
 
 
-## Cheese result actions — follow-up in progress
+## Cheese result actions — merged; physical verification pending
 
-The owner confirmed the remaining mobile result-screen report is specific to Cheese: `RUN IT BACK` appears but does not respond, and the replay export action is absent. The focused follow-up separates verified replay capture/export from optional coaching inspection and makes the Cheese retry action explicitly restart the same seeded challenge. A mobile E2E journey taps both controls and checks the downloaded filename and restarted run. Keep this open until exact-head CI passes and the owner verifies on iPhone; do not deploy without approval.
+PR #23 was squash-merged to `main` at `46a286d805358aea003e7fa7a48a891aaba1b998` after exact-head simulation/web-input, browser build and Chromium E2E checks passed. Cheese retry explicitly restarts the same seeded challenge; verified replay export is no longer gated by optional coaching inspection. The 390×844 browser regression journey passed. Physical iPhone verification remains outstanding, and production deployment requires explicit owner approval.
