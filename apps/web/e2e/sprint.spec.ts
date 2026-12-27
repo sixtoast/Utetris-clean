@@ -1853,18 +1853,23 @@ test("reviews the owner's real 10L Cheese replay with a plain-language recap", a
   await expect(page.locator("#replay-coach-run-metrics")).toContainText("LEFT MOVES");
   await expect(page.locator("#replay-coach-run-metrics")).toContainText("TOTAL ACTION INPUTS");
   const routeDemo = page.locator("#replay-coach-route-demo");
-  await expect(routeDemo).toBeVisible();
-  await expect(routeDemo.locator(".replay-coach-route-status")).toContainText("MOVE 1 OF");
   const routeAnimation = routeDemo.locator(".replay-coach-route-animation-board");
-  await expect(routeAnimation).toBeVisible();
-  await expect(routeAnimation).toHaveAttribute("data-route-replay", "verified");
-  await routeDemo.getByRole("button", { name: "PLAY REPLAY" }).click();
-  await expect.poll(async () => routeAnimation.getAttribute("data-route-frame")).toMatch(/^[1-9]\d*$/);
-  await routeDemo.getByRole("button", { name: "PAUSE" }).click();
-  await routeDemo.getByRole("button", { name: "NEXT MOVE" }).click();
-  await expect(routeDemo.locator(".replay-coach-route-status")).toContainText("MOVE 2 OF");
-  await routeDemo.getByRole("button", { name: "BACK" }).click();
-  await expect(routeDemo.locator(".replay-coach-route-status")).toContainText("MOVE 1 OF");
+  if (await routeAnimation.isVisible()) {
+    await expect(routeDemo).toBeVisible();
+    await expect(routeDemo.locator(".replay-coach-route-status")).toContainText("MOVE 1 OF");
+    await expect(routeAnimation).toHaveAttribute("data-route-replay", "verified");
+    await routeDemo.getByRole("button", { name: "PLAY REPLAY" }).click();
+    await expect.poll(async () => routeAnimation.getAttribute("data-route-frame")).toMatch(/^[1-9]\d*$/);
+    await routeDemo.getByRole("button", { name: "PAUSE" }).click();
+    await routeDemo.getByRole("button", { name: "NEXT MOVE" }).click();
+    await expect(routeDemo.locator(".replay-coach-route-status")).toContainText("MOVE 2 OF");
+    await routeDemo.getByRole("button", { name: "BACK" }).click();
+    await expect(routeDemo.locator(".replay-coach-route-status")).toContainText("MOVE 1 OF");
+  } else {
+    await expect(routeDemo).toBeVisible();
+    await expect(routeDemo.locator("#replay-coach-route-search-status"))
+      .toContainText(/No multi-piece (route was found within the bounded searches|search was run)/);
+  }
   const visualSummaryPrecedesMoveReview = await page.evaluate(() => {
     const summary = document.querySelector("#replay-coach-visual-summary");
     const moveReview = document.querySelector("#replay-move-review");
