@@ -3392,3 +3392,12 @@ The owner clarified that the result-screen freeze is most persistent on 10L and 
 - The real-player 10L journey passed with sampled-alternative practice from the exact pre-lock state and return to review. The 100L downstack practice test passed after its selector was decoupled from the separate visual alternative-practice CTA.
 - Cloudflare Pages PR preview check passed. No production deployment or merge occurred; no physical iPhone Safari testing of the visual review is claimed.
 - PR #25 remains draft. Next: human review and varied 10L/18L/100L replay validation; downstack coaching is not complete.
+
+## 2026-12-27 — correct already-due soft-drop tick regression (PR #25)
+
+- Exact-head CI run [#52100056793](https://github.com/sixtoast/Utetris-clean/actions/runs/52100056793) ran 568 simulation tests: 567 passed and one failed at `packages/sim-core/test/replay-downstack.test.ts:99`. The browser build and Chromium E2E were skipped after that failure.
+- Failure analysis: the fixture explicitly starts with soft drop held and due at `startingState.nextTick`. The first requested drop is consumed on that starting tick while stale horizontal controls are released. The second drop is consumed 12 ticks later, followed by the hard-drop tick: 14 ticks total. The prior expected value of 26 incorrectly charged a 12-tick wait before an already-due first drop.
+- Corrected the test expectation to 14 and added an explanation. Kept assertions for exactly two soft-drop attempts, their 12-tick spacing and the exact final board; no gameplay code or behavioural assertion was weakened.
+- Commit: `c44aa0d622b0de602f2c850c65cc101a6a9863e8` on `feat/visual-first-replay-review`. Exact-head CI for this correction is pending.
+- PR #25 remains draft/open/unmerged. No production deployment. Next: verify exact-head CI; if green, proceed with missing gravity-divergence, lock-delay, multi-piece progression and exact 100L refill execution tests. Downstack is not complete.
+
