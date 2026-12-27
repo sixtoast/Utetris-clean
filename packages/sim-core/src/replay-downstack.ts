@@ -1542,6 +1542,15 @@ export function executeDownstackRouteWithSimulation(
       let events: SimulationEvent[] = [];
       let sequence = 0;
 
+      // The geometric witness describes fresh discrete actions, not keys that
+      // happened to remain held in the source replay. Release those controls
+      // on this tick before applying the route action.
+      if (state.horizontal.leftHeld) {
+        events.push({ tick, seq: sequence++, type: "key_up", control: "left" });
+      }
+      if (state.horizontal.rightHeld) {
+        events.push({ tick, seq: sequence++, type: "key_up", control: "right" });
+      }
       if (action !== "down" && state.dropTiming.softDropHeld) {
         events.push({ tick, seq: sequence++, type: "key_up", control: "soft_drop" });
       }

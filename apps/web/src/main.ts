@@ -1339,7 +1339,7 @@ function renderCoachRouteDemonstration(
   const heading = document.createElement("div");
   heading.className = "replay-coach-route-heading";
   const title = document.createElement("strong");
-  title.textContent = routeCanBeReplayed ? "WATCH THE VERIFIED GAMEPLAY REPLAY" : "COACH'S ROUTE · GEOMETRIC WITNESS";
+  title.textContent = routeCanBeReplayed ? "WATCH THE COACH'S VERIFIED ROUTE" : "COACH'S ROUTE · GEOMETRIC WITNESS";
   const intro = document.createElement("p");
   intro.id = "replay-coach-route-intro";
   intro.textContent = routeCanBeReplayed

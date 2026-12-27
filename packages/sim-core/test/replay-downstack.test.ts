@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { BOARD_HEIGHT, BOARD_WIDTH, createEmptyBoard, hardDrop, lockPiece } from "../src/board.ts";
+import { BOARD_HEIGHT, BOARD_WIDTH, createEmptyBoard, hardDrop, lockPiece, movePiece } from "../src/board.ts";
 import { executeDownstackRouteWithSimulation, type DownstackRouteStep, getDownstackRouteRefill, inspectReplayPositionMultiPieceDownstackRoute, inspectDownstackPlacementImpact, inspectDownstackRouteResidue, inspectGarbageOpeningChanges, inspectMultiPieceDownstackRoute, inspectNextPieceGarbageOpportunities, inspectReplayDownstackOpportunities, inspectThreePieceRecoveryRoute, inspectTwoPieceSetupRoutes } from "../src/replay-downstack.ts";
 import { createReplayPlayback, REPLAY_SCHEMA_VERSION, type ReplayRecord } from "../src/replay.ts";
 import { CHEESE_RACE_GARBAGE_GENERATOR_VERSION, pushCheeseGarbageRow } from "../src/cheese-garbage.ts";
@@ -73,6 +73,45 @@ test("executes a downstack route through canonical gravity and soft-drop ticks",
   if (heldResult.status === "executable") {
     assert.equal(heldResult.ticksAdvanced, 2, "an already-due held soft drop must move once, not wait for a second drop interval");
     assert.deepEqual(Array.from(heldResult.finalState.board), Array.from(expectedBoard));
+  }
+});
+
+test("releases controls held by the source replay before applying a fresh route tap", () => {
+  const startingState = createSimulation(seed);
+  const leftHeldState = {
+    ...startingState,
+    horizontal: {
+      leftHeld: true,
+      rightHeld: false,
+      activeDirection: "left" as const,
+      nextRepeatTick: startingState.nextTick + 40,
+    },
+  };
+  const firstMove = movePiece(startingState.board, startingState.activePiece, -1, 0);
+  assert.ok(firstMove);
+  const landing = hardDrop(startingState.board, firstMove!);
+  const expectedBoard = lockPiece(startingState.board, landing);
+  const step: DownstackRouteStep = {
+    piece: landing.type,
+    landing,
+    landingCells: pieceCells(landing),
+    inputPath: ["left", "hard_drop"],
+    board: Array.from(expectedBoard),
+    garbageMask: Array.from(new Uint8Array(expectedBoard.length)),
+    linesCleared: 0,
+    clearedRows: [],
+    garbageRowsCleared: 0,
+    garbageRowsFed: 0,
+    remainingGarbageRows: 0,
+    objectiveComplete: true,
+    topOut: false,
+  };
+
+  const result = executeDownstackRouteWithSimulation(leftHeldState, [step]);
+  assert.equal(result.status, "executable");
+  if (result.status === "executable") {
+    assert.equal(result.frames.find((frame) => frame.lockedPiece)?.lockedPiece?.x, landing.x);
+    assert.deepEqual(Array.from(result.finalState.board), Array.from(expectedBoard));
   }
 });
 
