@@ -1,3 +1,17 @@
+## 2026-12-27 — PR #25 exact-head CI passed; human downstack evidence remains
+
+- [x] Exact source head `e92f39be5f7615422c9ba0a6887ca2512d4ec4b8` passed UTetris CI [#292](https://github.com/sixtoast/Utetris-clean/actions/runs/52108116999): simulation/web-input/Blockfish-adapter tests, production build and 61/61 Chromium E2E.
+- [x] Real 10L replay review E2E covers 307/307 placements, multiple key moments, run analytics and route demonstration.
+- [x] 390×844 Chromium layout checks cover route-panel overflow, visible controls and viewport containment; deferred Cheese analysis is discarded after immediate retry.
+- [x] Blockfish benchmark [#114](https://github.com/sixtoast/Utetris-clean/actions/runs/52108116992) passed its pinned build, three-seed 100L corpus, comparison and report workflow.
+- [ ] Human-review multiple coaching moments for exact position, route fidelity, placement count, explanation clarity and unsupported claims.
+- [ ] Obtain consented real-player 18L and 100L Cheese replays; broaden varied real-player samples across 10L/18L/100L, queues, placements and outcomes.
+- [ ] Physically test the review route playback on iPhone Safari; Chromium viewport checks are not device validation.
+- [ ] Reconcile CI provider: this run used GitHub Actions despite the CircleCI project preference; inspect why the existing CircleCI config is not the active validation path before changing workflows.
+- Downstack remains incomplete. Keep PR #25 draft; do not merge/deploy or start finesse/lookahead/T-spins until the documented completion standard and approval requirements are met.
+
+---
+
 ## 2026-12-27 — downstack route validation complete for current technical fixtures
 
 - [x] Canonical route execution fixtures: soft-drop cadence, held-input release, gravity divergence, lock-delay expiry, two-piece queue progression and exact 100L refill-hole progression.
