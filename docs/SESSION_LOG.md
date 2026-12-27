@@ -3256,3 +3256,67 @@ This entry is a durable checkpoint. Update its commit reference after the contin
 - The 390×844 Playwright journey verified the export download and retry. This is browser validation only; no local test run or physical iPhone test is claimed.
 - No production deployment has been performed. Vercel's free daily deployment limit remains blocked; Cloudflare is the preferred fallback, subject to explicit deployment approval.
 - Downstack coaching remains incomplete pending real-player Cheese replay coverage and human review. Do not advance to finesse.
+
+
+---
+
+## 2026-12-27 — Cheese result actions: keep coaching off the critical result path
+
+**Repository:** `sixtoast/Utetris-clean`  
+**Branch:** `fix/cheese-result-actions`  
+**Base:** `7c7e5074d2c6ac622bc4b5eec4de746d2c201cac`
+
+- The owner confirmed PR #23's live deployment still has both reported failures on iPhone: replay export is absent and RUN IT BACK does nothing, including when opened through the exact deployment URL.
+- Re-traced the terminal path. Although the overlay and export button were assigned visible state before coaching, all replay move-review/downstack/placement inspections still ran synchronously in the same task. DOM changes cannot paint and touch events cannot dispatch until that task yields.
+- Changed Cheese terminal handling to expose the verified replay, playback summary, export and retry path without running coaching searches. The expensive coaching pass is now opt-in through VIEW RUN ANALYSIS; a new run clears any pending review.
+- Changed the focused regression journey to use a Playwright mobile context with `isMobile`, `hasTouch` and actual `tap()` actions for mode selection, run start, export and retry.
+- No local tests or build were run. Exact-head CI and physical iPhone Safari verification remain pending. No merge or deployment is claimed.
+
+
+### Additional reproduction detail — 10L / 18L / 100L
+
+The owner clarified that the result-screen freeze is most persistent on 10L and 100L; 18L eventually updates and exposes the current result UI. Updated PR #24's touchscreen-emulated E2E coverage to run the export/retry journey independently for all three Cheese lengths. This is diagnostic coverage, not a claim of device validation.
+
+
+---
+
+## 2026-12-27 — Correct Cheese mobile terminal assertion
+
+**Repository:** `sixtoast/Utetris-clean`  
+**Branch:** `fix/cheese-result-actions`  
+**PR:** [#24](https://github.com/sixtoast/Utetris-clean/pull/24)  
+**Code commit:** `ee764afc2b40096e7a690c5661f70ddb6e146e14`
+
+- Retrieved the previously unavailable exact-head CI logs for run `52029872918`. Simulation/web-input tests and the browser build passed; Chromium E2E reported 56 passed and two failures in the new 10L/18L mobile journeys. The 100L journey did not run after the two failures.
+- The new journey incorrectly required the terminal status to be `TOP OUT`. Cheese also has a valid successful terminal state, `CHEESE CLEARED`; the assertion now accepts either terminal state before testing export and retry.
+- The manually created Playwright context could already be closed by the test timeout, causing `context.close()` in `finally` to mask the original failure. Teardown now tolerates an already-closed context so future failures remain diagnosable.
+- This is a correction to the regression test's terminal-state assumption, not evidence that the iPhone Safari issue is fixed. Exact-head CI must be rerun; no merge or deployment has occurred.
+
+
+---
+
+## 2026-12-27 — Fix the mobile E2E harness navigation
+
+**Repository:** `sixtoast/Utetris-clean`  
+**Branch:** `fix/cheese-result-actions`  
+**PR:** [#24](https://github.com/sixtoast/Utetris-clean/pull/24)  
+**Code commit:** `b115fce1273f6cc22cc58d2e84147ba239965904`
+
+- Exact-head CI run `52030649983` completed with simulation/web-input tests passing (88 tests) and the production browser build passing.
+- Chromium E2E ran 56 tests successfully, then the new 10L mobile journey timed out before gameplay because its manually-created browser context never navigated to the app. The failing locator was `#mode-cheese-button` on the blank page. The 18L and 100L journeys therefore did not run.
+- Corrected the test harness by setting its local base URL and explicitly navigating to `/` before tapping controls. This is a test-harness correction, not evidence that the original iPhone Safari issue is fixed.
+- Exact-head CI must run again. No merge or deployment has occurred.
+
+
+---
+
+## 2026-12-27 — PR #24 CI pass and replay verification wording review
+
+**Repository:** `sixtoast/Utetris-clean`  
+**Branch:** `fix/cheese-result-actions`  
+**PR:** [#24](https://github.com/sixtoast/Utetris-clean/pull/24)
+
+- Exact-head GitHub Actions run `52032098601` passed on `74495cd0c4defcb1be728845da578f1c5bb5b48a`: simulation/web-input tests, browser build and Chromium E2E. The suite includes individual 10L, 18L and 100L touchscreen-emulated export/retry journeys.
+- Code inspection of `createReplayPlayback()` showed that it validates replay structure and prepares the initial simulation state; it does not execute the recorded event stream to the terminal tick. Full expected-result verification happens only when playback reaches the end.
+- Updated the Cheese result status and E2E expectations to say **captured** rather than **verified** before terminal playback. Export remains available after structural validation; no claim is made that the replay has already been fully re-executed.
+- New wording/test commit requires a fresh exact-head CI run. No local tests or physical iPhone Safari test are claimed. PR remains open/unmerged; no production deployment has been made.

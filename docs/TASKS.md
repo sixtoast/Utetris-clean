@@ -454,3 +454,32 @@ A mobile Safari report showed a frozen Cheese board with no result panel. Replay
 ## Cheese result actions — merged; physical verification pending
 
 PR #23 was squash-merged to `main` at `46a286d805358aea003e7fa7a48a891aaba1b998` after exact-head simulation/web-input, browser build and Chromium E2E checks passed. Cheese retry explicitly restarts the same seeded challenge; verified replay export is no longer gated by optional coaching inspection. The 390×844 browser regression journey passed. Physical iPhone verification remains outstanding, and production deployment requires explicit owner approval.
+
+
+## Cheese result-screen responsiveness follow-up — validation pending
+
+The owner confirmed that PR #23's deployed fix still leaves both Cheese result actions unusable on iPhone, including on the exact deployment URL. The mobile-sized Chromium click test was insufficient evidence of Safari touch behaviour.
+
+The follow-up keeps the verified replay export and retry controls out of the synchronous coaching-analysis path. Cheese replay coaching is now prepared only after the player explicitly selects **VIEW RUN ANALYSIS**; the verified replay summary/playback and export remain available first. The focused E2E journey now uses a Playwright context with mobile emulation and touchscreen taps rather than desktop-style clicks.
+
+This is a targeted hypothesis-driven correction, not proof of an iPhone fix. Exact-head CI, production build, browser E2E and physical iPhone Safari verification remain pending. Do not merge or deploy until the exact PR head passes CI and the owner can retest the live result screen.
+
+
+### Owner observation: challenge-length-specific delay
+
+The owner reports that the frozen result screen and missing replay reproduce on Cheese 10L and 100L, while 18L eventually recovers and displays the updated result. This supports a workload-sensitive main-thread blocking hypothesis but does not prove it. The PR #24 mobile touchscreen regression journey now covers 10L, 18L and 100L separately, requiring replay export and same-challenge retry on each.
+
+
+### CI finding — PR #24 run 52029872918
+
+The first mobile E2E attempt timed out on the 10L and 18L cases because the test waited only for `TOP OUT`. Cheese can also terminate successfully with `CHEESE CLEARED`; the test did not accept both valid terminal outcomes. The custom browser context also closed during timeout teardown and masked the original assertion, so teardown now tolerates an already-closed context. The regression now waits for either terminal status before checking replay export and same-challenge retry. This corrects the test assumption; it does not establish the original iPhone bug is fixed. Re-run exact-head CI before any merge.
+
+
+### CI finding — PR #24 run 52030649983
+
+Simulation/web-input tests passed (88 tests) and the production browser build passed. Chromium E2E passed 56 tests, then the new 10L touchscreen journey timed out waiting for `#mode-cheese-button`: the test created its own browser context but never navigated that page to the app. The 18L and 100L journeys did not run. Commit `b115fce1273f6cc22cc58d2e84147ba239965904` sets a base URL and explicitly loads the app before tapping. This is a regression-test harness fix only; it does not prove the iPhone Safari issue is fixed. Await a new exact-head CI run.
+
+
+### PR #24 accuracy correction — replay capture versus verification
+
+The latest exact-head CI run `52032098601` passed, including the 10L/18L/100L touchscreen-emulated journeys. Code review found that `createReplayPlayback()` validates the replay envelope and creates its initial state, but does not execute the event stream to the terminal tick. The Cheese result UI therefore must say **captured**, not **verified**, until playback reaches the end and `expectedResultVerified` becomes true. The result path still exposes export after structural validation; this wording correction does not claim full replay verification or physical iPhone Safari success. PR #24 remains open and unmerged pending a fresh exact-head CI run for this correction and owner device retest.

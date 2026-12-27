@@ -2294,6 +2294,17 @@ let completeLineInitialLines = 0;
 let completeLineInitialGarbageRows = 0;
 let completeLineScenario: PreparedTrainingScenario | null = null;
 let lastReplay: ReplayRecord | null = null;
+let pendingCheeseReview: {
+  replay: ReplayRecord;
+  playback: ReplayPlaybackSession;
+  replayStart: ReplayPlaybackSnapshot;
+  complete: boolean;
+  rowsCleared: number;
+  rowsTarget: number;
+  cellsCleared: number;
+  piecesLocked: number;
+  elapsedTicks: number;
+} | null = null;
 let replayDownstackSourceReplay: ReplayRecord | null = null;
 let replayRetryReturnState: {
   playback: ReplayPlaybackSession;
@@ -2432,6 +2443,7 @@ function startRun(mode: GameMode = currentMode, seedOverride: SeedWordsHex | nul
   nextSeedOverride = null;
   recordedEvents = [];
   lastReplay = null;
+  pendingCheeseReview = null;
   replayDownstackSourceReplay = null;
   replayInspector.classList.remove("has-source-replay");
   replayPlaybackRunning = false;
@@ -2566,9 +2578,9 @@ function finishCheeseRun(result: NonNullable<ReturnType<typeof getSimulationResu
         });
         const playback = createReplayPlayback(replay, { simulationBuildId: SIMULATION_BUILD_ID, maxDurationTicks: MAX_REPLAY_DURATION_TICKS });
 
-        // Once canonical replay reconstruction and verification succeed, make the
-        // replay exportable immediately. Coaching is optional and must never gate
-        // the player's ability to keep a copy of a verified run.
+        // Once the replay record has passed structural validation, make it exportable.
+        // Full canonical result verification occurs when playback reaches its end.
+        // Coaching is optional and must never gate the player's ability to export.
         lastReplay = replay;
         replayPlayback = playback;
         exportReplayButton.hidden = false;
@@ -2579,30 +2591,34 @@ function finishCheeseRun(result: NonNullable<ReturnType<typeof getSimulationResu
         const replayStart = playback.reset();
         replayPlaybackSnapshot = replayStart;
         replayImportResult.hidden = false;
-        replayImportStatus.textContent = "Live Cheese replay verified against simulation build " + SIMULATION_BUILD_ID + ". The initial garbage field, queue and recorded inputs are reproducible. Export a copy to keep this run.";
+        replayImportStatus.textContent = "Cheese replay captured for simulation build " + SIMULATION_BUILD_ID + ". The seed, challenge and input stream are saved; playback checks the final result when it reaches the end. Export a copy to keep this run.";
 
-        try {
-          const downstackObservations = inspectReplayDownstackOpportunities(replay, playback, 8);
-          const placementContinuation = inspectReplayPlacementOpportunities(replay, playback);
-          const moveReview = inspectReplayStacking(replay, playback);
-          renderReplayMoveReview(moveReview.observations, downstackObservations);
-          renderReplayPlayback(replayStart);
-          replayPlaybackControls.hidden = false;
-          replayScrubLabel.hidden = false;
-          replayScrub.hidden = false;
-          replayResultBoardWrap.hidden = false;
-          const summary = document.createElement("p");
-          summary.className = complete ? "replay-valid" : "replay-partial";
-          summary.textContent = "VERIFIED CHEESE RUN · " + rowsCleared + "/" + rowsTarget + " original garbage rows · " + cellsCleared + " original garbage cells · " + result.piecesLocked + " pieces · " + formatTime(result.elapsedTicks);
-          replayResultSummary.replaceChildren(summary);
-          renderCheeseDownstackCoaching(downstackObservations, replay);
-          renderPlacementContinuation(placementContinuation);
-          viewAnalysisButton.hidden = false;
-        } catch (reviewError) {
-          console.error("UTetris Cheese replay coaching could not be prepared", reviewError);
-          replayImportStatus.textContent = "Live Cheese replay verified. Replay export is ready, but some review details could not be prepared.";
-          overlayCopy.textContent += " Replay is ready to export; some review details could not be prepared.";
-        }
+        // Keep the result screen interactive. Replay reconstruction is complete,
+        // but the move-by-move coaching searches are deliberately opt-in: running
+        // them here would block Safari's main thread before it can paint the
+        // export/retry controls or dispatch the player's next tap.
+        pendingCheeseReview = {
+          replay,
+          playback,
+          replayStart,
+          complete,
+          rowsCleared,
+          rowsTarget,
+          cellsCleared,
+          piecesLocked: result.piecesLocked,
+          elapsedTicks: result.elapsedTicks,
+        };
+        renderReplayPlayback(replayStart);
+        replayPlaybackControls.hidden = false;
+        replayScrubLabel.hidden = false;
+        replayScrub.hidden = false;
+        replayResultBoardWrap.hidden = false;
+        const summary = document.createElement("p");
+        summary.className = complete ? "replay-valid" : "replay-partial";
+        summary.textContent = "CAPTURED CHEESE RUN · " + rowsCleared + "/" + rowsTarget + " original garbage rows · " + cellsCleared + " original garbage cells · " + result.piecesLocked + " pieces · " + formatTime(result.elapsedTicks);
+        replayResultSummary.replaceChildren(summary);
+        replayImportStatus.textContent = "Cheese replay captured and export is ready. Playback verifies the final result at the end. Open View Run Analysis when you want coaching for this replay.";
+        viewAnalysisButton.hidden = false;
       } catch (error) {
         lastReplay = null;
         exportReplayButton.hidden = true;
@@ -3460,6 +3476,33 @@ function downloadReplay(): void {
 exportReplayButton.addEventListener("click", downloadReplay);
 overlayExportReplayButton.addEventListener("click", downloadReplay);
 viewAnalysisButton.addEventListener("click", () => {
+  const pending = pendingCheeseReview;
+  if (pending) {
+    pendingCheeseReview = null;
+    viewAnalysisButton.disabled = true;
+    viewAnalysisButton.textContent = "PREPARING ANALYSIS…";
+    window.setTimeout(() => {
+      try {
+        const downstackObservations = inspectReplayDownstackOpportunities(pending.replay, pending.playback, 8);
+        const placementContinuation = inspectReplayPlacementOpportunities(pending.replay, pending.playback);
+        const moveReview = inspectReplayStacking(pending.replay, pending.playback);
+        renderReplayMoveReview(moveReview.observations, downstackObservations);
+        renderCheeseDownstackCoaching(downstackObservations, pending.replay);
+        renderPlacementContinuation(placementContinuation);
+        const replayStart = pending.playback.reset();
+        replayPlayback = pending.playback;
+        replayPlaybackSnapshot = replayStart;
+        renderReplayPlayback(replayStart);
+        replayImportStatus.textContent = "Cheese replay coaching is ready. Observations are tied to the captured replay; playback verifies its final result at the end. Geometric opportunities are not move rankings.";
+      } catch (error) {
+        console.error("UTetris Cheese replay coaching could not be prepared", error);
+        replayImportStatus.textContent = "The Cheese replay is captured and exportable, but coaching could not be prepared for this run.";
+      } finally {
+        viewAnalysisButton.disabled = false;
+        viewAnalysisButton.textContent = "VIEW RUN ANALYSIS ↓";
+      }
+    }, 0);
+  }
   replayInspector.scrollIntoView({ behavior: "smooth", block: "start" });
 });
 

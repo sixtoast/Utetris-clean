@@ -1850,12 +1850,14 @@ test("captures and verifies a terminal 100L Cheese replay with the queued challe
   await page.locator("#start-button").click();
   await expect(page.locator("#run-status")).toHaveText("TOP OUT", { timeout: 10_000 });
   await expect(page.locator("#overlay-copy")).toContainText("of 100 original garbage rows");
-  await expect(page.locator("#replay-import-status")).toContainText("Live Cheese replay verified");
-  await expect(page.locator("#replay-result-summary")).toContainText("VERIFIED CHEESE RUN");
+  await expect(page.locator("#replay-import-status")).toContainText("Cheese replay captured");
+  await expect(page.locator("#replay-result-summary")).toContainText("CAPTURED CHEESE RUN");
   const exportReplayButton = page.locator("#export-replay-button");
   if (!(await exportReplayButton.isVisible())) {
-    throw new Error("Verified Cheese replay was not exportable. Browser errors: " + browserErrors.join(" | "));
+    throw new Error("Captured Cheese replay was not exportable. Browser errors: " + browserErrors.join(" | "));
   }
+  await page.locator("#view-analysis-button").click();
+  await expect(page.locator("#replay-move-review-list .replay-move-review-entry").first()).toBeVisible({ timeout: 10_000 });
   await expect(page.locator("#replay-move-review")).toBeVisible();
   await expect(page.locator("#replay-key-moment-nav")).toBeVisible();
   await expect(page.locator("#replay-key-moment-detail")).not.toBeEmpty();
@@ -2066,47 +2068,58 @@ test("replay placement comparison renders the observed board and concrete altern
 });
 
 
-test("mobile Cheese result actions retry the same run and export the verified replay", async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  const fixture = JSON.parse(readFileSync(
-    new URL("../../../docs/fixtures/replay-40line-sprint40-v0.1.json", import.meta.url),
-    "utf8",
-  )) as { seed_words_hex: string[] };
+for (const targetRows of [10, 18, 100] as const) {
+  test(`mobile Cheese ${targetRows}L result actions export and retry through touchscreen input`, async ({ browser }) => {
+    const context = await browser.newContext({ baseURL: "http://127.0.0.1:4173", viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true });
+    const page = await context.newPage();
+    try {
+      // A manually-created browser context does not inherit the page fixture's
+      // navigation. Load the app before tapping its controls.
+      await page.goto("/");
+      const fixture = JSON.parse(readFileSync(
+        new URL("../../../docs/fixtures/replay-40line-sprint40-v0.1.json", import.meta.url),
+        "utf8",
+      )) as { seed_words_hex: string[] };
 
-  await page.locator("#mode-cheese-button").click();
-  await page.locator("#cheese-100-button").click();
-  await page.evaluate(({ seed, events }) => {
-    const api = (window as Window & {
-      __UTETRIS_E2E__?: {
-        setNextSeed(seed: string[]): void;
-        schedule(events: Array<{ tick: number; input: { type: "press"; action: "hard_drop" } }>): void;
-      };
-    }).__UTETRIS_E2E__;
-    if (!api) throw new Error("E2E-only deterministic input seam is unavailable");
-    api.setNextSeed(seed);
-    api.schedule(events);
-  }, {
-    seed: fixture.seed_words_hex,
-    events: Array.from({ length: 100 }, (_, tick) => ({
-      tick, input: { type: "press" as const, action: "hard_drop" as const },
-    })),
+      await page.locator("#mode-cheese-button").tap();
+      await page.locator(`#cheese-${targetRows}-button`).tap();
+      await page.evaluate(({ seed, events }) => {
+        const api = (window as Window & {
+          __UTETRIS_E2E__?: {
+            setNextSeed(seed: string[]): void;
+            schedule(events: Array<{ tick: number; input: { type: "press"; action: "hard_drop" } }>): void;
+          };
+        }).__UTETRIS_E2E__;
+        if (!api) throw new Error("E2E-only deterministic input seam is unavailable");
+        api.setNextSeed(seed);
+        api.schedule(events);
+      }, {
+        seed: fixture.seed_words_hex,
+        events: Array.from({ length: 100 }, (_, tick) => ({
+          tick, input: { type: "press" as const, action: "hard_drop" as const },
+        })),
+      });
+
+      await page.locator("#start-button").tap();
+      await expect(page.locator("#run-status")).toHaveText(/^(TOP OUT|CHEESE CLEARED)$/, { timeout: 10_000 });
+      const retry = page.locator("#start-button");
+      await expect(retry).toHaveText(/RUN IT BACK/);
+      const overlayExport = page.locator("#overlay-export-replay-button");
+      await expect(overlayExport).toBeVisible({ timeout: 10_000 });
+      await expect(page.locator("#view-analysis-button")).toBeVisible();
+
+      const downloadPromise = page.waitForEvent("download");
+      await overlayExport.tap();
+      const download = await downloadPromise;
+      expect(download.suggestedFilename()).toMatch(/^utetris-cheese-/);
+
+      await retry.tap();
+      await expect(page.locator("#run-status")).toHaveText("RUNNING");
+      await expect(page.locator("#game-overlay")).toBeHidden();
+      await expect(overlayExport).toBeHidden();
+      await expect(page.locator("#new-challenge-button")).toBeHidden();
+    } finally {
+      await context.close().catch(() => undefined);
+    }
   });
-
-  await page.locator("#start-button").click();
-  await expect(page.locator("#run-status")).toHaveText("TOP OUT", { timeout: 10_000 });
-  const retry = page.locator("#start-button");
-  await expect(retry).toHaveText(/RUN IT BACK/);
-  const overlayExport = page.locator("#overlay-export-replay-button");
-  await expect(overlayExport).toBeVisible({ timeout: 10_000 });
-
-  const downloadPromise = page.waitForEvent("download");
-  await overlayExport.click();
-  const download = await downloadPromise;
-  expect(download.suggestedFilename()).toMatch(/^utetris-cheese-/);
-
-  await retry.click();
-  await expect(page.locator("#run-status")).toHaveText("RUNNING");
-  await expect(page.locator("#game-overlay")).toBeHidden();
-  await expect(overlayExport).toBeHidden();
-  await expect(page.locator("#new-challenge-button")).toBeHidden();
-});
+}
