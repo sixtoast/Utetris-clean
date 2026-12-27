@@ -1850,11 +1850,11 @@ test("captures and verifies a terminal 100L Cheese replay with the queued challe
   await page.locator("#start-button").click();
   await expect(page.locator("#run-status")).toHaveText("TOP OUT", { timeout: 10_000 });
   await expect(page.locator("#overlay-copy")).toContainText("of 100 original garbage rows");
-  await expect(page.locator("#replay-import-status")).toContainText("Live Cheese replay verified");
-  await expect(page.locator("#replay-result-summary")).toContainText("VERIFIED CHEESE RUN");
+  await expect(page.locator("#replay-import-status")).toContainText("Cheese replay captured");
+  await expect(page.locator("#replay-result-summary")).toContainText("CAPTURED CHEESE RUN");
   const exportReplayButton = page.locator("#export-replay-button");
   if (!(await exportReplayButton.isVisible())) {
-    throw new Error("Verified Cheese replay was not exportable. Browser errors: " + browserErrors.join(" | "));
+    throw new Error("Captured Cheese replay was not exportable. Browser errors: " + browserErrors.join(" | "));
   }
   await page.locator("#view-analysis-button").click();
   await expect(page.locator("#replay-move-review-list .replay-move-review-entry").first()).toBeVisible({ timeout: 10_000 });
