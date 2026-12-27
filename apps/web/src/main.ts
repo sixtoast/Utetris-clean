@@ -1532,7 +1532,7 @@ function renderCheeseDownstackCoaching(
   // from the separate continuation sample.
   const multiPieceFocus = observations.find((observation) =>
     observation.multiPieceRoute?.status === "found" &&
-    (observation.multiPieceRoute.route?.length ?? 0) >= 4,
+    (observation.multiPieceRoute.route?.length ?? 0) >= 2,
   );
   const alternativeFocus = alternativesWithMoreOptions[0];
   const alternativeContinuationFocus = comparableObservations.find(observation => {
