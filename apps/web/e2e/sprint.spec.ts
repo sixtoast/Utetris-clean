@@ -1839,6 +1839,14 @@ test("reviews the owner's real 10L Cheese replay with a plain-language recap", a
   await expect(page.locator("#replay-coach-visual-summary")).toBeVisible();
   await expect(page.locator("#replay-coach-run-recap")).toContainText("7 of 10 original garbage rows");
   await expect(page.locator("#replay-move-review-count")).toContainText("307 / 307 PLACEMENTS REVIEWED");
+  const keyMomentList = page.locator("#replay-key-moment-list");
+  await expect(keyMomentList).toBeVisible();
+  const keyMomentButtons = keyMomentList.locator("[data-key-moment-tick]");
+  expect(await keyMomentButtons.count()).toBeGreaterThan(1);
+  const firstKeyMoment = keyMomentButtons.first();
+  const firstKeyMomentMove = await firstKeyMoment.getAttribute("data-key-moment-move");
+  await firstKeyMoment.click();
+  await expect(page.locator("#replay-move-review-label")).toContainText("PLACEMENT " + firstKeyMomentMove);
   await expect(page.locator("#replay-coach-run-metrics")).toContainText("116");
   await expect(page.locator("#replay-coach-run-metrics")).toContainText("307");
   await expect(page.locator("#replay-coach-run-metrics .replay-coach-run-metric")).toHaveCount(11);
