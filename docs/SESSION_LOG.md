@@ -3320,3 +3320,12 @@ The owner clarified that the result-screen freeze is most persistent on 10L and 
 - Code inspection of `createReplayPlayback()` showed that it validates replay structure and prepares the initial simulation state; it does not execute the recorded event stream to the terminal tick. Full expected-result verification happens only when playback reaches the end.
 - Updated the Cheese result status and E2E expectations to say **captured** rather than **verified** before terminal playback. Export remains available after structural validation; no claim is made that the replay has already been fully re-executed.
 - New wording/test commit requires a fresh exact-head CI run. No local tests or physical iPhone Safari test are claimed. PR remains open/unmerged; no production deployment has been made.
+
+
+## 2026-12-27 — 10L real-player replay and visual-first review
+
+- Found the owner's 10L Cheese replay committed on `main`: `utetris-cheese-failed-2026-12-27T01-03-00-026Z.json`. The recorded result is top-out after 7/10 original garbage rows, 116 lines and 307 locked pieces.
+- PR #24 was found merged at `43a4ceda2c559254abf9b042d650e41262a8ed24`; its PR description and docs still incorrectly said open/unmerged, so the current status is being corrected. Owner confirmed 10L/18L/100L result actions on the Cloudflare preview using iPhone. No production deployment or independent physical-device test is claimed.
+- PR #25 (`feat/visual-first-replay-review`) adds a canonical replay execution test, final-board/result equality checks, an eight-position downstack diagnostic, visual-first summary markup, side-by-side placement outcomes and closed-by-default advanced details.
+- Follow-up hardening adds a plain-language recap from the replay's recorded expected result, aligns the selected focus with a position that has a comparable board when available, and prevents the practice button from silently jumping to a different position.
+- Added a browser journey that imports the exact uploaded 10L replay and checks the recap and visual-first layout. Latest exact-head CI run: `52038981231`, pending at this log update. No local tests were run; CI is the validation path. No merge or production deployment has occurred for PR #25.
