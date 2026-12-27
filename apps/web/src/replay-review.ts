@@ -278,7 +278,7 @@ export function identifyReplayKeyMoments(
     } else if (
       evidence.multiPieceRoute?.status === "found" &&
       evidence.multiPieceRoute.route &&
-      evidence.multiPieceRoute.route.length >= 4
+      evidence.multiPieceRoute.route.length >= 2
     ) {
       const routeLength = evidence.multiPieceRoute.route.length;
       moment = {
