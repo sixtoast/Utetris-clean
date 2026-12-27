@@ -1234,3 +1234,9 @@ A new canonical replay integration test covers HOLD → clockwise rotation and c
 - Decision: implement bounded, inspectable route analysis against UTetris's canonical simulation; use Blockfish only as an optional benchmark when rules, garbage, queue and objective align. No alternative is proven to replace it for Cheese coaching.
 - Source review only. No solver was executed or benchmarked; no code/dependency integration and no exact-head validation occurred.
 
+
+## 2026-12-27 — Cheese result actions follow-up
+
+- The owner reported that the mobile Cheese `RUN IT BACK` action did not restart the run and that `EXPORT REPLAY` was absent from the result overlay.
+- Follow-up implementation makes Cheese retry an explicit same-seed action and exposes a verified replay for export before optional coaching inspection. Coaching failure must not invalidate or hide a verified replay.
+- A 390×844 mobile browser regression journey now taps both actions, checks the replay download name, and verifies the new run starts. Exact-head CI and physical iPhone validation are pending; this is not merged or deployed.

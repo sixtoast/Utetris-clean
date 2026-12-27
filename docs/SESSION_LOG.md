@@ -3226,3 +3226,18 @@ This entry is a durable checkpoint. Update its commit reference after the contin
 - Deferred replay analysis behind a frame boundary and a zero-delay task, with a guard against applying stale analysis after a retry/new run. The result overlay and top-out status are now set before this work begins.
 - Added a 390×844 viewport to the terminal 100L Cheese replay E2E journey. Existing assertions cover terminal status, visible result and verified replay/review controls.
 - Source changes are committed; exact-head CI is pending. No local tests, physical iPhone test, merge or deployment claimed.
+
+
+---
+
+## 2026-12-27 — Cheese result retry and export follow-up
+
+**Repository:** `sixtoast/Utetris-clean`  
+**Branch:** `fix/cheese-result-actions`  
+**Base:** `main` at `dd006bb1f8473f6b833222db610f9745e438f804`
+
+- Owner confirmed the remaining mobile result-screen defect occurs in Cheese: `RUN IT BACK` appears but does nothing, and `EXPORT REPLAY` is absent.
+- Added an explicit Cheese terminal flag and made the result action restart the same seeded challenge without passing through the generic active-run confirmation path.
+- Split canonical replay reconstruction/verification from optional coaching inspection. The overlay export and Replay Inspector export become available as soon as the replay is verified; a later coaching-inspection error no longer clears the replay or hides its export action.
+- Added a 390×844 Playwright journey that taps `RUN IT BACK`, taps the overlay export, checks the downloaded Cheese replay filename, and verifies the next run starts with the result actions hidden.
+- Source and test edits are committed on the feature branch. No local tests have run; exact-head CI, review, merge, Cloudflare deployment and physical iPhone validation remain pending. No deployment performed.
