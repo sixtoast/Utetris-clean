@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { BOARD_HEIGHT, BOARD_WIDTH, createEmptyBoard, hardDrop, lockPiece } from "../src/board.ts";
-import { executeDownstackRouteWithSimulation, getDownstackRouteRefill, inspectReplayPositionMultiPieceDownstackRoute, inspectDownstackPlacementImpact, inspectDownstackRouteResidue, inspectGarbageOpeningChanges, inspectMultiPieceDownstackRoute, inspectNextPieceGarbageOpportunities, inspectReplayDownstackOpportunities, inspectThreePieceRecoveryRoute, inspectTwoPieceSetupRoutes } from "../src/replay-downstack.ts";
+import { executeDownstackRouteWithSimulation, type DownstackRouteStep, getDownstackRouteRefill, inspectReplayPositionMultiPieceDownstackRoute, inspectDownstackPlacementImpact, inspectDownstackRouteResidue, inspectGarbageOpeningChanges, inspectMultiPieceDownstackRoute, inspectNextPieceGarbageOpportunities, inspectReplayDownstackOpportunities, inspectThreePieceRecoveryRoute, inspectTwoPieceSetupRoutes } from "../src/replay-downstack.ts";
 import { createReplayPlayback, REPLAY_SCHEMA_VERSION, type ReplayRecord } from "../src/replay.ts";
 import { CHEESE_RACE_GARBAGE_GENERATOR_VERSION, pushCheeseGarbageRow } from "../src/cheese-garbage.ts";
 import { advanceSimulationTickWithTransitions, createCheeseRaceSimulation, createCheeseSimulation, createSimulation, RANDOMISER_VERSION, RULESET_ID, RULESET_VERSION, type SimulationEvent, type SimulationState } from "../src/simulation.ts";
@@ -34,11 +34,11 @@ test("executes a downstack route through canonical gravity and soft-drop ticks",
   const startingState = createSimulation(seed);
   const landing = hardDrop(startingState.board, startingState.activePiece);
   const expectedBoard = lockPiece(startingState.board, landing);
-  const step = {
+  const step: DownstackRouteStep = {
     piece: landing.type,
     landing,
     landingCells: pieceCells(landing),
-    inputPath: ["down", "hard_drop"] as const,
+    inputPath: ["down", "hard_drop"],
     board: Array.from(expectedBoard),
     garbageMask: Array.from(new Uint8Array(expectedBoard.length)),
     linesCleared: 0,
@@ -64,11 +64,11 @@ test("rejects a geometric route when its expected landing differs from the canon
   const startingState = createSimulation(seed);
   const landing = hardDrop(startingState.board, startingState.activePiece);
   const expectedBoard = lockPiece(startingState.board, landing);
-  const step = {
+  const step: DownstackRouteStep = {
     piece: landing.type,
     landing: { ...landing, x: landing.x + 1 },
     landingCells: pieceCells(landing),
-    inputPath: ["hard_drop"] as const,
+    inputPath: ["hard_drop"],
     board: Array.from(expectedBoard),
     garbageMask: Array.from(new Uint8Array(expectedBoard.length)),
     linesCleared: 0,
