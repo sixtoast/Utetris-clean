@@ -1,3 +1,20 @@
+## Authoritative current status — 2026-12-27 (three real-player Cheese replays validated)
+
+- **Repository:** `sixtoast/Utetris-clean`; active branch `feat/visual-first-replay-review`; [PR #25](https://github.com/sixtoast/Utetris-clean/pull/25) remains draft/open/unmerged.
+- **Source head:** `92338ef38b98c9461eac2aea9aa039d6a8fdd8ad`.
+- **Exact-head CI:** [UTetris CI #296](https://github.com/sixtoast/Utetris-clean/actions/runs/52111448187) passed all stages: simulation and web-input tests, production browser build, and **61/61 Chromium E2E**. The E2E log confirms the real 10L review, deferred-retry protection, and mobile Cheese result actions all passed.
+- **Real-player replay simulation:** the new test re-executes all three uploaded replay JSON files through `executeReplay` and checks terminal failure reason, elapsed ticks, lines, locked pieces, garbage cleared, and exact final board against each recorded expected result. CI #296 passed this test.
+  - 10L: 307 pieces locked; 116 lines cleared.
+  - 18L: 14 pieces locked; 5 lines cleared.
+  - 100L challenge: 91 pieces locked; 32 lines cleared before failure. “100L” denotes the 100-garbage-row challenge, **not** a completed 100-line clear.
+- **Offline benchmark:** pinned Blockfish benchmark [#117](https://github.com/sixtoast/Utetris-clean/actions/runs/52111448219) passed its pinned solver build, three-seed canonical 100L corpus generation, comparison, coverage/report and artifact steps. This is synthetic compatibility evidence, not human coaching-quality or optimality proof.
+- **Human evidence:** real-player runs now exist for 10L, 18L and 100L, but the sample is only one run per target and all three are failed runs. Broader varied runs/outcomes and human review of multiple explanations/routes remain outstanding.
+- **Validation limits:** 61/61 Chromium E2E passed; physical iPhone Safari verification remains outstanding. No local test execution is claimed.
+- **CI policy discrepancy:** exact-head validation used GitHub Actions despite the CircleCI preference. Do not silently treat it as CircleCI validation or change providers without confirming the active integration and preserving the working validation path.
+- **Release state:** PR remains draft/unmerged. No production deployment has been made. Downstack coaching remains incomplete; do not move to finesse/lookahead/T-spins/openers.
+
+---
+
 ## Authoritative current status — 2026-12-27 (PR #25 exact-head CI passed)
 
 - **Repository:** `sixtoast/Utetris-clean`; active branch `feat/visual-first-replay-review`; [PR #25](https://github.com/sixtoast/Utetris-clean/pull/25) remains draft/open/unmerged.
