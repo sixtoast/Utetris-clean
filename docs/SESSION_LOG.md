@@ -1,3 +1,20 @@
+## 2026-12-27 — all three uploaded real-player Cheese replays pass canonical simulation (PR #25)
+
+- Continued on the existing `feat/visual-first-replay-review` branch; no new branch created. PR [#25](https://github.com/sixtoast/Utetris-clean/pull/25) remains draft/open/unmerged.
+- Extended `packages/sim-core/test/real-player-cheese-replay.test.ts` from the real 10L replay to all three owner-uploaded replay files already committed at the repository root.
+- Each replay is re-executed with its own recorded simulation build ID and a bounded duration ceiling. Assertions compare terminal status, `hidden_row_topout` failure reason, elapsed ticks, lines cleared, pieces locked, garbage rows/cells cleared and the final board against the replay's recorded expected result.
+- Exact source head: `92338ef38b98c9461eac2aea9aa039d6a8fdd8ad`.
+- Exact-head [UTetris CI #296](https://github.com/sixtoast/Utetris-clean/actions/runs/52111448187) completed successfully. Its single job passed simulation/web-input tests, browser production build and Chromium E2E; the E2E log reports **61 passed**. Existing real 10L review, stale deferred-analysis retry, and touchscreen-emulated 10L/18L/100L result actions passed too.
+- Replay outcomes in the canonical simulation:
+  - 10L: 307 locked pieces; 116 lines cleared.
+  - 18L: 14 locked pieces; 5 lines cleared.
+  - 100L challenge: 91 locked pieces; 32 lines cleared before hidden-row top-out. This is a 100-garbage-row challenge replay, not a completed 100-line Sprint.
+- Exact-head pinned Blockfish benchmark [#117](https://github.com/sixtoast/Utetris-clean/actions/runs/52111448219) also passed: pinned solver build, three-seed canonical 100L corpus generation, comparison, coverage/report and artifact upload. This remains synthetic compatibility evidence, not proof of optimality or coaching quality.
+- Remaining evidence gaps: one failed real-player run per target is not a broad or representative corpus; collect varied queues/stack states/outcomes and human-review multiple explanations/routes. Physical iPhone Safari route playback remains untested.
+- No local test execution, merge or production deployment is claimed. GitHub Actions supplied this validation; CircleCI integration/provider discrepancy remains unresolved. Downstack coaching remains incomplete.
+
+---
+
 ## 2026-12-27 — PR #25 exact-head CI and Blockfish benchmark passed
 
 - Continued on existing `feat/visual-first-replay-review`; no new branch created.
