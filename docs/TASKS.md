@@ -1,3 +1,14 @@
+## 2026-12-27 — PR #25 route selection widened; browser CI stalled
+
+- Latest branch commit: `6210ad64157584de5b578c657ed078441056c5b1` on `feat/visual-first-replay-review`, PR [#25](https://github.com/sixtoast/Utetris-clean/pull/25) (open, draft, unmerged).
+- The coach now accepts a verified multi-piece route of **two or more placements** for the route demonstration and key-moment review; the earlier four-placement threshold excluded valid shorter witnesses.
+- Exact-head UTetris CI [run #52093612049](https://github.com/sixtoast/Utetris-clean/actions/runs/52093612049): simulation/web-input tests passed and browser build passed. Chromium E2E remains reported as `in_progress`; the run's last recorded update was `2026-12-27T10:16:44Z`. Treat this as stalled/unvalidated, not a pass. No browser-test result is available.
+- Exact-head Blockfish benchmark [run #52093612062](https://github.com/sixtoast/Utetris-clean/actions/runs/52093612062) completed successfully. It is an offline synthetic benchmark, not validation of live route execution or optimality.
+- Current route animation still replays untimed geometric moves and SRS rotations; gravity, DAS/ARR and lock-delay timing are not simulated. Canonical-engine execution and survivability remain outstanding.
+- No merge or production deployment has occurred. Downstack coaching remains incomplete; do not move to finesse/lookahead/T-spins.
+
+---
+
 ## 2026-12-27 — complete move coverage and full-run key-moment timeline (PR #25 in progress)
 
 - The replay review now builds a selectable entry for **every confirmed placement**, with no 500-move ceiling. The scrollable move list retains the original move numbers and lets each placement jump the canonical replay board to its post-lock state.
