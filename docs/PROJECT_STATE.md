@@ -1,3 +1,15 @@
+## Authoritative validation update — 2026-12-27 (PR #25 mobile replay review)
+
+- Latest tested code head: `afa10e629be8104f4619264e9360922a6bd6ab5f`.
+- [UTetris CI #302](https://github.com/sixtoast/Utetris-clean/actions/runs/52118424664) passed simulation/web-input tests, browser production build and **63/63 Chromium E2E tests**.
+- The 18L and 100L real-player review tests now set a 390×844 viewport and assert that the review panel remains within the viewport, the document has no horizontal overflow, and the move list itself does not overflow horizontally. Both passed in CI.
+- [Blockfish benchmark #123](https://github.com/sixtoast/Utetris-clean/actions/runs/52118424671) passed pinned solver build, three-seed corpus generation, comparison, coverage/report and artifact publication. [Benchmark artifact](https://github.com/sixtoast/Utetris-clean/actions/runs/52118424671/artifacts/17979697621).
+- PR [#25](https://github.com/sixtoast/Utetris-clean/pull/25) remains draft/open/unmerged. No deployment.
+- These are Chromium responsive-layout checks, not physical iPhone Safari validation. Human review of coaching explanations/routes and more varied player runs remain outstanding.
+- Downstack coaching remains incomplete. The 32-position deeper-analysis sample is bounded, not exhaustive. Do not advance to finesse/lookahead/T-spins/openers.
+
+---
+
 ## Authoritative validation update — 2026-12-27 (PR #25 exact-head CI #299)
 
 - Latest source head: `732112efc550b7b5c0f598e46e05b3a5284ee7ef`.
