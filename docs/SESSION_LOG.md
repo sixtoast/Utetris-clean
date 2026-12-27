@@ -3276,3 +3276,18 @@ This entry is a durable checkpoint. Update its commit reference after the contin
 ### Additional reproduction detail — 10L / 18L / 100L
 
 The owner clarified that the result-screen freeze is most persistent on 10L and 100L; 18L eventually updates and exposes the current result UI. Updated PR #24's touchscreen-emulated E2E coverage to run the export/retry journey independently for all three Cheese lengths. This is diagnostic coverage, not a claim of device validation.
+
+
+---
+
+## 2026-12-27 — Correct Cheese mobile terminal assertion
+
+**Repository:** `sixtoast/Utetris-clean`  
+**Branch:** `fix/cheese-result-actions`  
+**PR:** [#24](https://github.com/sixtoast/Utetris-clean/pull/24)  
+**Code commit:** `ee764afc2b40096e7a690c5661f70ddb6e146e14`
+
+- Retrieved the previously unavailable exact-head CI logs for run `52029872918`. Simulation/web-input tests and the browser build passed; Chromium E2E reported 56 passed and two failures in the new 10L/18L mobile journeys. The 100L journey did not run after the two failures.
+- The new journey incorrectly required the terminal status to be `TOP OUT`. Cheese also has a valid successful terminal state, `CHEESE CLEARED`; the assertion now accepts either terminal state before testing export and retry.
+- The manually created Playwright context could already be closed by the test timeout, causing `context.close()` in `finally` to mask the original failure. Teardown now tolerates an already-closed context so future failures remain diagnosable.
+- This is a correction to the regression test's terminal-state assumption, not evidence that the iPhone Safari issue is fixed. Exact-head CI must be rerun; no merge or deployment has occurred.
