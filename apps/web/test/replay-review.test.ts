@@ -86,8 +86,8 @@ test("checks key moments across every replay placement even when the visible mov
       maxHeightDelta: 0,
     }),
   );
-  const review = buildReplayRunReview(observations, [], 200);
-  assert.equal(review.placements.length, 200);
+  const review = buildReplayRunReview(observations);
+  assert.equal(review.placements.length, 401);
   assert.equal(review.placements[0]?.moveNumber, 1);
   assert.equal(review.placements.at(-1)?.moveNumber, 401);
   assert.deepEqual(
@@ -96,6 +96,20 @@ test("checks key moments across every replay placement even when the visible mov
   );
 });
 
+
+test("includes every placement in long replays without a hidden review-list ceiling", () => {
+  const observations = Array.from({ length: 701 }, (_, index) =>
+    observation({ tick: index * 3, holesDelta: index % 5 === 0 ? 1 : 0 }),
+  );
+  const review = buildReplayRunReview(observations);
+  assert.equal(review.placements.length, 701);
+  assert.equal(review.placements[0]?.moveNumber, 1);
+  assert.equal(review.placements.at(-1)?.moveNumber, 701);
+  assert.deepEqual(
+    review.placements.map(entry => entry.tick),
+    observations.map(entry => entry.tick),
+  );
+});
 test("identifies key moments only from explicit replay evidence", () => {
   const moments = identifyReplayKeyMoments([
     observation({ tick: 3, linesCleared: 1, geometryComparable: false }),
