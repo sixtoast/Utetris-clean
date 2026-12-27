@@ -1841,6 +1841,9 @@ test("reviews the owner's real 10L Cheese replay with a plain-language recap", a
   await expect(page.locator("#replay-move-review-count")).toContainText("307 / 307 PLACEMENTS REVIEWED");
   await expect(page.locator("#replay-coach-run-metrics")).toContainText("116");
   await expect(page.locator("#replay-coach-run-metrics")).toContainText("307");
+  await expect(page.locator("#replay-coach-run-metrics .replay-coach-run-metric")).toHaveCount(11);
+  await expect(page.locator("#replay-coach-run-metrics")).toContainText("LEFT MOVES");
+  await expect(page.locator("#replay-coach-run-metrics")).toContainText("TOTAL ACTION INPUTS");
   const routeDemo = page.locator("#replay-coach-route-demo");
   if (await routeDemo.isVisible()) {
     await expect(routeDemo.locator(".replay-coach-route-status")).toContainText("MOVE 1 OF");
