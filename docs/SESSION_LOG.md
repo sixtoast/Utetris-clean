@@ -3328,4 +3328,13 @@ The owner clarified that the result-screen freeze is most persistent on 10L and 
 - PR #24 was found merged at `43a4ceda2c559254abf9b042d650e41262a8ed24`; its PR description and docs still incorrectly said open/unmerged, so the current status is being corrected. Owner confirmed 10L/18L/100L result actions on the Cloudflare preview using iPhone. No production deployment or independent physical-device test is claimed.
 - PR #25 (`feat/visual-first-replay-review`) adds a canonical replay execution test, final-board/result equality checks, an eight-position downstack diagnostic, visual-first summary markup, side-by-side placement outcomes and closed-by-default advanced details.
 - Follow-up hardening adds a plain-language recap from the replay's recorded expected result, aligns the selected focus with a position that has a comparable board when available, and prevents the practice button from silently jumping to a different position.
-- Added a browser journey that imports the exact uploaded 10L replay and checks the recap and visual-first layout. Latest exact-head CI run: `52038981231`, pending at this log update. No local tests were run; CI is the validation path. No merge or production deployment has occurred for PR #25.
+- Added a browser journey that imports the uploaded 10L replay with only `simulation_build_id` rebound to the current CI build; recorded events, challenge and expected result remain unchanged. The sim-core test executes the original replay metadata. Latest exact-head CI run: `52038981231`, pending at this log update. No local tests were run; CI is the validation path. No merge or production deployment has occurred for PR #25.
+
+
+## 2026-12-27 — sampled alternative practice follow-up (PR #25)
+
+- Added line-clear counts to sampled placement continuation evidence so an alternative can be replayed and checked against the canonical engine.
+- The visual review prioritises a position with a measurable increase in immediate next-piece geometric landing options when one exists, and offers **TRY THIS ALTERNATIVE**.
+- Practice starts from the exact pre-lock state and actual queue. The resulting pose, lines and board are compared with the sampled target; feedback labels it as a sampled alternative rather than the player's recorded move. Returning restores the original replay.
+- Added a real-player 10L E2E journey for this practice path and a unit test for alternative-specific scenario copy. Exact-head CI is pending. No local test run, merge, deployment or physical iPhone test is claimed.
+- PR #24's merge push automatically triggered Cloudflare Pages deployment `https://f03964a9.utetris.pages.dev`; no manual deployment action was taken. PR #25 remains preview-only.

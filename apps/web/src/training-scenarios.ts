@@ -213,7 +213,7 @@ export function createReplayPlacementScenario(
         expectedPlacement.orientation + ", column " + (expectedPlacement.x + 1) +
         ", row " + (expectedPlacement.y + 1) + ". It cleared " +
         expectedLinesCleared + (expectedLinesCleared === 1 ? " line." : " lines.") +
-        " This is a comparison, not a claim that the landing is globally best or timed-input reachable.",
+        " This is not a claim that the landing was optimal, globally best or timed-input reachable.",
     ],
     seed: [...source.seed] as unknown as SeedWordsHex,
     initialState: { ...initialState, holdUsedThisPiece: source.holdUsedThisPiece },

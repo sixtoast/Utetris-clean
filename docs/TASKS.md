@@ -488,3 +488,11 @@ The latest exact-head CI run `52032098601` passed, including the 10L/18L/100L to
 ## Visual-first replay review — PR #25
 
 Use the owner's uploaded `utetris-cheese-failed-2026-12-27T01-03-00-026Z.json` as the first real-player case. The branch re-executes the replay through UTetris's canonical engine, checks terminal result and final board, and inspects eight replay positions for downstack evidence. The visual summary presents the run result and one focus position; board comparisons must be tied to that same tick. Detailed metrics stay in the closed advanced section. Practice is only offered from the exact focus position when a reproducible route exists. Exact-head CI is running on the latest branch commit; no production deployment is requested. Downstack is not complete and finesse remains blocked.
+
+
+## PR #25 — next validation checkpoint
+
+- Continue on `feat/visual-first-replay-review`; do not create another branch.
+- Validate sampled-alternative practice against the owner's 10L replay: exact pre-lock state and queue, alternative landing, line-clear result, resulting board and return to the original review.
+- Require exact-head CI, inspect any failing browser assertion, and retain the explicit limitations around untimed geometric evidence. Review varied 10L/18L/100L Cheese replays and human feedback before calling downstack coaching complete.
+- PR #25 remains draft and unmerged. Do not merge or deploy without explicit owner approval.

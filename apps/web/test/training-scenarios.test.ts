@@ -177,6 +177,27 @@ test("replay placement retry reveals progressive hints from the recorded landing
   assert.match(scenario.hintSteps[2], /T, orientation 2, column 5, row 32/i);
   assert.match(scenario.hintSteps[2], /cleared 2 lines/i);
   assert.match(scenario.hintSteps[2], /not a claim that the landing was optimal/i);
+  assert.equal(scenario.comparison, "recorded");
+});
+
+test("sampled alternative retry labels its target without claiming optimality", () => {
+  const source = createCheeseSimulation([
+    "12345678", "9abcdef0", "0badf00d", "c001d00d",
+  ] as unknown as SeedWordsHex, 10);
+  const scenario = createReplayPlacementScenario(
+    source,
+    43,
+    { type: "T", orientation: 1, x: 3, y: 30 },
+    source.board.slice(),
+    1,
+    "sampled-alternative",
+  );
+
+  assert.equal(scenario.comparison, "sampled-alternative");
+  assert.match(scenario.title, /sampled alternative/i);
+  assert.match(scenario.hintSteps[0], /sampled alternative landing/i);
+  assert.match(scenario.hintSteps[2], /sampled alternative/i);
+  assert.match(scenario.hintSteps[2], /not a claim that the landing was optimal/i);
 });
 
 test("replay placement retry preserves the live 100L Cheese refill sequence", () => {

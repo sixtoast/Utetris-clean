@@ -1264,6 +1264,14 @@ PR #24 (`fix/cheese-result-actions`) is still open and unmerged. Its initial exa
 
 ## 2026-12-27 — Cheese result actions integrated; visual review active
 
-PR #24 was squash-merged to `main` at `43a4ceda2c559254abf9b042d650e41262a8ed24`. Its exact-head CI passed and the owner confirmed the Cloudflare preview's 10L, 18L and 100L result actions on iPhone. This is owner-confirmed preview testing, not independent device testing. No production deployment is claimed or authorised by the merge record.
+PR #24 was squash-merged to `main` at `43a4ceda2c559254abf9b042d650e41262a8ed24`. Its exact-head CI passed and the owner confirmed the Cloudflare preview's 10L, 18L and 100L result actions on iPhone. This is owner-confirmed preview testing, not independent device testing. Cloudflare Pages automatically deployed the resulting `main` push at `https://f03964a9.utetris.pages.dev` (canonical site: `https://utetris.pages.dev`); the deployment was triggered by the GitHub push, not manually initiated. PR #25 has not been deployed.
 
 PR #25 (`feat/visual-first-replay-review`) is the active draft for visual-first Cheese review. It re-executes the uploaded 10L replay, checks the recorded final result/board, and adds a short recap, same-position comparison presentation and closed-by-default advanced details. Exact-head CI is running; no merge or deployment is authorised.
+
+
+## 2026-12-27 — sampled alternative placement practice added to PR #25
+
+- The visual review now prioritises a sampled replay position where a concrete alternative leaves more immediate untimed landing options for the next actual piece.
+- The player can start a one-placement retry from the exact pre-lock board, active piece and queue, targeting that sampled alternative. The canonical simulation checks the resulting piece pose, line clears and board; returning restores the original replay.
+- The comparison names its measured difference (additional next-piece landing options) and explicitly avoids claiming timed-control reachability or global move optimality. If no alternative has a measurable increase, this CTA is not shown.
+- A real-player 10L browser journey checks the alternative-practice flow. Exact-head CI is pending for the current correction. PR #25 remains draft/unmerged and has not been deployed; physical iPhone testing remains outstanding. Downstack coaching is not complete.

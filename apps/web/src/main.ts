@@ -1910,7 +1910,7 @@ function renderPlacementContinuation(
     `GEOMETRIC CONTINUATION · ${assessed.length} / ${results.length} SAMPLED LOCKS`;
   const visualExample = assessed.find(result =>
     result.tick === replayCoachFocusTick && result.continuation?.observedPlacement,
-  );
+  ) ?? (replayCoachFocusTick === null ? assessed[0] : undefined);
   if (visualExample?.continuation?.observedPlacement) {
     const continuation = visualExample.continuation;
     const observed = continuation.observedPlacement;
