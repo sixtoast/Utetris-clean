@@ -3241,3 +3241,18 @@ This entry is a durable checkpoint. Update its commit reference after the contin
 - Split canonical replay reconstruction/verification from optional coaching inspection. The overlay export and Replay Inspector export become available as soon as the replay is verified; a later coaching-inspection error no longer clears the replay or hides its export action.
 - Added a 390×844 Playwright journey that taps `RUN IT BACK`, taps the overlay export, checks the downloaded Cheese replay filename, and verifies the next run starts with the result actions hidden.
 - Source and test edits are committed on the feature branch. No local tests have run; exact-head CI, review, merge, Cloudflare deployment and physical iPhone validation remain pending. No deployment performed.
+
+
+---
+
+## 2026-12-27 — Cheese result retry/export merged
+
+**Repository:** `sixtoast/Utetris-clean`  
+**PR:** [#23](https://github.com/sixtoast/Utetris-clean/pull/23)  
+**Merge commit:** `46a286d805358aea003e7fa7a48a891aaba1b998`
+
+- Owner approved the merge after exact-head CI passed simulation/web-input tests, browser production build and Chromium E2E.
+- Squash-merged PR #23 to `main`. The Cheese result action explicitly restarts the same seeded challenge, and verified replay export is made available before optional coaching inspection.
+- The 390×844 Playwright journey verified the export download and retry. This is browser validation only; no local test run or physical iPhone test is claimed.
+- No production deployment has been performed. Vercel's free daily deployment limit remains blocked; Cloudflare is the preferred fallback, subject to explicit deployment approval.
+- Downstack coaching remains incomplete pending real-player Cheese replay coverage and human review. Do not advance to finesse.
