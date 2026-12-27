@@ -26,7 +26,7 @@ function observation(overrides: Partial<ReplayMoveReviewSource> = {}): ReplayMov
 
 test("describes measured hole increases without calling the move a mistake", () => {
   const insight = describeReplayPlacement(observation());
-  assert.equal(insight.label, "HOLES INCREASED");
+  assert.equal(insight.label, "MORE TRAPPED GAPS");
   assert.match(insight.explanation, /factual cue, not a mistake verdict/);
   assert.equal(insight.holesText, "+1");
 });
@@ -44,8 +44,8 @@ test("does not attribute board geometry changes to a line-clearing placement", (
 });
 
 test("reports hole reduction and stack height changes as separate observations", () => {
-  assert.equal(describeReplayPlacement(observation({ holesDelta: -2 })).label, "HOLES REDUCED");
-  assert.equal(describeReplayPlacement(observation({ holesDelta: 0, maxHeightDelta: 2 })).label, "STACK HEIGHT ROSE");
+  assert.equal(describeReplayPlacement(observation({ holesDelta: -2 })).label, "FEWER TRAPPED GAPS");
+  assert.equal(describeReplayPlacement(observation({ holesDelta: 0, maxHeightDelta: 2 })).label, "STACK GOT TALLER");
   assert.equal(describeReplayPlacement(observation({ holesDelta: 0, maxHeightDelta: 0 })).label, "NO LINE CLEAR");
 });
 
@@ -108,9 +108,9 @@ test("identifies key moments only from explicit replay evidence", () => {
   ]);
   assert.deepEqual(moments.map(moment => [moment.tick, moment.kind, moment.label]), [
     [3, "line-clear", "1-LINE CLEAR"],
-    [9, "hole-change", "HOLES INCREASED"],
-    [15, "hole-change", "HOLES REDUCED"],
-    [21, "height-change", "STACK HEIGHT ROSE"],
+    [9, "hole-change", "MORE TRAPPED GAPS"],
+    [15, "hole-change", "FEWER TRAPPED GAPS"],
+    [21, "height-change", "STACK GOT TALLER"],
     [33, "line-clear", "2-LINE CLEAR"],
   ]);
   assert.match(moments[1]?.detail ?? "", /2 more buried holes/);
@@ -141,7 +141,7 @@ test("prioritises a reproducible immediate original-garbage clear at its exact r
   assert.deepEqual(moments.map(moment => [moment.tick, moment.moveNumber, moment.kind, moment.label]), [
     [12, 24, "direct-garbage-clear", "DIRECT GARBAGE CLEAR"],
   ]);
-  assert.match(moments[0]?.detail ?? "", /3 untimed landing option/);
+  assert.match(moments[0]?.detail ?? "", /3 possible placements/);
   assert.match(moments[0]?.detail ?? "", /clears 2 row/);
 });
 
