@@ -1023,7 +1023,7 @@ function renderReplayMoveReview(
   observations: readonly ReplayStackingObservation[],
   downstackEvidence: readonly ReplayDownstackKeyMomentEvidence[] = [],
 ): void {
-  const runReview = buildReplayRunReview(observations, downstackEvidence, 500);
+  const runReview = buildReplayRunReview(observations, downstackEvidence);
   replayMoveReviewEntries = runReview.placements;
   replayKeyMoments = runReview.keyMoments;
   replayKeyMomentNav.hidden = replayKeyMoments.length === 0;
