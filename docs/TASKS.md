@@ -1,3 +1,16 @@
+## 2026-12-27 — PR #25 exact-head validation passed
+
+- [x] Correct the delayed-lock move-number E2E fixture to expect `Executed` for a replay with no expected-result record; leave runtime import behaviour unchanged.
+- [x] Exact-head `290911183ca030c0cc243f6531b045ad3130b0aa`: [UTetris CI #307](https://github.com/sixtoast/Utetris-clean/actions/runs/52123088387) passed simulation/web-input tests, production browser build and **64/64 Chromium E2E**.
+- [x] [Blockfish benchmark #128](https://github.com/sixtoast/Utetris-clean/actions/runs/52123088383) passed; [artifact](https://github.com/sixtoast/Utetris-clean/actions/runs/52123088383/artifacts/17980839124).
+- [ ] Gather more varied real-player Cheese runs across targets, queues, stack states and outcomes.
+- [ ] Human-review multiple actual coaching moments and route demonstrations for fidelity, usefulness, clarity and unsupported claims.
+- [ ] Physically test replay review and route playback on iPhone Safari.
+- [ ] Reconcile CircleCI preference against current GitHub Actions validation without disrupting working CI.
+- PR #25 remains draft/unmerged; no deployment. Downstack coaching remains incomplete; later training stages remain blocked.
+
+---
+
 ## 2026-12-27 — Mobile replay review checks passed
 
 - [x] On tested code head `afa10e629be8104f4619264e9360922a6bd6ab5f`, [UTetris CI #302](https://github.com/sixtoast/Utetris-clean/actions/runs/52118424664) passed simulation/web-input tests, browser build and **63/63 Chromium E2E**.
