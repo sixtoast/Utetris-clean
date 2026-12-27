@@ -59,6 +59,21 @@ test("executes a downstack route through canonical gravity and soft-drop ticks",
   assert.ok(result.ticksAdvanced >= 13, "one soft-drop step must respect its 12-tick cadence");
   assert.ok(result.frames.some((frame) => frame.state.activePiece.y > startingState.activePiece.y));
   assert.ok(result.frames.some((frame) => frame.lockedPiece !== null));
+
+  const alreadyHeld = {
+    ...startingState,
+    dropTiming: {
+      ...startingState.dropTiming,
+      softDropHeld: true,
+      softDropNextTick: startingState.nextTick,
+    },
+  };
+  const heldResult = executeDownstackRouteWithSimulation(alreadyHeld, [step]);
+  assert.equal(heldResult.status, "executable");
+  if (heldResult.status === "executable") {
+    assert.equal(heldResult.ticksAdvanced, 2, "an already-due held soft drop must move once, not wait for a second drop interval");
+    assert.deepEqual(Array.from(heldResult.finalState.board), Array.from(expectedBoard));
+  }
 });
 
 test("rejects a geometric route when its expected landing differs from the canonical lock", () => {

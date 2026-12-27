@@ -1343,7 +1343,7 @@ function renderCoachRouteDemonstration(
   const intro = document.createElement("p");
   intro.id = "replay-coach-route-intro";
   intro.textContent = routeCanBeReplayed
-    ? "Starting from tick " + (sourceTick ?? "—") + ", this route was executed through the same deterministic tick engine as the game. Gravity, soft-drop timing, SRS, lock delay, line clears and Cheese refill were applied, and every lock matched the route witness."
+    ? "Starting from tick " + (sourceTick ?? "—") + ", this route was executed through the same deterministic tick engine as the game. Gravity, soft-drop timing, SRS, lock delay and line clears were applied; any 100L refill used the replay's recorded hole sequence. Every lock matched the route witness."
     : "Starting from tick " + (sourceTick ?? "—") + ", this route did not pass canonical game simulation: " + routeExecutionFailure + " The boards below are a static geometric witness only, not a playable timed route.";
   heading.append(title, intro);
 

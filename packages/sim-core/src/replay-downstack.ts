@@ -1563,8 +1563,8 @@ export function executeDownstackRouteWithSimulation(
       } else if (action === "down") {
         if (!state.dropTiming.softDropHeld) {
           events.push({ tick, seq: sequence++, type: "key_down", control: "soft_drop" });
+          if (!runTick(events)) return fail("The canonical tick budget was exceeded or the run ended while starting soft drop.");
         }
-        if (!runTick(events)) return fail("The canonical tick budget was exceeded or the run ended while starting soft drop.");
         while (state.dropTiming.softDropHeld && state.dropTiming.softDropNextTick !== state.nextTick) {
           const dueTick = state.dropTiming.softDropNextTick;
           if (dueTick === null || dueTick < state.nextTick) {
