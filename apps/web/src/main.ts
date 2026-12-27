@@ -2578,9 +2578,9 @@ function finishCheeseRun(result: NonNullable<ReturnType<typeof getSimulationResu
         });
         const playback = createReplayPlayback(replay, { simulationBuildId: SIMULATION_BUILD_ID, maxDurationTicks: MAX_REPLAY_DURATION_TICKS });
 
-        // Once canonical replay reconstruction and verification succeed, make the
-        // replay exportable immediately. Coaching is optional and must never gate
-        // the player's ability to keep a copy of a verified run.
+        // Once the replay record has passed structural validation, make it exportable.
+        // Full canonical result verification occurs when playback reaches its end.
+        // Coaching is optional and must never gate the player's ability to export.
         lastReplay = replay;
         replayPlayback = playback;
         exportReplayButton.hidden = false;
@@ -2591,7 +2591,7 @@ function finishCheeseRun(result: NonNullable<ReturnType<typeof getSimulationResu
         const replayStart = playback.reset();
         replayPlaybackSnapshot = replayStart;
         replayImportResult.hidden = false;
-        replayImportStatus.textContent = "Live Cheese replay verified against simulation build " + SIMULATION_BUILD_ID + ". The initial garbage field, queue and recorded inputs are reproducible. Export a copy to keep this run.";
+        replayImportStatus.textContent = "Cheese replay captured for simulation build " + SIMULATION_BUILD_ID + ". The seed, challenge and input stream are saved; playback checks the final result when it reaches the end. Export a copy to keep this run.";
 
         // Keep the result screen interactive. Replay reconstruction is complete,
         // but the move-by-move coaching searches are deliberately opt-in: running
@@ -2615,9 +2615,9 @@ function finishCheeseRun(result: NonNullable<ReturnType<typeof getSimulationResu
         replayResultBoardWrap.hidden = false;
         const summary = document.createElement("p");
         summary.className = complete ? "replay-valid" : "replay-partial";
-        summary.textContent = "VERIFIED CHEESE RUN · " + rowsCleared + "/" + rowsTarget + " original garbage rows · " + cellsCleared + " original garbage cells · " + result.piecesLocked + " pieces · " + formatTime(result.elapsedTicks);
+        summary.textContent = "CAPTURED CHEESE RUN · " + rowsCleared + "/" + rowsTarget + " original garbage rows · " + cellsCleared + " original garbage cells · " + result.piecesLocked + " pieces · " + formatTime(result.elapsedTicks);
         replayResultSummary.replaceChildren(summary);
-        replayImportStatus.textContent = "Live Cheese replay verified. Export is ready now. Open View Run Analysis when you want to calculate coaching for this replay.";
+        replayImportStatus.textContent = "Cheese replay captured and export is ready. Playback verifies the final result at the end. Open View Run Analysis when you want coaching for this replay.";
         viewAnalysisButton.hidden = false;
       } catch (error) {
         lastReplay = null;
@@ -3493,10 +3493,10 @@ viewAnalysisButton.addEventListener("click", () => {
         replayPlayback = pending.playback;
         replayPlaybackSnapshot = replayStart;
         renderReplayPlayback(replayStart);
-        replayImportStatus.textContent = "Cheese replay coaching is ready. All observations are tied to this verified replay; geometric opportunities are not move rankings.";
+        replayImportStatus.textContent = "Cheese replay coaching is ready. Observations are tied to the captured replay; playback verifies its final result at the end. Geometric opportunities are not move rankings.";
       } catch (error) {
         console.error("UTetris Cheese replay coaching could not be prepared", error);
-        replayImportStatus.textContent = "The Cheese replay is verified and exportable, but coaching could not be prepared for this run.";
+        replayImportStatus.textContent = "The Cheese replay is captured and exportable, but coaching could not be prepared for this run.";
       } finally {
         viewAnalysisButton.disabled = false;
         viewAnalysisButton.textContent = "VIEW RUN ANALYSIS ↓";
