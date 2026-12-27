@@ -1362,7 +1362,7 @@ function renderCheeseDownstackCoaching(
       practiceObservation.practicePlacements,
     );
     replayCoachPracticeButton.hidden = false;
-    replayCoachPracticeButton.dataset.downstackPracticeTick = String(practiceObservation.tick);
+    replayCoachPracticeButton.dataset.coachPracticeTick = String(practiceObservation.tick);
     replayCoachPracticeButton.textContent = "PRACTISE A CLEAR ROUTE · MOVE " +
       (practiceObservation.tick + 1);
     replayCoachPracticeNote.textContent =
