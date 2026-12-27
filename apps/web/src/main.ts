@@ -2175,7 +2175,7 @@ replayFileInput.addEventListener("change", async () => {
     if (session.snapshot().state.garbageMask !== undefined) {
       const verifiedCheese = session.seek(session.snapshot().durationTicks);
       const downstackObservations = inspectReplayDownstackOpportunities(replay, session, 8);
-      const placementContinuation = inspectReplayPlacementOpportunities(replay, session);
+      const placementContinuation = inspectReplayPlacementOpportunities(replay, session, 8);
       const moveReview = inspectReplayStacking(replay, session);
       const initialCheese = session.reset();
       replayPlayback = session;
@@ -3607,7 +3607,7 @@ viewAnalysisButton.addEventListener("click", () => {
     window.setTimeout(() => {
       try {
         const downstackObservations = inspectReplayDownstackOpportunities(pending.replay, pending.playback, 8);
-        const placementContinuation = inspectReplayPlacementOpportunities(pending.replay, pending.playback);
+        const placementContinuation = inspectReplayPlacementOpportunities(pending.replay, pending.playback, 8);
         const moveReview = inspectReplayStacking(pending.replay, pending.playback);
         renderReplayMoveReview(moveReview.observations, downstackObservations);
         renderCheeseDownstackCoaching(downstackObservations, pending.replay, placementContinuation);
