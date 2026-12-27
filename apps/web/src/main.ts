@@ -1374,15 +1374,21 @@ function renderCheeseDownstackCoaching(
     replayResultBoardWrap.scrollIntoView({ behavior: "smooth", block: "center" });
   };
 
-  if (focusObservation.practiceState && focusObservation.practicePlacements) {
+  const practiceObservation = focusObservation.practiceState && focusObservation.practicePlacements
+    ? focusObservation
+    : observations.find(observation => observation.practiceState && observation.practicePlacements);
+  if (practiceObservation?.practiceState && practiceObservation.practicePlacements) {
     const practiceScenario = createReplayDownstackScenario(
-      focusObservation.practiceState,
-      focusObservation.tick,
-      focusObservation.practicePlacements,
+      practiceObservation.practiceState,
+      practiceObservation.tick,
+      practiceObservation.practicePlacements,
     );
     replayCoachPracticeButton.hidden = false;
-    replayCoachPracticeButton.textContent = "PRACTISE THE " +
-      focusObservation.practicePlacements + "-PIECE CLEAR ROUTE";
+    replayCoachPracticeButton.textContent = "PRACTISE A CLEAR ROUTE · MOVE " +
+      (practiceObservation.tick + 1);
+    replayCoachPracticeNote.textContent =
+      "Starts from the board after move " + (practiceObservation.tick + 1) +
+      " and uses the actual upcoming pieces from your replay.";
     replayCoachPracticeNote.hidden = false;
     replayCoachPracticeButton.onclick = () => {
       startTrainingScenario(practiceScenario, sourceReplay);
