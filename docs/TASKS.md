@@ -463,3 +463,8 @@ The owner confirmed that PR #23's deployed fix still leaves both Cheese result a
 The follow-up keeps the verified replay export and retry controls out of the synchronous coaching-analysis path. Cheese replay coaching is now prepared only after the player explicitly selects **VIEW RUN ANALYSIS**; the verified replay summary/playback and export remain available first. The focused E2E journey now uses a Playwright context with mobile emulation and touchscreen taps rather than desktop-style clicks.
 
 This is a targeted hypothesis-driven correction, not proof of an iPhone fix. Exact-head CI, production build, browser E2E and physical iPhone Safari verification remain pending. Do not merge or deploy until the exact PR head passes CI and the owner can retest the live result screen.
+
+
+### Owner observation: challenge-length-specific delay
+
+The owner reports that the frozen result screen and missing replay reproduce on Cheese 10L and 100L, while 18L eventually recovers and displays the updated result. This supports a workload-sensitive main-thread blocking hypothesis but does not prove it. The PR #24 mobile touchscreen regression journey now covers 10L, 18L and 100L separately, requiring replay export and same-challenge retry on each.
