@@ -1,3 +1,13 @@
+## 2026-12-27 — correct already-due soft-drop tick regression (PR #25)
+
+- Exact-head CI run [#52100056793](https://github.com/sixtoast/Utetris-clean/actions/runs/52100056793) failed in simulation/web-input tests: 567/568 tests passed; browser build and Chromium E2E were skipped.
+- The sole failure was an incorrect test expectation, not an executor defect. Its fixture begins with soft drop already held and due on the starting tick. The first requested drop therefore consumes tick 0 immediately; the second occurs 12 ticks later; the final hard drop advances one more tick. Total: 14 ticks, not 26.
+- Kept the stronger behavioural assertions: exactly two soft-drop attempts, exactly 12 ticks between them, and exact resulting board. Updated only the total tick expectation and documented why the first cadence wait is absent.
+- Test correction committed on `feat/visual-first-replay-review`: `c44aa0d622b0de602f2c850c65cc101a6a9863e8`. Exact-head CI has not yet run on this commit.
+- PR #25 remains draft/open/unmerged. No merge or production deployment. Downstack remains incomplete; next validation is exact-head CI, then add the outstanding gravity, lock-delay, multi-piece progression and exact 100L refill execution fixtures.
+ 
+---
+
 ## 2026-12-27 — canonical route execution prototype in progress (PR #25)
 
 - Repository: `sixtoast/Utetris-clean`; active branch: `feat/visual-first-replay-review`; [PR #25](https://github.com/sixtoast/Utetris-clean/pull/25) remains draft, open and unmerged.
