@@ -3346,3 +3346,11 @@ The owner clarified that the result-screen freeze is most persistent on 10L and 
 - The new 10L real-player sampled-alternative practice journey passed, including start from the pre-lock position, one canonical placement and return to the review.
 - The 100L downstack test failed because it assumed the visual practice CTA and the independent downstack drill evidence referred to the same tick. The selected visual CTA can now represent a sampled alternative while the downstack drill remains a separate action. Corrected the test to click its own downstack evidence rather than coupling the two.
 - Exact-head CI must run again. No local tests, merge, production deployment or physical iPhone test are claimed.
+
+
+### Exact-head validation — PR #25 run 52041107657
+
+- Passed on commit `2ac97cc9caeb1eb06c4d7556619578878e9b4878`: simulation/web-input tests, browser production build and 60/60 Chromium E2E tests.
+- The real-player 10L journey passed with sampled-alternative practice from the exact pre-lock state and return to review. The 100L downstack practice test passed after its selector was decoupled from the separate visual alternative-practice CTA.
+- Cloudflare Pages PR preview check passed. No production deployment or merge occurred; no physical iPhone Safari testing of the visual review is claimed.
+- PR #25 remains draft. Next: human review and varied 10L/18L/100L replay validation; downstack coaching is not complete.

@@ -1282,3 +1282,11 @@ PR #25 (`feat/visual-first-replay-review`) is the active draft for visual-first 
 - Exact-head run `52040552213` passed simulation/web-input tests and the browser production build. Chromium E2E passed 59/60 tests.
 - The new real-player 10L review and sampled-alternative practice journey passed. The single 100L failure was a test assumption: it tried to pair the visual alternative CTA with downstack practice evidence at the same tick, although these are separate practice paths. The test now selects the downstack evidence directly for its downstack-specific assertion.
 - Re-run exact-head CI. PR #25 remains draft/unmerged and preview-only. The Vercel status check remains rate-limited; the Cloudflare Pages preview check succeeded. No production deployment was initiated for PR #25.
+
+
+## 2026-12-27 — PR #25 exact-head validation passed
+
+- Exact-head GitHub Actions run [#52041107657](https://github.com/sixtoast/Utetris-clean/actions/runs/52041107657) passed on `2ac97cc9caeb1eb06c4d7556619578878e9b4878`: simulation/web-input tests, browser production build and all 60 Chromium E2E tests.
+- The 10L real-player browser journey passed, including the sampled-alternative practice flow from the exact pre-lock state and return to the review. The 100L downstack journey also passed after separating its evidence action from the visual alternative-practice CTA.
+- The Cloudflare Pages pull-request preview check passed. This is preview validation only; no production deployment, merge or physical iPhone Safari test is claimed.
+- PR #25 remains draft/unmerged. Remaining downstack work is varied 10L/18L/100L replay review, human assessment of explanations and defining the completion standard. Do not move to finesse until that standard is met.

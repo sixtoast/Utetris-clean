@@ -501,3 +501,8 @@ Use the owner's uploaded `utetris-cheese-failed-2026-12-27T01-03-00-026Z.json` a
 ### Latest CI correction
 
 Run `52040552213` passed simulation/web-input tests and the browser build; 59/60 Chromium E2E tests passed. The 100L failure was a test-only selector assumption that visual alternative practice and downstack practice must share a tick. The test now validates the downstack drill through its own evidence button. Re-run exact-head CI before considering the PR complete.
+
+
+### PR #25 exact-head CI result
+
+Run [#52041107657](https://github.com/sixtoast/Utetris-clean/actions/runs/52041107657) passed on `2ac97cc9caeb1eb06c4d7556619578878e9b4878`: simulation/web-input tests, production browser build and 60/60 Chromium E2E. The Cloudflare Pages PR preview check passed. Next: human-review the real-player analysis and validate varied Cheese replays; do not mark downstack complete or move to finesse yet.
