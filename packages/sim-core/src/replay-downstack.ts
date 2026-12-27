@@ -8,7 +8,7 @@ import type { PieceState } from "./pieces.ts";
 import type { Piece } from "./randomiser.ts";
 import type { SimulationState } from "./simulation.ts";
 
-export const MAX_REPLAY_DOWNSTACK_SAMPLE = 12;
+export const MAX_REPLAY_DOWNSTACK_SAMPLE = 32;
 
 export type GarbageOpening = {
   /** Zero-based row index from the top of the 40-row simulation board. */
