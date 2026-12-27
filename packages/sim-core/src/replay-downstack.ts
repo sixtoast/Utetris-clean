@@ -121,8 +121,10 @@ export type ReplayDownstackOpportunity = {
   threePieceRecovery: ThreePieceRecoveryOpportunity | null;
   /** Four-/five-piece fallback witness, searched only when shorter routes were not found. */
   multiPieceRoute: MultiPieceDownstackRouteResult | null;
-  /** Exact post-lock state from this replay, offered only when a bounded geometric clear witness exists. */
+  /** Exact post-lock state for practising a one-/two-/three-piece witness. */
   practiceState: SimulationState | null;
+  /** Exact starting state for replaying a found four-/five-piece route input path. */
+  routeStartState: SimulationState | null;
   /** Maximum piece placements needed by the observed one-, two- or three-piece witness. */
   practicePlacements: 1 | 2 | 3 | null;
   status: "available" | "run-ended";
@@ -1420,6 +1422,7 @@ export function inspectReplayDownstackOpportunities(
           threePieceRecovery,
           multiPieceRoute,
           practiceState: practicePlacements === null ? null : after.state,
+          routeStartState: multiPieceRoute?.status === "found" ? after.state : null,
           practicePlacements,
           status: nextPiece ? "available" : "run-ended",
         });
