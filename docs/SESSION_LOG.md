@@ -1,3 +1,16 @@
+## 2026-12-27 — PR #25 exact-head CI and Blockfish benchmark passed
+
+- Continued on existing `feat/visual-first-replay-review`; no new branch created.
+- Polled exact PR source head `e92f39be5f7615422c9ba0a6887ca2512d4ec4b8`. UTetris CI run [#292](https://github.com/sixtoast/Utetris-clean/actions/runs/52108116999) completed successfully: simulation-core, web-input and Blockfish-adapter tests passed; Vite production build passed; Chromium E2E passed **61/61**.
+- Read the CI job log. The 61 browser tests include the owner's real 10L Cheese replay review (307/307 placements, multiple key moments, whole-run metrics and route panel), 390×844 route-panel layout/control checks, deferred analysis discarded after immediate retry, and touchscreen-emulated Cheese 10L/18L/100L export/retry.
+- Pinned Blockfish benchmark [#114](https://github.com/sixtoast/Utetris-clean/actions/runs/52108116992) completed successfully through solver build, three-seed 100L corpus generation, comparisons and coverage/report steps. This is synthetic offline comparison evidence, not proof of optimality or human coaching quality.
+- Updated PR #25's description to replace stale pending-CI claims with the exact-head evidence and remaining acceptance gaps. PR remains draft/open/unmerged.
+- Human review of multiple moments, consented real-player 18L/100L and broader varied-run samples, and physical iPhone Safari route playback remain outstanding. Downstack is not complete.
+- CI provider discrepancy recorded: exact-head run used GitHub Actions despite the CircleCI preference; existing `.circleci/config.yml` was inspected, but no CI workflow/provider configuration was changed without confirming the active integration and preserving a working validation path.
+- No local test run, merge or production deployment is claimed.
+
+---
+
 ## 2026-12-27 — narrow-screen route review and stale Cheese analysis validated
 
 - Continued on the existing `feat/visual-first-replay-review` branch and PR #25; no new branch created.
