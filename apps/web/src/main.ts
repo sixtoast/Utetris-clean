@@ -285,6 +285,18 @@ ROOT.innerHTML = `
           <label id="replay-scrub-label" class="replay-scrub-label" for="replay-scrub">SCRUB REPLAY</label>
           <input id="replay-scrub" class="replay-scrub" type="range" min="0" max="1" value="0" step="1" disabled />
           <div id="replay-result-board-wrap" class="replay-result-board-wrap"><span class="control-group-label">REPLAY PLAYFIELD · VISIBLE 20 ROWS</span><div id="replay-result-board" class="replay-result-board" role="img" aria-label="Replay final board"></div></div>
+          <section id="replay-coach-visual-summary" class="replay-coach-visual-summary" aria-labelledby="replay-coach-visual-title" hidden>
+            <p id="replay-coach-run-recap" class="replay-coach-run-recap"></p>
+            <div class="replay-coach-visual-heading"><span class="eyebrow">YOUR RUN REVIEW</span><h3 id="replay-coach-visual-title">Reviewing your run</h3><p id="replay-coach-visual-copy"></p></div>
+            <div class="replay-coach-next-step"><strong>WHAT TO TRY</strong><p id="replay-coach-visual-next"></p></div>
+            <div id="replay-coach-visual-boards" class="replay-coach-visual-boards" aria-label="Your placement compared with a possible alternative"></div>
+            <p class="replay-coach-visual-caveat">The comparison shows reachable board outcomes and the next piece's options. It does not automatically make an alternative the best move.</p>
+            <div class="replay-coach-visual-actions">
+              <button id="replay-coach-jump" class="secondary-button" type="button">SHOW THIS MOVE</button>
+              <button id="replay-coach-practice" class="primary-button" type="button" hidden>PRACTISE THIS CLEAR ROUTE</button>
+            </div>
+            <p id="replay-coach-practice-note" class="replay-coach-visual-caveat" hidden>Practice starts from the board after the highlighted move and uses the replay's actual upcoming pieces.</p>
+          </section>
           <section id="replay-move-review" class="replay-move-review" aria-labelledby="replay-move-review-title" hidden>
             <div class="replay-move-review-heading"><div><span class="eyebrow">INTERACTIVE COACHING</span><h3 id="replay-move-review-title">Move-by-move review</h3></div><span id="replay-move-review-count" class="controls-note"></span></div>
             <div class="replay-move-review-coach" aria-live="polite">
@@ -333,18 +345,7 @@ ROOT.innerHTML = `
               <p id="replay-coach-feedback-status" class="replay-coach-feedback-status" role="status" aria-live="polite">Select a placement to review its explanation.</p>
             </section>
           </section>
-          <section id="replay-coach-visual-summary" class="replay-coach-visual-summary" aria-labelledby="replay-coach-visual-title" hidden>
-            <p id="replay-coach-run-recap" class="replay-coach-run-recap"></p>
-            <div class="replay-coach-visual-heading"><span class="eyebrow">YOUR RUN REVIEW</span><h3 id="replay-coach-visual-title">Reviewing your run</h3><p id="replay-coach-visual-copy"></p></div>
-            <div class="replay-coach-next-step"><strong>WHAT TO TRY</strong><p id="replay-coach-visual-next"></p></div>
-            <div id="replay-coach-visual-boards" class="replay-coach-visual-boards" aria-label="Your placement compared with a possible alternative"></div>
-            <p class="replay-coach-visual-caveat">The comparison shows reachable board outcomes and the next piece's options. It does not automatically make an alternative the best move.</p>
-            <div class="replay-coach-visual-actions">
-              <button id="replay-coach-jump" class="secondary-button" type="button">SHOW THIS MOVE</button>
-              <button id="replay-coach-practice" class="primary-button" type="button" hidden>PRACTISE THIS CLEAR ROUTE</button>
-            </div>
-            <p id="replay-coach-practice-note" class="replay-coach-visual-caveat" hidden>Practice starts from the board after the highlighted move and uses the replay's actual upcoming pieces.</p>
-          </section>
+          
           <details id="replay-advanced-analysis" class="replay-advanced-details">
             <summary>ADVANCED ANALYSIS · METRICS AND ROUTE EVIDENCE</summary>
             <div id="replay-analytics" class="replay-analytics" aria-label="Replay analytics"></div>

@@ -1838,6 +1838,13 @@ test("reviews the owner's real 10L Cheese replay with a plain-language recap", a
   await expect(page.locator("#replay-import-status")).toContainText("Verified Cheese replay owner-10l-cheese.json", { timeout: 45_000 });
   await expect(page.locator("#replay-coach-visual-summary")).toBeVisible();
   await expect(page.locator("#replay-coach-run-recap")).toContainText("7 of 10 original garbage rows");
+  const visualSummaryPrecedesMoveReview = await page.evaluate(() => {
+    const summary = document.querySelector("#replay-coach-visual-summary");
+    const moveReview = document.querySelector("#replay-move-review");
+    return Boolean(summary && moveReview &&
+      (summary.compareDocumentPosition(moveReview) & Node.DOCUMENT_POSITION_FOLLOWING));
+  });
+  expect(visualSummaryPrecedesMoveReview).toBe(true);
   await expect(page.locator("#replay-coach-visual-title")).not.toBeEmpty();
   await expect(page.locator("#replay-coach-visual-next")).not.toBeEmpty();
   await expect(page.locator("#replay-advanced-analysis")).not.toHaveAttribute("open", "");
