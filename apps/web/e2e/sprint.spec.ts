@@ -2066,15 +2066,17 @@ test("replay placement comparison renders the observed board and concrete altern
 });
 
 
-test("mobile Cheese result actions retry the same run and export the verified replay", async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
+test("mobile Cheese result actions retry the same run and export the verified replay", async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true });
+  const page = await context.newPage();
+  try {
   const fixture = JSON.parse(readFileSync(
     new URL("../../../docs/fixtures/replay-40line-sprint40-v0.1.json", import.meta.url),
     "utf8",
   )) as { seed_words_hex: string[] };
 
-  await page.locator("#mode-cheese-button").click();
-  await page.locator("#cheese-100-button").click();
+  await page.locator("#mode-cheese-button").tap();
+  await page.locator("#cheese-100-button").tap();
   await page.evaluate(({ seed, events }) => {
     const api = (window as Window & {
       __UTETRIS_E2E__?: {
@@ -2092,21 +2094,25 @@ test("mobile Cheese result actions retry the same run and export the verified re
     })),
   });
 
-  await page.locator("#start-button").click();
+  await page.locator("#start-button").tap();
   await expect(page.locator("#run-status")).toHaveText("TOP OUT", { timeout: 10_000 });
   const retry = page.locator("#start-button");
   await expect(retry).toHaveText(/RUN IT BACK/);
   const overlayExport = page.locator("#overlay-export-replay-button");
   await expect(overlayExport).toBeVisible({ timeout: 10_000 });
+  await expect(page.locator("#view-analysis-button")).toBeVisible();
 
   const downloadPromise = page.waitForEvent("download");
-  await overlayExport.click();
+  await overlayExport.tap();
   const download = await downloadPromise;
   expect(download.suggestedFilename()).toMatch(/^utetris-cheese-/);
 
-  await retry.click();
+  await retry.tap();
   await expect(page.locator("#run-status")).toHaveText("RUNNING");
   await expect(page.locator("#game-overlay")).toBeHidden();
   await expect(overlayExport).toBeHidden();
   await expect(page.locator("#new-challenge-button")).toBeHidden();
+  } finally {
+    await context.close();
+  }
 });
