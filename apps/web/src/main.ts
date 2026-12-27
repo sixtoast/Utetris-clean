@@ -1216,6 +1216,7 @@ function renderReplayMoveReviewAlternatives(selected: ReplayMoveReview | null): 
 function renderCheeseDownstackCoaching(
   observations: ReturnType<typeof inspectReplayDownstackOpportunities>,
   sourceReplay: ReplayRecord,
+  placementResults: ReturnType<typeof inspectReplayPlacementOpportunities> = [],
 ): void {
   replayAnalyticsElement.replaceChildren();
   replayCoachVisualSummary.hidden = false;
@@ -1247,11 +1248,16 @@ function renderCheeseDownstackCoaching(
     return;
   }
 
-  const noImmediateClear = observations.filter((observation) =>
+  const comparableTicks = new Set(placementResults
+    .filter(result => result.continuation?.observedPlacement !== null && result.continuation?.observedPlacement !== undefined)
+    .map(result => result.tick));
+  const comparableObservations = observations.filter(observation => comparableTicks.has(observation.tick));
+  const focusPool = comparableObservations.length > 0 ? comparableObservations : observations;
+  const noImmediateClear = focusPool.filter((observation) =>
     observation.nextPiece !== null && observation.nextPiece.placementsClearingGarbage === 0,
   );
-  const changedOpenings = observations.filter((observation) => observation.openingChanges.length > 0);
-  const alternativesWithMoreOptions = observations.filter((observation) =>
+  const changedOpenings = focusPool.filter((observation) => observation.openingChanges.length > 0);
+  const alternativesWithMoreOptions = focusPool.filter((observation) =>
     (observation.placementImpact?.alternativeLandingsWithMoreOptions ?? 0) > 0,
   );
   const blockedAndNoClear = noImmediateClear.find((observation) =>
@@ -1263,7 +1269,7 @@ function renderCheeseDownstackCoaching(
   const recoveryFocus = noImmediateClear.find((observation) =>
     observation.threePieceRecovery?.example !== null && observation.threePieceRecovery?.example !== undefined,
   );
-  const multiPieceFocus = observations.find((observation) =>
+  const multiPieceFocus = focusPool.find((observation) =>
     observation.multiPieceRoute?.status === "found" &&
     (observation.multiPieceRoute.route?.length ?? 0) >= 4,
   );
@@ -1271,7 +1277,7 @@ function renderCheeseDownstackCoaching(
   const noClearFocus = noImmediateClear[0];
   const openingFocus = changedOpenings[0];
   const focusObservation = blockedAndNoClear ?? alternativeFocus ?? setupFocus ??
-    recoveryFocus ?? multiPieceFocus ?? noClearFocus ?? openingFocus ?? observations[0];
+    recoveryFocus ?? multiPieceFocus ?? noClearFocus ?? openingFocus ?? focusPool[0] ?? observations[0];
 
   replayCoachFocusTick = focusObservation.tick;
 
@@ -2180,7 +2186,7 @@ replayFileInput.addEventListener("change", async () => {
         multiLineClearDrillElement, hardDropDrillElement, dasArrDrillElement,
         cleanStackDrillElement, softDropDrillElement,
       ]) element.hidden = true;
-      renderCheeseDownstackCoaching(downstackObservations, replay);
+      renderCheeseDownstackCoaching(downstackObservations, replay, placementContinuation);
       renderPlacementContinuation(placementContinuation);
       const summary = document.createElement("p");
       summary.className = verifiedCheese.result?.status === "complete" ? "replay-valid" : "replay-partial";
@@ -3604,7 +3610,7 @@ viewAnalysisButton.addEventListener("click", () => {
         const placementContinuation = inspectReplayPlacementOpportunities(pending.replay, pending.playback);
         const moveReview = inspectReplayStacking(pending.replay, pending.playback);
         renderReplayMoveReview(moveReview.observations, downstackObservations);
-        renderCheeseDownstackCoaching(downstackObservations, pending.replay);
+        renderCheeseDownstackCoaching(downstackObservations, pending.replay, placementContinuation);
         renderPlacementContinuation(placementContinuation);
         const replayStart = pending.playback.reset();
         replayPlayback = pending.playback;
