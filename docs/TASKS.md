@@ -483,3 +483,8 @@ Simulation/web-input tests passed (88 tests) and the production browser build pa
 ### PR #24 accuracy correction — replay capture versus verification
 
 The latest exact-head CI run `52032098601` passed, including the 10L/18L/100L touchscreen-emulated journeys. Code review found that `createReplayPlayback()` validates the replay envelope and creates its initial state, but does not execute the event stream to the terminal tick. The Cheese result UI therefore must say **captured**, not **verified**, until playback reaches the end and `expectedResultVerified` becomes true. The result path still exposes export after structural validation; this wording correction does not claim full replay verification or physical iPhone Safari success. PR #24 remains open and unmerged pending a fresh exact-head CI run for this correction and owner device retest.
+
+
+## Visual-first replay review — PR #25
+
+Use the owner's uploaded `utetris-cheese-failed-2026-12-27T01-03-00-026Z.json` as the first real-player case. The branch re-executes the replay through UTetris's canonical engine, checks terminal result and final board, and inspects eight replay positions for downstack evidence. The visual summary presents the run result and one focus position; board comparisons must be tied to that same tick. Detailed metrics stay in the closed advanced section. Practice is only offered from the exact focus position when a reproducible route exists. Exact-head CI is running on the latest branch commit; no production deployment is requested. Downstack is not complete and finesse remains blocked.
