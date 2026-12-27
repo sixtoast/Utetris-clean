@@ -544,3 +544,8 @@ Run `52040552213` passed simulation/web-input tests and the browser build; 59/60
 ### PR #25 exact-head CI result
 
 Run [#52041107657](https://github.com/sixtoast/Utetris-clean/actions/runs/52041107657) passed on `2ac97cc9caeb1eb06c4d7556619578878e9b4878`: simulation/web-input tests, production browser build and 60/60 Chromium E2E. The Cloudflare Pages PR preview check passed. Next: human-review the real-player analysis and validate varied Cheese replays; do not mark downstack complete or move to finesse yet.
+
+## PR #25 — canonical route execution regression follow-up
+
+The exact-head CI run `52100056793` failed one assertion in the held-soft-drop fixture (567/568 simulation tests passed; browser build and E2E were skipped). The fixture starts with soft drop already due on the initial tick, so the first drop does not incur a 12-tick wait. The second drop is 12 ticks later and hard drop takes one more tick: 14 total, not 26. The test now expects 14 while retaining checks for exactly two drops, 12-tick spacing and the exact resulting board. Correction commit: `c44aa0d622b0de602f2c850c65cc101a6a9863e8`. Exact-head CI is pending. Continue on the same branch; do not merge/deploy or move on from downstack.
+
