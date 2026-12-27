@@ -1,3 +1,16 @@
+## 2026-12-27 — PR #25 mobile layout regression checks passed
+
+- Continued on existing branch `feat/visual-first-replay-review`; no new branch.
+- Tested code head: `afa10e629be8104f4619264e9360922a6bd6ab5f`.
+- Added 390×844 layout assertions to the real-player 18L and 100L browser review tests: the review panel must stay inside the viewport, document width must not exceed viewport width, and the move list must not introduce horizontal overflow.
+- [UTetris CI #302](https://github.com/sixtoast/Utetris-clean/actions/runs/52118424664) passed simulation/web-input tests, production build and **63/63 Chromium E2E**. Logs show the 10L, 18L and 100L whole-run review tests all passed; the 18L/100L tests include the phone-sized assertions.
+- [Blockfish benchmark #123](https://github.com/sixtoast/Utetris-clean/actions/runs/52118424671) passed its pinned solver build, three-seed 100L corpus generation, comparison, coverage/report and artifact upload. [Artifact](https://github.com/sixtoast/Utetris-clean/actions/runs/52118424671/artifacts/17979697621).
+- Browser automation is not physical iPhone Safari testing. No local test or device test is claimed. No merge or deployment.
+- CircleCI configuration is present, but live project integration/status has not been confirmed; current exact-head evidence is GitHub Actions.
+- Downstack coaching remains incomplete. Need more diverse human runs and human review of the explanations/routes before completion.
+
+---
+
 ## 2026-12-27 — PR #25 exact-head CI #299 and Blockfish #120 passed
 
 - Continued on existing branch `feat/visual-first-replay-review`; no new branch. PR #25 remains draft/open/unmerged.
