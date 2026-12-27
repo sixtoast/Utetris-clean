@@ -1485,6 +1485,7 @@ test("clean-stacking drill passes only when a confirmed lock does not add holes"
   await expect(page.locator("#clean-stack-drill-feedback")).toContainText("Across all 1 eligible placements, accumulated per-placement changes");
   await expect(page.locator("#clean-stack-drill-feedback")).toContainText("aggregate height +");
   await expect(page.locator("#clean-stack-drill-feedback")).toContainText("not a complete stacking assessment or skill rating");
+  await page.locator("#replay-advanced-placement > summary").click();
   await expect(page.locator("#placement-continuation-status")).toHaveText("GEOMETRIC CONTINUATION · 1 / 1 SAMPLED LOCKS");
   await expect(page.locator("#placement-continuation-feedback")).toContainText("next ");
   await expect(page.locator("#placement-continuation-feedback")).toContainText("not ranked moves");
