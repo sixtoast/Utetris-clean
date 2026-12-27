@@ -1,3 +1,16 @@
+## 2026-12-27 — Mobile replay review checks passed
+
+- [x] On tested code head `afa10e629be8104f4619264e9360922a6bd6ab5f`, [UTetris CI #302](https://github.com/sixtoast/Utetris-clean/actions/runs/52118424664) passed simulation/web-input tests, browser build and **63/63 Chromium E2E**.
+- [x] Real-player 18L and 100L replay review tests now exercise 390×844: review panel remains within viewport, no document horizontal overflow, and move list has no horizontal overflow.
+- [x] [Blockfish benchmark #123](https://github.com/sixtoast/Utetris-clean/actions/runs/52118424671) passed and published [its report artifact](https://github.com/sixtoast/Utetris-clean/actions/runs/52118424671/artifacts/17979697621).
+- [ ] Physically test replay review and route playback on iPhone Safari.
+- [ ] Human-review multiple coaching moments/routes for fidelity, usefulness and unsupported claims.
+- [ ] Gather more varied real-player Cheese runs across targets, queues and outcomes.
+- [ ] Reconcile CI provider preference: CircleCI configuration exists, while current PR validation is running on GitHub Actions. Inspect actual CircleCI project integration before changing workflows.
+- Keep PR #25 draft/unmerged; no deployment. Downstack coaching remains incomplete; later training stages remain blocked.
+
+---
+
 ## 2026-12-27 — PR #25 exact-head validation complete
 
 - [x] Latest code head `732112efc550b7b5c0f598e46e05b3a5284ee7ef`: [UTetris CI #299](https://github.com/sixtoast/Utetris-clean/actions/runs/52112866457) passed simulation/web-input tests, production build and **63/63 Chromium E2E**.
