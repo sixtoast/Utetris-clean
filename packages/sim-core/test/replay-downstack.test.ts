@@ -6,6 +6,7 @@ import { executeDownstackRouteWithSimulation, type DownstackRouteStep, getDownst
 import { createReplayPlayback, REPLAY_SCHEMA_VERSION, type ReplayRecord } from "../src/replay.ts";
 import { CHEESE_RACE_GARBAGE_GENERATOR_VERSION, pushCheeseGarbageRow } from "../src/cheese-garbage.ts";
 import { advanceSimulationTickWithTransitions, createCheeseRaceSimulation, createCheeseSimulation, createSimulation, RANDOMISER_VERSION, RULESET_ID, RULESET_VERSION, type SimulationEvent, type SimulationState } from "../src/simulation.ts";
+import { pieceCells } from "../src/pieces.ts";
 import type { SeedWordsHex } from "../src/randomiser.ts";
 
 const seed = ["12345678", "9abcdef0", "0badf00d", "c001d00d"] as unknown as SeedWordsHex;
