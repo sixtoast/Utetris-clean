@@ -1235,8 +1235,8 @@ A new canonical replay integration test covers HOLD → clockwise rotation and c
 - Source review only. No solver was executed or benchmarked; no code/dependency integration and no exact-head validation occurred.
 
 
-## 2026-12-27 — Cheese result actions follow-up
+## 2026-12-27 — Cheese result actions merged
 
-- The owner reported that the mobile Cheese `RUN IT BACK` action did not restart the run and that `EXPORT REPLAY` was absent from the result overlay.
-- Follow-up implementation makes Cheese retry an explicit same-seed action and exposes a verified replay for export before optional coaching inspection. Coaching failure must not invalidate or hide a verified replay.
-- A 390×844 mobile browser regression journey now taps both actions, checks the replay download name, and verifies the new run starts. Exact-head CI and physical iPhone validation are pending; this is not merged or deployed.
+- PR #23 (`fix/cheese-result-actions`) was squash-merged to `main` at `46a286d805358aea003e7fa7a48a891aaba1b998` after exact-head GitHub Actions passed simulation/web-input tests, browser production build and Chromium E2E.
+- Cheese retry now explicitly restarts the same seeded challenge. Canonically verified replay export is exposed before optional coaching inspection, so a coaching failure does not discard a valid replay.
+- The 390×844 Chromium regression journey verified retry and replay download. No local tests or physical iPhone test were run. No production deployment has been performed; owner approval is still required.
