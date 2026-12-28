@@ -1,19 +1,3 @@
-## 2026-12-29 — Finesse Foundations isolated implementation awaiting valid test execution
-
-- **Repository:** `sixtoast/Utetris-clean`; branch `feat/finesse-foundations`; PR [#26](https://github.com/sixtoast/Utetris-clean/pull/26) is open, draft and mergeable.
-- **Current source head before this documentation checkpoint:** `860e4f2c2c02f4bffade1e827e0f6347c2660db2`.
-- **Owner decision:** finesse training is authorised to proceed concurrently with Downstack. This is an explicit exception to the normal sequencing gate, not a declaration that Downstack is complete. Keep the branches and source changes isolated.
-- **Scope review:** the PR currently changes only `apps/web/e2e/finesse.spec.ts`, `apps/web/index.html`, `apps/web/src/finesse-scenarios.ts`, `apps/web/src/finesse-training.ts`, `apps/web/test/finesse-scenarios.test.ts` and `docs/FINESSE_TRAINING_PLAN.md`. No main game loop, shared simulation/input module, replay review or Downstack implementation is changed.
-- **Implemented:** first guided T-piece open-field lesson; target generated and verified through canonical simulation; exact four-cell lock check; keyboard/touch controls; isolated modal input capture; retry and versioned local attempt/pass history. No speed score or optimality claim.
-- **Tests:** focused unit tests and keyboard/touch Playwright E2E have been authored. They have **not** been executed locally or validated in CI.
-- **CI constraints:** repository records say CircleCI usage is exhausted. The GitLab Beta mirror project currently has no matching Finesse branch; its latest validation pipeline failed immediately with `ci_quota_exceeded` before a runner started. Do not treat that as a test failure or passing evidence. A GitHub Actions run exists but is not accepted as project CI because UTetris instructions prohibit using GitHub Actions.
-- **Environment:** a local clone attempt was blocked because this execution environment could not resolve `github.com`; no local test result is claimed.
-- **Preview:** Vercel status for the source head was `success` and its preview deployment reached `READY`; this proves preview build availability only, not test correctness. Preview: https://utetris-clean-qzdk7h5qi-sixtoast1.vercel.app.
-- **Not done:** no merge, no production deployment, no physical iPhone Safari test. No paid service was used.
-- **Next:** obtain an approved no-cost runner or local execution path, run the focused unit test, browser build and keyboard/touch E2E on the exact updated head, fix failures, then review the final diff. Do not expand lesson coverage until this first milestone is validated. Downstack work must continue independently.
-
----
-
 ## Authoritative current status — 2026-12-27 (mobile post-run fix merged; Cloudflare production deployed)
 
 - **Repository:** `sixtoast/Utetris-clean`; `main` includes merge commit `55c5ded13a0366823ce54004fa3c416ec0ba71e0` (PR #21).
@@ -1276,3 +1260,19 @@ PR #24 (`fix/cheese-result-actions`) is still open and unmerged. Its initial exa
 - Review of `packages/sim-core/src/replay.ts` confirmed that `createReplayPlayback()` validates the replay structure and constructs the initial state, but canonical result verification only occurs after playback reaches `duration_ticks` and `assertReplayExpectedResult()` succeeds.
 - Corrected the Cheese result copy and E2E assertions to call the record **captured** until terminal playback verifies it. This avoids claiming full canonical replay verification before it has run.
 - A follow-up commit is now being validated by CI. PR #24 remains open/unmerged. Chromium touchscreen emulation is not physical iPhone Safari testing; no production deployment or merge has occurred.
+
+---
+
+## 2026-12-29 — Finesse Foundations isolated implementation awaiting valid test execution
+
+- **Repository:** `sixtoast/Utetris-clean`; branch `feat/finesse-foundations`; PR [#26](https://github.com/sixtoast/Utetris-clean/pull/26) is open, draft and mergeable.
+- **Current source head before this documentation checkpoint:** `860e4f2c2c02f4bffade1e827e0f6347c2660db2`.
+- **Owner decision:** finesse training is authorised to proceed concurrently with Downstack. This is an explicit exception to the normal sequencing gate, not a declaration that Downstack is complete. Keep the branches and source changes isolated.
+- **Scope review:** the PR currently changes only `apps/web/e2e/finesse.spec.ts`, `apps/web/index.html`, `apps/web/src/finesse-scenarios.ts`, `apps/web/src/finesse-training.ts`, `apps/web/test/finesse-scenarios.test.ts` and `docs/FINESSE_TRAINING_PLAN.md`. No main game loop, shared simulation/input module, replay review or Downstack implementation is changed.
+- **Implemented:** first guided T-piece open-field lesson; target generated and verified through canonical simulation; exact four-cell lock check; keyboard/touch controls; isolated modal input capture; retry and versioned local attempt/pass history. No speed score or optimality claim.
+- **Tests:** focused unit tests and keyboard/touch Playwright E2E have been authored. They have **not** been executed locally or validated in CI.
+- **CI constraints:** repository records say CircleCI usage is exhausted. The GitLab Beta mirror project currently has no matching Finesse branch; its latest validation pipeline failed immediately with `ci_quota_exceeded` before a runner started. Do not treat that as a test failure or passing evidence. A GitHub Actions run exists but is not accepted as project CI because UTetris instructions prohibit using GitHub Actions.
+- **Environment:** a local clone attempt was blocked because this execution environment could not resolve `github.com`; no local test result is claimed.
+- **Preview:** Vercel status for the source head was `success` and its preview deployment reached `READY`; this proves preview build availability only, not test correctness. Preview: https://utetris-clean-qzdk7h5qi-sixtoast1.vercel.app.
+- **Not done:** no merge, no production deployment, no physical iPhone Safari test. No paid service was used.
+- **Next:** obtain an approved no-cost runner or local execution path, run the focused unit test, browser build and keyboard/touch E2E on the exact updated head, fix failures, then review the final diff. Do not expand lesson coverage until this first milestone is validated. Downstack work must continue independently.
