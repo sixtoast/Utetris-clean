@@ -1,5 +1,18 @@
 
 
+## 2026-12-28 — keyboard gameplay E2E selector/timing correction
+
+- [x] Diagnosed CI #362 keyboard-test failure: spawn is above the visible 20-row field; all other 64 Chromium E2E tests passed.
+- [x] Corrected the regression to soft-drop the active piece into view before sampling; runtime gameplay code unchanged.
+- [ ] Validate the corrected keyboard gameplay regression on the next exact-head CI run.
+- [ ] Continue focused Sprint audit only where evidence identifies player-visible gaps.
+- [ ] Complete human-reviewed downstack coaching evidence and physical iPhone Safari validation before declaring downstack complete.
+- PR #25 remains draft/open/unmerged; no deployment.
+
+---
+
+
+
 ## 2026-12-28 — exact-head validation and Sprint keyboard-control regression
 
 - [x] Exact-head CI #361 passed all simulation/input, browser build and Chromium E2E jobs on `447f33165ae3ea5c73a11aba1ecba0dd334aea64`.

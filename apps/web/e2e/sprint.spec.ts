@@ -395,8 +395,14 @@ test("keyboard gameplay moves, soft-drops and hard-drops the active piece", asyn
   const activeCellIndices = () => page.locator("#board .board-cell.is-active").evaluateAll((cells) =>
     cells.map((cell) => Array.from(cell.parentElement!.children).indexOf(cell)).sort((a, b) => a - b),
   );
+
+  // Spawn positions begin in the hidden rows, so use a short real soft-drop
+  // input to bring all four cells into the visible playfield before sampling.
+  await page.keyboard.down("ArrowDown");
+  await page.waitForTimeout(180);
+  await page.keyboard.up("ArrowDown");
+  await expect.poll(async () => (await activeCellIndices()).length).toBe(4);
   const initialCells = await activeCellIndices();
-  expect(initialCells).toHaveLength(4);
 
   // Arrow input must move the live piece, not merely map to a queued action.
   await page.keyboard.press("ArrowRight");
@@ -404,7 +410,7 @@ test("keyboard gameplay moves, soft-drops and hard-drops the active piece", asyn
   const afterMove = await activeCellIndices();
   const initialBottomRow = Math.max(...afterMove.map((index) => Math.floor(index / 10)));
 
-  // Hold soft drop long enough to cross its first simulation movement deadline.
+  // A second held soft drop must move the now-visible piece farther down.
   await page.keyboard.down("ArrowDown");
   await page.waitForTimeout(120);
   await page.keyboard.up("ArrowDown");

@@ -1,5 +1,17 @@
 
 
+## 2026-12-28 — keyboard gameplay E2E selector/timing correction
+
+- Checked exact-head CI #362 logs. Simulation/input tests and browser build passed; Chromium E2E had 64/65 passing. The only failure was the newly added keyboard gameplay test: it sampled `.board-cell.is-active` immediately after spawn and found zero visible cells.
+- Inspected `createSpawnState`, `SPAWN_ORIGINS` and `drawBoard`: spawn is in hidden rows 17–18; the visible board is rows 20–39. The test's immediate-visible-piece assumption was wrong; no game defect was demonstrated.
+- Changed the test to soft-drop for 180ms to bring the piece into view, then verify ArrowRight changes its rendered cells, another 120ms soft-drop moves it down, and Space locks exactly one piece. No runtime code changed.
+- Exact-head Blockfish benchmark #362 and adapter smoke #362 passed. Their evidence remains synthetic compatibility, not downstack route-quality validation.
+- Corrected E2E test awaits fresh exact-head validation. PR #25 remains draft/open/unmerged; no deployment. Downstack remains incomplete.
+
+---
+
+
+
 ## 2026-12-28 — exact-head validation and Sprint keyboard-control regression
 
 - Resumed on the existing branch and verified repository guidance, PR #25, roadmap, task tracker and research register.

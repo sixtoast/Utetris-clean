@@ -1,5 +1,17 @@
 
 
+## 2026-12-28 — keyboard gameplay E2E selector/timing correction
+
+- Exact-head CI #362 on `72fad1433db98fb74b76d5f5f9ef9a5f8c001aa7` passed simulation/web-input tests and the production browser build, but Chromium E2E failed 1/65: the new keyboard gameplay test expected four visible active cells immediately after spawn and received zero. The other 64 browser tests passed, including Sprint start/pause/resume, touch controls, replay review and full 40-line Sprint.
+- Root cause is confirmed in the canonical rules: pieces spawn in hidden rows 17–18, while the live board intentionally renders only rows 20–39. The test sampled the visible board before the active piece entered it. This is a test-timing/visibility assumption, not evidence of a gameplay defect.
+- Corrected the test to use a short actual held soft-drop input to bring the piece into the visible playfield before recording its cells, then separately assert horizontal movement, further soft-drop movement and hard-drop locking. No gameplay runtime code changed. The corrected test is pending exact-head CI.
+- Blockfish benchmark #362 and adapter smoke #362 passed; they are compatibility/synthetic benchmark evidence only and do not change downstack acceptance status.
+- PR #25 remains draft/open/unmerged. No deployment or physical iPhone Safari test. Downstack remains incomplete.
+
+---
+
+
+
 ## 2026-12-28 — exact-head validation and Sprint keyboard-control regression
 
 - Exact source head `447f33165ae3ea5c73a11aba1ecba0dd334aea64` passed [UTetris CI #361](https://github.com/sixtoast/Utetris-clean/actions/runs/52342595840): simulation/web-input tests, production browser build and Chromium E2E. The previously recurring Sprint start-button focus regression passed in this run.
