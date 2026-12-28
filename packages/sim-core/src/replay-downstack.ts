@@ -680,7 +680,7 @@ export function inspectMultiPieceDownstackRoute(
     maxRoutes?: number;
     refill?: DownstackRouteRefill;
     objective?: MultiPieceDownstackRouteObjective;
-    searchStrategy?: "depth-first" | "breadth-first";
+    searchStrategy?: "depth-first" | "breadth-first" | "target-directed";
   } = {},
 ): MultiPieceDownstackRouteResult {
   if (!Array.isArray(pieces) || pieces.length < 1 || pieces.length > MAX_DOWNSTACK_ROUTE_HORIZON) {
@@ -708,7 +708,7 @@ export function inspectMultiPieceDownstackRoute(
     throw new RangeError("Downstack route candidate cap must be an integer from 1 to 128");
   }
   const searchStrategy = options.searchStrategy ?? "depth-first";
-  if (searchStrategy !== "depth-first" && searchStrategy !== "breadth-first") {
+  if (searchStrategy !== "depth-first" && searchStrategy !== "breadth-first" && searchStrategy !== "target-directed") {
     throw new RangeError("Unknown downstack route search strategy");
   }
   const maxRoutes = options.maxRoutes ?? DEFAULT_DOWNSTACK_ROUTE_LIMIT;
@@ -773,7 +773,54 @@ export function inspectMultiPieceDownstackRoute(
   let budgetExhausted = false;
   let discoveryBudgetReached = false;
   let routeLimitReached = false;
-  const breadthFirstFrontier: Array<{ node: SearchNode; depth: number }> = [];
+  const targetDirectedPriority = (node: SearchNode): number[] => {
+    if (node.targetGarbageRow === null) return [Number.MAX_SAFE_INTEGER, 0, 0, 0, 0, node.route.length];
+    let targetHoleColumn = -1;
+    const targetStart = node.targetGarbageRow * BOARD_WIDTH;
+    for (let column = 0; column < BOARD_WIDTH; column += 1) {
+      if (node.garbageMask[targetStart + column] === 0 && node.board[targetStart + column] === 0) {
+        targetHoleColumn = column;
+        break;
+      }
+    }
+    let blockersAboveTarget = 0;
+    if (targetHoleColumn >= 0) {
+      for (let row = 0; row < node.targetGarbageRow; row += 1) {
+        if (node.board[row * BOARD_WIDTH + targetHoleColumn] === 1) blockersAboveTarget += 1;
+      }
+    }
+    let originalGarbageRowsAboveTarget = 0;
+    for (let row = 0; row < node.targetGarbageRow; row += 1) {
+      const rowStart = row * BOARD_WIDTH;
+      if (node.garbageMask.subarray(rowStart, rowStart + BOARD_WIDTH).some((cell) => cell === 1)) {
+        originalGarbageRowsAboveTarget += 1;
+      }
+    }
+    // Lexicographic target heuristic: open the tracked hole's column first,
+    // then remove original-garbage rows above it, while preferring safer boards.
+    return [
+      blockersAboveTarget,
+      originalGarbageRowsAboveTarget,
+      -node.totalLinesCleared,
+      node.peakMaxHeight,
+      node.peakAggregateHeight,
+      node.route.length,
+    ];
+  };
+  const compareTargetDirected = (
+    left: { node: SearchNode; depth: number; order: number },
+    right: { node: SearchNode; depth: number; order: number },
+  ): number => {
+    const leftPriority = targetDirectedPriority(left.node);
+    const rightPriority = targetDirectedPriority(right.node);
+    for (let index = 0; index < leftPriority.length; index += 1) {
+      const difference = leftPriority[index]! - rightPriority[index]!;
+      if (difference !== 0) return difference;
+    }
+    return left.order - right.order;
+  };
+  const breadthFirstFrontier: Array<{ node: SearchNode; depth: number; order: number }> = [];
+  let frontierOrder = 0;
   const routes: DownstackRouteStep[][] = [];
   const seenRouteEnds = new Set<string>();
   const seenByDepth = Array.from({ length: pieces.length + 1 }, () => new Set<string>());
@@ -951,7 +998,7 @@ export function inspectMultiPieceDownstackRoute(
         refillRowsCleared: nextRefillRowsCleared,
       };
       if (searchStrategy === "depth-first") search(nextNode, depth + 1);
-      else breadthFirstFrontier.push({ node: nextNode, depth: depth + 1 });
+      else breadthFirstFrontier.push({ node: nextNode, depth: depth + 1, order: frontierOrder++ });
     }
   };
 
@@ -969,12 +1016,13 @@ export function inspectMultiPieceDownstackRoute(
   if (searchStrategy === "depth-first") {
     search(initialNode, 0);
   } else {
-    breadthFirstFrontier.push({ node: initialNode, depth: 0 });
+    breadthFirstFrontier.push({ node: initialNode, depth: 0, order: frontierOrder++ });
     while (breadthFirstFrontier.length > 0 && !budgetExhausted) {
       if (nodesExpanded >= maxNodes) {
         budgetExhausted = true;
         break;
       }
+      if (searchStrategy === "target-directed") breadthFirstFrontier.sort(compareTargetDirected);
       const next = breadthFirstFrontier.shift()!;
       search(next.node, next.depth);
     }
