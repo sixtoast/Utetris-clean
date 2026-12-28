@@ -87,6 +87,6 @@ export function createFinesseChallenge(): FinesseChallenge {
     targetPose,
     targetCells,
     referenceEvents: REFERENCE_EVENTS,
-    referenceActions: ["Rotate clockwise", "Move right", "Hard drop"],
+    referenceActions: ["Rotate clockwise", "Move right once", "Hard drop"],
   };
 }
