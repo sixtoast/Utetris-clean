@@ -1025,12 +1025,11 @@ export function inspectMultiPieceDownstackRoute(
           }
         }
       }
-      const objectiveReached = objectiveComplete ||
-        (objective === "known-piece-horizon"
-          ? depth === pieces.length - 1 && !topOut
-          : objective === "initial-bottom-garbage-row-clear"
-            ? targetGarbageRowCleared && !topOut
-            : cleared.garbageRowsCleared > 0);
+      const objectiveReached = objective === "known-piece-horizon"
+        ? objectiveComplete || (depth === pieces.length - 1 && !topOut)
+        : objective === "initial-bottom-garbage-row-clear"
+          ? targetGarbageRowCleared && !topOut
+          : cleared.garbageRowsCleared > 0;
       if (objectiveReached) {
         const routeEndKey = `${route.length}:${downstackSearchStateKey(nextBoard, nextGarbageMask)}:${totalLinesCleared}:${peakAggregateHeight}:${peakMaxHeight}`;
         if (!seenRouteEnds.has(routeEndKey)) {

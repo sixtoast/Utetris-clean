@@ -446,7 +446,7 @@ The prior fixture checklist is now substantially covered by existing tests: cove
 
 The corrected real-player audit samples 12 confirmed lock positions from each of the available 10L, 18L and 100L replays (36 positions). Primary downstack witnesses were 1/12, 8/12 and 1/12 respectively. The 10L and 100L multi-piece searches were often bounded without a route. This is a small corpus and cannot establish route absence or coaching quality.
 
-A new opt-in `known-piece-horizon` objective extends route comparison beyond the first garbage clear through the supplied known-piece sequence, stopping earlier on challenge completion or top-out. It returns factual metrics without a weighted route grade. A same-board/same-queue regression distinguishes the existing two-piece first-clear witness from the three-piece continuation. Exact-head CI is pending for this follow-up.
+A new opt-in `known-piece-horizon` objective extends route comparison beyond the first garbage clear through the supplied known-piece sequence, stopping earlier on challenge completion; top-out branches are rejected rather than retained as viable witnesses. It returns factual metrics without a weighted route grade. A same-board/same-queue regression distinguishes the existing two-piece first-clear witness from the three-piece continuation. Exact-head CI is pending for this follow-up.
 
 Next acceptance work:
 1. Add deterministic same-start/same-queue examples where a temporary cover or upstack is justified by a better measured continuation, plus a deliberately worse alternative.

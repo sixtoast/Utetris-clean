@@ -3598,3 +3598,11 @@ The owner clarified that the result-screen freeze is most persistent on 10L and 
 - Added a same-board/same-`T,O,I`-queue regression comparing the existing two-piece first-clear result with a three-piece full continuation. Exact-head CI for this code/doc commit is pending; no local test is claimed.
 - Remaining: construct strategic temporary-cover/upstack examples with a measurable continuation difference; broaden human replay corpus; human review; physical iPhone Safari. Downstack coaching remains incomplete.
 - PR #25 remains draft/open/unmerged. No merge or deployment.
+
+
+## 2026-12-28 — continuation objective CI correction
+
+- Exact-head UTetris CI #352 on `30cc7fb440553fc4891e4d0c404ff5e1c64fa08f` failed one new regression assertion: the test incorrectly assumed every full-horizon route cleared garbage on placement two. The route search legitimately returns distinct full-preview continuations whose first garbage clear can occur on different placements.
+- Corrected the test to require three-piece witnesses, retain the exact third known piece, and verify at least one witness/comparison actually clears original garbage without imposing identical clear timing on every route.
+- Scoped challenge-completion stopping to the new `known-piece-horizon` objective so the two existing objective stop conditions remain behaviour-compatible.
+- Clarified that top-out branches are rejected, not retained as terminal viable witnesses. Exact-head CI for the correction is pending. PR #25 remains draft/open/unmerged; no deployment.
