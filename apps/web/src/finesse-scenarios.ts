@@ -9,7 +9,7 @@ import {
 import { createSpawnState, pieceCells, type PieceState } from "../../../packages/sim-core/src/pieces.ts";
 import type { SeedWordsHex } from "../../../packages/sim-core/src/randomiser.ts";
 
-export const FINESSE_CHALLENGE_VERSION = "open-field-t-spinless-t-v1";
+export const FINESSE_CHALLENGE_VERSION = "open-field-t-v1";
 export const FINESSE_CHALLENGE_SEED: SeedWordsHex = [
   "00000001",
   "00000002",
