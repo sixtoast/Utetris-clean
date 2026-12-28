@@ -12,7 +12,7 @@ A temporary upstack is not automatically a mistake: a setup piece may need to bu
 
 The label is used only when the measured peak is positive, exceeds the final height delta, and the first garbage clear takes more than one placement. The copy must state the measured facts and explain that the follow-up has to clear the garbage; it must not call the route optimal, safest or best.
 
-The deterministic four-O fixture now checks three non-clearing setup placements that each raise the stack above its initial height, followed by a fourth placement that clears the original row. Expected comparison: peak max height +1 cell; final max height -1 cell relative to the start.
+The deterministic four-O fixture checks three non-clearing setup placements that each raise the stack above its initial height, followed by a fourth placement that clears the original row. Expected comparison: peak max height +1 cell; final max-height delta 0. The remaining setup cells mean the tallest stack returns to its starting height, rather than ending lower.
 
 ### Switching between original garbage holes
 
