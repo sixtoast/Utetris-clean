@@ -261,6 +261,7 @@ test("executes a two-piece route through canonical queue progression and garbage
   assert.equal(beamWitness.status, "found");
   assert.equal(beamWitness.route?.length, 2);
   assert.deepEqual(beamWitness, repeatedBeamWitness);
+  assert.equal(beamWitness.searchComplete, false);
   const startingState: SimulationState = {
     ...base,
     board,
