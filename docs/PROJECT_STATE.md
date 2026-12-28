@@ -1540,3 +1540,15 @@ PR #25 (`feat/visual-first-replay-review`) is the active draft for visual-first 
 - 31/45 suggestions diverged in landing after exact refill; 0 suggestions cleared bottom garbage. UTetris found no bottom-objective route on the three positions; none of those route searches reported completion. These are compatibility observations, not route-quality evidence or proof that routes do not exist.
 - Full UTetris CI #355 and Blockfish 30-position benchmark #176 remain in progress at this checkpoint. The exact-head known-piece-horizon regression is not yet validated.
 - PR #25 remains draft/open/unmerged. No deployment. Downstack coaching remains incomplete.
+
+
+## 2026-12-28 — 30-position benchmark #177
+
+- [Blockfish benchmark #177](https://github.com/sixtoast/Utetris-clean/actions/runs/52341494348) passed on head `10968b9773899e3bd33b5e1aef7f71f88808444d`; artifact `18067724857`.
+- 30 synthetic positions; 537/537 suggestions reproduced and fully applied; 0 rejected, 0 blocked paths, 0 HOLD classification mismatches.
+- 85/537 exact-refill landing divergences. 13 full suggestion sequences completed; 524 were partial due to Blockfish's HOLD-only terminal extension after queue exhaustion.
+- 0 suggestions cleared bottom garbage; 0/30 UTetris initial-bottom-row routes were retained. All 30 beam searches were incomplete after pruning; no node-budget exhaustion, candidate-sampling cap or route-cap event was reported. Missing routes are not proof of impossibility.
+- Synthetic corpus only; no human-play or strategy-quality claim.
+- UTetris CI #355 completed simulation/input tests and browser build successfully; Chromium E2E was still running at the last check. This CI validates head `10968b9`, not the later bounded-test commit `5b99731`.
+- The full-preview regression search budget was reduced from 512 to 96 nodes in commit `5b997319687ba4c101796f9cf9da114fcea3466f` to keep the fixture focused on multiple three-piece witnesses rather than a broad scan. This adjustment still needs exact-head validation.
+- PR #25 remains draft/open/unmerged. No deployment. Downstack coaching remains incomplete.
