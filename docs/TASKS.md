@@ -1,3 +1,15 @@
+## 2026-12-28 — breadth-first search experiment validated
+
+- [x] Exact-head `136742b6d2b57736801ca7afdb5a71a8f66b09b1`: [UTetris CI #323](https://github.com/sixtoast/Utetris-clean/actions/runs/52280245816) passed simulation/web-input tests, production browser build and Chromium E2E.
+- [x] [Blockfish benchmark #144](https://github.com/sixtoast/Utetris-clean/actions/runs/52280245777) passed and published [artifact 18044052512](https://github.com/sixtoast/Utetris-clean/actions/runs/52280245777/artifacts/18044052512); [adapter smoke #101](https://github.com/sixtoast/Utetris-clean/actions/runs/52280245836) passed.
+- [x] Compared BFS with DFS on the same 30 synthetic 100L positions: both found 0/30 initial-bottom-row routes and exhausted 30/30 512-node budgets. BFS examined 509,844 candidates vs DFS 541,041 (~5.8% fewer), without improving route discovery. Both had zero candidate-sampling-limited positions.
+- [ ] Keep BFS benchmark-only; investigate a deterministic search-order heuristic that prioritises progress towards the tracked original bottom garbage row without changing correctness, objective semantics, or the 512-node budget. Instrument per-depth expansion/frontier and route discovery; compare on the same fixed corpus and retain only if route discovery or useful route quality improves. Avoid merely increasing the node budget.
+- [ ] Add exact deterministic fixtures for non-linear/dirty setups, temporary upstack, covered-hole recovery and target-row compaction/refill cases still missing from the acceptance plan.
+- [ ] Human-review multiple actual coaching moments/routes; collect broader varied real-player runs; physically test on iPhone Safari.
+- PR #25 remains draft/unmerged; no deployment. Downstack coaching remains incomplete.
+
+---
+
 ## 2026-12-28 — candidate-ordering exact-head validation
 
 - [x] Exact-head `32d509c7881298b597432d88b51bd5b255264675`: [UTetris CI #320](https://github.com/sixtoast/Utetris-clean/actions/runs/52214366340) passed simulation/web-input tests, production browser build and 64/64 Chromium E2E; constrained candidate-cap regression passed.
