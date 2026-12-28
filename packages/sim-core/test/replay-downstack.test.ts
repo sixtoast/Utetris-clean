@@ -1666,6 +1666,41 @@ test("returns distinct downstack routes with factual side-by-side comparisons", 
     ).length, 2);
   }
   assert.notDeepEqual(result.routes[0][0].board, result.routes[1][0].board);
+
+  // Continue the exact same start through one more known piece. This measures
+  // whether the two first-clear alternatives remain different after the
+  // remaining preview; it deliberately does not assign a better/worse grade.
+  const horizon = inspectMultiPieceDownstackRoute(board, garbageMask, ["T", "O", "I"], {
+    objective: "known-piece-horizon",
+    maxNodes: 512,
+    maxCandidatesPerNode: 128,
+    maxRoutes: 32,
+  });
+  assert.equal(horizon.status, "found");
+  assert.ok(horizon.routes.length >= 2, "expected multiple full-preview continuation witnesses");
+  assert.ok(horizon.routes.every((route) => route.length === 3));
+  assert.ok(horizon.routes.every((route) => route.some((step) => step.garbageRowsCleared > 0)));
+  const terminalBoards = new Set(horizon.routes.map((route) => route.at(-1)!.board.join("")));
+  const terminalOutcomes = new Set(horizon.comparisons.map((comparison) => JSON.stringify({
+    lines: comparison.totalLinesCleared,
+    garbage: comparison.originalGarbageRowsCleared,
+    remaining: comparison.finalRemainingGarbageRows,
+    openings: comparison.finalOpenings,
+    residue: comparison.occupiedCellsAboveFinalOpenings,
+    peakHeight: comparison.peakMaxHeightIncrease,
+    finalHeight: comparison.finalMaxHeightDelta,
+    holes: comparison.finalHoles,
+  })));
+  assert.ok(terminalBoards.size >= 2, "full-preview routes should retain distinct terminal boards");
+  assert.ok(terminalOutcomes.size >= 2, "full-preview routes should expose distinct factual outcomes");
+  console.log("KNOWN-HORIZON-COMPARISON", JSON.stringify({
+    routeCount: horizon.routes.length,
+    searchComplete: horizon.searchComplete,
+    routeLimitReached: horizon.routeLimitReached,
+    terminalBoards: terminalBoards.size,
+    terminalOutcomes: terminalOutcomes.size,
+    comparisons: horizon.comparisons,
+  }));
 });
 
 test("reports when the requested number of route witnesses truncates comparisons", () => {
