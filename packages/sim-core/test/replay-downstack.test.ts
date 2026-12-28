@@ -1672,7 +1672,10 @@ test("returns distinct downstack routes with factual side-by-side comparisons", 
   // remaining preview; it deliberately does not assign a better/worse grade.
   const horizon = inspectMultiPieceDownstackRoute(board, garbageMask, ["T", "O", "I"], {
     objective: "known-piece-horizon",
-    maxNodes: 512,
+    // Keep this regression representative but bounded: the adjacent two-piece
+    // fixture already exercises broad candidate coverage; this assertion only
+    // needs distinct three-piece terminal witnesses, not a large exhaustive scan.
+    maxNodes: 96,
     maxCandidatesPerNode: 128,
     maxRoutes: 32,
   });
