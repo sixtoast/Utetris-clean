@@ -392,8 +392,11 @@ test("keyboard gameplay moves, soft-drops and hard-drops the active piece", asyn
   await page.locator("#start-button").click();
   await expect(page.locator("#run-status")).toHaveText("RUNNING");
 
-  const activeCellIndices = () => page.locator("#board .board-cell.is-active").evaluateAll((cells) =>
-    cells.map((cell) => Array.from(cell.parentElement!.children).indexOf(cell)).sort((a, b) => a - b),
+  const activeCellPositions = () => page.locator("#board .board-cell.is-active").evaluateAll((cells) =>
+    cells.map((cell) => {
+      const rect = cell.getBoundingClientRect();
+      return [Math.round(rect.x), Math.round(rect.y)] as const;
+    }).sort((a, b) => a[1] - b[1] || a[0] - b[0]),
   );
 
   // Spawn positions begin in the hidden rows, so use a short real soft-drop
@@ -401,23 +404,23 @@ test("keyboard gameplay moves, soft-drops and hard-drops the active piece", asyn
   await page.keyboard.down("ArrowDown");
   await page.waitForTimeout(180);
   await page.keyboard.up("ArrowDown");
-  await expect.poll(async () => (await activeCellIndices()).length).toBe(4);
-  const initialCells = await activeCellIndices();
+  await expect.poll(async () => (await activeCellPositions()).length).toBe(4);
+  const initialCells = await activeCellPositions();
 
   // Arrow input must move the live piece, not merely map to a queued action.
   await page.keyboard.press("ArrowRight");
-  await expect.poll(activeCellIndices).not.toEqual(initialCells);
-  const afterMove = await activeCellIndices();
-  const initialBottomRow = Math.max(...afterMove.map((index) => Math.floor(index / 10)));
+  await expect.poll(activeCellPositions).not.toEqual(initialCells);
+  const afterMove = await activeCellPositions();
+  const initialBottomY = Math.max(...afterMove.map(([, y]) => y));
 
   // A second held soft drop must move the now-visible piece farther down.
   await page.keyboard.down("ArrowDown");
   await page.waitForTimeout(120);
   await page.keyboard.up("ArrowDown");
   await expect.poll(async () => {
-    const cells = await activeCellIndices();
-    return Math.max(...cells.map((index) => Math.floor(index / 10)));
-  }).toBeGreaterThan(initialBottomRow);
+    const cells = await activeCellPositions();
+    return Math.max(...cells.map(([, y]) => y));
+  }).toBeGreaterThan(initialBottomY);
 
   await page.keyboard.press("Space");
   await expect(page.locator("#pieces-locked")).toHaveText("1");
