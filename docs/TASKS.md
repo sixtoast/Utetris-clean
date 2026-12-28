@@ -1,3 +1,17 @@
+## 2026-12-28 — owner direction: accelerate the first playable release
+
+- [x] Located the current Vercel preview for exact branch head `e8f69144d3b9b79fde62ffd27d425f8ed70d71cb`; Vercel reports deployment `dpl_3Afz5pFdRNqNvs68hoajpPGWRESV` as READY (preview only): https://utetris-clean-git-feat-visual-first-replay-review-sixtoast1.vercel.app .
+- [x] Confirmed latest adapter smoke #144 passed; Blockfish benchmark #187 completed successfully. These experiments are now paused rather than expanded.
+- [ ] Confirm exact-head UTetris CI #366, including the new keyboard gameplay E2E regression.
+- [ ] Owner/device play-through: open preview, start Sprint, test controls, pause/resume, restart, result screen and replay review. Capture the first concrete blocker and fix it before adding features.
+- [ ] Audit first-time learning path and make the existing Sprint Foundations / beginner drills discoverable from the first session.
+- [ ] Produce a release candidate with the core play-and-learn loop; request explicit approval before production deployment.
+- [ ] Keep downstack quality work parked at its current evidence-based status; do not advance to finesse until its documented completion criteria are met, but do not let it block core gameplay or beginner onboarding.
+
+**Priority rule:** no new solver/search experiments or synthetic benchmark expansion until the owner has had a chance to play and learn from the preview, unless a correctness issue directly blocks player-facing functionality.
+
+---
+
 
 ## 2026-12-28 — keyboard gameplay E2E DOM sampling correction
 
