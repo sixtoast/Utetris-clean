@@ -1,4 +1,16 @@
 
+## 2026-12-28 — keyboard gameplay E2E DOM sampling correction
+
+- [x] Diagnosed CI #363: 64/65 Chromium E2E passed; the keyboard gameplay test itself reached its active-cell sampler, where a cell had no parent element and the test helper threw while reading `parentElement.children`.
+- [x] Replaced parent-index sampling with rendered cell bounding-box coordinates. This observes player-visible movement without depending on DOM parent structure; no gameplay runtime code changed.
+- [ ] Validate the corrected helper on the next exact-head CI run.
+- [x] Inspected Blockfish benchmark #363 artifact: 30 synthetic positions, 537/537 suggestions reproduced and fully applied, 0 rejected/blocked paths, 85 exact-refill landing divergences; 524 sequences end in a solver-only terminal HOLD extension. UTetris bounded bottom-row route search retained 0 routes and was incomplete on all 30 positions. This is compatibility evidence, not strategy validation.
+- [ ] Continue downstack route-level temporary-upstack/hole-switching fixtures, real-player sample review and physical iPhone Safari validation.
+- PR #25 remains draft/open/unmerged; no deployment. Downstack remains incomplete.
+
+---
+
+
 
 ## 2026-12-28 — keyboard gameplay E2E selector/timing correction
 
