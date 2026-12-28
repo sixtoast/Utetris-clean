@@ -753,3 +753,15 @@ Added commit `e41f93efcf4453b56fee45d23f08e47845090709` with a simulation regres
 - [Blockfish adapter smoke #134](https://github.com/sixtoast/Utetris-clean/actions/runs/52340946543) passed on source commit `092910b241af0856b16d80bf9a0f63546962cc3e`: 45/45 suggestions from three synthetic 100L positions reproduced and fully applied; 0 rejected, 0 blocked paths, 0 HOLD classification mismatches.
 - Important limitation: 31/45 exact-refill landing divergences, 0 bottom-garbage clears, and 0 UTetris bottom-objective routes found. All three corpus positions are synthetic; route searches did not report completion. Do not interpret this as evidence of route absence or strategy quality.
 - Exact-head UTetris CI #355 and Blockfish 30-position benchmark #176 are still running. Wait for exact results before accepting the full-preview test or drawing further conclusions.
+
+
+## 2026-12-28 — benchmark #177 checkpoint
+
+- [Benchmark #177](https://github.com/sixtoast/Utetris-clean/actions/runs/52341494348) passed: 30 synthetic positions, 537/537 suggestions reproduced/applied, 85 exact-refill landing divergences, 13 complete sequences, 524 HOLD-only partial tails, 0 bottom-garbage clears and 0 retained bottom-objective routes. All 30 beam searches were incomplete after pruning; do not infer route impossibility.
+- Simulation/input tests and browser build passed in CI #355 on head `10968b9`; Chromium E2E was still running at last poll.
+- The full-preview comparison test was bounded to 96 nodes in commit `5b99731`; exact-head CI is still required for that change.
+- [x] Fix known-piece-horizon route retention: no-clear full-preview paths no longer consume the route cap; require an original-garbage-clear witness (or configured challenge completion) before retaining a horizon route. Simulation/input test stage passed on head `10968b9`; final browser E2E and latest-head validation remain separate gates.
+- [ ] Obtain more varied human Cheese replays and human review of route/coaching claims.
+- [ ] Produce a canonical-engine temporary-cover or hole-switching example with a measured better continuation under an explicitly stated objective.
+- [ ] Complete physical iPhone Safari validation.
+- Downstack coaching remains incomplete; do not move to finesse/lookahead/T-spins/openers. PR #25 remains draft/open/unmerged; no deployment.
