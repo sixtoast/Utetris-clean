@@ -244,6 +244,23 @@ test("executes a two-piece route through canonical queue progression and garbage
   assert.equal(targetDirectedWitness.status, "found");
   assert.equal(targetDirectedWitness.route?.length, 2);
   assert.deepEqual(targetDirectedWitness, repeatedTargetDirectedWitness);
+  const beamWitness = inspectMultiPieceDownstackRoute(board, garbageMask, pieces, {
+    maxNodes: 96,
+    maxCandidatesPerNode: 128,
+    maxRoutes: 32,
+    searchStrategy: "beam",
+    beamWidth: 16,
+  });
+  const repeatedBeamWitness = inspectMultiPieceDownstackRoute(board, garbageMask, pieces, {
+    maxNodes: 96,
+    maxCandidatesPerNode: 128,
+    maxRoutes: 32,
+    searchStrategy: "beam",
+    beamWidth: 16,
+  });
+  assert.equal(beamWitness.status, "found");
+  assert.equal(beamWitness.route?.length, 2);
+  assert.deepEqual(beamWitness, repeatedBeamWitness);
   const startingState: SimulationState = {
     ...base,
     board,
@@ -276,6 +293,13 @@ test("executes a two-piece route through canonical queue progression and garbage
     assert.equal(targetDirectedExecution.finalState.piecesLocked, 2);
     assert.equal(targetDirectedExecution.finalState.garbageRowsCleared, 1);
     assert.deepEqual(Array.from(targetDirectedExecution.finalState.board), targetDirectedWitness.route![1]!.board);
+  }
+  const beamExecution = executeDownstackRouteWithSimulation(startingState, beamWitness.route!);
+  assert.equal(beamExecution.status, "executable");
+  if (beamExecution.status === "executable") {
+    assert.equal(beamExecution.finalState.piecesLocked, 2);
+    assert.equal(beamExecution.finalState.garbageRowsCleared, 1);
+    assert.deepEqual(Array.from(beamExecution.finalState.board), beamWitness.route![1]!.board);
   }
   assert.equal(execution.finalState.status, "complete");
   assert.deepEqual(Array.from(execution.finalState.board), witness.route![1]!.board);
