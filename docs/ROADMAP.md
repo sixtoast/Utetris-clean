@@ -1,3 +1,23 @@
+## Owner direction — playable release before further solver research (2026-12-28)
+
+The owner has not yet had a usable opportunity to play UTetris and learn from it. Increase delivery speed by prioritising an accessible, genuinely playable release candidate over further algorithm research or synthetic benchmark expansion. This is a delivery-priority change, not permission to weaken rules correctness, skip meaningful validation, merge PRs or deploy.
+
+### Immediate release sequence
+
+1. **Give the owner access now:** the current Vercel preview for exact branch head `e8f69144d3b9b79fde62ffd27d425f8ed70d71cb` is reported READY at https://utetris-clean-git-feat-visual-first-replay-review-sixtoast1.vercel.app . It is a preview, not production, and still needs owner/device play-through.
+2. **Close the core play loop:** verify launch, start, keyboard and touch controls, pause/resume, restart, game-over/result actions, replay capture and retry on desktop and narrow mobile layouts. Fix only evidenced blockers.
+3. **Make the first learning loop obvious:** a new player should be able to start a Sprint, understand the controls, complete or fail a run, review the result, and enter the existing beginner training without hunting through the page. Prefer reusing existing Sprint Foundations and drills.
+4. **Ship a focused release candidate:** keep local progress/replays, responsive UI, accessible controls and stable deterministic gameplay. No auth, online leaderboard, bot, paid service or live multiplayer is required for this first playable release.
+5. **Release only after owner approval:** inspect exact-head CI and preview behaviour, then ask explicitly before any production deployment. Vercel preview is currently available; the daily deployment limit has previously blocked additional deployments, so do not trigger unnecessary rebuilds. Cloudflare remains the approved fallback if Vercel blocks a future authorised deployment.
+
+### Work deliberately paused
+
+Pause new downstack search algorithms, additional synthetic solver benchmarks and nonessential research instrumentation until the owner can play and use the existing learning loop. Preserve current research and keep correctness fixes only when they directly affect player-facing coaching. Downstack completion remains a separate quality gate before advancing the curriculum to finesse/lookahead/T-spins/openers; it must not block core Sprint play, beginner onboarding or the first usable release.
+
+**Definition of the next milestone:** the owner can open the preview on their phone or laptop, start and play a complete Sprint with the intended controls, see a reliable result, and enter at least one guided beginner learning activity. Physical iPhone Safari verification must be reported separately from responsive Chromium coverage.
+
+---
+
 ## Workstream balance — owner direction, 2026-12-24
 
 Downstack remains an important training priority, but it must not monopolise development. Continue closing the existing downstack acceptance gaps (real varied-run evidence, replay fidelity, route-coaching review and exact-head validation) without endlessly expanding synthetic solver fixtures or search depth. In parallel, keep improving the complete 40-line Sprint experience and general gameplay reliability. Do not advance to finesse until the documented downstack completion standard is met, but do not block unrelated Sprint, replay, profile, accessibility or solo-play improvements while that evidence is being gathered.
