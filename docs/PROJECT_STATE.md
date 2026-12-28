@@ -1,3 +1,17 @@
+## 2026-12-28 — owner explicitly resumes downstack coaching work
+
+The owner reports that the current website does not teach them and explicitly requests that downstack development continue. This supersedes the earlier temporary pause on downstack work. Continue improving actual recovery understanding and coaching rather than adding unrelated systems.
+
+- Added `describeDownstackRecoveryRoute` to the replay-review domain module. It uses the route comparison's measured peak max-height increase, final max-height delta and placement count to explain a temporary upstack only when the route's measured peak is above its final state.
+- Replay review now distinguishes a measured temporary-upstack recovery witness from a generic multi-piece route, explains the intermediate build-up and tells the player to verify that the follow-up placement actually clears the garbage. It explicitly avoids claiming the route is safest or best.
+- Strengthened the four-O recovery fixture to require three non-clearing setup placements to raise the stack above its starting height before the fourth placement clears the original row. The route comparison must report a one-cell peak increase and finish one cell below its initial height.
+- Strengthened the two-row bottom-target fixture to verify the tracked lower original hole is column 8 after the upper column-4 row is cleared/refilled.
+- Source commits: `70d25b3` (coaching explanation), `0597332` (unit tests), `01c6b91` (replay UI integration), `00d1310` (route-level upstack/hole-switching assertions), `5ccee7d` (import correction).
+- Validation is **pending**. The branch head is `5ccee7d887b1d697ddeee5f7f5349659b9c3d601`; no local checkout/test execution was possible in this environment, and no CI run is currently visible for this head. Do not call this validated until the tests/build pass.
+- PR #25 remains draft/open/unmerged. No production deployment.
+
+Next: obtain exact-head simulation/web-input tests, replay-review unit tests, browser build and Chromium E2E; inspect failures before changing anything. Then add a human-readable example that demonstrates switching from an obstructed/covered opening to another tracked original-garbage row, and review the actual board sequence for accuracy. Downstack remains incomplete; do not advance to finesse or later skills.
+
 ## 2026-12-28 — delivery priority changed to first playable release
 
 The owner has not yet had a usable opportunity to play UTetris or learn from it. Immediate delivery priority is now the accessible play-and-learn loop, not more downstack search experimentation.

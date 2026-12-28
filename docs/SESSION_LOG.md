@@ -1,3 +1,16 @@
+## 2026-12-28 — downstack coaching resumed; temporary upstack explained
+
+- Owner explicitly rejected the current learning experience as insufficient and asked to resume downstack work. The earlier play-first pause is superseded for this workstream.
+- Added a pure replay-review explanation helper that labels a route as temporary upstack only when its measured peak max-height increase exceeds its final max-height delta and the first garbage clear occurs after multiple placements.
+- Integrated the explanation into the replay coach. The copy describes the measured peak and final height, explains the setup/follow-up relationship, and avoids calling the route best or safest.
+- Added unit coverage for both a genuine temporary upstack and a case that must not receive that label.
+- Strengthened route fixtures for four O pieces (three temporary build-up locks before the original row clears) and two distinct garbage holes (upper column 4 then lower column 8).
+- Commits: `70d25b3`, `0597332`, `01c6b91`, `00d1310`, `5ccee7d`.
+- Current head: `5ccee7d887b1d697ddeee5f7f5349659b9c3d601`. No local execution was possible because the runtime could not reach GitHub; no exact-head CI run is visible yet. Tests/build/E2E are pending, not passed.
+- PR #25 remains draft/open/unmerged; no merge or deployment.
+
+Next: validate the exact head, fix only evidenced failures, then improve the player-facing explanation of a route that covers one opening while recovering through another original-garbage row. Keep route witnesses factual and bounded; do not infer optimality.
+
 ## 2026-12-28 — owner requests faster playable delivery
 
 - Owner said they have not yet been able to play UTetris or learn from it and asked to speed up production.

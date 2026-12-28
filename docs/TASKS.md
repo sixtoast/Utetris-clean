@@ -1,3 +1,16 @@
+## 2026-12-28 — downstack coaching resumed by owner direction
+
+- [x] Add factual replay-review language for temporary upstack recovery, gated by measured peak and final stack height rather than a heuristic grade.
+- [x] Integrate the explanation into the multi-piece recovery coach focus.
+- [x] Add unit cases for true temporary upstack and a route whose final height does not justify that label.
+- [x] Strengthen the four-O route fixture: three setup placements must raise the stack while preserving the original garbage row; the fourth clears it; measured peak/final height deltas are asserted.
+- [x] Assert the bottom-row objective follows the lower row's distinct column-8 hole after the upper column-4 row clears/refills.
+- [ ] Run exact-head simulation/web-input tests, replay-review unit tests, browser build and Chromium E2E on `5ccee7d887b1d697ddeee5f7f5349659b9c3d601`. No run is currently visible; local execution was unavailable.
+- [ ] Review the resulting board-stage explanation against a real player replay and verify that the route's displayed pieces, intermediate height and final clear match the canonical board sequence.
+- [ ] Add a deterministic route-level example for recovering after a covered opening while switching to another surviving original-garbage row/hole.
+- [ ] Continue varied human replay review and physical iPhone Safari validation before downstack completion.
+
+
 ## 2026-12-28 — owner direction: accelerate the first playable release
 
 - [x] Located the current Vercel preview for exact branch head `e8f69144d3b9b79fde62ffd27d425f8ed70d71cb`; Vercel reports deployment `dpl_3Afz5pFdRNqNvs68hoajpPGWRESV` as READY (preview only): https://utetris-clean-git-feat-visual-first-replay-review-sixtoast1.vercel.app .

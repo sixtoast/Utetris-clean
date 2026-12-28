@@ -1,3 +1,27 @@
+## 2026-12-28 — temporary upstack teaching and hole-switching evidence
+
+The owner has explicitly resumed downstack coaching work because the current website does not yet teach effectively. The earlier pause on solver/downstack work is superseded.
+
+### Temporary upstack
+
+A temporary upstack is not automatically a mistake: a setup piece may need to build above the garbage before a later placement clears the obstructing row. The replay coach now explains this only from factual route-comparison metrics:
+
+- `peakMaxHeightIncrease`: measured maximum rise above the starting board.
+- `finalMaxHeightDelta`: measured final height relative to the starting board.
+- `placementsToFirstGarbageClear`: the number of placements before the first original-garbage clear.
+
+The label is used only when the measured peak is positive, exceeds the final height delta, and the first garbage clear takes more than one placement. The copy must state the measured facts and explain that the follow-up has to clear the garbage; it must not call the route optimal, safest or best.
+
+The deterministic four-O fixture now checks three non-clearing setup placements that each raise the stack above its initial height, followed by a fourth placement that clears the original row. Expected comparison: peak max height +1 cell; final max height -1 cell relative to the start.
+
+### Switching between original garbage holes
+
+The bottom-row objective fixture already models two different original holes: an upper row with a column-4 hole and a lower target row with a column-8 hole. It clears the upper row first, applies the exact refill, then clears the tracked lower row. The test now explicitly asserts the lower residue trace retains column 8 and clears at placement 2.
+
+### Validation status
+
+Implementation and regression assertions are committed through `5ccee7d887b1d697ddeee5f7f5349659b9c3d601`. Exact-head test/build/E2E validation is pending; no local test execution or CI success is claimed. The next action is exact-head validation, then a further deterministic covered-opening recovery example and human review of the board sequence.
+
 ## Diverse beam experiment result — 2026-12-28
 
 The optional width-128 per-depth diverse beam strategy was validated on the fixed 30-position synthetic 100L corpus at source head `33fb500ff5a7b2a787102c9b10fcc9bcd57b7843`. Exact-head UTetris CI #347, Blockfish benchmark #168 and adapter smoke #125 passed. Artifact: [18047485555](https://github.com/sixtoast/Utetris-clean/actions/runs/52287143994/artifacts/18047485555).
