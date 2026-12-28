@@ -83,6 +83,64 @@ export function describeReplayPlacement(
   };
 }
 
+
+export type DownstackRecoveryRouteSummary = {
+  pieces: readonly Piece[];
+  placementsToFirstGarbageClear: number;
+  peakMaxHeightIncrease: number;
+  finalMaxHeightDelta: number;
+};
+
+export type DownstackRecoveryRouteInsight = {
+  title: string;
+  explanation: string;
+  nextStep: string;
+};
+
+/**
+ * Explain a recovery route from measured board-height changes.
+ * A temporary upstack is described only when the measured peak exceeds
+ * the final height relative to the starting board.
+ */
+export function describeDownstackRecoveryRoute(
+  summary: DownstackRecoveryRouteSummary,
+): DownstackRecoveryRouteInsight {
+  const route = summary.pieces.join(" → ");
+  const finalHeight = summary.finalMaxHeightDelta < 0
+    ? "ends " + Math.abs(summary.finalMaxHeightDelta) + " cell(s) lower than it started"
+    : summary.finalMaxHeightDelta > 0
+      ? "ends " + summary.finalMaxHeightDelta + " cell(s) higher than it started"
+      : "returns to its starting height";
+
+  if (
+    summary.peakMaxHeightIncrease > summary.finalMaxHeightDelta &&
+    summary.peakMaxHeightIncrease > 0 &&
+    summary.placementsToFirstGarbageClear > 1
+  ) {
+    return {
+      title: "A temporary upstack creates this recovery route",
+      explanation:
+        "This " + summary.pieces.length + "-piece route (" + route +
+        ") temporarily raises the tallest stack by up to " + summary.peakMaxHeightIncrease +
+        " cell(s), then clears original garbage after " + summary.placementsToFirstGarbageClear +
+        " placements. By the end, it " + finalHeight +
+        ". This is a measured route example, not proof that it is the safest or best option.",
+      nextStep:
+        "Compare the intermediate boards with the final clear. The setup pieces build above the garbage; the later placement must actually remove the row. A temporary upstack is only useful when the follow-up works.",
+    };
+  }
+
+  return {
+    title: "A multi-piece recovery route exists",
+    explanation:
+      "A bounded search found a reproducible " + summary.pieces.length +
+      "-piece route (" + route + ") that clears original garbage after " +
+      summary.placementsToFirstGarbageClear + " placements. This is an example, not a fastest, safest or best-move claim.",
+    nextStep:
+      "Follow the displayed boards in order and check what each piece changes before the eventual garbage clear.",
+  };
+}
+
 /** Bound the number of review controls while spreading them across the full run. */
 export function sampleReplayMoveReview(
   observations: readonly ReplayMoveReviewSource[],
