@@ -1214,6 +1214,7 @@ test("bottom-row objective continues after an upper garbage row clears and track
     (trace) => trace.initialGarbageRow === bottomRow,
   );
   assert.equal(bottomTrace?.garbageRowClearedAtPlacement, 2);
+  assert.equal(bottomTrace?.holeColumn, 8, "the route must switch from the upper row's column-4 hole to the lower row's column-8 hole");
 });
 
 test("bottom-row objective does not count a clear that immediately tops out", () => {
@@ -1313,6 +1314,26 @@ test("finds a genuine four-placement recovery route when four O pieces are requi
   assert.deepEqual(result.route.map(step => step.garbageRowsCleared), [0, 0, 0, 1]);
   assert.equal(result.route[3]?.remainingGarbageRows, 0);
   assert.equal(result.pieces.length, 4);
+  const occupiedHeight = (cells: readonly number[]): number => {
+    for (let row = 0; row < BOARD_HEIGHT; row += 1) {
+      if (cells.slice(row * BOARD_WIDTH, (row + 1) * BOARD_WIDTH).some(cell => cell === 1)) {
+        return BOARD_HEIGHT - row;
+      }
+    }
+    return 0;
+  };
+  const initialHeight = occupiedHeight(board);
+  assert.equal(initialHeight, 1);
+  for (const step of result.route.slice(0, 3)) {
+    assert.equal(step.garbageRowsCleared, 0);
+    assert.equal(step.remainingGarbageRows, 1);
+    assert.ok(
+      occupiedHeight(step.board) > initialHeight,
+      "the setup placements must temporarily build above the original garbage row",
+    );
+  }
+  assert.equal(result.comparisons[0]?.peakMaxHeightIncrease, 1);
+  assert.equal(result.comparisons[0]?.finalMaxHeightDelta, -1);
   assert.ok(result.nodesExpanded <= result.nodeBudget);
   assert.ok(result.nodesDiscovered <= result.nodeBudget);
 });
