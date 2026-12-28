@@ -38,6 +38,7 @@ test("explains temporary upstack only when measured peak height exceeds the fina
   assert.match(insight.explanation, /temporarily raises the tallest stack by up to 1 cell/);
   assert.match(insight.explanation, /clears original garbage after 4 placements/);
   assert.match(insight.explanation, /returns to its starting height/);
+  assert.doesNotMatch(insight.explanation, /ends 1 cell/);
   assert.match(insight.nextStep, /follow-up works/);
 });
 
