@@ -1,0 +1,150 @@
+# UTetris research register
+
+This is the durable research register for UTetris. Add an entry whenever implementation is blocked, a design choice needs outside evidence, or a benchmark produces a reusable finding. Record the question, sources, transferable ideas, limitations, experiments, results and next decision. Research is evidence for experiments, not proof that an approach will work in UTetris.
+
+## Current focus: multi-piece downstack route search
+
+**Updated:** 2026-12-28  
+**Problem:** Find short, executable multi-piece placement sequences that clear a specific original Cheese garbage row (including exact 100L refill behaviour), without spending unbounded time or claiming that a bounded search proves no route exists.
+
+### Research worth keeping
+
+#### 1. Guideline-Tetris-AI — reachable SRS placements plus capped multi-piece beam search
+
+Source: https://github.com/ezhao1/Guideline-Tetris-AI
+
+- The project explicitly separates an SRS pathfinder from the game-tree planner. Its pathfinder expands left/right, soft-drop and rotations using SRS kicks; it notes that simply dropping every orientation misses tucks and spins.
+- Its planner recognises the combinatorial cost of exhaustive multi-piece search. It evaluates placements at each preview depth and retains a limited number of the best states (the README describes a width of 15 over five previews).
+- It uses a partial bitboard and a heuristic over line sends/clears, holes, bumpiness, wells and stack height.
+- The repository declares an MIT licence.
+
+**Transfer to UTetris:** Keep legal, engine-faithful placement generation separate from the multi-piece route planner. A capped beam is a concrete next experiment once the target-specific evaluation and diversity policy are better defined. Retain the canonical simulation as the final route verifier.
+
+**Limitations:** The generic fitness function optimises ordinary Tetris play, not clearing a selected original garbage row. The repository is a small reference implementation (8 commits and low public adoption at time of review), so borrow the documented architecture, not assumptions about correctness or performance.
+
+#### 2. Tetris Analyzer — board contour, cavities and selective search
+
+Source: https://github.com/tengstrand/tetrisanalyzer
+
+- Its documentation evaluates contour/column heights, enclosed contour regions and cavities.
+- It is a useful reminder that board quality is more than total height or the number of immediately visible holes.
+- The repository includes Scala and C++ implementations and an EPL-1.0 licence file.
+
+**Transfer to UTetris:** Candidate ordering can include local geometry and cavity/accessibility features, but these should be measured against the target garbage objective rather than copied as generic weights.
+
+**Limitations:** Its objective is long-term survival/line clearing, not a known target-row route with recorded refill. Do not import code without a separate licence and implementation review.
+
+#### 3. Todd Gaunt — compact bitboards and fixed-depth DFS
+
+Source: https://toddgaunt.com/tetris-ai
+
+- Represents each board row as an integer bitmask. The article gives a 12×22 example reduced from 264 bytes to 44 bytes.
+- Describes a memory-bounded DFS over important locked-piece states, looking two pieces ahead, with fixed-size stack allocation.
+- Uses state evaluation and parent tracing to recover a plan.
+
+**Transfer to UTetris:** Compact row masks and low-allocation search structures can make deeper bounded search cheaper. This is a future profiling-led optimisation, not a reason to rewrite the current board representation prematurely.
+
+**Limitations:** Its fixed-depth survival strategy is not a target-directed Cheese route solver.
+
+#### 4. smartspot2/tetris-ai — reachable end states, caching and control fidelity
+
+Source: https://github.com/smartspot2/tetris-ai
+
+- Enumerates reachable piece end states through BFS over control inputs, attempting hard drop from intermediate states; the README says this permits tucks, spins and slides.
+- Accounts for gravity and lock delay in its reachability model.
+- Uses state hashes and cache-check ordering; its author reports reducing a search from about 500 ms to 100 ms before optional worker parallelism.
+- The repository declares an MIT licence.
+
+**Transfer to UTetris:** State hashing, cache locality and separating reachable placement enumeration from the next-piece evaluator are useful performance ideas. The warnings about preview overfitting are also relevant: a planner must not sacrifice the current objective endlessly for hypothetical future gains.
+
+**Limitations:** The README says its SRS implementation lacks wall kicks, so it is not a complete Guideline SRS reference despite its discussion of spins/slides. Its reported timings are author-specific and not comparable to UTetris benchmarks.
+
+#### 5. Stanford CS221 Tetris paper — Monte Carlo Tree Search
+
+Source: https://thawsitt.me/files/Tetris_AI_CS221_final_paper.pdf
+
+- Compares Deep Q-Learning, limited-depth search and Monte Carlo Tree Search (MCTS).
+- The abstract reports MCTS with heuristic rollouts as its strongest approach in that project's experimental setup, clearing over 3,500 lines.
+- It emphasises that the feature set and rollout heuristic materially affect results.
+
+**Transfer to UTetris:** MCTS is a candidate for a later research spike if deterministic bounded search remains ineffective. It may allocate effort towards promising multi-piece futures without enumerating the full tree.
+
+**Limitations:** The paper uses a simplified, specified Tetris environment and maximises long-run line clears. It does not establish that MCTS will efficiently find a route to a particular garbage hole under UTetris's SRS, HOLD, lock-delay, replay and exact-refill rules. Random rollouts also complicate deterministic coaching unless seeds, budgets and tie-breaking are fully controlled.
+
+#### 6. Tetris Analyzer workshop / beam-search explanation
+
+Source: https://avalur.github.io/talks/TetrisWorkshop.html
+
+- Explains beam search as retaining a limited set of promising states at each depth and presents comparisons with a deeper search using preview pieces.
+- Useful educational material for the width-versus-quality trade-off.
+
+**Transfer:** A small beam with diversity is worth comparing against current DFS/BFS and target-directed priority ordering.
+
+**Limitations:** Tutorial results are tied to its own game/rules and hand-tuned evaluator; do not use its reported scores as UTetris performance claims.
+
+### Current UTetris evidence
+
+#### Earlier DFS versus BFS comparison
+
+Same 30-position synthetic 100L corpus, three deterministic seeds, 512-node UTetris route-search limit per position:
+
+| Measure | DFS | BFS |
+|---|---:|---:|
+| Positions | 30 | 30 |
+| Initial bottom-garbage-row routes found | 0 | 0 |
+| Node budgets exhausted | 30 | 30 |
+| Nodes expanded per position | 512 | 512 |
+| Candidates examined | 541,041 | 509,844 |
+| Blockfish suggestions reproduced and fully applied | 537 / 537 | 537 / 537 |
+
+BFS examined about 5.8% fewer candidates than DFS but found no additional routes. Production default remains DFS.
+
+#### Target-directed best-first experiment
+
+Implementation: optional `searchStrategy: "target-directed"` in `packages/sim-core/src/replay-downstack.ts`. It prioritises fewer occupied cells above the tracked target hole, fewer original-garbage rows above it, more lines cleared, then lower peak height/aggregate height and shorter route. It is benchmark-only; production remains DFS.
+
+Benchmark artifact: GitHub Actions run [#153](https://github.com/sixtoast/Utetris-clean/actions/runs/52283077993), artifact `utetris-blockfish-100l-benchmark` (artifact ID `18045756203`), source head `86a272413727ffef749c4601c088479026a55ac5`.
+
+- 30/30 positions found no route within the bounded search.
+- 30/30 exhausted the 512-node budget; no search completed exhaustively.
+- 504,008 candidates examined in total (about 1.1% fewer than BFS and 6.8% fewer than DFS on the previously reported corpus runs).
+- Per-depth node expansions: [30, 708, 4,063, 5,148, 5,411].
+- Per-depth candidate examinations: [895, 22,524, 136,092, 167,407, 177,090].
+- Candidate sampling was not limited.
+- All 537 Blockfish suggestions reproduced and fully applied as input paths; 0 rejected and 0 blocked paths.
+- The Blockfish batch remains an external compatibility reference, not route-quality ground truth. It does not know the future 100L refill sequence; HOLD is not modelled in UTetris's current multi-piece route search; 524 sequences ended at a solver-only terminal HOLD extension; 85 later landings diverged after exact refill.
+- The corpus is synthetic deterministic input, not a representative human-run corpus.
+
+**Decision:** Target-directed ordering has not demonstrated route discovery. Its modest reduction in candidate count is not enough to promote it. Keep it as an experiment only; do not change the production default.
+
+### Recommended next experiment
+
+Build a **bounded, per-depth beam search with state diversity**, not another global priority queue and not a larger arbitrary node budget.
+
+1. Preserve exact reachable-placement enumeration and canonical-engine execution validation.
+2. Rank child states with target-specific features: target-row status and distance, number of original garbage rows remaining above the target, target-hole access/cover state, line-clear/refill progress, and stack-risk metrics.
+3. Retain a configurable beam width at each piece depth (test small widths such as 8, 16 and 32 under the same total expansion budget).
+4. Add diversity buckets so one geometrically similar family of boards cannot occupy the entire beam. Candidate dimensions to test: target-hole access signature, garbage-row progress, column-profile/contour signature and compact board hash.
+5. Deduplicate equivalent states before beam selection using a key that includes board, garbage provenance, target-row tracking, refill cursor/state and any other future-relevant state. Do not merge states that differ in future refill or provenance.
+6. Keep deterministic tie-breaking and record per-depth generated, deduplicated, retained, expanded and candidate counts.
+7. Compare DFS, BFS, target-directed and beam search on the same fixed corpus, same 512-node/total expansion budget, same seeds and same engine build.
+8. Measure route discovery, executable-route rate, route length, objective progress, peak stack risk, CPU time and memory. A reduction in candidates alone is not a success.
+9. Expand the corpus to representative human Cheese replays and the planned seeded 10L/18L/100L fixtures before claiming generality.
+10. Never describe budget exhaustion as proof that no route exists.
+
+MCTS remains a later option if the deterministic beam experiment cannot allocate search effectively. Do not add a runtime dependency or paid service for these experiments.
+
+## Research workflow requirement
+
+For every future research-driven development decision, record:
+- Date and concrete engineering question.
+- Search terms and sources consulted (with URLs).
+- Source credibility, licence/maintenance caveats where relevant.
+- What is transferable and what is not.
+- Hypothesis and measurable success criteria.
+- Implementation commit(s), exact test/benchmark runs and artifact IDs.
+- Results, failures and interpretation.
+- Decision: adopt, retain as experiment, defer or reject, with reasons.
+- Next step.
+
+Keep this file as the durable index. Add detailed domain-specific acceptance criteria to the relevant plan, and link back here from project state and task tracking.
