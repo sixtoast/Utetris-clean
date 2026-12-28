@@ -1,3 +1,13 @@
+## 2026-12-28 — owner requests faster playable delivery
+
+- Owner said they have not yet been able to play UTetris or learn from it and asked to speed up production.
+- Inspected current PR #25 and live Vercel Git integration. Exact branch head `e8f69144d3b9b79fde62ffd27d425f8ed70d71cb` has a Vercel preview deployment reported READY: https://utetris-clean-git-feat-visual-first-replay-review-sixtoast1.vercel.app . This is not production and has not been physically tested on the owner's phone.
+- Latest GitHub Actions: adapter smoke #144 passed; Blockfish benchmark #187 completed; UTetris CI #366 was still running simulation/web-input tests at last check, with browser build and E2E pending.
+- Changed near-term delivery priority: owner access and first playable Sprint → verify controls/result/replay on real devices → make existing beginner training discoverable → focused release candidate. Pause new downstack solver/search experiments and synthetic benchmark expansion until the owner has played. Keep meaningful correctness work and preserve the existing research register.
+- Production deployment remains gated on explicit owner approval. No merge, production deployment or paid service authorised by this request.
+
+---
+
 
 ## 2026-12-28 — keyboard gameplay E2E DOM sampling correction
 
