@@ -1,4 +1,11 @@
-## 2026-12-28 — breadth-first experiment and exact-head CI completed (PR #25)
+## 2026-12-28 — online Tetris AI search research and target-directed experiment
+
+- Searched public Tetris AI implementations and reviewed their documented search designs. Main findings: (1) generate genuinely reachable SRS placements first, including tucks/spins; (2) search the resulting multi-piece board tree with a capped beam/heuristic rather than exhaustive breadth-first expansion; (3) use compact state representations/hashes and caching; (4) account for gravity/lock delay when deriving executable inputs.
+- Applied the research to UTetris's narrower objective. Added an experimental `target-directed` best-first search order that prioritises fewer occupied cells above the tracked original-garbage hole, fewer original-garbage rows above it, then lines cleared and safer peak board metrics. This is a heuristic ordering, not an admissible A* heuristic or proof of optimality.
+- Added deterministic two-piece target-directed fixture and canonical simulation execution assertions. Configured the offline Blockfish benchmark to compare this strategy on the same 30-position synthetic 100L corpus. Production default remains DFS.
+- Latest source head: pending confirmation after documentation commits. Exact-head CI and benchmark are pending; no results claimed yet. PR #25 remains draft/open/unmerged; no deployment. Downstack coaching remains incomplete.
+
+---## 2026-12-28 — breadth-first experiment and exact-head CI completed (PR #25)
 
 - Continued on existing `feat/visual-first-replay-review`; no new branch or PR. Source head: `136742b6d2b57736801ca7afdb5a71a8f66b09b1`.
 - Exact-head UTetris CI [#323](https://github.com/sixtoast/Utetris-clean/actions/runs/52280245816), Blockfish benchmark [#144](https://github.com/sixtoast/Utetris-clean/actions/runs/52280245777), and Blockfish adapter smoke [#101](https://github.com/sixtoast/Utetris-clean/actions/runs/52280245836) all passed. Benchmark artifact [18044052512](https://github.com/sixtoast/Utetris-clean/actions/runs/52280245777/artifacts/18044052512) downloaded and inspected.
