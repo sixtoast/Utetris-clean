@@ -1,3 +1,15 @@
+## 2026-12-28 — resumed beam validation and exact-head outcome
+
+- Resumed from commit `33fb500ff5a7b2a787102c9b10fcc9bcd57b7843` on existing branch `feat/visual-first-replay-review`; no new branch created.
+- The earlier timeout left UTetris CI #347, Blockfish benchmark #168 and adapter smoke #125 running. All three subsequently completed successfully. UTetris CI #347 passed simulation/web-input tests, browser production build and Chromium E2E.
+- Downloaded and inspected benchmark artifact [18047485555](https://github.com/sixtoast/Utetris-clean/actions/runs/52287143994/artifacts/18047485555). Beam width 128, 30 synthetic positions: 0 routes; all searches incomplete from beam pruning; 12,258 expanded nodes; 392,450 candidates; no candidate sampling limits. This is not exhaustive failure evidence. Keep beam experimental; DFS remains production default.
+- Blockfish adapter smoke #125 passed. Benchmark #168 reproduced/applied 537/537 suggestions, with 13 completed sequences, 524 terminal HOLD-only partial sequences and 85 later exact-refill landing divergences. Compatibility evidence only.
+- Corrected the stale test assertion so the small no-pruning fixture expects complete search. No runtime code change in that fix.
+- PR #25 remains draft/open/unmerged. No deployment. CircleCI integration remains unconfirmed; observed checks were GitHub Actions.
+- Next: add/verify missing deterministic edge-case fixtures, then focus on varied real-player samples, human review of coaching and physical iPhone Safari testing. Downstack remains incomplete.
+
+---
+
 ## 2026-12-28 — research register and target-directed benchmark outcome
 
 - Created [docs/RESEARCH.md](RESEARCH.md) as the durable research index. It consolidates prior useful findings (Guideline-Tetris-AI SRS pathfinder/beam, Tetris Analyzer board geometry, Todd Gaunt bitboards/DFS, smartspot2 reachable-state enumeration/cache, Stanford MCTS, Blockfish/DFS/BFS comparisons) with source URLs, licence/maintenance caveats, transferability and limitations.

@@ -1,3 +1,13 @@
+## 2026-12-28 — latest exact-head validation
+
+- Active branch: `feat/visual-first-replay-review`; PR #25 remains open, draft, unmerged. Latest validated source head: `33fb500ff5a7b2a787102c9b10fcc9bcd57b7843`.
+- Exact-head UTetris CI #347, Blockfish benchmark #168 and adapter smoke #125 all passed. Benchmark artifact [18047485555](https://github.com/sixtoast/Utetris-clean/actions/runs/52287143994/artifacts/18047485555) was inspected.
+- Diverse beam width 128 found 0/30 routes and pruned all 30 searches (incomplete, not exhaustive); 392,450 candidates. It reduces candidate processing but did not improve route discovery. Retain as offline experiment; production route search remains DFS.
+- Downstack acceptance is still blocked on missing edge-case fixtures, broader varied human replay samples, human coaching review and physical iPhone Safari validation. Do not advance to finesse/lookahead/T-spins/openers.
+- No merge or deployment. Validation used GitHub Actions; CircleCI project integration is not confirmed.
+
+---
+
 ## Research register and latest downstack experiment — 2026-12-28
 
 - Durable research register created at [docs/RESEARCH.md](RESEARCH.md). It preserves research worth keeping from earlier turns (Guideline-Tetris-AI, Tetris Analyzer, Todd Gaunt, smartspot2, Blockfish comparisons and DFS/BFS) and adds MCTS/beam-search findings, caveats, source links, and a repeatable research workflow.

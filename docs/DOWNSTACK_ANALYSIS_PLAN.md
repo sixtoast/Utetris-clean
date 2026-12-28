@@ -1,3 +1,13 @@
+## Diverse beam experiment result — 2026-12-28
+
+The optional width-128 per-depth diverse beam strategy was validated on the fixed 30-position synthetic 100L corpus at source head `33fb500ff5a7b2a787102c9b10fcc9bcd57b7843`. Exact-head UTetris CI #347, Blockfish benchmark #168 and adapter smoke #125 passed. Artifact: [18047485555](https://github.com/sixtoast/Utetris-clean/actions/runs/52287143994/artifacts/18047485555).
+
+Results: 0/30 bottom-garbage routes; all 30 searches were incomplete because beam pruning occurred; 12,258 expanded nodes and 392,450 candidates; candidate sampling was not limited. It reduced candidate processing versus earlier DFS/BFS/target-directed results but discovered no route. A bounded beam failure is not proof that no route exists. Coarse diversity buckets are approximate and may discard future-relevant states. Keep beam benchmark-only and production DFS unchanged.
+
+Next priority is not another search heuristic without a new testable hypothesis. Complete the documented non-linear/dirty setup, temporary upstack, covered-hole recovery and target-row compaction/refill fixtures, then collect varied human replays, conduct human coaching review and physically test on iPhone Safari. Downstack coaching remains incomplete.
+
+---
+
 ## Research register and target-directed benchmark outcome — 2026-12-28
 
 See [docs/RESEARCH.md](RESEARCH.md) for the consolidated research register and source notes. The register preserves prior findings from Guideline-Tetris-AI, Tetris Analyzer, Todd Gaunt, smartspot2, Blockfish, DFS/BFS and adds Stanford MCTS research.

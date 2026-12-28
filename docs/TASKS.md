@@ -1,3 +1,15 @@
+## 2026-12-28 — diverse beam exact-head result
+
+- [x] Fixed the small beam witness test: a complete unpruned fixture now expects `searchComplete=true`; this is not the pruning regression itself.
+- [x] Exact-head UTetris CI #347 passed on `33fb500ff5a7b2a787102c9b10fcc9bcd57b7843`: simulation/web-input tests, production browser build and Chromium E2E.
+- [x] Blockfish benchmark #168 and adapter smoke #125 passed; [benchmark artifact 18047485555](https://github.com/sixtoast/Utetris-clean/actions/runs/52287143994/artifacts/18047485555) inspected.
+- [x] Beam width 128: 0/30 routes; 30/30 searches incomplete due to pruning; 12,258 expanded nodes; 392,450 candidates; no candidate-sampling-limited positions. Lower candidate count than prior DFS/BFS/target-directed runs did not improve route discovery. Keep beam benchmark-only; production remains DFS.
+- [ ] Add/verify the outstanding deterministic non-linear/dirty-stack, temporary-upstack, covered-hole recovery and target-row compaction/refill fixtures identified by the downstack plan.
+- [ ] Collect varied real-player Cheese runs, human-review multiple coaching moments and canonical routes, and physically test replay review on iPhone Safari.
+- Downstack coaching remains incomplete. PR #25 remains draft/unmerged; no deployment. GitHub Actions passed; CircleCI integration remains unconfirmed.
+
+---
+
 ## 2026-12-28 — research register and target-directed benchmark outcome
 
 - [x] Created durable [docs/RESEARCH.md](RESEARCH.md), consolidating prior research worth keeping and adding sources on SRS-aware placement enumeration, capped beam search, compact bitboards, state hashing/caching, board evaluation and MCTS.

@@ -1,3 +1,23 @@
+## Diverse beam experiment outcome — 2026-12-28 (exact-head validation)
+
+Source head under test: `33fb500ff5a7b2a787102c9b10fcc9bcd57b7843`. The test-only correction made the small two-piece fixture expect `searchComplete=true` when its frontier was not pruned; the fixture itself does not prove pruning behaviour.
+
+Exact-head workflows all passed:
+- UTetris CI #347: https://github.com/sixtoast/Utetris-clean/actions/runs/52287144058 — simulation/web-input tests, browser production build and Chromium E2E.
+- Blockfish benchmark #168: https://github.com/sixtoast/Utetris-clean/actions/runs/52287143994 — pinned Blockfish build, deterministic corpus, canonical comparison and report artifact.
+- Blockfish adapter smoke #125: https://github.com/sixtoast/Utetris-clean/actions/runs/52287144021 — real service adapter and canonical replay checks.
+- Benchmark artifact: [18047485555](https://github.com/sixtoast/Utetris-clean/actions/runs/52287143994/artifacts/18047485555).
+
+On the same 30-position synthetic 100L corpus, beam width 128 (five known pieces, 512-node cap, 64 candidates/node) found **0/30** initial-bottom-garbage-row routes. All 30 searches were incomplete because beam pruning occurred; none was exhaustive and none should be described as proving no route exists. Aggregate: 12,258 expanded nodes, 202,091 discovered states and 392,450 candidates examined; candidate sampling was limited on 0/30. Per-depth expansions: [30, 708, 3,840, 3,840, 3,840]; candidates: [895, 22,524, 125,421, 120,253, 123,357].
+
+Candidate count is lower than the earlier DFS (541,041), BFS (509,844) and target-directed (504,008) runs, but route discovery did not improve. This is a throughput reduction, not evidence of a better route policy. Beam diversity uses coarse contour/target buckets and may discard future-relevant states; it is approximate. **Decision: retain beam only as an offline experiment; do not promote it or change production DFS.** Do not increase node budgets as a substitute for search quality. Next, prioritise the documented missing deterministic edge-case fixtures and real-player/human coaching evidence, not another heuristic without a new falsifiable hypothesis.
+
+Blockfish compatibility in #168: 537/537 suggestions reproduced and fully applied as input paths, zero rejects/blocked paths; 13 full sequences completed, 524 ended at a terminal HOLD-only extension, and 85 later landings diverged after exact 100L refill. Compatibility only, not route-quality ground truth.
+
+PR #25 remains draft/open/unmerged; no deployment. Downstack coaching remains incomplete. GitHub Actions were used; CircleCI integration remains unconfirmed.
+
+---
+
 ## Active experiment: bounded diverse beam search — 2026-12-28
 
 Following the target-directed result, an optional `searchStrategy: "beam"` was added to the multi-piece route search.
