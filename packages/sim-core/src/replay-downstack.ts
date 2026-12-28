@@ -781,7 +781,6 @@ export function inspectMultiPieceDownstackRoute(
     );
     if (opportunities.status !== "available") return;
     if (opportunities.candidates.length > maxCandidatesPerNode) candidateSamplingLimited = true;
-    const candidates = samplePlacementCandidates(opportunities.candidates, maxCandidatesPerNode);
 
     const rowsWithOriginalGarbage = new Uint8Array(BOARD_HEIGHT);
     for (let row = 0; row < BOARD_HEIGHT; row += 1) {
@@ -814,7 +813,23 @@ export function inspectMultiPieceDownstackRoute(
       // so the search can clear that row and continue towards the target.
       return targetProgress > 0 ? targetProgress : anyGarbageProgress;
     };
-    candidates.sort((left, right) => openingProgress(right) - openingProgress(left));
+    // Rank every reachable landing before applying the candidate cap. Sampling
+    // first can discard the only placement that fills an original-garbage hole,
+    // leaving the later sort unable to recover that useful candidate.
+    const rankedCandidates = [...opportunities.candidates]
+      .sort((left, right) => openingProgress(right) - openingProgress(left));
+    const progressCandidates = rankedCandidates.filter((candidate) => openingProgress(candidate) > 0);
+    const candidates = rankedCandidates.length <= maxCandidatesPerNode
+      ? rankedCandidates
+      : progressCandidates.length >= maxCandidatesPerNode
+        ? progressCandidates.slice(0, maxCandidatesPerNode)
+        : [
+            ...progressCandidates,
+            ...samplePlacementCandidates(
+              rankedCandidates.filter((candidate) => openingProgress(candidate) === 0),
+              maxCandidatesPerNode - progressCandidates.length,
+            ),
+          ];
 
     for (const candidate of candidates) {
       if (budgetExhausted) return;
