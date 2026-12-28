@@ -459,3 +459,10 @@ Next acceptance work:
 ### Known-piece-horizon witness validity
 
 A route is not a downstack continuation merely because it survives through the preview. For the opt-in `known-piece-horizon` objective, retain a full-horizon witness only if at least one step clears original garbage and the route does not top out. A configured challenge completion remains a valid terminal witness. No-clear paths must not consume `maxRoutes`; otherwise bounded DFS can fill the result with irrelevant paths before finding a useful downstack route. The first-clear and initial-bottom-row objectives retain their prior stop conditions.
+
+
+### 2026-12-28 — three-seed external-solver compatibility checkpoint
+
+Pinned Blockfish adapter smoke #134 passed on the PR merge checkout. Across three controlled synthetic 100L positions it returned 45 suggestions; all 45 reproduced and fully applied in the canonical engine, with no blocked input paths or HOLD classification mismatches. However, exact-refill replay produced 31 landing divergences, none of the suggestions cleared bottom garbage, and UTetris found no bottom-objective route in the three bounded comparisons. These results are compatibility evidence only. The corpus is synthetic, all Blockfish frontiers were capped, and none of the route searches reported completion. Do not infer that no valid route exists or that Blockfish suggestions are strategically better.
+
+The full UTetris CI and 30-position benchmark for source commit `092910b` remain in progress at this checkpoint. The known-piece-horizon regression is not yet validated by exact-head CI.
