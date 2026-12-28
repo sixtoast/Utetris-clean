@@ -859,7 +859,7 @@ export function inspectMultiPieceDownstackRoute(
     // Coarse contour bands preserve different stack shapes without treating
     // every one-cell height variation as a separate diversity class.
     const contour = metrics.columnHeights.map((height) => Math.floor(height / 3)).join(",");
-    return `${node.targetGarbageRow ?? "none"}:${targetHoleColumn}:${blockersAboveTarget}:${originalGarbageRowsAboveTarget}:${contour}`;
+    return `${node.targetGarbageRow ?? "none"}:${targetHoleColumn}:${blockersAboveTarget}:${originalGarbageRowsAboveTarget}:${node.refillRowsGenerated}:${node.refillRowsCleared}:${contour}`;
   };
   const selectDiverseBeam = (
     layer: Array<{ node: SearchNode; depth: number; order: number }>,
