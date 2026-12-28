@@ -466,3 +466,15 @@ A route is not a downstack continuation merely because it survives through the p
 Pinned Blockfish adapter smoke #134 passed on the PR merge checkout. Across three controlled synthetic 100L positions it returned 45 suggestions; all 45 reproduced and fully applied in the canonical engine, with no blocked input paths or HOLD classification mismatches. However, exact-refill replay produced 31 landing divergences, none of the suggestions cleared bottom garbage, and UTetris found no bottom-objective route in the three bounded comparisons. These results are compatibility evidence only. The corpus is synthetic, all Blockfish frontiers were capped, and none of the route searches reported completion. Do not infer that no valid route exists or that Blockfish suggestions are strategically better.
 
 The full UTetris CI and 30-position benchmark for source commit `092910b` remain in progress at this checkpoint. The known-piece-horizon regression is not yet validated by exact-head CI.
+
+
+### 2026-12-28 — 30-position benchmark #177 evidence gate
+
+[Benchmark #177](https://github.com/sixtoast/Utetris-clean/actions/runs/52341494348) passed on head `10968b9773899e3bd33b5e1aef7f71f88808444d`. Across 30 synthetic positions, 537/537 Blockfish suggestions reproduced and fully applied, but 85 exact-refill landing divergences occurred; only 13 sequences completed, with 524 ending in a solver-only HOLD extension. There were 0 bottom-garbage clears and 0 retained initial-bottom-row routes. All 30 bounded UTetris beam searches were incomplete because the beam pruned states. This does not prove route absence or move quality.
+
+Next evidence gate:
+- Keep production search unchanged.
+- Build one controlled, exact-engine board/queue example where a temporary cover or short upstack is followed by a better evidenced access to a lower garbage hole.
+- Compare the actual terminal board, garbage provenance, line clears, remaining openings, residue above openings, peak/final height and number of placements. Do not assign a single weighted score or call one route better without an explicit supported objective.
+- Test hole switching and temporary cover separately; distinguish a changed hole column from merely clearing an upper row.
+- Continue collecting varied human Cheese replay samples and request human review of coaching claims.
