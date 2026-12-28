@@ -1,3 +1,11 @@
+## Candidate-ordering benchmark result — 2026-12-28 (PR #25, exact source head 32d509c)
+
+- Exact-head [UTetris CI #320](https://github.com/sixtoast/Utetris-clean/actions/runs/52214366340) passed simulation-core and web-input tests, production browser build and **64/64 Chromium E2E**. The constrained candidate-cap regression test passed.
+- Exact-head [Blockfish benchmark #141](https://github.com/sixtoast/Utetris-clean/actions/runs/52214366327) passed and published artifact [18016094938](https://github.com/sixtoast/Utetris-clean/actions/runs/52214366327/artifacts/18016094938). Compared with benchmark #138 on the same 30 deterministic positions, route-search metrics were unchanged: 0/30 bottom-objective routes found, 30/30 node-budget exhausted, 0/30 candidate-sampling-limited, and 5,805–21,348 candidates examined per position. Candidate ranking before sampling fixes the deliberately constrained cap=1 regression, but does not improve this benchmark because its 64-candidate cap was not reached.
+- This is not evidence of improved route discovery. The measured bottleneck remains the 512-node search budget/strategy. PR #25 remains draft/open/unmerged; no production deployment, physical iPhone Safari test or human coaching review. Downstack coaching remains incomplete.
+
+---
+
 ## Expanded six-lock downstack validation — 2026-12-28 (PR #25 head 079b9aa)
 
 - Exact-head [UTetris CI #317](https://github.com/sixtoast/Utetris-clean/actions/runs/52211543346) passed on `079b9aa501407e5a7417f668b230744b7243e800`: 574 simulation-core tests, 92 web-input tests, production browser build and **64/64 Chromium E2E**. This includes all three real-player replay review journeys, 390×844 layout/overflow checks, retry stale-analysis handling, and replay move-number regression coverage.
