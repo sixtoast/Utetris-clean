@@ -29,7 +29,8 @@ const UTETRIS_ROUTE_CONFIG = {
   maxNodes: 512,
   maxCandidatesPerNode: 64,
   maxRoutes: 32,
-  searchStrategy: "target-directed",
+  searchStrategy: "beam",
+  beamWidth: 128,
   objective: "initial-bottom-garbage-row-clear",
 };
 
