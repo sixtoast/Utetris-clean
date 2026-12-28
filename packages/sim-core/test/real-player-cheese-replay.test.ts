@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 
-import { executeReplay, type ReplayRecord } from "../src/replay.ts";
+import { createReplayPlayback, executeReplay, type ReplayRecord } from "../src/replay.ts";
+import { inspectReplayDownstackOpportunities } from "../src/replay-downstack.ts";
 
 const realPlayerReplays = [
   {
@@ -50,5 +51,69 @@ for (const { target, filename } of realPlayerReplays) {
       garbageCellsCleared: execution.result.garbageCellsCleared,
       failureReason: execution.result.failureReason,
     }));
+  });
+}
+
+
+for (const { target, filename } of realPlayerReplays) {
+  test(`audits downstack evidence across sampled positions in the owner's ${target} Cheese replay`, () => {
+    const replay = JSON.parse(readFileSync(
+      new URL(`../../../${filename}`, import.meta.url),
+      "utf8",
+    )) as ReplayRecord;
+
+    const playback = createReplayPlayback(replay, {
+      simulationBuildId: replay.simulation_build_id,
+      maxDurationTicks: 300_000,
+    });
+    const opportunities = inspectReplayDownstackOpportunities(replay, playback, 12);
+
+    assert.equal(
+      opportunities.length,
+      Math.min(replay.expected_result?.pieces_locked ?? 0, 12),
+      "the audit must cover the evenly distributed sample of confirmed locks",
+    );
+    assert.ok(opportunities.length > 0);
+
+    const summary = {
+      sampledPositions: opportunities.length,
+      immediateClearPositions: opportunities.filter(
+        item => (item.nextPiece?.placementsClearingGarbage ?? 0) > 0,
+      ).length,
+      twoPieceSetupPositions: opportunities.filter(
+        item => (item.twoPieceSetup?.setupRoutes ?? 0) > 0,
+      ).length,
+      threePieceRecoveryPositions: opportunities.filter(
+        item => item.threePieceRecovery?.example !== null &&
+          item.threePieceRecovery?.example !== undefined,
+      ).length,
+      multiPieceRouteFound: opportunities.filter(
+        item => item.multiPieceRoute?.status === "found",
+      ).length,
+      multiPieceSearchBoundedWithoutRoute: opportunities.filter(
+        item => item.multiPieceRoute?.status === "not-found-within-search" &&
+          !item.multiPieceRoute.searchComplete,
+      ).length,
+      positionsWithCoveredOpenings: opportunities.filter(
+        item => item.openingChanges.some(change => change.blockedColumns.length > 0),
+      ).length,
+      placementImpactSamples: opportunities.filter(item => item.placementImpact !== null).length,
+      ticks: opportunities.map(item => item.tick),
+    };
+
+    assert.equal(
+      new Set(summary.ticks).size,
+      summary.ticks.length,
+      "sampled replay positions must be distinct",
+    );
+    assert.ok(
+      summary.immediateClearPositions +
+        summary.twoPieceSetupPositions +
+        summary.threePieceRecoveryPositions +
+        summary.multiPieceRouteFound <= opportunities.length,
+      "each position contributes at most one primary coaching category",
+    );
+
+    console.log(`REAL_PLAYER_${target}_DOWNSTACK_AUDIT ` + JSON.stringify(summary));
   });
 }
