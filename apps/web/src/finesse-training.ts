@@ -364,6 +364,7 @@ function mount(): void {
       launchHistory.textContent = "PAUSE OR FINISH THE ACTIVE GAME FIRST. Finesse practice runs separately so it cannot receive the same inputs as a Sprint.";
       return;
     }
+    renderHistory();
     if (!dialog.open) dialog.showModal();
     resetChallenge();
   }
@@ -392,6 +393,7 @@ function mount(): void {
   window.addEventListener("keydown", (event) => {
     if (stopMainGameKeyboard(event)) {
       if (event.target instanceof HTMLButtonElement && (event.code === "Enter" || event.code === "Space")) return;
+      if (!active || locked) return;
       const input = keyboardDownInput(event.code);
       if (!input || event.repeat || heldKeys.has(event.code)) return;
       event.preventDefault();
@@ -406,6 +408,7 @@ function mount(): void {
     if (!dialog.open) return;
     event.stopImmediatePropagation();
     heldKeys.delete(event.code);
+    if (!active || locked) return;
     const input = keyboardUpInput(event.code);
     if (input) {
       event.preventDefault();
@@ -428,6 +431,7 @@ function mount(): void {
     button.addEventListener("pointerdown", (event) => {
       event.preventDefault();
       button.setPointerCapture(event.pointerId);
+      if (!active || locked) return;
       touchPointers.set(event.pointerId, control);
       const input: PendingInput = { type: "key_down", control };
       queueInput(input);
@@ -446,6 +450,7 @@ function mount(): void {
 
   for (const button of dialog.querySelectorAll<HTMLButtonElement>("[data-finesse-action]")) {
     button.addEventListener("click", () => {
+      if (!active || locked) return;
       const action = button.dataset.finesseAction;
       if (action !== "rotate_clockwise" && action !== "rotate_counter_clockwise" && action !== "hard_drop") return;
       const input: PendingInput = { type: "press", action };
