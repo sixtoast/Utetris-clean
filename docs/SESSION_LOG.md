@@ -1,4 +1,14 @@
 
+## 2026-12-28 — keyboard gameplay E2E DOM sampling correction
+
+- CI #363 logs confirmed the first keyboard test correction fixed the hidden-spawn timing issue, but the test then failed inside its own DOM sampler: `parentElement` was null when deriving cell indices. The other 64/65 Chromium tests passed; simulation/input tests and production build passed.
+- Replaced parent-child index calculations with each active cell's rendered bounding-box coordinates. Horizontal movement is now compared by coordinate sets; soft-drop progress is compared by rendered Y positions. No runtime code changed.
+- Inspected Blockfish #363 report artifact: 537/537 suggestions reproduced/applied, 85 later exact-refill divergences, 13 full and 524 partial terminal-HOLD-only sequences; 0/30 retained bottom-row routes and all 30 UTetris searches were incomplete due to pruning. Compatibility only, not route quality.
+- New test helper awaits exact-head CI. PR #25 remains draft/open/unmerged; no deployment. Downstack remains incomplete.
+
+---
+
+
 
 ## 2026-12-28 — keyboard gameplay E2E selector/timing correction
 
