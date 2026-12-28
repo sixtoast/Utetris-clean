@@ -361,9 +361,7 @@ function mount(): void {
   function openLesson(): void {
     const pauseButton = document.getElementById("pause-button") as HTMLButtonElement | null;
     if (pauseButton && !pauseButton.disabled && pauseButton.getAttribute("aria-pressed") !== "true") {
-      if (!dialog.open) dialog.showModal();
-      status.dataset.state = "failed";
-      status.textContent = "PAUSE OR FINISH THE ACTIVE GAME FIRST. Finesse practice runs separately so it cannot receive the same inputs as a Sprint.";
+      launchHistory.textContent = "PAUSE OR FINISH THE ACTIVE GAME FIRST. Finesse practice runs separately so it cannot receive the same inputs as a Sprint.";
       return;
     }
     if (!dialog.open) dialog.showModal();
