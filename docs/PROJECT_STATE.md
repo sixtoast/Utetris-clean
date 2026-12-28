@@ -1,3 +1,14 @@
+
+
+## 2026-12-28 — exact-head validation and Sprint keyboard-control regression
+
+- Exact source head `447f33165ae3ea5c73a11aba1ecba0dd334aea64` passed [UTetris CI #361](https://github.com/sixtoast/Utetris-clean/actions/runs/52342595840): simulation/web-input tests, production browser build and Chromium E2E. The previously recurring Sprint start-button focus regression passed in this run.
+- [Blockfish benchmark #182](https://github.com/sixtoast/Utetris-clean/actions/runs/52342595900), artifact [18069717839](https://github.com/sixtoast/Utetris-clean/actions/runs/52342595900/artifacts/18069717839), and [adapter smoke #139](https://github.com/sixtoast/Utetris-clean/actions/runs/52342595822) passed. The inspected 30-position synthetic report records 537/537 suggestions reproduced/applied, 85 later exact-refill landing divergences, 13 full sequences and 524 terminal HOLD-only partial tails; 0/30 initial-bottom-row routes were retained and all 30 beam searches were incomplete after pruning. This is compatibility/search-bound evidence, not route-quality evidence or proof of route absence.
+- Sprint audit identified missing direct browser-level coverage for ordinary keyboard gameplay. Added an E2E regression for live ArrowRight movement, held ArrowDown soft drop and Space hard drop using a deterministic seed. Validation for this new test is pending on the next exact-head CI run.
+- The audit remains focused on player-visible Sprint reliability; no unsupported claim of physical iPhone Safari validation. PR #25 remains draft/open/unmerged; no deployment.
+
+---
+
 ## 2026-12-28 — latest exact-head validation
 
 - Active branch: `feat/visual-first-replay-review`; PR #25 remains open, draft, unmerged. Latest validated source head: `33fb500ff5a7b2a787102c9b10fcc9bcd57b7843`.

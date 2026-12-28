@@ -379,6 +379,44 @@ test("starts, pauses and resumes the Sprint from visible controls and the keyboa
   await expect(pause).toBeFocused();
 });
 
+test("keyboard gameplay moves, soft-drops and hard-drops the active piece", async ({ page }) => {
+  const seed = ["12345678", "9abcdef0", "0badf00d", "c001d00d"];
+  await page.evaluate(({ nextSeed }) => {
+    const api = (window as Window & {
+      __UTETRIS_E2E_API__?: { setNextSeed(seed: string[]): void };
+    }).__UTETRIS_E2E_API__;
+    if (!api) throw new Error("E2E-only deterministic input seam is unavailable");
+    api.setNextSeed(nextSeed);
+  }, { nextSeed: seed });
+
+  await page.locator("#start-button").click();
+  await expect(page.locator("#run-status")).toHaveText("RUNNING");
+
+  const activeCellIndices = () => page.locator("#board .board-cell.is-active").evaluateAll((cells) =>
+    cells.map((cell) => Array.from(cell.parentElement!.children).indexOf(cell)).sort((a, b) => a - b),
+  );
+  const initialCells = await activeCellIndices();
+  expect(initialCells).toHaveLength(4);
+
+  // Arrow input must move the live piece, not merely map to a queued action.
+  await page.keyboard.press("ArrowRight");
+  await expect.poll(activeCellIndices).not.toEqual(initialCells);
+  const afterMove = await activeCellIndices();
+  const initialBottomRow = Math.max(...afterMove.map((index) => Math.floor(index / 10)));
+
+  // Hold soft drop long enough to cross its first simulation movement deadline.
+  await page.keyboard.down("ArrowDown");
+  await page.waitForTimeout(120);
+  await page.keyboard.up("ArrowDown");
+  await expect.poll(async () => {
+    const cells = await activeCellIndices();
+    return Math.max(...cells.map((index) => Math.floor(index / 10)));
+  }).toBeGreaterThan(initialBottomRow);
+
+  await page.keyboard.press("Space");
+  await expect(page.locator("#pieces-locked")).toHaveText("1");
+  await expect(page.locator("#board .board-cell.is-locked")).toHaveCount(4);
+});
 test("pauses an active Sprint when the browser window loses focus", async ({ page }) => {
   await page.locator("#start-button").click();
   await expect(page.locator("#run-status")).toHaveText("RUNNING");

@@ -1,3 +1,11 @@
+
+
+### 2026-12-28 — exact-head Blockfish benchmark #182
+
+- Exact-head [benchmark #182](https://github.com/sixtoast/Utetris-clean/actions/runs/52342595900) passed on source head `447f33165ae3ea5c73a11aba1ecba0dd334aea64`; inspected artifact [18069717839](https://github.com/sixtoast/Utetris-clean/actions/runs/52342595900/artifacts/18069717839). Pinned Blockfish revision: `739953f9331b7648f269fc52cff5aae330108ccd`. Corpus: 30 controlled synthetic positions across three seeds.
+- Results: 537/537 suggestions reproduced and fully applied as input paths; 0 rejects, 0 blocked paths, 0 HOLD-classification mismatches. Exact 100L refill produced 85 later landing divergences; 13 full sequences completed, 524 were partial due to terminal HOLD-only extensions.
+- UTetris retained 0/30 initial-bottom-garbage-row routes. All 30 beam searches were incomplete after pruning; none exhausted the node budget, hit candidate sampling limits or route caps. Therefore the missing witnesses do not prove route absence.
+- Interpretation: confirms adapter/input-path compatibility under this corpus, not move quality or strategic superiority. The solver's no-refill model and terminal HOLD tail do not fully match UTetris's exact refill/spawn semantics. Keep Blockfish as a reference/compatibility tool, not a downstack coach oracle. Continue prioritising human replay evidence and canonical board/queue comparisons.
 ## Diverse beam experiment outcome — 2026-12-28 (exact-head validation)
 
 Source head under test: `33fb500ff5a7b2a787102c9b10fcc9bcd57b7843`. The test-only correction made the small two-piece fixture expect `searchComplete=true` when its frontier was not pruned; the fixture itself does not prove pruning behaviour.

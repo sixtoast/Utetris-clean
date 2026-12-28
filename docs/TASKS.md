@@ -1,3 +1,16 @@
+
+
+## 2026-12-28 — exact-head validation and Sprint keyboard-control regression
+
+- [x] Exact-head CI #361 passed all simulation/input, browser build and Chromium E2E jobs on `447f33165ae3ea5c73a11aba1ecba0dd334aea64`.
+- [x] Inspected Blockfish benchmark #182 and adapter smoke #139; findings and limitations recorded in the project state and research register.
+- [x] Added a focused Sprint E2E test for keyboard movement, soft drop and hard drop; awaiting validation on the new commit.
+- [ ] Continue the Sprint experience audit against remaining gameplay, touch, focus, replay and responsive acceptance criteria.
+- [ ] Complete human-reviewed downstack coaching evidence and physical iPhone Safari validation before declaring downstack complete.
+- PR #25 remains draft/open/unmerged; no deployment.
+
+---
+
 ## 2026-12-28 — diverse beam exact-head result
 
 - [x] Fixed the small beam witness test: a complete unpruned fixture now expects `searchComplete=true`; this is not the pruning regression itself.

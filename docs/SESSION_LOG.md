@@ -1,3 +1,15 @@
+
+
+## 2026-12-28 — exact-head validation and Sprint keyboard-control regression
+
+- Resumed on the existing branch and verified repository guidance, PR #25, roadmap, task tracker and research register.
+- Exact-head UTetris CI #361 passed simulation/web-input tests, browser build and Chromium E2E. Blockfish benchmark #182 and adapter smoke #139 also passed; artifact #182 was downloaded and inspected.
+- The 30-position synthetic benchmark reproduced/applied 537/537 solver suggestions, but had 85 exact-refill landing divergences, 13 complete and 524 terminal HOLD-only partial sequences, and 0 retained initial-bottom-garbage-row routes. All 30 beam searches were incomplete after pruning. No route absence or strategic-quality claim is justified.
+- Sprint audit found no direct browser-level regression covering normal keyboard movement, held soft drop and hard drop as one live gameplay journey. Added that test with a deterministic seed; new commit's CI must validate it.
+- No runtime behaviour was changed. PR remains draft/open/unmerged; no deployment. Downstack remains incomplete.
+
+---
+
 ## 2026-12-28 — resumed beam validation and exact-head outcome
 
 - Resumed from commit `33fb500ff5a7b2a787102c9b10fcc9bcd57b7843` on existing branch `feat/visual-first-replay-review`; no new branch created.
