@@ -1,3 +1,14 @@
+## 2026-12-28 — candidate-ordering validation and benchmark comparison (PR #25)
+
+- Continued on existing `feat/visual-first-replay-review`; no branch or PR created.
+- Confirmed exact source head `32d509c7881298b597432d88b51bd5b255264675`. [UTetris CI #320](https://github.com/sixtoast/Utetris-clean/actions/runs/52214366340) passed simulation/web-input tests, production build and 64/64 Chromium E2E. The new candidate-cap regression passed.
+- [Blockfish benchmark #141](https://github.com/sixtoast/Utetris-clean/actions/runs/52214366327) passed; artifact [18016094938](https://github.com/sixtoast/Utetris-clean/actions/runs/52214366327/artifacts/18016094938) downloaded and inspected. Compared its JSON report with #138's artifact on the same 30 positions. Both reports: 0 bottom-objective routes, 30/30 node-budget exhausted, 0 candidate-sampling-limited, 5,805–21,348 candidates examined per position. Thus candidate-ordering change did not alter these corpus results; no route-discovery gain is claimed.
+- The constrained candidate-cap regression remains useful: when cap=1, a direct garbage-hole landing is retained. Benchmark corpus uses a 64-candidate cap and did not hit it.
+- Next technical investigation: compare deterministic bounded search strategies within the existing node budget using the fixed corpus, measuring route discovery, runtime, route fidelity and coverage. Do not increase the budget without measurement.
+- PR #25 remains draft/open/unmerged. No production deployment, local test or physical iPhone Safari test claimed. Human coaching review and broader real-player samples remain outstanding. Downstack coaching is not complete.
+
+---
+
 ## Expanded six-lock downstack validation — 2026-12-28 (PR #25 head 079b9aa)
 
 - Exact-head [UTetris CI #317](https://github.com/sixtoast/Utetris-clean/actions/runs/52211543346) passed on `079b9aa501407e5a7417f668b230744b7243e800`: 574 simulation-core tests, 92 web-input tests, production browser build and **64/64 Chromium E2E**. This includes all three real-player replay review journeys, 390×844 layout/overflow checks, retry stale-analysis handling, and replay move-number regression coverage.
