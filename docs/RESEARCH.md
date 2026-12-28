@@ -283,3 +283,16 @@ Additional domain research:
 - [How to Tetris — The Whys of Downstacking and Skimming](https://howtotetris.com/the-whys-of-downstacking-and-skimming/) contrasts a placement that leaves blocks over the next hole with an alternative that exposes it more cleanly, and discusses the trade-off between skimming, upstacking, and survival. Use as a human-coaching hypothesis and example source, not a numeric scoring rule.
 - Applicability: add factual metrics for future-hole access, residue, placements until next garbage clear, and stack-height cost to route comparisons; do not collapse these into one unvalidated weighted score. A temporary cover is only justified when the supplied sequence produces a demonstrably useful continuation.
 - Limitations: these guides use illustrative human examples and general Tetris principles; they do not model UTetris's exact SRS reachability, tick timing, lock delay, refill sequence, or this project's Cheese rules. No code change is justified by the articles alone.
+
+
+## Blockfish three-seed 100L comparison — exact head 2cc21b5 (2026-12-28)
+
+Artifact: [workflow run #363 / artifact 18073768836](https://github.com/sixtoast/Utetris-clean/actions/runs/52354803122/artifacts/18073768836). Pinned solver build and comparison completed successfully.
+
+- Corpus: 30 controlled synthetic positions across three fixed seeds; generated from canonical UTetris Cheese simulation, not human replays.
+- Blockfish suggestions: 537/537 input paths reproduced and fully applied; 0 rejected, 0 blocked paths, 0 HOLD-classification mismatches.
+- Exact 100L refill replay: 85 later landing divergences. 13 sequences completed all known placements; 524 ended with a terminal HOLD-only extension that UTetris cannot spawn after queue exhaustion. This difference must remain explicit in comparisons.
+- UTetris bottom-original-garbage-row route search: 0/30 retained routes; all 30 searches incomplete due to frontier pruning. None exhausted the node budget, candidate sampling limit or route cap. This is not evidence that no route exists.
+- 0/537 suggestions cleared the initial bottom garbage row. Blockfish's within-position ratings are not grades or proof of optimality. Current UTetris route search does not model future HOLD.
+
+Conclusion: keep Blockfish as a pinned compatibility/reference comparator, not a downstack coach oracle. The benchmark validates input-path interoperability only. Next evidence must come from canonical route-level cases (especially temporary upstack/hole switching), real-player Cheese positions and human review.
