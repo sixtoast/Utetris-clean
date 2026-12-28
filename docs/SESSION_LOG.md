@@ -1,3 +1,11 @@
+## 2026-12-29 — covered-opening route witness and player-facing explanation
+
+- Added a deterministic three-piece route fixture: a player-built row covers the upper original-garbage hole at column 4; I clears that cover row; T clears the upper garbage row; a second T clears the lower original-garbage row at column 8.
+- The test checks the exact cleared rows, original-garbage rows remaining after each lock, residue cleared at placement 1, upper garbage row cleared at placement 2 and lower garbage row cleared at placement 3.
+- Replay coach now consumes measured `residueTraces` and explains the cover removal and later different hole only when the route evidence supports those claims. User-facing columns are one-based.
+- Added helper unit coverage for the explanation.
+- Commit: `94d2b6d15e0a931af2317f83f6fb80e19917aeae`. Exact-head CI is pending; no local tests, browser build, E2E or physical device validation are claimed. PR #25 remains draft/open/unmerged. No deployment.
+
 ## 2026-12-29 — corrected four-O recovery fixture expectation
 
 - Exact-head CI #373 on `abca7f4b842349b884b07f122461395f1012f9b4` failed one simulation test: 578/579 passed. The four-O recovery route correctly showed a +1 cell temporary peak, but its final max-height delta is 0, not -1. Remaining setup cells survive the clear, leaving the tallest stack at its starting height. Browser build and Chromium E2E were skipped after the simulation test failed.

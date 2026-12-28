@@ -1,3 +1,13 @@
+## 2026-12-29 — covered-opening recovery coaching
+
+- [x] Add a deterministic route-level fixture for a player-built cover above one original garbage hole, followed by recovery through that row and a different lower original-garbage hole.
+- [x] Assert the three-stage I → T → T route's cleared rows, original-garbage counts, cover-removal placement and distinct hole columns.
+- [x] Integrate measured residue-trace facts into plain-English replay coaching; avoid guessing from board shape or solver ranking.
+- [x] Add a unit test for the covered-opening explanation and one-based user-facing column numbers.
+- [ ] Validate exact branch head `94d2b6d15e0a931af2317f83f6fb80e19917aeae` with simulation/web-input tests, replay-review unit tests, browser build and Chromium E2E.
+- [ ] Review the actual route boards visually and confirm the displayed replay path matches canonical simulation.
+- [ ] Continue varied human Cheese replay evaluation and physical iPhone Safari validation before completion.
+
 ## 2026-12-28 — downstack coaching resumed by owner direction
 
 - [x] Add factual replay-review language for temporary upstack recovery, gated by measured peak and final stack height rather than a heuristic grade.

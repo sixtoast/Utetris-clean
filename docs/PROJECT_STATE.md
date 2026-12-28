@@ -1,3 +1,12 @@
+## 2026-12-29 — covered-opening recovery and hole-switch coaching
+
+- Added a route-level fixture with a player-built cover directly above an upper original-garbage hole (column 4), plus a second surviving original-garbage row with a different hole (column 8).
+- The known queue is I → T → T. The fixture requires the first placement to clear the player-built cover row without clearing garbage, the second to clear the upper original-garbage row, and the third to clear the lower target row. It asserts per-placement cleared rows, remaining original-garbage row counts, residue removal timing and both original hole columns.
+- Replay coaching now reads the route's actual residue traces. When a cover is removed by a line clear before its original garbage row clears, it explains that sequence and, when evidenced, identifies the later different original hole and placement. Human-facing columns are one-based; engine data remains zero-based.
+- Added unit coverage for the plain-English covered-opening explanation.
+- Source commit: `94d2b6d15e0a931af2317f83f6fb80e19917aeae`.
+- Exact-head CI is pending. Do not claim the route fixture or UI change passed until simulation tests, replay-review tests, browser build and Chromium E2E complete. No local test execution, merge or deployment is claimed.
+
 ## 2026-12-28 — owner explicitly resumes downstack coaching work
 
 The owner reports that the current website does not teach them and explicitly requests that downstack development continue. This supersedes the earlier temporary pause on downstack work. Continue improving actual recovery understanding and coaching rather than adding unrelated systems.

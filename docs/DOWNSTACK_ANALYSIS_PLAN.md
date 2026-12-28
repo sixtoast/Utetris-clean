@@ -1,3 +1,16 @@
+## 2026-12-29 — route-level covered-opening recovery
+
+A new deterministic route fixture is intended to prove a recovery sequence that the earlier residue tracker alone could not establish:
+
+1. A player-built row sits directly above an upper original-garbage hole at column 4, covering access to it.
+2. A horizontal I clears that player-built cover row without clearing original garbage.
+3. A T fills the exposed upper garbage hole and clears that original-garbage row.
+4. A second T reaches a different lower original-garbage hole at column 8 and clears the bottom target row.
+
+Known queue: I → T → T. The route test asserts each lock's cleared row, garbage-row count, residue removal placement and the two distinct original hole columns. The replay coach derives its explanation from the selected route's actual `residueTraces`, not from a search heuristic. It states one-based columns to the player while preserving zero-based engine coordinates.
+
+Implementation commit: `94d2b6d15e0a931af2317f83f6fb80e19917aeae`. Exact-head validation is pending. If the route witness passes, inspect each intermediate board and replay input path against canonical simulation before relying on the coaching explanation. If it fails, correct the fixture or route behaviour based on the actual trace; do not weaken assertions to force a green result.
+
 ## 2026-12-28 — temporary upstack teaching and hole-switching evidence
 
 The owner has explicitly resumed downstack coaching work because the current website does not yet teach effectively. The earlier pause on solver/downstack work is superseded.
