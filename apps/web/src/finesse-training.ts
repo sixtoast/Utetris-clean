@@ -1,0 +1,470 @@
+import { BOARD_HEIGHT, BOARD_WIDTH, VISIBLE_HEIGHT, hardDrop } from "../../../packages/sim-core/src/board.ts";
+import {
+  advanceSimulationTickWithTransitions,
+  type SimulationEvent,
+  type SimulationState,
+} from "../../../packages/sim-core/src/simulation.ts";
+import { pieceCells } from "../../../packages/sim-core/src/pieces.ts";
+import {
+  keyboardDownInput,
+  keyboardUpInput,
+  stampPendingEvents,
+  type PendingInput,
+} from "./input.ts";
+import {
+  createFinesseChallenge,
+  finesseCellsMatch,
+  type FinesseCell,
+  type FinesseChallenge,
+} from "./finesse-scenarios.ts";
+
+const TICK_MS = 1000 / 240;
+const HISTORY_KEY = "utetris.finesse-foundations.v1";
+
+type FinesseHistory = {
+  version: 1;
+  attempts: number;
+  passes: number;
+  lastResult: "passed" | "not-matched" | null;
+};
+
+function readHistory(): FinesseHistory {
+  try {
+    const value = JSON.parse(localStorage.getItem(HISTORY_KEY) ?? "null") as Partial<FinesseHistory> | null;
+    if (
+      value?.version === 1 &&
+      Number.isSafeInteger(value.attempts) && (value.attempts ?? -1) >= 0 &&
+      Number.isSafeInteger(value.passes) && (value.passes ?? -1) >= 0 &&
+      (value.passes ?? 0) <= (value.attempts ?? 0) &&
+      (value.lastResult === null || value.lastResult === "passed" || value.lastResult === "not-matched")
+    ) {
+      return {
+        version: 1,
+        attempts: value.attempts as number,
+        passes: value.passes as number,
+        lastResult: value.lastResult,
+      };
+    }
+  } catch {
+    // Storage can be unavailable in private browsing; the lesson remains playable.
+  }
+  return { version: 1, attempts: 0, passes: 0, lastResult: null };
+}
+
+function saveHistory(history: FinesseHistory): void {
+  try { localStorage.setItem(HISTORY_KEY, JSON.stringify(history)); }
+  catch { /* Keep the current session playable when storage is unavailable. */ }
+}
+
+function actionLabel(input: PendingInput): string | null {
+  if (input.type === "key_down") {
+    if (input.control === "left") return "Move left";
+    if (input.control === "right") return "Move right";
+    return "Soft drop";
+  }
+  if (input.type === "press") {
+    switch (input.action) {
+      case "rotate_clockwise": return "Rotate clockwise";
+      case "rotate_counter_clockwise": return "Rotate counter-clockwise";
+      case "hard_drop": return "Hard drop";
+      case "hold": return "Hold";
+    }
+  }
+  return null;
+}
+
+function appendStyle(): void {
+  if (document.getElementById("finesse-training-style")) return;
+  const style = document.createElement("style");
+  style.id = "finesse-training-style";
+  style.textContent = `
+    #finesse-training-launcher { margin-top: 18px; }
+    #finesse-training-launcher .finesse-launch-copy { color: var(--muted, #8793ad); max-width: 68ch; line-height: 1.6; }
+    #finesse-training-launcher .finesse-open { margin-top: 12px; }
+    #finesse-dialog { width: min(900px, calc(100vw - 24px)); max-width: 900px; max-height: min(92dvh, 920px); padding: 0; border: 1px solid rgba(148,166,202,.22); border-radius: 18px; color: #f2f5ff; background: #0b1220; box-shadow: 0 24px 90px rgba(0,0,0,.65); }
+    #finesse-dialog::backdrop { background: rgba(3,7,15,.82); backdrop-filter: blur(8px); }
+    .finesse-dialog-inner { padding: clamp(16px, 3vw, 28px); overflow-y: auto; max-height: min(92dvh, 920px); }
+    .finesse-heading { display:flex; align-items:flex-start; justify-content:space-between; gap:16px; }
+    .finesse-heading h2 { margin:4px 0 0; font-size:clamp(1.25rem,3vw,1.8rem); }
+    .finesse-close { border:1px solid rgba(148,166,202,.28); border-radius:10px; background:#131e31; color:#dce6f7; min-width:44px; min-height:44px; }
+    .finesse-description { color:#aab7ce; line-height:1.55; max-width:70ch; }
+    .finesse-workspace { display:grid; grid-template-columns:minmax(0, 1fr) minmax(220px, .8fr); gap:18px; align-items:start; margin-top:18px; }
+    .finesse-board-wrap { width:min(100%, 340px); margin-inline:auto; border:1px solid rgba(148,166,202,.22); border-radius:14px; overflow:hidden; background:#080d17; }
+    #finesse-board { display:block; width:100%; height:auto; aspect-ratio:1/2; }
+    .finesse-side { display:grid; gap:12px; }
+    .finesse-info-card { padding:14px; border:1px solid rgba(148,166,202,.16); border-radius:12px; background:rgba(20,30,48,.72); }
+    .finesse-info-card strong { display:block; margin-bottom:7px; font-size:.78rem; letter-spacing:.08em; color:#8ea3c5; }
+    .finesse-info-card p { margin:0; color:#dce6f7; line-height:1.5; }
+    .finesse-reference-list { margin:8px 0 0; padding-left:20px; color:#dce6f7; line-height:1.8; }
+    .finesse-controls { display:grid; gap:8px; margin-top:14px; }
+    .finesse-control-row { display:flex; justify-content:center; gap:8px; }
+    .finesse-control-row button { min-width:54px; min-height:48px; border:1px solid rgba(148,166,202,.24); border-radius:11px; background:#17243a; color:#f2f5ff; font-weight:700; touch-action:none; }
+    .finesse-control-row button:active { background:#29405f; }
+    .finesse-control-row .finesse-drop { flex:1; max-width:160px; background:#214c61; }
+    .finesse-status { min-height:50px; margin:14px 0 0; padding:12px 14px; border-radius:10px; background:rgba(105,232,243,.08); color:#cceff3; line-height:1.5; }
+    .finesse-status[data-state="passed"] { background:rgba(75,190,139,.12); color:#b9f3d8; }
+    .finesse-status[data-state="failed"] { background:rgba(238,151,110,.1); color:#ffd4c3; }
+    .finesse-actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
+    .finesse-actions button { min-height:44px; }
+    .finesse-observed { color:#b9c8df; line-height:1.65; overflow-wrap:anywhere; }
+    .finesse-note { color:#8d9bb4; font-size:.82rem; line-height:1.5; }
+    .finesse-focus:focus-visible, #finesse-dialog button:focus-visible { outline:3px solid #69e8f3; outline-offset:3px; }
+    @media (max-width: 680px) {
+      #finesse-dialog { width:calc(100vw - 12px); max-height:94dvh; border-radius:14px; }
+      .finesse-dialog-inner { padding:14px; max-height:94dvh; }
+      .finesse-workspace { grid-template-columns:1fr; gap:12px; }
+      .finesse-board-wrap { width:min(62vw, 280px); }
+      .finesse-side { grid-template-columns:1fr; }
+      .finesse-info-card { padding:11px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      #finesse-dialog, #finesse-dialog * { scroll-behavior:auto !important; animation:none !important; transition:none !important; }
+    }
+  `;
+  document.head.append(style);
+}
+
+function mount(): void {
+  const foundations = document.getElementById("sprint-foundations");
+  if (!foundations || document.getElementById("finesse-training-launcher")) return;
+  appendStyle();
+
+  const launcher = document.createElement("section");
+  launcher.id = "finesse-training-launcher";
+  launcher.className = "foundations-section panel";
+  launcher.setAttribute("aria-labelledby", "finesse-launch-title");
+  launcher.innerHTML = `
+    <div class="replay-inspector-heading">
+      <div><div class="eyebrow">BUILD CLEAN INPUT HABITS</div><h2 id="finesse-launch-title">Finesse Foundations</h2></div>
+      <span class="controls-note">LESSON 01 · OPEN FIELD</span>
+    </div>
+    <p class="finesse-launch-copy">Practise a repeatable piece placement using UTetris's actual SRS and DAS/ARR simulation. Match the exact target, then review the inputs you used. This lesson teaches accuracy, not a speed score.</p>
+    <button id="finesse-open" class="primary-button finesse-open" type="button">OPEN FINESSE TRAINING</button>
+    <p id="finesse-launch-history" class="finesse-note" aria-live="polite"></p>
+  `;
+  foundations.insertAdjacentElement("afterend", launcher);
+
+  const dialog = document.createElement("dialog");
+  dialog.id = "finesse-dialog";
+  dialog.setAttribute("aria-labelledby", "finesse-dialog-title");
+  dialog.innerHTML = `
+    <div class="finesse-dialog-inner">
+      <div class="finesse-heading">
+        <div><div class="eyebrow">LESSON 01 · OPEN FIELD</div><h2 id="finesse-dialog-title">Rotate, shift, place</h2></div>
+        <button id="finesse-close" class="finesse-close finesse-focus" type="button" aria-label="Close finesse training">✕</button>
+      </div>
+      <p class="finesse-description">Place the T piece on the outlined target. Follow the reference route, then hard drop. The target is verified from the exact four locked cells, not from the number of buttons pressed.</p>
+      <div class="finesse-workspace">
+        <div>
+          <div class="finesse-board-wrap"><canvas id="finesse-board" width="300" height="600" role="img" aria-label="Tetris board showing the active piece, landing shadow and target placement"></canvas></div>
+          <div class="finesse-controls" aria-label="Touch controls">
+            <div class="finesse-control-row">
+              <button type="button" data-finesse-control="left" aria-label="Move left">←</button>
+              <button type="button" data-finesse-control="right" aria-label="Move right">→</button>
+            </div>
+            <div class="finesse-control-row">
+              <button type="button" data-finesse-action="rotate_counter_clockwise" aria-label="Rotate counter-clockwise">↶</button>
+              <button type="button" data-finesse-action="rotate_clockwise" aria-label="Rotate clockwise">↷</button>
+              <button type="button" data-finesse-action="hard_drop" class="finesse-drop">HARD DROP ↓</button>
+            </div>
+          </div>
+          <p class="finesse-note">Keyboard: ← / → move · Z counter-clockwise · X or ↑ clockwise · Space hard drop.</p>
+        </div>
+        <div class="finesse-side">
+          <div class="finesse-info-card"><strong>YOUR TARGET</strong><p>Match the outlined T-piece landing. The board is open, so focus on the movement and rotation sequence.</p></div>
+          <div class="finesse-info-card"><strong>LESSON REFERENCE</strong><ol class="finesse-reference-list"><li>Rotate clockwise</li><li>Move right once</li><li>Hard drop</li></ol></div>
+          <div class="finesse-info-card"><strong>LOCAL PRACTICE HISTORY</strong><p id="finesse-history">0 passes from 0 completed attempts.</p></div>
+        </div>
+      </div>
+      <p id="finesse-status" class="finesse-status" role="status" aria-live="polite">Ready when you are. Start with the reference sequence.</p>
+      <div class="finesse-actions">
+        <button id="finesse-retry" class="primary-button" type="button" hidden>RETRY LESSON</button>
+        <button id="finesse-start" class="secondary-button" type="button">RESET CHALLENGE</button>
+      </div>
+      <p id="finesse-observed" class="finesse-observed" aria-live="polite">Your completed input sequence will appear here.</p>
+      <p class="finesse-note">A pass means the canonical simulation locked the exact target cells. This lesson does not claim that its reference route is globally optimal and does not calculate a finesse grade. Closing before a confirmed lock does not count as an attempt.</p>
+    </div>
+  `;
+  document.body.append(dialog);
+
+  const canvas = dialog.querySelector<HTMLCanvasElement>("#finesse-board");
+  const context = canvas?.getContext("2d");
+  const status = dialog.querySelector<HTMLElement>("#finesse-status");
+  const observed = dialog.querySelector<HTMLElement>("#finesse-observed");
+  const historyElement = dialog.querySelector<HTMLElement>("#finesse-history");
+  const launchHistory = launcher.querySelector<HTMLElement>("#finesse-launch-history");
+  const startButton = dialog.querySelector<HTMLButtonElement>("#finesse-start");
+  const retryButton = dialog.querySelector<HTMLButtonElement>("#finesse-retry");
+  const openButton = launcher.querySelector<HTMLButtonElement>("#finesse-open");
+  const closeButton = dialog.querySelector<HTMLButtonElement>("#finesse-close");
+  if (!canvas || !context || !status || !observed || !historyElement || !launchHistory || !startButton || !retryButton || !openButton || !closeButton) {
+    throw new Error("Finesse training UI could not be mounted");
+  }
+
+  let challenge: FinesseChallenge | null = null;
+  let simulation: SimulationState | null = null;
+  let active = false;
+  let locked = false;
+  let frameHandle = 0;
+  let previousFrameTime: number | null = null;
+  let accumulator = 0;
+  let actualActions: string[] = [];
+  let pending = new Map<number, PendingInput[]>();
+  let heldKeys = new Set<string>();
+  let touchPointers = new Map<number, string>();
+  let history = readHistory();
+
+  function renderHistory(): void {
+    const summary = `${history.passes} passes from ${history.attempts} completed attempts.`;
+    historyElement.textContent = summary;
+    launchHistory.textContent = `LOCAL FINESSE PRACTICE · ${summary}`;
+  }
+
+  function drawCells(cells: readonly FinesseCell[], fill: string, stroke?: string): void {
+    const cellSize = canvas.width / BOARD_WIDTH;
+    for (const cell of cells) {
+      const screenY = cell.y - (BOARD_HEIGHT - VISIBLE_HEIGHT);
+      if (screenY < 0 || screenY >= VISIBLE_HEIGHT || cell.x < 0 || cell.x >= BOARD_WIDTH) continue;
+      const x = cell.x * cellSize;
+      const y = screenY * cellSize;
+      if (stroke) {
+        context!.strokeStyle = stroke;
+        context!.lineWidth = 2;
+        context!.setLineDash([5, 4]);
+        context!.strokeRect(x + 3, y + 3, cellSize - 6, cellSize - 6);
+        context!.setLineDash([]);
+      } else {
+        context!.fillStyle = fill;
+        context!.fillRect(x + 1, y + 1, cellSize - 2, cellSize - 2);
+        context!.fillStyle = "rgba(255,255,255,.16)";
+        context!.fillRect(x + 2, y + 2, cellSize - 4, 3);
+      }
+    }
+  }
+
+  function renderBoard(): void {
+    if (!simulation || !challenge) return;
+    context.fillStyle = "#080d17";
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    const cellSize = canvas.width / BOARD_WIDTH;
+    for (let row = 0; row < VISIBLE_HEIGHT; row += 1) {
+      for (let column = 0; column < BOARD_WIDTH; column += 1) {
+        const boardIndex = (BOARD_HEIGHT - VISIBLE_HEIGHT + row) * BOARD_WIDTH + column;
+        const x = column * cellSize;
+        const y = row * cellSize;
+        context.strokeStyle = "rgba(148,166,202,.14)";
+        context.lineWidth = 1;
+        context.strokeRect(x, y, cellSize, cellSize);
+        if (simulation.board[boardIndex] !== 0) {
+          context.fillStyle = "#66748b";
+          context.fillRect(x + 1, y + 1, cellSize - 2, cellSize - 2);
+        }
+      }
+    }
+    drawCells(challenge.targetCells, "transparent", "rgba(238,244,255,.9)");
+    if (!locked && simulation.status === "active") {
+      const landing = hardDrop(simulation.board, simulation.activePiece);
+      drawCells(pieceCells(landing), "transparent", "rgba(105,232,243,.52)");
+      drawCells(pieceCells(simulation.activePiece), "#9a65dc");
+    }
+  }
+
+  function queueInput(input: PendingInput): void {
+    if (!active || locked || !simulation || simulation.status !== "active") return;
+    const tick = simulation.nextTick;
+    const events = pending.get(tick) ?? [];
+    events.push(input);
+    pending.set(tick, events);
+  }
+
+  function finishAttempt(passed: boolean, message: string): void {
+    active = false;
+    locked = true;
+    history = {
+      version: 1,
+      attempts: history.attempts + 1,
+      passes: history.passes + (passed ? 1 : 0),
+      lastResult: passed ? "passed" : "not-matched",
+    };
+    saveHistory(history);
+    renderHistory();
+    status.dataset.state = passed ? "passed" : "failed";
+    status.textContent = message;
+    observed.textContent = `YOUR INPUTS: ${actualActions.length ? actualActions.join(" → ") : "No recognised inputs"}\nREFERENCE: Rotate clockwise → Move right → Hard drop`;
+    retryButton.hidden = false;
+    startButton.textContent = "RESET CHALLENGE";
+    renderBoard();
+  }
+
+  function processTick(): void {
+    if (!simulation || !active || locked) return;
+    const tick = simulation.nextTick;
+    const inputs = pending.get(tick) ?? [];
+    pending.delete(tick);
+    const events = stampPendingEvents(tick, inputs, 0);
+    const transition = advanceSimulationTickWithTransitions(simulation, events);
+    simulation = transition.state;
+    if (transition.lockTransition) {
+      const passed = Boolean(challenge && finesseCellsMatch(pieceCells(transition.lockTransition.piece), challenge.targetCells));
+      finishAttempt(
+        passed,
+        passed
+          ? "TARGET MATCHED · The canonical simulation confirmed the exact four target cells. No finesse grade is assigned."
+          : "PLACEMENT NOT MATCHED · The locked piece did not occupy the exact target cells. No pass was awarded.",
+      );
+      return;
+    }
+    if (simulation.status !== "active") {
+      finishAttempt(false, "ATTEMPT ENDED · The simulation ended before the target placement was confirmed. No pass was awarded.");
+    }
+  }
+
+  function frame(now: number): void {
+    if (!active) return;
+    if (previousFrameTime === null) previousFrameTime = now;
+    accumulator += Math.min(100, now - previousFrameTime);
+    previousFrameTime = now;
+    let steps = 0;
+    while (accumulator >= TICK_MS && active && steps < 40) {
+      processTick();
+      accumulator -= TICK_MS;
+      steps += 1;
+    }
+    renderBoard();
+    if (active) frameHandle = requestAnimationFrame(frame);
+  }
+
+  function resetChallenge(): void {
+    if (frameHandle) cancelAnimationFrame(frameHandle);
+    challenge = createFinesseChallenge();
+    simulation = challenge.initialState;
+    active = true;
+    locked = false;
+    previousFrameTime = null;
+    accumulator = 0;
+    actualActions = [];
+    pending = new Map();
+    heldKeys = new Set();
+    touchPointers = new Map();
+    status.dataset.state = "ready";
+    status.textContent = "Ready. Rotate clockwise, move right once, then hard drop.";
+    observed.textContent = "Your completed input sequence will appear here.";
+    retryButton.hidden = true;
+    startButton.textContent = "RESET CHALLENGE";
+    renderBoard();
+    frameHandle = requestAnimationFrame(frame);
+  }
+
+  function openLesson(): void {
+    const pauseButton = document.getElementById("pause-button") as HTMLButtonElement | null;
+    if (pauseButton && !pauseButton.disabled && pauseButton.getAttribute("aria-pressed") !== "true") {
+      status.dataset.state = "failed";
+      status.textContent = "PAUSE OR FINISH THE ACTIVE GAME FIRST. Finesse practice runs separately so it cannot receive the same inputs as a Sprint.";
+    }
+    if (!dialog.open) dialog.showModal();
+    resetChallenge();
+  }
+
+  function closeLesson(): void {
+    active = false;
+    locked = true;
+    if (frameHandle) cancelAnimationFrame(frameHandle);
+    heldKeys.clear();
+    touchPointers.clear();
+    pending.clear();
+    if (dialog.open) dialog.close();
+  }
+
+  function stopMainGameKeyboard(event: KeyboardEvent): boolean {
+    if (!dialog.open) return false;
+    event.stopImmediatePropagation();
+    if (event.code === "Escape") {
+      event.preventDefault();
+      closeLesson();
+      return true;
+    }
+    return true;
+  }
+
+  window.addEventListener("keydown", (event) => {
+    if (stopMainGameKeyboard(event)) {
+      if (event.target instanceof HTMLButtonElement && (event.code === "Enter" || event.code === "Space")) return;
+      const input = keyboardDownInput(event.code);
+      if (!input || event.repeat || heldKeys.has(event.code)) return;
+      event.preventDefault();
+      heldKeys.add(event.code);
+      queueInput(input);
+      const label = actionLabel(input);
+      if (label) actualActions.push(label);
+    }
+  }, true);
+
+  window.addEventListener("keyup", (event) => {
+    if (!dialog.open) return;
+    event.stopImmediatePropagation();
+    heldKeys.delete(event.code);
+    const input = keyboardUpInput(event.code);
+    if (input) {
+      event.preventDefault();
+      queueInput(input);
+    }
+  }, true);
+
+  window.addEventListener("blur", () => {
+    if (!dialog.open || !active) return;
+    for (const key of heldKeys) {
+      const input = keyboardUpInput(key);
+      if (input) queueInput(input);
+    }
+    heldKeys.clear();
+  });
+
+  for (const button of dialog.querySelectorAll<HTMLButtonElement>("[data-finesse-control]")) {
+    const control = button.dataset.finesseControl;
+    if (control !== "left" && control !== "right") continue;
+    button.addEventListener("pointerdown", (event) => {
+      event.preventDefault();
+      button.setPointerCapture(event.pointerId);
+      touchPointers.set(event.pointerId, control);
+      const input: PendingInput = { type: "key_down", control };
+      queueInput(input);
+      actualActions.push(control === "left" ? "Move left" : "Move right");
+    });
+    const release = (event: PointerEvent) => {
+      const held = touchPointers.get(event.pointerId);
+      if (!held) return;
+      touchPointers.delete(event.pointerId);
+      queueInput({ type: "key_up", control: held });
+    };
+    button.addEventListener("pointerup", release);
+    button.addEventListener("pointercancel", release);
+    button.addEventListener("lostpointercapture", release);
+  }
+
+  for (const button of dialog.querySelectorAll<HTMLButtonElement>("[data-finesse-action]")) {
+    button.addEventListener("click", () => {
+      const action = button.dataset.finesseAction;
+      if (action !== "rotate_clockwise" && action !== "rotate_counter_clockwise" && action !== "hard_drop") return;
+      const input: PendingInput = { type: "press", action };
+      queueInput(input);
+      const label = actionLabel(input);
+      if (label) actualActions.push(label);
+    });
+  }
+
+  openButton.addEventListener("click", openLesson);
+  startButton.addEventListener("click", resetChallenge);
+  retryButton.addEventListener("click", resetChallenge);
+  closeButton.addEventListener("click", closeLesson);
+  dialog.addEventListener("cancel", (event) => {
+    event.preventDefault();
+    closeLesson();
+  });
+  renderHistory();
+}
+
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", mount, { once: true });
+} else {
+  mount();
+}
