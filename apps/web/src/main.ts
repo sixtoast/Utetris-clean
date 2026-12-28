@@ -1641,10 +1641,16 @@ function renderCheeseDownstackCoaching(
     nextStep = "Follow the displayed stages and check how each placement changes the open gaps.";
   } else if (multiPieceFocus?.multiPieceRoute?.route && focusObservation === multiPieceFocus) {
     const route = multiPieceFocus.multiPieceRoute;
-    simpleTitle = "A longer recovery route was found";
-    simpleCopy = "A bounded search found a " + route.route.length +
-      "-piece route using " + route.pieces.slice(0, route.route.length).join(" → ") + ".";
-    nextStep = "Follow the route stages. This is an untimed example, not proof of the fastest or safest route.";
+    const comparison = route.comparisons[0];
+    const insight = describeDownstackRecoveryRoute({
+      pieces: route.pieces.slice(0, route.route.length),
+      placementsToFirstGarbageClear: comparison?.placementsToFirstGarbageClear ?? route.route.length,
+      peakMaxHeightIncrease: comparison?.peakMaxHeightIncrease ?? 0,
+      finalMaxHeightDelta: comparison?.finalMaxHeightDelta ?? 0,
+    });
+    simpleTitle = insight.title;
+    simpleCopy = insight.explanation;
+    nextStep = insight.nextStep;
   } else if (noClearFocus?.nextPiece && focusObservation === noClearFocus) {
     simpleTitle = "No immediate clear was found";
     simpleCopy = "The next " + noClearFocus.nextPiece.piece +
