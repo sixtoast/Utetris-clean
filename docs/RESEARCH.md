@@ -235,3 +235,17 @@ Regression coverage compares the existing first-clear result with a three-piece 
 - Corrective rule: a horizon route is retained only when the supplied-piece horizon is reached without top-out **and** at least one step cleared original garbage, or when the configured challenge objective completes. A no-clear path is not a downstack witness and must not consume the route cap.
 - The regression asserts every retained horizon witness clears original garbage and contains the full known queue. Existing first-clear and initial-bottom-row objectives keep their previous stop conditions.
 - This is a search correctness fix, not evidence that temporary cover/upstack routes are strategically better. The next experiment still needs a measured same-start/same-queue beneficial-vs-inferior continuation.
+
+
+### 2026-12-28 — three-seed pinned Blockfish adapter smoke
+
+Exact-head [Blockfish adapter smoke #134](https://github.com/sixtoast/Utetris-clean/actions/runs/52340946543) passed on the PR merge checkout containing source commit `092910b241af0856b16d80bf9a0f63546962cc3e`. It built pinned Blockfish revision `739953f9331b7648f269fc52cff5aae330108ccd`, generated one controlled synthetic 100L position from each of three deterministic seeds, and compared 45 suggestions across those positions.
+
+Observed:
+- 45/45 suggestions reproduced by the canonical UTetris engine and fully applied; 0 rejected, 0 blocked input paths, 0 hold-classification mismatches, and 45 opportunity matches.
+- 31/45 exact-refill landing divergences. These suggestions therefore cannot be treated as equivalent to canonical UTetris landings without replay/verification.
+- 0 bottom-garbage clears among the 45 suggestions.
+- UTetris route comparison ran on all three positions but found 0 routes and retained 0 bottom-objective routes. No position was reported as a completed route search. The report also did not mark node-budget exhaustion, candidate-sampling limitation or route-cap truncation; this is not evidence that no route exists.
+- The three positions are synthetic deterministic inputs, not human replays. Blockfish frontiers were limited on all three positions. Its suggestions establish adapter compatibility and replayability, not route quality or optimality.
+
+The smoke passed, but it does not validate the new `known-piece-horizon` regression or the full CI job. Production search policy remains unchanged. Follow-up: inspect the 30-position benchmark, finish exact-head CI, and obtain additional varied human Cheese replays before making strategic claims.
