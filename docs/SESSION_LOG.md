@@ -3585,3 +3585,16 @@ The owner clarified that the result-screen freeze is most persistent on 10L and 
 - Exact-head CI run [#52101187105](https://github.com/sixtoast/Utetris-clean/actions/runs/52101187105) is pending; Blockfish rerun [#52101187074](https://github.com/sixtoast/Utetris-clean/actions/runs/52101187074) is in progress. Earlier CI [#52100551642](https://github.com/sixtoast/Utetris-clean/actions/runs/52100551642) passed simulation/web-input tests and browser build; Chromium E2E remained in progress at last poll.
 - PR #25 remains draft/open/unmerged. No production deployment. Next: validate exact 100L test, then add gravity divergence, lock-delay/survivability and multi-piece queue tests. Human replay corpus and mobile acceptance remain outstanding; downstack is not complete.
 
+
+
+## 2026-12-28 — real-player audit and known-piece continuation follow-up
+
+- Read `AGENTS.md`, project state, task list, research register and downstack plan. Continued on `feat/visual-first-replay-review`; no new branch.
+- Verified source commit `284548507682a52909f4df7b468e3222d1ec2bfb`: [UTetris CI #351](https://github.com/sixtoast/Utetris-clean/actions/runs/52292100744) passed simulation/web-input, production browser build and 64/64 Chromium E2E. The audit sampled 12 lock positions each from 10L, 18L and 100L; primary witnesses were 1/12, 8/12 and 1/12. Many 10L/100L searches were bounded without a route.
+- [Blockfish benchmark #172](https://github.com/sixtoast/Utetris-clean/actions/runs/52292100726) and [adapter smoke #129](https://github.com/sixtoast/Utetris-clean/actions/runs/52292100756) passed. Benchmark artifact [18047104082](https://github.com/sixtoast/Utetris-clean/actions/runs/52292100726/artifacts/18047104082). The synthetic 30-position comparison retained 0/30 UTetris bottom-row routes; all Blockfish frontiers were limited. Thirteen full-line suggestions completed with exact refill. Compatibility evidence only.
+- Reviewed player strategy sources on non-linear/dirty downstacking, skimming, temporary cover/upstack and preview planning. Recorded source URLs, limitations and implications in `docs/RESEARCH.md`.
+- Identified a concrete gap: existing default route comparisons stop at the first original-garbage clear, so they cannot compare what happens through the remaining known preview.
+- Added opt-in `known-piece-horizon` objective to `inspectMultiPieceDownstackRoute`. It continues through the supplied queue and records end-of-horizon route witnesses, or terminates on challenge completion/top-out. It does not add a weighted grade or alter the default objective/DFS production strategy.
+- Added a same-board/same-`T,O,I`-queue regression comparing the existing two-piece first-clear result with a three-piece full continuation. Exact-head CI for this code/doc commit is pending; no local test is claimed.
+- Remaining: construct strategic temporary-cover/upstack examples with a measurable continuation difference; broaden human replay corpus; human review; physical iPhone Safari. Downstack coaching remains incomplete.
+- PR #25 remains draft/open/unmerged. No merge or deployment.

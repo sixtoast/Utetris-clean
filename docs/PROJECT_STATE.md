@@ -1513,3 +1513,14 @@ PR #25 (`feat/visual-first-replay-review`) is the active draft for visual-first 
 - The 10L real-player browser journey passed, including the sampled-alternative practice flow from the exact pre-lock state and return to the review. The 100L downstack journey also passed after separating its evidence action from the visual alternative-practice CTA.
 - The Cloudflare Pages pull-request preview check passed. This is preview validation only; no production deployment, merge or physical iPhone Safari test is claimed.
 - PR #25 remains draft/unmerged. Remaining downstack work is varied 10L/18L/100L replay review, human assessment of explanations and defining the completion standard. Do not move to finesse until that standard is met.
+
+
+## 2026-12-28 — real-player audit and continuation comparison checkpoint
+
+- Current source head before this follow-up: `284548507682a52909f4df7b468e3222d1ec2bfb`; exact-head [UTetris CI #351](https://github.com/sixtoast/Utetris-clean/actions/runs/52292100744) passed simulation/web-input, browser build and 64/64 Chromium E2E.
+- The 10L/18L/100L replay audit sampled 12 lock positions per replay. Primary witnesses: 1/12, 8/12 and 1/12 respectively. The 10L and 100L searches were frequently bounded without a route; no impossibility claim is supported.
+- Existing fixtures already cover covered-hole O/O setup, three-piece overhang recovery, residue tracking/rebuilding, exact refill/row compaction, same-position route comparisons and four-/five-placement recovery. These are not outstanding test gaps.
+- New implementation adds the opt-in `known-piece-horizon` route objective, which continues after the first garbage clear through the remaining supplied pieces and records factual terminal comparisons. The existing first-clear objective and production DFS default remain unchanged.
+- New regression uses the same board and `T,O,I` queue to assert the distinction between the two-piece first-clear witness and the three-piece continuation. Exact-head CI for this follow-up is pending.
+- Outstanding acceptance: representative additional human Cheese replays, human review of coaching claims/routes, temporary-cover/upstack continuation examples with measurable outcomes, and physical iPhone Safari validation. Downstack coaching remains incomplete; do not move to finesse/lookahead/T-spins/openers.
+- PR #25 remains draft/open/unmerged. No deployment. CircleCI integration remains unconfirmed; validation is GitHub Actions.

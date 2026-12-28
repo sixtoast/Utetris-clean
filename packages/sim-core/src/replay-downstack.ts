@@ -591,7 +591,8 @@ export type DownstackRouteComparison = {
 
 export type MultiPieceDownstackRouteObjective =
   | "first-original-garbage-clear"
-  | "initial-bottom-garbage-row-clear";
+  | "initial-bottom-garbage-row-clear"
+  | "known-piece-horizon";
 
 export type MultiPieceDownstackRouteResult = {
   objective?: MultiPieceDownstackRouteObjective;
@@ -628,7 +629,7 @@ export type MultiPieceDownstackRouteResult = {
 const MULTI_PIECE_ROUTE_LIMITATIONS = [
   "Uses untimed one-cell movement and SRS geometric reachability; gravity, DAS/ARR, lock delay and per-tick input ordering are not simulated.",
   "Treats the supplied pieces as the exact known sequence. HOLD is not searched or substituted; provide the replay's actual post-HOLD sequence.",
-  "Searches only the supplied preview (maximum five pieces). The default objective stops at the first original-garbage clear; the optional bottom-row objective may continue through other garbage clears.",
+  "Searches only the supplied preview (maximum five pieces). The default objective stops at the first original-garbage clear; the optional bottom-row objective tracks the initial bottom row; known-piece-horizon records the terminal state after the supplied sequence (or earlier challenge completion).",
   "Route comparisons describe the sampled witnesses only. Non-garbage rows cleared are not automatically identified as residue above a particular hole.",
   "Equivalent board/provenance states with matching line-clear and peak-height metrics are merged; alternate input histories with the same signature may be omitted.",
   "Candidate sampling and node budgets can omit routes. A missing route is not proof that no route exists.",
@@ -665,6 +666,9 @@ function downstackSearchStateKey(board: Board, garbageMask: Uint8Array): string 
  * reproducible garbage-clear route. The default objective stops at the first
  * original-garbage clear. The optional initial-bottom-row objective tracks
  * that specific original row through other clears, compaction and exact refill.
+ * The known-piece-horizon objective instead continues through the supplied
+ * queue and records the terminal continuation (unless the challenge completes
+ * or the route tops out first), enabling factual end-state comparisons.
  *
  * For 100L replay positions, pass the exact refill holes and generated-row
  * cursor. The helper never generates or guesses future pieces or garbage holes.
@@ -722,7 +726,9 @@ export function inspectMultiPieceDownstackRoute(
   if (!Number.isSafeInteger(maxRoutes) || maxRoutes < 1 || maxRoutes > 32) {
     throw new RangeError("Downstack route limit must be an integer from 1 to 32");
   }
-  if (objective !== "first-original-garbage-clear" && objective !== "initial-bottom-garbage-row-clear") {
+  if (objective !== "first-original-garbage-clear" &&
+      objective !== "initial-bottom-garbage-row-clear" &&
+      objective !== "known-piece-horizon") {
     throw new RangeError("Unknown downstack route objective");
   }
   if (options.initialPieceState && options.initialPieceState.type !== pieces[0]) {
@@ -1019,9 +1025,12 @@ export function inspectMultiPieceDownstackRoute(
           }
         }
       }
-      const objectiveReached = objective === "initial-bottom-garbage-row-clear"
-        ? targetGarbageRowCleared && !topOut
-        : cleared.garbageRowsCleared > 0;
+      const objectiveReached = objectiveComplete ||
+        (objective === "known-piece-horizon"
+          ? depth === pieces.length - 1 && !topOut
+          : objective === "initial-bottom-garbage-row-clear"
+            ? targetGarbageRowCleared && !topOut
+            : cleared.garbageRowsCleared > 0);
       if (objectiveReached) {
         const routeEndKey = `${route.length}:${downstackSearchStateKey(nextBoard, nextGarbageMask)}:${totalLinesCleared}:${peakAggregateHeight}:${peakMaxHeight}`;
         if (!seenRouteEnds.has(routeEndKey)) {

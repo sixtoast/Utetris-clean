@@ -733,3 +733,14 @@ Added commit `e41f93efcf4453b56fee45d23f08e47845090709` with a simulation regres
 - [Blockfish #132](https://github.com/sixtoast/Utetris-clean/actions/runs/52127849794) passed its pinned build and bounded three-seed synthetic 100L comparison; [artifact](https://github.com/sixtoast/Utetris-clean/actions/runs/52127849794/artifacts/17983785652). Compatibility evidence only, not optimality proof.
 - Next highest-value work: broaden varied real-player Cheese runs, human-review multiple replay moments and canonical routes, and physically test route review on iPhone Safari. Keep the 32-position analysis/search bounds explicit. Downstack completion remains blocked on these criteria.
 - No merge, deployment, local test or physical-device test is claimed. GitHub Actions ran these checks; CircleCI integration remains unconfirmed.
+
+
+## 2026-12-28 — real-player audit and continuation comparison checkpoint
+
+- Current source head before this follow-up: `284548507682a52909f4df7b468e3222d1ec2bfb`; exact-head [UTetris CI #351](https://github.com/sixtoast/Utetris-clean/actions/runs/52292100744) passed simulation/web-input, browser build and 64/64 Chromium E2E.
+- The 10L/18L/100L replay audit sampled 12 lock positions per replay. Primary witnesses: 1/12, 8/12 and 1/12 respectively. The 10L and 100L searches were frequently bounded without a route; no impossibility claim is supported.
+- Existing fixtures already cover covered-hole O/O setup, three-piece overhang recovery, residue tracking/rebuilding, exact refill/row compaction, same-position route comparisons and four-/five-placement recovery. These are not outstanding test gaps.
+- New implementation adds the opt-in `known-piece-horizon` route objective, which continues after the first garbage clear through the remaining supplied pieces and records factual terminal comparisons. The existing first-clear objective and production DFS default remain unchanged.
+- New regression uses the same board and `T,O,I` queue to assert the distinction between the two-piece first-clear witness and the three-piece continuation. Exact-head CI for this follow-up is pending.
+- Outstanding acceptance: representative additional human Cheese replays, human review of coaching claims/routes, temporary-cover/upstack continuation examples with measurable outcomes, and physical iPhone Safari validation. Downstack coaching remains incomplete; do not move to finesse/lookahead/T-spins/openers.
+- PR #25 remains draft/open/unmerged. No deployment. CircleCI integration remains unconfirmed; validation is GitHub Actions.

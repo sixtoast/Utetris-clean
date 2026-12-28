@@ -438,3 +438,19 @@ The feature is not complete merely because a search function or panel exists. Co
 - No external code/dependency adoption in this specification stage.
 - No changes to simulation rules or replay format merely to support analysis.
 - No public exposure of private replay or location data.
+
+
+## 2026-12-28 — real-player evidence and continuation objective
+
+The prior fixture checklist is now substantially covered by existing tests: covered-opening O/O setup, three-piece overhang recovery, residue cleared/rebuilt, exact refill and row compaction, same-position route comparisons, and four-/five-placement recovery. Do not treat these as missing tests.
+
+The corrected real-player audit samples 12 confirmed lock positions from each of the available 10L, 18L and 100L replays (36 positions). Primary downstack witnesses were 1/12, 8/12 and 1/12 respectively. The 10L and 100L multi-piece searches were often bounded without a route. This is a small corpus and cannot establish route absence or coaching quality.
+
+A new opt-in `known-piece-horizon` objective extends route comparison beyond the first garbage clear through the supplied known-piece sequence, stopping earlier on challenge completion or top-out. It returns factual metrics without a weighted route grade. A same-board/same-queue regression distinguishes the existing two-piece first-clear witness from the three-piece continuation. Exact-head CI is pending for this follow-up.
+
+Next acceptance work:
+1. Add deterministic same-start/same-queue examples where a temporary cover or upstack is justified by a better measured continuation, plus a deliberately worse alternative.
+2. Compare piece count, lines and original garbage rows cleared, remaining openings/residue, peak/final height, holes, exact refill/provenance and search-completeness flags. Do not collapse trade-offs into an arbitrary score.
+3. Expand varied real-player Cheese replay coverage and have a human review the visual explanations and route claims.
+4. Physically validate the review and practice controls on iPhone Safari.
+5. Keep search bounded and report beam/DFS incompleteness accurately. The new objective is an offline evidence capability, not a promotion of another search strategy or a claim of optimality.

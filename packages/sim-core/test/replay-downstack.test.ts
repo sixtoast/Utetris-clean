@@ -1896,3 +1896,49 @@ test("honours the 100L clear-objective completion before refill and top-out chec
   assert.equal(result.route![0].topOut, false);
   assert.equal(result.route![0].remainingGarbageRows, 0);
 });
+
+test("compares the supplied-piece continuation after the first garbage clear", () => {
+  const board = createEmptyBoard();
+  const garbageMask = new Uint8Array(board.length);
+  const row = BOARD_HEIGHT - 1;
+  const holes = [2, 3, 4, 5, 6];
+  const start = row * BOARD_WIDTH;
+  for (let x = 0; x < BOARD_WIDTH; x += 1) {
+    if (holes.includes(x)) continue;
+    board[start + x] = 1;
+    garbageMask[start + x] = 1;
+  }
+
+  const pieces = ["T", "O", "I"] as const;
+  const firstClear = inspectMultiPieceDownstackRoute(board, garbageMask, pieces, {
+    objective: "first-original-garbage-clear",
+    maxNodes: 128,
+    maxCandidatesPerNode: 128,
+    maxRoutes: 4,
+  });
+  const fullContinuation = inspectMultiPieceDownstackRoute(board, garbageMask, pieces, {
+    objective: "known-piece-horizon",
+    maxNodes: 128,
+    maxCandidatesPerNode: 128,
+    maxRoutes: 4,
+  });
+
+  assert.equal(firstClear.status, "found");
+  assert.equal(firstClear.route?.length, 2);
+  assert.equal(fullContinuation.status, "found");
+  assert.ok(fullContinuation.routes.length > 0);
+  for (const route of fullContinuation.routes) {
+    assert.equal(route.length, pieces.length);
+    assert.equal(route[1]?.garbageRowsCleared, 1);
+    assert.equal(route[2]?.piece, "I");
+  }
+  assert.ok(fullContinuation.comparisons.every((comparison) =>
+    comparison.placementsToFirstGarbageClear === 2 &&
+    comparison.originalGarbageRowsCleared === 1 &&
+    comparison.totalLinesCleared >= 1,
+  ));
+  assert.ok(
+    fullContinuation.route === null || fullContinuation.route.length === pieces.length,
+    "the horizon witness must include the third known piece",
+  );
+});

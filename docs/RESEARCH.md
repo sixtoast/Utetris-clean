@@ -195,3 +195,35 @@ For every future research-driven development decision, record:
 - Next step.
 
 Keep this file as the durable index. Add detailed domain-specific acceptance criteria to the relevant plan, and link back here from project state and task tracking.
+
+
+## 2026-12-28 — real-player audit and full-preview continuation
+
+### Evidence from the corrected exact-head commit
+
+- Source commit: `284548507682a52909f4df7b468e3222d1ec2bfb`.
+- [UTetris CI #351](https://github.com/sixtoast/Utetris-clean/actions/runs/52292100744) passed simulation/web-input tests, browser build and **64/64 Chromium E2E**. The E2E suite includes the 10L, 18L and 100L real-player replay review journeys.
+- Real-player audit sampled 12 confirmed lock positions per supplied replay (36 positions total):
+  - 10L: 1 immediate-clear position, 0 two-piece setup positions, 0 multi-piece routes found; 10 multi-piece searches were bounded without a route.
+  - 18L: 7 immediate-clear positions, 1 two-piece setup, 1 multi-piece route found; 3 searches were bounded without a route.
+  - 100L: 1 immediate-clear position, 0 two-piece setup positions, 0 multi-piece routes found; 10 multi-piece searches were bounded without a route.
+- The category counts overlap and must not be summed as mutually exclusive. The primary-witness counts were 1/12 (10L), 8/12 (18L) and 1/12 (100L). These are sampled evidence counts, not coaching-quality grades or proof of route absence.
+- [Blockfish benchmark #172](https://github.com/sixtoast/Utetris-clean/actions/runs/52292100726) and [adapter smoke #129](https://github.com/sixtoast/Utetris-clean/actions/runs/52292100756) passed on the same source commit. The benchmark artifact is [18047104082](https://github.com/sixtoast/Utetris-clean/actions/runs/52292100726/artifacts/18047104082). Its 30-position synthetic corpus had 0/30 UTetris bottom-row routes retained; all 30 Blockfish frontiers were limited. Thirteen full-line suggestions completed with exact refill. This remains compatibility/benchmark evidence, not a route-quality result.
+- The E2E audit is a replay-inspection regression, not a substitute for varied player submissions, human coaching review or physical iPhone Safari testing.
+
+### Research update: temporary dirty placements and longer continuation
+
+Sources reviewed:
+- [How to Tetris — Advanced Downstacking](https://howtotetris.com/advanced-downstacking/): non-linear combinations and temporary dirty placements can be useful when they improve the continuation.
+- [How to Tetris — The Whys of Downstacking and Skimming](https://howtotetris.com/the-whys-of-downstacking/): a temporary cover or skim can create access to later garbage rows; local neatness is not a sufficient objective.
+- [Tetris Concept — Downstacking](https://www.tetrisconcept.com/2015/02/downstacking.html): judge the sequence by its resulting access and efficiency, not by whether each intermediate board looks tidy.
+- [TETRIS-FAQ — Cheese Guide](https://winternebs.github.io/TETRIS-FAQ/cheese/): plan around the known preview and avoid blocking future holes, while recognising that a short preview cannot establish the globally best continuation.
+- [How to Tetris — Downstacking and Combos](https://howtotetris.com/downstacking-and-combos/) and [Core Tetris Habits](https://howtotetris.com/core-tetris-habits/): sometimes building/upstacking is a practical route to a cleaner later clear.
+
+These are player/strategy guides, not formal proofs or quantitative evaluations. Their shared implication is that an immediate first garbage clear or a tidy intermediate board cannot by itself establish route quality.
+
+### Engineering gap and experiment
+
+The existing route search can compare multiple routes from the same start and known pieces, but its default objective stops at the first original-garbage clear. It therefore cannot show how different first-clear routes use the *remaining* supplied preview. The new `known-piece-horizon` objective in `inspectMultiPieceDownstackRoute` continues through the supplied known sequence and returns factual route comparisons at the end of that horizon (or at challenge completion/top-out). It does not assign a weighted score or declare a best route.
+
+Regression coverage compares the existing first-clear result with a three-piece full-preview continuation from the same board and queue. Search remains bounded; any route set is a witness sample, not exhaustive. Next experiment: construct and verify same-start/same-queue cases where a temporary cover/upstack yields a measurable later benefit, alongside a deliberately worse continuation, then compare exact refill/provenance, lines and original garbage cleared, pieces to first clear, peak/final height, holes/residue and search completeness. Keep production search strategy unchanged until discovery and quality evidence improves.
