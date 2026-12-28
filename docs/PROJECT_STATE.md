@@ -1,3 +1,12 @@
+## Breadth-first search experiment — 2026-12-28 (PR #25 exact source head 136742b)
+
+- Exact-head [UTetris CI #323](https://github.com/sixtoast/Utetris-clean/actions/runs/52280245816) passed simulation-core and web-input tests, production browser build and Chromium E2E. Exact-head [Blockfish benchmark #144](https://github.com/sixtoast/Utetris-clean/actions/runs/52280245777) passed and published artifact [18044052512](https://github.com/sixtoast/Utetris-clean/actions/runs/52280245777/artifacts/18044052512). [Blockfish adapter smoke #101](https://github.com/sixtoast/Utetris-clean/actions/runs/52280245836) also passed.
+- Compared BFS benchmark #144 with DFS benchmark #142 on the same 30 deterministic synthetic 100L positions (three seeds × ten locks), with the same 512-node UTetris budget and 64-candidate cap. Both found **0/30** initial-bottom-garbage-row routes; both exhausted all **30/30** node budgets; neither hit candidate sampling limits. Each expanded 512 nodes per position. BFS examined **509,844** candidates versus DFS **541,041** (about **5.8% fewer**), but found no additional route. Candidate counts per position ranged 5,308–19,515 for BFS and 5,805–21,348 for DFS.
+- The Blockfish side reproduced and fully applied **537/537** suggestions with zero rejects or blocked input paths. With exact 100L refill, 13 sequences completed within the known queue and 524 ended at Blockfish's terminal HOLD-only extension; 85 later landing divergences were recorded. This is solver-input compatibility evidence, not move-quality or optimality evidence. The corpus is controlled synthetic play, not human play.
+- Conclusion: BFS is a modest candidate-count efficiency improvement on this corpus, not a route-discovery improvement. Keep production default as depth-first; BFS remains an offline benchmark option. No production coaching change is justified by this result. PR #25 remains draft/open/unmerged; no deployment, physical iPhone Safari test or human coaching review. Downstack coaching remains incomplete.
+
+---
+
 ## Candidate-ordering benchmark result — 2026-12-28 (PR #25, exact source head 32d509c)
 
 - Exact-head [UTetris CI #320](https://github.com/sixtoast/Utetris-clean/actions/runs/52214366340) passed simulation-core and web-input tests, production browser build and **64/64 Chromium E2E**. The constrained candidate-cap regression test passed.
