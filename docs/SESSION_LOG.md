@@ -1,3 +1,14 @@
+## 2026-12-28 — breadth-first experiment and exact-head CI completed (PR #25)
+
+- Continued on existing `feat/visual-first-replay-review`; no new branch or PR. Source head: `136742b6d2b57736801ca7afdb5a71a8f66b09b1`.
+- Exact-head UTetris CI [#323](https://github.com/sixtoast/Utetris-clean/actions/runs/52280245816), Blockfish benchmark [#144](https://github.com/sixtoast/Utetris-clean/actions/runs/52280245777), and Blockfish adapter smoke [#101](https://github.com/sixtoast/Utetris-clean/actions/runs/52280245836) all passed. Benchmark artifact [18044052512](https://github.com/sixtoast/Utetris-clean/actions/runs/52280245777/artifacts/18044052512) downloaded and inspected.
+- Compared BFS #144 to DFS #142 on the same 30-position, three-seed synthetic 100L corpus. Both strategies: 0/30 initial-bottom-garbage-row routes found, 30/30 searches exhausted the 512-node budget, 0/30 candidate-sampling-limited. BFS examined 509,844 candidates; DFS examined 541,041, a 5.8% reduction. Both expanded 512 nodes at every position. Thus BFS reduces candidate processing but does not discover a route in this corpus; keep DFS as production default and BFS as benchmark-only.
+- Blockfish produced 537 suggestions; all 537 reproduced and fully applied, with zero rejects or blocked paths. Exact-refill sequence outcomes: 13 completed within known queue, 524 partial due to terminal HOLD-only extensions, 85 later landing divergences. Compatibility evidence only; Blockfish ratings are not grades or proof of optimality. Corpus is synthetic, not human play.
+- Next: instrument per-depth expansion/frontier and test a deterministic target-progress-aware search order under the same budget; add missing acceptance fixtures for non-linear/dirty setups, temporary upstack, covered-hole recovery and target-row compaction/refill. No arbitrary node-budget increase.
+- PR #25 remains draft/open/unmerged. No deployment, physical iPhone Safari test or human coaching review claimed. Downstack coaching remains incomplete.
+
+---
+
 ## 2026-12-28 — candidate-ordering validation and benchmark comparison (PR #25)
 
 - Continued on existing `feat/visual-first-replay-review`; no branch or PR created.
