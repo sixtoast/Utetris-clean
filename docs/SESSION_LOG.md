@@ -3614,3 +3614,12 @@ The owner clarified that the result-screen freeze is most persistent on 10L and 
 - Root cause: the horizon objective treated any non-top-out path at the last known piece as a valid route. DFS could fill `maxRoutes` with no-clear paths before reaching a garbage-clear continuation.
 - Corrective change requires a real original-garbage clear before retaining a full-horizon route (or configured challenge completion). No-clear paths no longer consume the route cap. Existing first-clear and initial-bottom-row semantics remain unchanged.
 - Exact-head CI for the correction is pending. No local test is claimed; no merge or deployment.
+
+
+## 2026-12-28 — three-seed Blockfish compatibility checkpoint
+
+- Exact-head [Blockfish adapter smoke #134](https://github.com/sixtoast/Utetris-clean/actions/runs/52340946543) passed on the PR merge checkout containing source commit `092910b241af0856b16d80bf9a0f63546962cc3e`.
+- Pinned Blockfish revision `739953f9331b7648f269fc52cff5aae330108ccd` processed three synthetic deterministic 100L positions and returned 45 suggestions. All 45 reproduced and fully applied in the canonical engine; 0 rejected, 0 blocked input paths, 0 HOLD classification mismatches.
+- Exact-refill landing diverged for 31/45 suggestions; 0 suggestions cleared bottom garbage. UTetris found no bottom-objective route on these three positions, and none of the route searches reported completion. This is adapter compatibility evidence only, not strategic quality evidence. The corpus is synthetic and Blockfish frontiers were limited.
+- Exact-head UTetris CI #355 and the 30-position Blockfish benchmark #176 are still running. No local test is claimed. The full-preview regression remains unvalidated.
+- PR #25 remains draft/open/unmerged. No merge or deployment. Downstack coaching remains incomplete.
