@@ -3,6 +3,7 @@ import test from "node:test";
 import {
   buildReplayRunReview,
   describeReplayPlacement,
+  describeDownstackRecoveryRoute,
   findAdjacentReplayKeyMoment,
   findReplayMoveNumber,
   identifyReplayKeyMoments,
@@ -24,6 +25,32 @@ function observation(overrides: Partial<ReplayMoveReviewSource> = {}): ReplayMov
     ...overrides,
   };
 }
+
+
+test("explains temporary upstack only when measured peak height exceeds the final height", () => {
+  const insight = describeDownstackRecoveryRoute({
+    pieces: ["O", "O", "O", "O"],
+    placementsToFirstGarbageClear: 4,
+    peakMaxHeightIncrease: 1,
+    finalMaxHeightDelta: -1,
+  });
+  assert.equal(insight.title, "A temporary upstack creates this recovery route");
+  assert.match(insight.explanation, /temporarily raises the tallest stack by up to 1 cell/);
+  assert.match(insight.explanation, /clears original garbage after 4 placements/);
+  assert.match(insight.explanation, /ends 1 cell\(s\) lower than it started/);
+  assert.match(insight.nextStep, /follow-up works/);
+});
+
+test("does not call a route temporary upstack when its peak is not above its final height", () => {
+  const insight = describeDownstackRecoveryRoute({
+    pieces: ["T", "I"],
+    placementsToFirstGarbageClear: 2,
+    peakMaxHeightIncrease: 1,
+    finalMaxHeightDelta: 1,
+  });
+  assert.equal(insight.title, "A multi-piece recovery route exists");
+  assert.doesNotMatch(insight.explanation, /temporarily raises/);
+});
 
 test("maps simulation ticks to one-based confirmed-placement numbers", () => {
   const placements = [
