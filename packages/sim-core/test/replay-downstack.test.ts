@@ -1617,6 +1617,22 @@ test("returns distinct downstack routes with factual side-by-side comparisons", 
     maxRoutes: 32,
   });
 
+  console.log("TEMP-COVER-ROUTE-METRICS", JSON.stringify(result.comparisons.map((comparison, index) => ({
+    index,
+    placementsToFirstGarbageClear: comparison.placementsToFirstGarbageClear,
+    totalLinesCleared: comparison.totalLinesCleared,
+    originalGarbageRowsCleared: comparison.originalGarbageRowsCleared,
+    finalRemainingGarbageRows: comparison.finalRemainingGarbageRows,
+    finalOpenings: comparison.finalOpenings,
+    occupiedCellsAboveFinalOpenings: comparison.occupiedCellsAboveFinalOpenings,
+    peakAggregateHeightIncrease: comparison.peakAggregateHeightIncrease,
+    finalAggregateHeightDelta: comparison.finalAggregateHeightDelta,
+    peakMaxHeightIncrease: comparison.peakMaxHeightIncrease,
+    finalMaxHeightDelta: comparison.finalMaxHeightDelta,
+    initialHoles: comparison.initialHoles,
+    finalHoles: comparison.finalHoles,
+    firstPlacementOpeningAccess: comparison.firstPlacementOpeningAccess,
+  }))));
   assert.equal(result.status, "found");
   assert.ok(result.routes.length >= 2);
   assert.equal(result.route, result.routes[0]);
