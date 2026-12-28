@@ -1,4 +1,13 @@
-## 2026-12-28 — breadth-first search experiment validated
+## 2026-12-28 — online search research and target-directed experiment
+
+- [x] Reviewed public Tetris AI search implementations. Relevant patterns: SRS-aware reachable-placement enumeration separate from placement-sequence search; capped greedy beam search; board-state hashing/caching; compact bitboards; board contour/cavity evaluation; gravity and lock-delay-aware route generation.
+- [x] Added an experimental target-directed best-first strategy using target-hole obstruction, original-garbage rows above the target, lines cleared and stack-risk tie-breakers. Kept production default as DFS.
+- [x] Added deterministic target-directed two-piece fixture and canonical simulation assertions.
+- [ ] Validate latest exact head and compare target-directed against DFS/BFS on the same 30-position synthetic corpus at the same 512-node limit. Keep only if route discovery or route quality improves and every retained witness executes canonically.
+- [ ] If results are poor, inspect per-depth diagnostics and refine target potential; do not simply raise node budget or adopt generic Tetris fitness.
+- Downstack coaching remains incomplete; human review, broader real-player samples and physical iPhone Safari testing remain outstanding.
+
+---## 2026-12-28 — breadth-first search experiment validated
 
 - [x] Exact-head `136742b6d2b57736801ca7afdb5a71a8f66b09b1`: [UTetris CI #323](https://github.com/sixtoast/Utetris-clean/actions/runs/52280245816) passed simulation/web-input tests, production browser build and Chromium E2E.
 - [x] [Blockfish benchmark #144](https://github.com/sixtoast/Utetris-clean/actions/runs/52280245777) passed and published [artifact 18044052512](https://github.com/sixtoast/Utetris-clean/actions/runs/52280245777/artifacts/18044052512); [adapter smoke #101](https://github.com/sixtoast/Utetris-clean/actions/runs/52280245836) passed.
