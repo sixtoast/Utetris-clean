@@ -13,7 +13,7 @@ test("Finesse Foundations verifies an exact open-field placement with keyboard i
 
   await expect(page.locator("#finesse-status")).toContainText("TARGET MATCHED", { timeout: 5_000 });
   await expect(page.locator("#finesse-observed")).toContainText("Rotate clockwise");
-  await expect(page.locator("#finesse-history")).toContainText("1 passes from 1 completed attempts");
+  await expect(page.locator("#finesse-history")).toContainText("1 verified pass from 1 completed attempt");
 });
 
 test("Finesse Foundations accepts the same verified placement through touch controls on a narrow viewport", async ({ browser }) => {
