@@ -1250,10 +1250,11 @@ test("removes a player-built cover before switching between two original garbage
   const upperStart = upperGarbageRow * BOARD_WIDTH;
   const bottomStart = bottomGarbageRow * BOARD_WIDTH;
 
-  // The player-built row covers the upper garbage hole at column 4.
+  // Three adjacent cells are open for the first T. The filled cell at
+  // column 4 genuinely covers the upper garbage hole beneath this row.
   // The lower original-garbage row has a different hole at column 8.
   for (let x = 0; x < BOARD_WIDTH; x += 1) {
-    if (x < 3 || x > 6) board[coverStart + x] = 1;
+    if (x >= 3) board[coverStart + x] = 1;
     if (x !== 4) {
       board[upperStart + x] = 1;
       garbageMask[upperStart + x] = 1;
@@ -1264,7 +1265,7 @@ test("removes a player-built cover before switching between two original garbage
     }
   }
 
-  const result = inspectMultiPieceDownstackRoute(board, garbageMask, ["I", "T", "T"], {
+  const result = inspectMultiPieceDownstackRoute(board, garbageMask, ["T", "T", "T"], {
     maxNodes: 512,
     maxCandidatesPerNode: 128,
     maxRoutes: 8,
@@ -1274,7 +1275,7 @@ test("removes a player-built cover before switching between two original garbage
   assert.equal(result.status, "found");
   assert.ok(result.route);
   assert.equal(result.route.length, 3);
-  assert.deepEqual(result.route.map(step => step.piece), ["I", "T", "T"]);
+  assert.deepEqual(result.route.map(step => step.piece), ["T", "T", "T"]);
   assert.deepEqual(result.route.map(step => step.clearedRows), [
     [coverRow],
     [upperGarbageRow],
@@ -1294,7 +1295,31 @@ test("removes a player-built cover before switching between two original garbage
   const lowerTrace = comparison?.residueTraces.find(trace => trace.initialGarbageRow === bottomGarbageRow);
   assert.equal(lowerTrace?.holeColumn, 8);
   assert.equal(lowerTrace?.garbageRowClearedAtPlacement, 3);
-});
+
+  // The witness must also survive the canonical tick engine from the exact
+  // active-piece and queue state that a player would have at this position.
+  const base = createCheeseSimulation(seed, 2);
+  const startingState: SimulationState = {
+    ...base,
+    board,
+    garbageMask,
+    activePiece: createSpawnState("T"),
+    queue: {
+      ...base.queue,
+      pending: ["T", "T", ...base.queue.pending.slice(2)] as typeof base.queue.pending,
+    },
+    garbageRowsTarget: 2,
+    garbageRowsCleared: 0,
+    garbageCellsCleared: 0,
+  };
+  const execution = executeDownstackRouteWithSimulation(startingState, result.route);
+  assert.equal(execution.status, "executable");
+  if (execution.status === "executable") {
+    assert.equal(execution.finalState.garbageRowsCleared, 2);
+    assert.equal(execution.finalState.piecesLocked, 3);
+    assert.deepEqual(Array.from(execution.finalState.board), result.route[2]!.board);
+    assert.deepEqual(Array.from(execution.finalState.garbageMask!), result.route[2]!.garbageMask);
+  }
 
 test("bottom-row objective advances the exact refill cursor across multiple upper clears", () => {
   const board = createEmptyBoard();
