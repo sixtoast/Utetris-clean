@@ -1333,7 +1333,7 @@ test("finds a genuine four-placement recovery route when four O pieces are requi
     );
   }
   assert.equal(result.comparisons[0]?.peakMaxHeightIncrease, 1);
-  assert.equal(result.comparisons[0]?.finalMaxHeightDelta, -1);
+  assert.equal(result.comparisons[0]?.finalMaxHeightDelta, 0, "the remaining setup cells leave the tallest stack at its starting height after the garbage clear");
   assert.ok(result.nodesExpanded <= result.nodeBudget);
   assert.ok(result.nodesDiscovered <= result.nodeBudget);
 });
