@@ -249,3 +249,29 @@ Observed:
 - The three positions are synthetic deterministic inputs, not human replays. Blockfish frontiers were limited on all three positions. Its suggestions establish adapter compatibility and replayability, not route quality or optimality.
 
 The smoke passed, but it does not validate the new `known-piece-horizon` regression or the full CI job. Production search policy remains unchanged. Follow-up: inspect the 30-position benchmark, finish exact-head CI, and obtain additional varied human Cheese replays before making strategic claims.
+
+
+### 2026-12-28 — 30-position Blockfish benchmark #177 and downstack-hole research
+
+Exact-head [benchmark #177](https://github.com/sixtoast/Utetris-clean/actions/runs/52341494348) passed on branch head `10968b9773899e3bd33b5e1aef7f71f88808444d`, using pinned Blockfish revision `739953f9331b7648f269fc52cff5aae330108ccd`. Artifact `18067724857` contains the 30-position corpus and full JSON report.
+
+Observed:
+- 30/30 controlled synthetic positions produced suggestions; all 30 Blockfish frontiers were capped.
+- 537/537 suggestions reproduced and fully applied in canonical UTetris; 0 rejected, 0 blocked input paths, 0 HOLD-classification mismatches, 537 opportunity matches.
+- 85/537 suggestions diverged in landing when replayed with exact 100L refill. Only 13 full suggestion sequences completed; 524 were partial because Blockfish's final preview extension attempted a HOLD-only spawn after the supplied queue was exhausted. These are compatibility/replay observations, not quality grades.
+- 0/537 suggestions cleared bottom garbage. UTetris retained 0 initial-bottom-garbage-row routes across the 30 positions.
+- All 30 UTetris beam searches were incomplete after beam pruning. None reported node-budget exhaustion, candidate-sampling limitation or route-cap truncation. Therefore 0/30 retained routes is not evidence that no route exists.
+- The corpus is synthetic deterministic play, not a human replay sample. Blockfish ratings only order suggestions within each position; they are not move grades or proof of optimality.
+- The exact-refill divergence confirms that solver suggestions must be replayed through UTetris's canonical refill state before being shown as reproducible coaching lines.
+
+Interpretation and decision:
+- The adapter remains a useful compatibility/reference integration, but this benchmark does not validate Blockfish as a Cheese/downstack coach.
+- Do not tune production search, infer move quality, or describe missing routes as impossible from this benchmark.
+- The next useful experiment is to compare verified route witnesses on a controlled board/queue where a temporary cover is followed by a cleaner garbage-row continuation. Preserve exact refill metadata when testing 100L; for small synthetic hole-switching fixtures, report only the actual board/line-clear outcomes.
+- Keep the current production search policy unchanged. Obtain additional varied human Cheese replays and human coaching review before acceptance.
+
+Additional domain research:
+- [How to Tetris — Downstacking](https://howtotetris.com/downstacking/) describes hole switching: line skims can change the exposed garbage-hole column and expose lower garbage. It also illustrates how residue over the next hole can force extra skims, and why a slightly flatter/temporary upstack can sometimes produce a smoother continuation. Relevant to UTetris's need to track original garbage provenance and future-hole access, but the guide is qualitative and does not establish optimality.
+- [How to Tetris — The Whys of Downstacking and Skimming](https://howtotetris.com/the-whys-of-downstacking-and-skimming/) contrasts a placement that leaves blocks over the next hole with an alternative that exposes it more cleanly, and discusses the trade-off between skimming, upstacking, and survival. Use as a human-coaching hypothesis and example source, not a numeric scoring rule.
+- Applicability: add factual metrics for future-hole access, residue, placements until next garbage clear, and stack-height cost to route comparisons; do not collapse these into one unvalidated weighted score. A temporary cover is only justified when the supplied sequence produces a demonstrably useful continuation.
+- Limitations: these guides use illustrative human examples and general Tetris principles; they do not model UTetris's exact SRS reachability, tick timing, lock delay, refill sequence, or this project's Cheese rules. No code change is justified by the articles alone.
