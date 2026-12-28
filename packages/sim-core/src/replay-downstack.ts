@@ -1083,7 +1083,8 @@ export function inspectMultiPieceDownstackRoute(
         budgetExhausted = true;
         break;
       }
-      const nextDepth = Math.min(...breadthFirstFrontier.map((item) => item.depth));
+      let nextDepth = Number.MAX_SAFE_INTEGER;
+      for (const item of breadthFirstFrontier) nextDepth = Math.min(nextDepth, item.depth);
       const layer: Array<{ node: SearchNode; depth: number; order: number }> = [];
       for (let index = breadthFirstFrontier.length - 1; index >= 0; index -= 1) {
         if (breadthFirstFrontier[index]!.depth === nextDepth) {
