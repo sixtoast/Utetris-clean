@@ -261,8 +261,25 @@ test("executes a two-piece route through canonical queue progression and garbage
   assert.equal(beamWitness.status, "found");
   assert.equal(beamWitness.route?.length, 2);
   assert.deepEqual(beamWitness, repeatedBeamWitness);
-  // This small fixture retains the complete frontier; beam pruning is covered separately.
+  // This small fixture retains the complete frontier.
   assert.equal(beamWitness.searchComplete, true);
+
+  const prunedBeamWitness = inspectMultiPieceDownstackRoute(board, garbageMask, pieces, {
+    maxNodes: 96,
+    maxCandidatesPerNode: 128,
+    maxRoutes: 32,
+    searchStrategy: "beam",
+    beamWidth: 1,
+  });
+  const repeatedPrunedBeamWitness = inspectMultiPieceDownstackRoute(board, garbageMask, pieces, {
+    maxNodes: 96,
+    maxCandidatesPerNode: 128,
+    maxRoutes: 32,
+    searchStrategy: "beam",
+    beamWidth: 1,
+  });
+  assert.deepEqual(prunedBeamWitness, repeatedPrunedBeamWitness);
+  assert.equal(prunedBeamWitness.searchComplete, false);
   const startingState: SimulationState = {
     ...base,
     board,
