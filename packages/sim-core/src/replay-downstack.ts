@@ -676,6 +676,7 @@ export function inspectMultiPieceDownstackRoute(
     maxRoutes?: number;
     refill?: DownstackRouteRefill;
     objective?: MultiPieceDownstackRouteObjective;
+    searchStrategy?: "depth-first" | "breadth-first";
   } = {},
 ): MultiPieceDownstackRouteResult {
   if (!Array.isArray(pieces) || pieces.length < 1 || pieces.length > MAX_DOWNSTACK_ROUTE_HORIZON) {
@@ -701,6 +702,10 @@ export function inspectMultiPieceDownstackRoute(
   }
   if (!Number.isSafeInteger(maxCandidatesPerNode) || maxCandidatesPerNode < 1 || maxCandidatesPerNode > 128) {
     throw new RangeError("Downstack route candidate cap must be an integer from 1 to 128");
+  }
+  const searchStrategy = options.searchStrategy ?? "depth-first";
+  if (searchStrategy !== "depth-first" && searchStrategy !== "breadth-first") {
+    throw new RangeError("Unknown downstack route search strategy");
   }
   const maxRoutes = options.maxRoutes ?? DEFAULT_DOWNSTACK_ROUTE_LIMIT;
   const objective = options.objective ?? "first-original-garbage-clear";
@@ -760,7 +765,9 @@ export function inspectMultiPieceDownstackRoute(
   let candidatesExamined = 0;
   let candidateSamplingLimited = false;
   let budgetExhausted = false;
+  let discoveryBudgetReached = false;
   let routeLimitReached = false;
+  const breadthFirstFrontier: Array<{ node: SearchNode; depth: number }> = [];
   const routes: DownstackRouteStep[][] = [];
   const seenRouteEnds = new Set<string>();
   const seenByDepth = Array.from({ length: pieces.length + 1 }, () => new Set<string>());
@@ -915,12 +922,16 @@ export function inspectMultiPieceDownstackRoute(
       const key = `${downstackSearchStateKey(nextBoard, nextGarbageMask)}:${nextTargetGarbageRow ?? "none"}:${nextRefillRowsGenerated}:${nextRefillRowsCleared}:${totalLinesCleared}:${peakAggregateHeight}:${peakMaxHeight}`;
       if (seenByDepth[depth + 1]!.has(key)) continue;
       if (nodesDiscovered >= maxNodes) {
-        budgetExhausted = true;
-        return;
+        if (searchStrategy === "depth-first") {
+          budgetExhausted = true;
+          return;
+        }
+        discoveryBudgetReached = true;
+        continue;
       }
       seenByDepth[depth + 1]!.add(key);
       nodesDiscovered += 1;
-      search({
+      const nextNode: SearchNode = {
         board: nextBoard,
         garbageMask: nextGarbageMask,
         route,
@@ -930,11 +941,13 @@ export function inspectMultiPieceDownstackRoute(
         targetGarbageRow: nextTargetGarbageRow,
         refillRowsGenerated: nextRefillRowsGenerated,
         refillRowsCleared: nextRefillRowsCleared,
-      }, depth + 1);
+      };
+      if (searchStrategy === "depth-first") search(nextNode, depth + 1);
+      else breadthFirstFrontier.push({ node: nextNode, depth: depth + 1 });
     }
   };
 
-  search({
+  const initialNode: SearchNode = {
     board: board.slice(),
     garbageMask: garbageMask.slice(),
     route: [],
@@ -944,7 +957,21 @@ export function inspectMultiPieceDownstackRoute(
     targetGarbageRow: initialTargetGarbageRow,
     refillRowsGenerated: options.refill?.rowsGenerated ?? 0,
     refillRowsCleared: options.refill?.rowsCleared ?? 0,
-  }, 0);
+  };
+  if (searchStrategy === "depth-first") {
+    search(initialNode, 0);
+  } else {
+    breadthFirstFrontier.push({ node: initialNode, depth: 0 });
+    while (breadthFirstFrontier.length > 0 && !budgetExhausted) {
+      if (nodesExpanded >= maxNodes) {
+        budgetExhausted = true;
+        break;
+      }
+      const next = breadthFirstFrontier.shift()!;
+      search(next.node, next.depth);
+    }
+    if (discoveryBudgetReached) budgetExhausted = true;
+  }
 
   const searchComplete = !budgetExhausted && !candidateSamplingLimited && !routeLimitReached;
   const comparisons = routes.map((route): DownstackRouteComparison => {
