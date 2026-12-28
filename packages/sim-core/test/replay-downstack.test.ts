@@ -1320,6 +1320,7 @@ test("removes a player-built cover before switching between two original garbage
     assert.deepEqual(Array.from(execution.finalState.board), result.route[2]!.board);
     assert.deepEqual(Array.from(execution.finalState.garbageMask!), result.route[2]!.garbageMask);
   }
+});
 
 test("bottom-row objective advances the exact refill cursor across multiple upper clears", () => {
   const board = createEmptyBoard();
