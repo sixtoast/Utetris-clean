@@ -223,6 +223,10 @@ test("executes a two-piece route through canonical queue progression and garbage
   assert.equal(breadthFirstWitness.status, "found");
   assert.equal(breadthFirstWitness.route?.length, 2);
   assert.deepEqual(breadthFirstWitness, repeatedBreadthFirstWitness);
+  assert.equal(breadthFirstWitness.nodesExpandedByDepth.length, pieces.length);
+  assert.equal(breadthFirstWitness.candidatesExaminedByDepth.length, pieces.length);
+  assert.equal(breadthFirstWitness.nodesExpandedByDepth.reduce((sum, count) => sum + count, 0), breadthFirstWitness.nodesExpanded);
+  assert.equal(breadthFirstWitness.candidatesExaminedByDepth.reduce((sum, count) => sum + count, 0), breadthFirstWitness.candidatesExamined);
   const startingState: SimulationState = {
     ...base,
     board,
