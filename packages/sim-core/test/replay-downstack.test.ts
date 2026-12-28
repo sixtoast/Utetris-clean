@@ -1239,6 +1239,63 @@ test("bottom-row objective does not count a clear that immediately tops out", ()
   assert.equal(result.routes.length, 0);
 });
 
+
+test("removes a player-built cover before switching between two original garbage holes", () => {
+  const board = createEmptyBoard();
+  const garbageMask = new Uint8Array(board.length);
+  const coverRow = BOARD_HEIGHT - 3;
+  const upperGarbageRow = BOARD_HEIGHT - 2;
+  const bottomGarbageRow = BOARD_HEIGHT - 1;
+  const coverStart = coverRow * BOARD_WIDTH;
+  const upperStart = upperGarbageRow * BOARD_WIDTH;
+  const bottomStart = bottomGarbageRow * BOARD_WIDTH;
+
+  // The player-built row covers the upper garbage hole at column 4.
+  // The lower original-garbage row has a different hole at column 8.
+  for (let x = 0; x < BOARD_WIDTH; x += 1) {
+    if (x < 3 || x > 6) board[coverStart + x] = 1;
+    if (x !== 4) {
+      board[upperStart + x] = 1;
+      garbageMask[upperStart + x] = 1;
+    }
+    if (x !== 8) {
+      board[bottomStart + x] = 1;
+      garbageMask[bottomStart + x] = 1;
+    }
+  }
+
+  const result = inspectMultiPieceDownstackRoute(board, garbageMask, ["I", "T", "T"], {
+    maxNodes: 512,
+    maxCandidatesPerNode: 128,
+    maxRoutes: 8,
+    objective: "initial-bottom-garbage-row-clear",
+  });
+
+  assert.equal(result.status, "found");
+  assert.ok(result.route);
+  assert.equal(result.route.length, 3);
+  assert.deepEqual(result.route.map(step => step.piece), ["I", "T", "T"]);
+  assert.deepEqual(result.route.map(step => step.clearedRows), [
+    [coverRow],
+    [upperGarbageRow],
+    [bottomGarbageRow],
+  ]);
+  assert.deepEqual(result.route.map(step => step.garbageRowsCleared), [0, 1, 1]);
+  assert.deepEqual(result.route.map(step => step.remainingGarbageRows), [2, 1, 0]);
+
+  const comparison = result.comparisons[0];
+  const upperTrace = comparison?.residueTraces.find(trace => trace.initialGarbageRow === upperGarbageRow);
+  assert.equal(upperTrace?.holeColumn, 4);
+  assert.equal(upperTrace?.initialPlayerCellsAboveHole, 1);
+  assert.equal(upperTrace?.residueClearedAtPlacement, 1);
+  assert.equal(upperTrace?.residueClearedByLineClear, true);
+  assert.equal(upperTrace?.garbageRowClearedAtPlacement, 2);
+
+  const lowerTrace = comparison?.residueTraces.find(trace => trace.initialGarbageRow === bottomGarbageRow);
+  assert.equal(lowerTrace?.holeColumn, 8);
+  assert.equal(lowerTrace?.garbageRowClearedAtPlacement, 3);
+});
+
 test("bottom-row objective advances the exact refill cursor across multiple upper clears", () => {
   const board = createEmptyBoard();
   const garbageMask = new Uint8Array(board.length);

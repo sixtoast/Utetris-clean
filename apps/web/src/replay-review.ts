@@ -89,6 +89,16 @@ export type DownstackRecoveryRouteSummary = {
   placementsToFirstGarbageClear: number;
   peakMaxHeightIncrease: number;
   finalMaxHeightDelta: number;
+  coveredOpening?: {
+    holeColumn: number;
+    coverBlocks: number;
+    coverRemovedAtPlacement: number;
+    garbageRowClearedAtPlacement: number;
+  };
+  subsequentGarbageClear?: {
+    holeColumn: number;
+    placement: number;
+  };
 };
 
 export type DownstackRecoveryRouteInsight = {
@@ -111,6 +121,26 @@ export function describeDownstackRecoveryRoute(
     : summary.finalMaxHeightDelta > 0
       ? "ends " + summary.finalMaxHeightDelta + " cell(s) higher than it started"
       : "returns to its starting height";
+
+  if (summary.coveredOpening) {
+    const opening = summary.coveredOpening;
+    const followUp = summary.subsequentGarbageClear;
+    return {
+      title: "Clear the cover, then use the next garbage opening",
+      explanation:
+        "The original garbage hole in column " + (opening.holeColumn + 1) +
+        " had " + opening.coverBlocks + " player-built block(s) above it. Placement " +
+        opening.coverRemovedAtPlacement + " clears the row containing that cover; placement " +
+        opening.garbageRowClearedAtPlacement + " then clears that original garbage row." +
+        (followUp
+          ? " The route then reaches a different original hole in column " +
+            (followUp.holeColumn + 1) + " and clears it on placement " + followUp.placement + "."
+          : "") +
+        " This is a measured route example, not proof that it is the safest or best option.",
+      nextStep:
+        "Watch the first clear: it removes your own cover, not the garbage. The next placement can then reach the exposed hole. Follow the later board changes to see how the route moves to another opening.",
+    };
+  }
 
   if (
     summary.peakMaxHeightIncrease > summary.finalMaxHeightDelta &&

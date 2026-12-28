@@ -1642,11 +1642,37 @@ function renderCheeseDownstackCoaching(
   } else if (multiPieceFocus?.multiPieceRoute?.route && focusObservation === multiPieceFocus) {
     const route = multiPieceFocus.multiPieceRoute;
     const comparison = route.comparisons[0];
+    const coveredTrace = comparison?.residueTraces.find(trace =>
+      trace.initialPlayerCellsAboveHole > 0 &&
+      trace.residueClearedByLineClear &&
+      trace.residueClearedAtPlacement !== null &&
+      trace.garbageRowClearedAtPlacement !== null,
+    );
+    const subsequentTrace = coveredTrace
+      ? comparison?.residueTraces.find(trace =>
+          trace.initialGarbageRow > coveredTrace.initialGarbageRow &&
+          trace.garbageRowClearedAtPlacement !== null,
+        )
+      : undefined;
     const insight = describeDownstackRecoveryRoute({
       pieces: route.pieces.slice(0, route.route.length),
       placementsToFirstGarbageClear: comparison?.placementsToFirstGarbageClear ?? route.route.length,
       peakMaxHeightIncrease: comparison?.peakMaxHeightIncrease ?? 0,
       finalMaxHeightDelta: comparison?.finalMaxHeightDelta ?? 0,
+      ...(coveredTrace ? {
+        coveredOpening: {
+          holeColumn: coveredTrace.holeColumn,
+          coverBlocks: coveredTrace.initialPlayerCellsAboveHole,
+          coverRemovedAtPlacement: coveredTrace.residueClearedAtPlacement!,
+          garbageRowClearedAtPlacement: coveredTrace.garbageRowClearedAtPlacement!,
+        },
+        ...(subsequentTrace ? {
+          subsequentGarbageClear: {
+            holeColumn: subsequentTrace.holeColumn,
+            placement: subsequentTrace.garbageRowClearedAtPlacement!,
+          },
+        } : {}),
+      } : {}),
     });
     simpleTitle = insight.title;
     simpleCopy = insight.explanation;

@@ -41,6 +41,29 @@ test("explains temporary upstack only when measured peak height exceeds the fina
   assert.match(insight.nextStep, /follow-up works/);
 });
 
+
+test("explains removal of a covered opening before switching to another garbage hole", () => {
+  const insight = describeDownstackRecoveryRoute({
+    pieces: ["I", "T", "T"],
+    placementsToFirstGarbageClear: 2,
+    peakMaxHeightIncrease: 0,
+    finalMaxHeightDelta: 0,
+    coveredOpening: {
+      holeColumn: 4,
+      coverBlocks: 1,
+      coverRemovedAtPlacement: 1,
+      garbageRowClearedAtPlacement: 2,
+    },
+    subsequentGarbageClear: { holeColumn: 8, placement: 3 },
+  });
+  assert.equal(insight.title, "Clear the cover, then use the next garbage opening");
+  assert.match(insight.explanation, /hole in column 5/);
+  assert.match(insight.explanation, /Placement 1 clears the row containing that cover/);
+  assert.match(insight.explanation, /placement 2 then clears that original garbage row/);
+  assert.match(insight.explanation, /different original hole in column 9/);
+  assert.match(insight.explanation, /clears it on placement 3/);
+});
+
 test("does not call a route temporary upstack when its peak is not above its final height", () => {
   const insight = describeDownstackRecoveryRoute({
     pieces: ["T", "I"],
