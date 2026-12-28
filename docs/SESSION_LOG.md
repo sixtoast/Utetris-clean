@@ -3623,3 +3623,13 @@ The owner clarified that the result-screen freeze is most persistent on 10L and 
 - Exact-refill landing diverged for 31/45 suggestions; 0 suggestions cleared bottom garbage. UTetris found no bottom-objective route on these three positions, and none of the route searches reported completion. This is adapter compatibility evidence only, not strategic quality evidence. The corpus is synthetic and Blockfish frontiers were limited.
 - Exact-head UTetris CI #355 and the 30-position Blockfish benchmark #176 are still running. No local test is claimed. The full-preview regression remains unvalidated.
 - PR #25 remains draft/open/unmerged. No merge or deployment. Downstack coaching remains incomplete.
+
+
+## 2026-12-28 — benchmark #177 and full-preview test follow-up
+
+- [Benchmark #177](https://github.com/sixtoast/Utetris-clean/actions/runs/52341494348) passed on head `10968b9773899e3bd33b5e1aef7f71f88808444d`. Its 30-position synthetic report recorded 537/537 suggestions reproduced/applied, 85 exact-refill landing divergences, 13 completed full sequences and 524 partial HOLD-only terminal extensions.
+- No Blockfish suggestion cleared bottom garbage; UTetris retained no initial-bottom-row routes. All 30 bounded beam searches were incomplete after pruning. No route-absence or strategy-quality claim is warranted.
+- UTetris CI #355 completed simulation/input tests and browser build; Chromium E2E remained in progress at the last poll.
+- Reduced the additional full-preview comparison fixture's node budget from 512 to 96 in commit `5b997319687ba4c101796f9cf9da114fcea3466f`. This is a test-runtime control, not a production search-policy change. Exact-head validation for this latest commit is still required.
+- Added research notes on hole switching and temporary-cover residue from How to Tetris. These are qualitative coaching hypotheses, not a numeric route score or proof of optimality.
+- PR #25 remains draft/open/unmerged; no merge or deployment. Downstack coaching remains incomplete.
