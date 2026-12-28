@@ -3606,3 +3606,11 @@ The owner clarified that the result-screen freeze is most persistent on 10L and 
 - Corrected the test to require three-piece witnesses, retain the exact third known piece, and verify at least one witness/comparison actually clears original garbage without imposing identical clear timing on every route.
 - Scoped challenge-completion stopping to the new `known-piece-horizon` objective so the two existing objective stop conditions remain behaviour-compatible.
 - Clarified that top-out branches are rejected, not retained as terminal viable witnesses. Exact-head CI for the correction is pending. PR #25 remains draft/open/unmerged; no deployment.
+
+
+## 2026-12-28 — known-piece-horizon witness validity fix
+
+- Inspected exact-head CI #353 failure: 578/579 simulation tests passed; the only failure was the new continuation regression. The failed assertion showed all retained horizon routes were full-length but none cleared original garbage.
+- Root cause: the horizon objective treated any non-top-out path at the last known piece as a valid route. DFS could fill `maxRoutes` with no-clear paths before reaching a garbage-clear continuation.
+- Corrective change requires a real original-garbage clear before retaining a full-horizon route (or configured challenge completion). No-clear paths no longer consume the route cap. Existing first-clear and initial-bottom-row semantics remain unchanged.
+- Exact-head CI for the correction is pending. No local test is claimed; no merge or deployment.

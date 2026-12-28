@@ -744,3 +744,5 @@ Added commit `e41f93efcf4453b56fee45d23f08e47845090709` with a simulation regres
 - New regression uses the same board and `T,O,I` queue to assert the distinction between the two-piece first-clear witness and the three-piece continuation. Exact-head CI for this follow-up is pending.
 - Outstanding acceptance: representative additional human Cheese replays, human review of coaching claims/routes, temporary-cover/upstack continuation examples with measurable outcomes, and physical iPhone Safari validation. Downstack coaching remains incomplete; do not move to finesse/lookahead/T-spins/openers.
 - PR #25 remains draft/open/unmerged. No deployment. CircleCI integration remains unconfirmed; validation is GitHub Actions.
+
+- [ ] Fix known-piece-horizon route retention: no-clear full-preview paths must not consume the route cap; require a garbage-clear witness before recording a horizon route. CI #353 identified this defect on `b89ba92`; correction pending exact-head CI.

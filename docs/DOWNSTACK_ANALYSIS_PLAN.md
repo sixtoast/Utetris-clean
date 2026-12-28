@@ -454,3 +454,8 @@ Next acceptance work:
 3. Expand varied real-player Cheese replay coverage and have a human review the visual explanations and route claims.
 4. Physically validate the review and practice controls on iPhone Safari.
 5. Keep search bounded and report beam/DFS incompleteness accurately. The new objective is an offline evidence capability, not a promotion of another search strategy or a claim of optimality.
+
+
+### Known-piece-horizon witness validity
+
+A route is not a downstack continuation merely because it survives through the preview. For the opt-in `known-piece-horizon` objective, retain a full-horizon witness only if at least one step clears original garbage and the route does not top out. A configured challenge completion remains a valid terminal witness. No-clear paths must not consume `maxRoutes`; otherwise bounded DFS can fill the result with irrelevant paths before finding a useful downstack route. The first-clear and initial-bottom-row objectives retain their prior stop conditions.

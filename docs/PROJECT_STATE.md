@@ -1524,3 +1524,10 @@ PR #25 (`feat/visual-first-replay-review`) is the active draft for visual-first 
 - New regression uses the same board and `T,O,I` queue to assert the distinction between the two-piece first-clear witness and the three-piece continuation. Exact-head CI for this follow-up is pending.
 - Outstanding acceptance: representative additional human Cheese replays, human review of coaching claims/routes, temporary-cover/upstack continuation examples with measurable outcomes, and physical iPhone Safari validation. Downstack coaching remains incomplete; do not move to finesse/lookahead/T-spins/openers.
 - PR #25 remains draft/open/unmerged. No deployment. CircleCI integration remains unconfirmed; validation is GitHub Actions.
+
+
+## 2026-12-28 — known-piece-horizon route validity correction
+
+- Exact-head UTetris CI #353 on `b89ba92a7a0bd5ccd4544d6c20ab39002b8b0c53` failed the continuation regression because the objective retained full-preview paths that never cleared original garbage. This let non-downstack paths consume the bounded route cap.
+- The objective now requires a real original-garbage clear before a full-horizon route is retained (unless the configured challenge completes). Existing objective stop conditions remain unchanged.
+- Exact-head validation is pending. The Blockfish adapter and 30-position benchmark passed on the prior head, but do not validate this sim-core correction.

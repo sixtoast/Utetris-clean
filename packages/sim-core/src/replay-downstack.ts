@@ -775,7 +775,8 @@ export function inspectMultiPieceDownstackRoute(
   };
   // Depth-first expansion reaches longer known-piece witnesses within the
   // bounded node budget. Candidate ordering is a search heuristic only; routes
-  // are never ranked or described as optimal.
+  // are never ranked or described as optimal. The known-piece-horizon objective
+  // records only continuations that actually clear original garbage.
   let nodesExpanded = 0;
   let nodesDiscovered = 1;
   let candidatesExamined = 0;
@@ -1026,7 +1027,11 @@ export function inspectMultiPieceDownstackRoute(
         }
       }
       const objectiveReached = objective === "known-piece-horizon"
-        ? objectiveComplete || (depth === pieces.length - 1 && !topOut)
+        ? objectiveComplete || (
+            depth === pieces.length - 1 &&
+            !topOut &&
+            route.some((routeStep) => routeStep.garbageRowsCleared > 0)
+          )
         : objective === "initial-bottom-garbage-row-clear"
           ? targetGarbageRowCleared && !topOut
           : cleared.garbageRowsCleared > 0;
