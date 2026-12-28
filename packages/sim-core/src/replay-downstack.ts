@@ -605,6 +605,10 @@ export type MultiPieceDownstackRouteResult = {
   comparisons: DownstackRouteComparison[];
   /** Expanded board/queue states, not individual geometric movement states. */
   nodesExpanded: number;
+  /** Expanded states by known-piece depth, starting with depth zero. */
+  nodesExpandedByDepth: number[];
+  /** Landing candidates simulated by known-piece depth. */
+  candidatesExaminedByDepth: number[];
   /** Total unique states discovered, including the initial position and queued frontier. */
   nodesDiscovered: number;
   /** Landing candidates actually simulated. */
@@ -763,6 +767,8 @@ export function inspectMultiPieceDownstackRoute(
   let nodesExpanded = 0;
   let nodesDiscovered = 1;
   let candidatesExamined = 0;
+  const nodesExpandedByDepth = Array.from({ length: pieces.length }, () => 0);
+  const candidatesExaminedByDepth = Array.from({ length: pieces.length }, () => 0);
   let candidateSamplingLimited = false;
   let budgetExhausted = false;
   let discoveryBudgetReached = false;
@@ -779,6 +785,7 @@ export function inspectMultiPieceDownstackRoute(
       return;
     }
     nodesExpanded += 1;
+    nodesExpandedByDepth[depth] += 1;
 
     const piece = pieces[depth];
     const opportunities = enumeratePlacementOpportunities(
@@ -841,6 +848,7 @@ export function inspectMultiPieceDownstackRoute(
     for (const candidate of candidates) {
       if (budgetExhausted) return;
       candidatesExamined += 1;
+      candidatesExaminedByDepth[depth] += 1;
       const lockedBoard = lockPiece(node.board, candidate.landing);
       const cleared = clearFullLinesWithGarbage(lockedBoard, node.garbageMask);
       let nextBoard = cleared.board;
@@ -1046,8 +1054,10 @@ export function inspectMultiPieceDownstackRoute(
     routes,
     comparisons,
     nodesExpanded,
+    nodesExpandedByDepth,
     nodesDiscovered,
     candidatesExamined,
+    candidatesExaminedByDepth,
     searchComplete,
     nodeBudget: maxNodes,
     candidatesPerNode: maxCandidatesPerNode,
