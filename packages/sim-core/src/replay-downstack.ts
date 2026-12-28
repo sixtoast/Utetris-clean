@@ -680,7 +680,8 @@ export function inspectMultiPieceDownstackRoute(
     maxRoutes?: number;
     refill?: DownstackRouteRefill;
     objective?: MultiPieceDownstackRouteObjective;
-    searchStrategy?: "depth-first" | "breadth-first" | "target-directed";
+    searchStrategy?: "depth-first" | "breadth-first" | "target-directed" | "beam";
+    beamWidth?: number;
   } = {},
 ): MultiPieceDownstackRouteResult {
   if (!Array.isArray(pieces) || pieces.length < 1 || pieces.length > MAX_DOWNSTACK_ROUTE_HORIZON) {
@@ -708,8 +709,13 @@ export function inspectMultiPieceDownstackRoute(
     throw new RangeError("Downstack route candidate cap must be an integer from 1 to 128");
   }
   const searchStrategy = options.searchStrategy ?? "depth-first";
-  if (searchStrategy !== "depth-first" && searchStrategy !== "breadth-first" && searchStrategy !== "target-directed") {
+  if (searchStrategy !== "depth-first" && searchStrategy !== "breadth-first" &&
+      searchStrategy !== "target-directed" && searchStrategy !== "beam") {
     throw new RangeError("Unknown downstack route search strategy");
+  }
+  const beamWidth = options.beamWidth ?? 128;
+  if (!Number.isSafeInteger(beamWidth) || beamWidth < 1 || beamWidth > 128) {
+    throw new RangeError("Downstack route beam width must be an integer from 1 to 128");
   }
   const maxRoutes = options.maxRoutes ?? DEFAULT_DOWNSTACK_ROUTE_LIMIT;
   const objective = options.objective ?? "first-original-garbage-clear";
@@ -773,6 +779,9 @@ export function inspectMultiPieceDownstackRoute(
   let budgetExhausted = false;
   let discoveryBudgetReached = false;
   let routeLimitReached = false;
+  // Beam search may generate many children before selecting the next layer.
+  // Bound queued/discovered states separately from the expansion budget.
+  const maxDiscoveredStates = searchStrategy === "beam" ? maxNodes * maxCandidatesPerNode : maxNodes;
   const targetDirectedPriority = (node: SearchNode): number[] => {
     if (node.targetGarbageRow === null) return [Number.MAX_SAFE_INTEGER, 0, 0, 0, 0, node.route.length];
     let targetHoleColumn = -1;
@@ -821,6 +830,58 @@ export function inspectMultiPieceDownstackRoute(
   };
   const breadthFirstFrontier: Array<{ node: SearchNode; depth: number; order: number }> = [];
   let frontierOrder = 0;
+  const beamDiversityKey = (node: SearchNode): string => {
+    const metrics = measureStackingBoard(node.board);
+    let targetHoleColumn = -1;
+    let blockersAboveTarget = 0;
+    let originalGarbageRowsAboveTarget = 0;
+    if (node.targetGarbageRow !== null) {
+      const targetStart = node.targetGarbageRow * BOARD_WIDTH;
+      for (let column = 0; column < BOARD_WIDTH; column += 1) {
+        if (node.garbageMask[targetStart + column] === 0 && node.board[targetStart + column] === 0) {
+          targetHoleColumn = column;
+          break;
+        }
+      }
+      if (targetHoleColumn >= 0) {
+        for (let row = 0; row < node.targetGarbageRow; row += 1) {
+          if (node.board[row * BOARD_WIDTH + targetHoleColumn] === 1) blockersAboveTarget += 1;
+        }
+      }
+      for (let row = 0; row < node.targetGarbageRow; row += 1) {
+        const start = row * BOARD_WIDTH;
+        if (node.garbageMask.subarray(start, start + BOARD_WIDTH).some((cell) => cell === 1)) {
+          originalGarbageRowsAboveTarget += 1;
+        }
+      }
+    }
+    // Coarse contour bands preserve different stack shapes without treating
+    // every one-cell height variation as a separate diversity class.
+    const contour = metrics.columnHeights.map((height) => Math.floor(height / 3)).join(",");
+    return `${node.targetGarbageRow ?? "none"}:${targetHoleColumn}:${blockersAboveTarget}:${originalGarbageRowsAboveTarget}:${contour}`;
+  };
+  const selectDiverseBeam = (
+    layer: Array<{ node: SearchNode; depth: number; order: number }>,
+  ): Array<{ node: SearchNode; depth: number; order: number }> => {
+    layer.sort(compareTargetDirected);
+    const selected: Array<{ node: SearchNode; depth: number; order: number }> = [];
+    const selectedKeys = new Set<string>();
+    const deferred: Array<{ node: SearchNode; depth: number; order: number }> = [];
+    for (const item of layer) {
+      const key = beamDiversityKey(item.node);
+      if (!selectedKeys.has(key) && selected.length < beamWidth) {
+        selectedKeys.add(key);
+        selected.push(item);
+      } else {
+        deferred.push(item);
+      }
+    }
+    for (const item of deferred) {
+      if (selected.length >= beamWidth) break;
+      selected.push(item);
+    }
+    return selected;
+  };
   const routes: DownstackRouteStep[][] = [];
   const seenRouteEnds = new Set<string>();
   const seenByDepth = Array.from({ length: pieces.length + 1 }, () => new Set<string>());
@@ -976,7 +1037,7 @@ export function inspectMultiPieceDownstackRoute(
           (objective === "initial-bottom-garbage-row-clear" && nextTargetGarbageRow === null)) continue;
       const key = `${downstackSearchStateKey(nextBoard, nextGarbageMask)}:${nextTargetGarbageRow ?? "none"}:${nextRefillRowsGenerated}:${nextRefillRowsCleared}:${totalLinesCleared}:${peakAggregateHeight}:${peakMaxHeight}`;
       if (seenByDepth[depth + 1]!.has(key)) continue;
-      if (nodesDiscovered >= maxNodes) {
+      if (nodesDiscovered >= maxDiscoveredStates) {
         if (searchStrategy === "depth-first") {
           budgetExhausted = true;
           return;
@@ -1015,6 +1076,27 @@ export function inspectMultiPieceDownstackRoute(
   };
   if (searchStrategy === "depth-first") {
     search(initialNode, 0);
+  } else if (searchStrategy === "beam") {
+    breadthFirstFrontier.push({ node: initialNode, depth: 0, order: frontierOrder++ });
+    while (breadthFirstFrontier.length > 0 && !budgetExhausted) {
+      if (nodesExpanded >= maxNodes) {
+        budgetExhausted = true;
+        break;
+      }
+      const nextDepth = Math.min(...breadthFirstFrontier.map((item) => item.depth));
+      const layer: Array<{ node: SearchNode; depth: number; order: number }> = [];
+      for (let index = breadthFirstFrontier.length - 1; index >= 0; index -= 1) {
+        if (breadthFirstFrontier[index]!.depth === nextDepth) {
+          layer.push(breadthFirstFrontier.splice(index, 1)[0]!);
+        }
+      }
+      const selected = selectDiverseBeam(layer);
+      for (const next of selected) {
+        if (nodesExpanded >= maxNodes || budgetExhausted) break;
+        search(next.node, next.depth);
+      }
+    }
+    if (discoveryBudgetReached) budgetExhausted = true;
   } else {
     breadthFirstFrontier.push({ node: initialNode, depth: 0, order: frontierOrder++ });
     while (breadthFirstFrontier.length > 0 && !budgetExhausted) {
