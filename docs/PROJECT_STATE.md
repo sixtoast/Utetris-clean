@@ -1,3 +1,13 @@
+## Research register and latest downstack experiment — 2026-12-28
+
+- Durable research register created at [docs/RESEARCH.md](RESEARCH.md). It preserves research worth keeping from earlier turns (Guideline-Tetris-AI, Tetris Analyzer, Todd Gaunt, smartspot2, Blockfish comparisons and DFS/BFS) and adds MCTS/beam-search findings, caveats, source links, and a repeatable research workflow.
+- Target-directed best-first benchmark #153 passed on the 30-position synthetic corpus: 0/30 routes, 30/30 node-budget exhausted, 504,008 candidates. This is about 1.1% fewer candidates than BFS and 6.8% fewer than DFS in the previously reported runs, but no route-discovery gain. Do not promote it; production remains DFS.
+- Blockfish adapter smoke #110 passed. All 537 suggestions were reproduced and fully applied as input paths, but the external solver is not route-quality ground truth and does not model future exact 100L refill; HOLD limitations and 85 refill-related landing divergences remain documented.
+- UTetris CI #332 was still running at the time of this entry; no exact-head test/build/E2E result claimed.
+- Next algorithm experiment: deterministic bounded per-depth beam search with state diversity and exact canonical simulation validation, compared against DFS/BFS/target-directed on identical corpus and total node budget. See [docs/RESEARCH.md](RESEARCH.md).
+
+---
+
 ## Target-directed downstack search research — 2026-12-28
 
 - Online research points to a useful separation: SRS-reachable placement enumeration, then bounded multi-piece board search. Public examples use capped greedy beam search, compact bitboards/state hashes and board-evaluation heuristics. See [Guideline-Tetris-AI](https://github.com/ezhao1/Guideline-Tetris-AI), [Tetris Analyzer](https://github.com/tengstrand/tetrisanalyzer), [Todd Gaunt's Tetris AI](https://toddgaunt.com/tetris-ai), and [smartspot2/tetris-ai](https://github.com/smartspot2/tetris-ai).
