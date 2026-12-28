@@ -1,3 +1,14 @@
+## 2026-12-28 — research register and target-directed benchmark outcome
+
+- Created [docs/RESEARCH.md](RESEARCH.md) as the durable research index. It consolidates prior useful findings (Guideline-Tetris-AI SRS pathfinder/beam, Tetris Analyzer board geometry, Todd Gaunt bitboards/DFS, smartspot2 reachable-state enumeration/cache, Stanford MCTS, Blockfish/DFS/BFS comparisons) with source URLs, licence/maintenance caveats, transferability and limitations.
+- Target-directed best-first benchmark #153 passed on the fixed 30-position synthetic corpus. Result: 0/30 routes, 30/30 budget exhausted, 504,008 candidates; about 1.1% fewer than BFS and 6.8% fewer than DFS from earlier runs, but no route discovery improvement. Retain as benchmark-only; production remains DFS.
+- Blockfish adapter smoke #110 passed: 537 suggestions reproduced and fully applied as input paths, zero rejects/blocked paths. This is not route-quality validation; exact 100L refill diverges from Blockfish's no-refill assumptions in 85 later landings and its terminal HOLD-only tail is not a canonical UTetris spawn.
+- UTetris CI #332 was still running when this entry was written; no exact-head full CI result claimed.
+- Recommended next experiment: deterministic bounded per-depth beam search with diversity buckets and transposition/deduplication preserving board, garbage provenance, target-row and refill state. Compare on identical fixed corpus and total node budget. MCTS remains a later option.
+- Standing workflow: when struggling or facing a consequential algorithm choice, research established solutions, document sources and caveats, record the hypothesis and measurable comparison, then document results and decision. Never equate bounded search exhaustion with proof that no route exists.
+
+---
+
 ## 2026-12-28 — online Tetris AI search research and target-directed experiment
 
 - Searched public Tetris AI implementations and reviewed their documented search designs. Main findings: (1) generate genuinely reachable SRS placements first, including tucks/spins; (2) search the resulting multi-piece board tree with a capped beam/heuristic rather than exhaustive breadth-first expansion; (3) use compact state representations/hashes and caching; (4) account for gravity/lock delay when deriving executable inputs.
