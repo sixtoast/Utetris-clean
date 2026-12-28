@@ -227,6 +227,23 @@ test("executes a two-piece route through canonical queue progression and garbage
   assert.equal(breadthFirstWitness.candidatesExaminedByDepth.length, pieces.length);
   assert.equal(breadthFirstWitness.nodesExpandedByDepth.reduce((sum, count) => sum + count, 0), breadthFirstWitness.nodesExpanded);
   assert.equal(breadthFirstWitness.candidatesExaminedByDepth.reduce((sum, count) => sum + count, 0), breadthFirstWitness.candidatesExamined);
+  const targetDirectedWitness = inspectMultiPieceDownstackRoute(board, garbageMask, pieces, {
+    maxNodes: 96,
+    maxCandidatesPerNode: 128,
+    maxRoutes: 32,
+    objective: "initial-bottom-garbage-row-clear",
+    searchStrategy: "target-directed",
+  });
+  const repeatedTargetDirectedWitness = inspectMultiPieceDownstackRoute(board, garbageMask, pieces, {
+    maxNodes: 96,
+    maxCandidatesPerNode: 128,
+    maxRoutes: 32,
+    objective: "initial-bottom-garbage-row-clear",
+    searchStrategy: "target-directed",
+  });
+  assert.equal(targetDirectedWitness.status, "found");
+  assert.equal(targetDirectedWitness.route?.length, 2);
+  assert.deepEqual(targetDirectedWitness, repeatedTargetDirectedWitness);
   const startingState: SimulationState = {
     ...base,
     board,
