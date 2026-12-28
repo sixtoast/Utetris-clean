@@ -1,3 +1,13 @@
+## Breadth-first search experiment — 2026-12-28
+
+- Exact-head UTetris CI #323, Blockfish benchmark #144 and Blockfish adapter smoke #101 passed on runtime source head `136742b6d2b57736801ca7afdb5a71a8f66b09b1`.
+- On the same 30-position, three-seed synthetic 100L corpus, breadth-first and depth-first both found 0/30 initial-bottom-garbage-row routes and exhausted 30/30 512-node budgets. BFS examined 509,844 candidates versus DFS 541,041 (~5.8% fewer), with no candidate-sampling-limited positions. The BFS result is a modest processing reduction, not improved route discovery.
+- Keep depth-first as the production default and breadth-first as an offline benchmark option. Do not increase the node budget as a substitute for a better search policy.
+- Next search investigation: expose per-depth expansion/frontier diagnostics, then test a deterministic target-row-progress-aware frontier ordering against the same corpus. Require exact canonical execution of every retained witness and compare route discovery, not merely candidate throughput.
+- This corpus is controlled synthetic play. It does not replace varied real-player samples, human explanation review or physical iPhone Safari validation. Downstack coaching remains incomplete.
+
+---
+
 ## Expanded six-lock downstack validation — 2026-12-28 (PR #25 head 079b9aa)
 
 - Exact-head [UTetris CI #317](https://github.com/sixtoast/Utetris-clean/actions/runs/52211543346) passed on `079b9aa501407e5a7417f668b230744b7243e800`: 574 simulation-core tests, 92 web-input tests, production browser build and **64/64 Chromium E2E**. This includes all three real-player replay review journeys, 390×844 layout/overflow checks, retry stale-analysis handling, and replay move-number regression coverage.
