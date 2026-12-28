@@ -28,7 +28,7 @@ import { deriveReplayAnalytics } from "../../../packages/sim-core/src/replay-ana
 import { inspectReplayHoldSwaps, inspectReplayRotationPlacements, inspectReplayLineClears, inspectReplayMultiLineClears, inspectReplayHardDrops, inspectReplaySoftDrops, inspectReplayHorizontalRepeats, inspectReplayCleanStackPlacements } from "../../../packages/sim-core/src/replay-drills.ts";
 import { inspectReplayPlacementOpportunities } from "../../../packages/sim-core/src/replay-placement-opportunity.ts";
 import { inspectReplayStacking, measureStackingBoard, type ReplayStackingObservation } from "../../../packages/sim-core/src/replay-stacking.ts";
-import { buildReplayRunReview, findAdjacentReplayKeyMoment, findReplayMoveNumber, type ReplayKeyMoment, type ReplayMoveReview, type ReplayDownstackKeyMomentEvidence } from "./replay-review.ts";
+import { buildReplayRunReview, describeDownstackRecoveryRoute, findAdjacentReplayKeyMoment, findReplayMoveNumber, type ReplayKeyMoment, type ReplayMoveReview, type ReplayDownstackKeyMomentEvidence } from "./replay-review.ts";
 import { createCoachFeedbackEntry, createCoachFeedbackExport, type CoachFeedbackAssessment, type CoachFeedbackEntry } from "./replay-review-feedback.ts";
 import { executeDownstackRouteWithSimulation, inspectGarbageOpenings, inspectNextPieceGarbageOpportunities, inspectTwoPieceSetupRoutes, inspectThreePieceRecoveryRoute, inspectReplayDownstackOpportunities, type DownstackRouteStep } from "../../../packages/sim-core/src/replay-downstack.ts";
 import { isReplayStepDisabled } from "./replay-controls.ts";
