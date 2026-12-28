@@ -1,3 +1,16 @@
+## 2026-12-28 — delivery priority changed to first playable release
+
+The owner has not yet had a usable opportunity to play UTetris or learn from it. Immediate delivery priority is now the accessible play-and-learn loop, not more downstack search experimentation.
+
+- Current Vercel preview: [open UTetris](https://utetris-clean-git-feat-visual-first-replay-review-sixtoast1.vercel.app). Vercel deployment `dpl_3Afz5pFdRNqNvs68hoajpPGWRESV` is reported READY for exact branch head `e8f69144d3b9b79fde62ffd27d425f8ed70d71cb`. Preview only; not a production release and not yet physically verified on the owner's device.
+- Exact-head UTetris CI #366 remains in progress at last inspection. Simulation/web-input tests were running; browser build and Chromium E2E were pending. Adapter smoke #144 passed. Blockfish benchmark #187 completed successfully; no new solver experiment is planned.
+- Immediate scope: verify the actual player journey (open → start Sprint → play with keyboard/touch → pause/resume → restart/game over → result/replay → beginner lesson), fix observed blockers, and make the existing Sprint Foundations path discoverable.
+- The first release candidate does not require auth, networked leaderboards, bots, paid services or multiplayer. Preserve local-first progress and deterministic gameplay.
+- Do not deploy to production without explicit owner approval. Vercel's daily deployment limit has previously blocked further builds; avoid unnecessary preview rebuilds. Cloudflare is the fallback for a future explicitly authorised deployment if Vercel blocks it.
+- Downstack coaching remains incomplete, but its further search/benchmark work is paused and must not block core Sprint play or beginner onboarding. Finesse/lookahead/T-spins/openers remain behind the documented downstack completion gate.
+
+---
+
 
 ## 2026-12-28 — keyboard gameplay E2E DOM sampling correction
 
