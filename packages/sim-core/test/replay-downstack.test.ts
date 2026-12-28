@@ -1717,6 +1717,28 @@ test("applies the exact supplied 100L refill hole after a route clears original 
   assert.equal(result.route![0].garbageMask[refilledBottom + 3], 1);
 });
 
+test("keeps a direct garbage-hole landing when candidate sampling is capped", () => {
+  const board = createEmptyBoard();
+  const garbageMask = new Uint8Array(board.length);
+  const bottom = (BOARD_HEIGHT - 1) * BOARD_WIDTH;
+  for (let x = 1; x < BOARD_WIDTH; x += 1) {
+    board[bottom + x] = 1;
+    garbageMask[bottom + x] = 1;
+  }
+
+  const result = inspectMultiPieceDownstackRoute(board, garbageMask, ["I"], {
+    maxNodes: 1,
+    maxCandidatesPerNode: 1,
+  });
+
+  assert.equal(result.status, "found");
+  assert.equal(result.candidatesExamined, 1);
+  assert.ok(result.route);
+  assert.ok(result.route![0].landingCells.some((cell) => cell.x === 0 && cell.y === BOARD_HEIGHT - 1));
+  assert.equal(result.route![0].garbageRowsCleared, 1);
+  assert.equal(result.candidateSamplingLimited, true);
+});
+
 test("caps discovered downstack states within the total node budget", () => {
   const board = createEmptyBoard();
   const garbageMask = new Uint8Array(board.length);
