@@ -1,3 +1,30 @@
+## Active experiment: bounded diverse beam search — 2026-12-28
+
+Following the target-directed result, an optional `searchStrategy: "beam"` was added to the multi-piece route search.
+
+- Expands states by piece depth and retains a bounded beam for the next depth (configurable width 1–128; current benchmark width 128).
+- Ranks states with the target-directed heuristic, then uses a coarse contour/target-access diversity signature to avoid allowing near-identical stack shapes to fill the entire beam.
+- Keeps exact state deduplication by the existing search key, which includes board and garbage provenance; target-row and refill cursor/progress are also included in the per-depth seen key.
+- Separates the maximum number of expanded nodes from the larger bounded discovery/frontier allowance needed to select a beam.
+- Marks search as incomplete whenever beam pruning discards states. A bounded beam's failure to find a route is not evidence that no route exists.
+- Added deterministic two-piece route regression coverage and canonical simulation execution assertions. Benchmark report records strategy and beam width.
+
+Source commits:
+- `aee51f47f2513d330766950a62ff42f508677e72` — beam search implementation.
+- `5c9af0c76f0c10d9c1dee702a9604fa00998300a` — frontier min-depth scan avoids spreading a potentially large array into function arguments.
+- `221cd254849782059cbb717dc30160dac349bb2b` — beam pruning correctly makes `searchComplete` false.
+- `239af83a9cb5c8aeeb232b3dde94cd01bfccf172` — deterministic beam fixture asserts incomplete status when pruning occurs.
+- `5dfff69ee5b5459003fcdfe781b18a4b21252959` — benchmark records beam strategy and width.
+
+Exact-head validation is running:
+- UTetris CI #344: https://github.com/sixtoast/Utetris-clean/actions/runs/52284254137
+- Blockfish benchmark #165: https://github.com/sixtoast/Utetris-clean/actions/runs/52284254139
+- Blockfish adapter smoke #122: https://github.com/sixtoast/Utetris-clean/actions/runs/52284254144
+
+No result is claimed until these workflows finish and the benchmark artifact is inspected. The production default remains DFS.
+
+---
+
 # UTetris research register
 
 This is the durable research register for UTetris. Add an entry whenever implementation is blocked, a design choice needs outside evidence, or a benchmark produces a reusable finding. Record the question, sources, transferable ideas, limitations, experiments, results and next decision. Research is evidence for experiments, not proof that an approach will work in UTetris.
