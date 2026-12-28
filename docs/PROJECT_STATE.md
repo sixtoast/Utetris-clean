@@ -1,4 +1,14 @@
 
+## 2026-12-28 — keyboard gameplay E2E DOM sampling correction
+
+- Exact-head CI #363 on `2cc21b5cc12b87a90e3c16c16f65a09bd3ac67c3` passed simulation/web-input tests and browser production build but failed Chromium E2E 1/65. The failure was in the newly added test helper, not the game: it assumed every active cell had a parent element and read `parentElement.children`; the browser returned a null parent for one sampled node.
+- Corrected the helper on commit `d5d8807ab557fc4a90c214a4438b2b6f4b5dba47` to compare rendered bounding-box coordinates instead. This checks actual visible piece movement without coupling to board DOM ancestry. No runtime gameplay code changed. Exact-head validation is pending.
+- Blockfish benchmark #363 artifact [18073768836](https://github.com/sixtoast/Utetris-clean/actions/runs/52354803122/artifacts/18073768836) inspected: 30 controlled synthetic positions; 537/537 suggestions reproduced and fully applied; 0 rejected/blocked paths; 85 later landing divergences under exact 100L refill; 13 full sequences and 524 partial solver-only terminal-HOLD sequences; 0/30 retained initial-bottom-garbage-row routes. All 30 bounded route searches were incomplete after frontier pruning (none exhausted the node budget, candidate-sampling cap or route cap). This validates input compatibility only, not move quality or route absence.
+- PR #25 remains draft/open/unmerged. No deployment or physical iPhone Safari test. Downstack remains incomplete.
+
+---
+
+
 
 ## 2026-12-28 — keyboard gameplay E2E selector/timing correction
 
