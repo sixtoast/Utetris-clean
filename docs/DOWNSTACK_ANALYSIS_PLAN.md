@@ -1,4 +1,16 @@
-## Breadth-first search experiment — 2026-12-28
+## Online algorithm research and target-directed search experiment — 2026-12-28
+
+Reviewed published/public Tetris AI implementations:
+- [Guideline-Tetris-AI](https://github.com/ezhao1/Guideline-Tetris-AI) separates SRS-reachable placement enumeration from multi-piece search and uses a capped greedy beam across previews. Its README explicitly notes the combinatorial growth of exhaustive multi-piece placement sequences.
+- [Tetris Analyzer](https://github.com/tengstrand/tetrisanalyzer) uses board-contour/cavity evaluation and selective deeper search/pruning rather than blindly expanding every branch.
+- [Todd Gaunt's Tetris AI](https://toddgaunt.com/tetris-ai) uses compact bitboards and fixed-depth search, showing the value of compact states for search-heavy workloads.
+- [smartspot2/tetris-ai](https://github.com/smartspot2/tetris-ai) documents state hashing/cache checks and gravity/lock-delay-aware reachability, reinforcing that legal placement generation must remain separate from the board-sequence evaluator.
+
+Research conclusion: generic Tetris fitness (low height, fewer holes, smooth contour) is insufficient for a downstack route objective. The route search needs a goal-directed estimate tied to the tracked original garbage hole, while retaining exact state transitions and canonical-engine verification. A deterministic target-directed best-first experiment has been added alongside DFS/BFS. Its lexicographic priority currently favours fewer occupied cells above the target hole, fewer original-garbage rows above the target, more lines cleared, then safer peak board metrics and shorter routes. It is experimental and is not the production default.
+
+The experiment is configured only in the offline 30-position benchmark. Acceptance requires: deterministic repeated results; exact canonical execution of retained routes; comparison against DFS and BFS on the same corpus and 512-node budget; route-discovery improvement rather than candidate throughput alone; and no misleading "no route exists" claims when the budget is exhausted. No heuristic is admissible or optimality proof is claimed.
+
+---## Breadth-first search experiment — 2026-12-28
 
 - Exact-head UTetris CI #323, Blockfish benchmark #144 and Blockfish adapter smoke #101 passed on runtime source head `136742b6d2b57736801ca7afdb5a71a8f66b09b1`.
 - On the same 30-position, three-seed synthetic 100L corpus, breadth-first and depth-first both found 0/30 initial-bottom-garbage-row routes and exhausted 30/30 512-node budgets. BFS examined 509,844 candidates versus DFS 541,041 (~5.8% fewer), with no candidate-sampling-limited positions. The BFS result is a modest processing reduction, not improved route discovery.
