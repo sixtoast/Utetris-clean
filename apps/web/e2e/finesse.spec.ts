@@ -7,13 +7,18 @@ test("Finesse Foundations verifies an exact open-field placement with keyboard i
 
   const dialog = page.locator("#finesse-dialog");
   await expect(dialog).toBeVisible();
+  await page.keyboard.press("Space");
+  await expect(page.locator("#finesse-status")).toContainText("PLACEMENT NOT MATCHED", { timeout: 5_000 });
+  await expect(page.locator("#finesse-history")).toContainText("0 verified passes from 1 completed attempt");
+
+  await page.locator("#finesse-retry").click();
   await page.keyboard.press("x");
   await page.keyboard.press("ArrowRight");
   await page.keyboard.press("Space");
 
   await expect(page.locator("#finesse-status")).toContainText("TARGET MATCHED", { timeout: 5_000 });
   await expect(page.locator("#finesse-observed")).toContainText("Rotate clockwise");
-  await expect(page.locator("#finesse-history")).toContainText("1 verified pass from 1 completed attempt");
+  await expect(page.locator("#finesse-history")).toContainText("1 verified pass from 2 completed attempts");
 });
 
 test("Finesse Foundations accepts the same verified placement through touch controls on a narrow viewport", async ({ browser }) => {
