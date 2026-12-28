@@ -201,6 +201,8 @@ function mount(): void {
     throw new Error("Finesse training UI could not be mounted");
   }
 
+  canvas.tabIndex = 0;
+
   let challenge: FinesseChallenge | null = null;
   let simulation: SimulationState | null = null;
   let active = false;
@@ -352,6 +354,7 @@ function mount(): void {
     retryButton.hidden = true;
     startButton.textContent = "RESET CHALLENGE";
     renderBoard();
+    canvas.focus({ preventScroll: true });
     frameHandle = requestAnimationFrame(frame);
   }
 
