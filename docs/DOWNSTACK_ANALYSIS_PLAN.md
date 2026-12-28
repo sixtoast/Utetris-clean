@@ -1,3 +1,18 @@
+## Research register and target-directed benchmark outcome — 2026-12-28
+
+See [docs/RESEARCH.md](RESEARCH.md) for the consolidated research register and source notes. The register preserves prior findings from Guideline-Tetris-AI, Tetris Analyzer, Todd Gaunt, smartspot2, Blockfish, DFS/BFS and adds Stanford MCTS research.
+
+Target-directed benchmark #153 completed successfully on the fixed 30-position synthetic corpus:
+- 0/30 initial-bottom-garbage-row routes found; all 30 positions exhausted the 512-node budget.
+- 504,008 candidates examined; candidate sampling was not limited.
+- This is about 1.1% fewer candidates than BFS and 6.8% fewer than DFS in earlier runs, but it found no additional route.
+- Keep target-directed search benchmark-only. Production default remains DFS.
+- Blockfish adapter smoke #110 passed and reproduced/applied 537/537 suggestions, but this is input compatibility, not proof of route quality; exact-refill divergences and HOLD limitations remain.
+
+Next experiment should be a deterministic bounded per-depth beam with state diversity and future-state-safe deduplication, tested against DFS/BFS/target-directed on the same corpus and total node budget. Do not increase the node budget arbitrarily. MCTS is a later candidate, not the immediate next implementation.
+
+---
+
 ## Online algorithm research and target-directed search experiment — 2026-12-28
 
 Reviewed published/public Tetris AI implementations:
