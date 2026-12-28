@@ -1,3 +1,15 @@
+## 2026-12-28 — research register and target-directed benchmark outcome
+
+- [x] Created durable [docs/RESEARCH.md](RESEARCH.md), consolidating prior research worth keeping and adding sources on SRS-aware placement enumeration, capped beam search, compact bitboards, state hashing/caching, board evaluation and MCTS.
+- [x] Recorded source credibility/licence/maintenance caveats, transferable ideas, limits, benchmark results and a standing research documentation workflow.
+- [x] Target-directed benchmark #153 passed: 30/30 synthetic positions exhausted 512-node budget; 0 routes found; 504,008 candidates. Slightly fewer candidates than BFS/DFS, no discovery improvement. Keep experimental only.
+- [x] Blockfish adapter smoke #110 passed: 537/537 suggestions reproduced and fully applied as input paths; this validates input compatibility, not route quality.
+- [ ] Await UTetris CI #332 exact-head simulation tests, browser build and Chromium E2E.
+- [ ] Next search experiment: bounded per-depth beam search with diversity buckets and deduplication that preserves garbage provenance/refill state; compare against DFS/BFS/target-directed at the same total node budget.
+- Downstack acceptance criteria, representative human replay coverage and physical iPhone testing remain incomplete.
+
+---
+
 ## 2026-12-28 — online search research and target-directed experiment
 
 - [x] Reviewed public Tetris AI search implementations. Relevant patterns: SRS-aware reachable-placement enumeration separate from placement-sequence search; capped greedy beam search; board-state hashing/caching; compact bitboards; board contour/cavity evaluation; gravity and lock-delay-aware route generation.
