@@ -1,3 +1,9 @@
+## 2026-12-29 — corrected four-O recovery fixture expectation
+
+- Exact-head CI #373 on `abca7f4b842349b884b07f122461395f1012f9b4` failed one simulation test: 578/579 passed. The four-O recovery route correctly showed a +1 cell temporary peak, but its final max-height delta is 0, not -1. Remaining setup cells survive the clear, leaving the tallest stack at its starting height. Browser build and Chromium E2E were skipped after the simulation test failed.
+- Corrected the test expectation on `79f64523175d83fd7f2a60ddddc153f57778ede6`. The route is still a valid temporary-upstack example because its measured peak (+1) exceeds its final delta (0).
+- Exact-head validation for the correction is pending. No test pass, merge or deployment is claimed.
+
 ## 2026-12-28 — downstack coaching resumed; temporary upstack explained
 
 - Owner explicitly rejected the current learning experience as insufficient and asked to resume downstack work. The earlier play-first pause is superseded for this workstream.
