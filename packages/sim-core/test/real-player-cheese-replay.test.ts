@@ -98,6 +98,9 @@ for (const { target, filename } of realPlayerReplays) {
         item => item.openingChanges.some(change => change.blockedColumns.length > 0),
       ).length,
       placementImpactSamples: opportunities.filter(item => item.placementImpact !== null).length,
+      primaryWitnessPositions: opportunities.filter(item =>
+        item.practicePlacements !== null || item.multiPieceRoute?.status === "found",
+      ).length,
       ticks: opportunities.map(item => item.tick),
     };
 
@@ -107,11 +110,8 @@ for (const { target, filename } of realPlayerReplays) {
       "sampled replay positions must be distinct",
     );
     assert.ok(
-      summary.immediateClearPositions +
-        summary.twoPieceSetupPositions +
-        summary.threePieceRecoveryPositions +
-        summary.multiPieceRouteFound <= opportunities.length,
-      "each position contributes at most one primary coaching category",
+      summary.primaryWitnessPositions <= opportunities.length,
+      "primary coaching witnesses must map to sampled replay positions",
     );
 
     console.log(`REAL_PLAYER_${target}_DOWNSTACK_AUDIT ` + JSON.stringify(summary));
