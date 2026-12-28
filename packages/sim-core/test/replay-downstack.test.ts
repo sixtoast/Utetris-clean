@@ -612,7 +612,7 @@ test("replays solver-guided garbage-directed placements through canonical Cheese
       let state = target.create(caseSeed);
       const events: ReplayRecord["events"][number][] = [];
       let nextSequence = 0;
-      for (let lock = 0; lock < 3 && state.status === "active"; lock += 1) {
+      for (let lock = 0; lock < 6 && state.status === "active"; lock += 1) {
         // Search from every exact post-lock position, not just the replay start.
         // The active piece and queue have advanced through canonical simulation,
         // so each witness is tied to the actual state reached by the prior locks.
@@ -707,6 +707,7 @@ test("replays solver-guided garbage-directed placements through canonical Cheese
   const selectedPlacements = routeGuidedPlacements + directClearPlacements + fallbackPlacements;
   assert.equal(selectedPlacements, lockObservations);
   assert.equal(routeSearchCount, lockObservations, "each observed lock must receive a bounded search from its exact post-lock state");
+  assert.ok(lockObservations >= 48, `expected at least 48 observed placements across the expanded traces, received ${lockObservations}`);
   assert.ok(routeGuidedPlacements + directClearPlacements > 0, "at least one placement should follow a discovered route or direct-clear witness");
   t.diagnostic("Synthetic policy coverage: " + JSON.stringify({
     replayCount,
