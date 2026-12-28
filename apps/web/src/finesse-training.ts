@@ -172,7 +172,7 @@ function mount(): void {
         </div>
         <div class="finesse-side">
           <div class="finesse-info-card"><strong>YOUR TARGET</strong><p>Match the outlined T-piece landing. The board is open, so focus on the movement and rotation sequence.</p></div>
-          <div class="finesse-info-card"><strong>LESSON REFERENCE</strong><ol class="finesse-reference-list"><li>Rotate clockwise</li><li>Move right once</li><li>Hard drop</li></ol></div>
+          <div class="finesse-info-card"><strong>LESSON REFERENCE</strong><ol id="finesse-reference-actions" class="finesse-reference-list"></ol></div>
           <div class="finesse-info-card"><strong>LOCAL PRACTICE HISTORY</strong><p id="finesse-history">0 passes from 0 completed attempts.</p></div>
         </div>
       </div>
@@ -192,12 +192,13 @@ function mount(): void {
   const status = dialog.querySelector<HTMLElement>("#finesse-status");
   const observed = dialog.querySelector<HTMLElement>("#finesse-observed");
   const historyElement = dialog.querySelector<HTMLElement>("#finesse-history");
+  const referenceList = dialog.querySelector<HTMLOListElement>("#finesse-reference-actions");
   const launchHistory = launcher.querySelector<HTMLElement>("#finesse-launch-history");
   const startButton = dialog.querySelector<HTMLButtonElement>("#finesse-start");
   const retryButton = dialog.querySelector<HTMLButtonElement>("#finesse-retry");
   const openButton = launcher.querySelector<HTMLButtonElement>("#finesse-open");
   const closeButton = dialog.querySelector<HTMLButtonElement>("#finesse-close");
-  if (!canvas || !context || !status || !observed || !historyElement || !launchHistory || !startButton || !retryButton || !openButton || !closeButton) {
+  if (!canvas || !context || !status || !observed || !historyElement || !referenceList || !launchHistory || !startButton || !retryButton || !openButton || !closeButton) {
     throw new Error("Finesse training UI could not be mounted");
   }
 
@@ -217,7 +218,9 @@ function mount(): void {
   let history = readHistory();
 
   function renderHistory(): void {
-    const summary = `${history.passes} passes from ${history.attempts} completed attempts.`;
+    const passLabel = history.passes === 1 ? "verified pass" : "verified passes";
+    const attemptLabel = history.attempts === 1 ? "completed attempt" : "completed attempts";
+    const summary = `${history.passes} ${passLabel} from ${history.attempts} ${attemptLabel}.`;
     historyElement.textContent = summary;
     launchHistory.textContent = `LOCAL FINESSE PRACTICE · ${summary}`;
   }
@@ -292,7 +295,7 @@ function mount(): void {
     renderHistory();
     status.dataset.state = passed ? "passed" : "failed";
     status.textContent = message;
-    observed.textContent = `YOUR INPUTS: ${actualActions.length ? actualActions.join(" → ") : "No recognised inputs"}\nREFERENCE: Rotate clockwise → Move right → Hard drop`;
+    observed.textContent = `YOUR INPUTS: ${actualActions.length ? actualActions.join(" → ") : "No recognised inputs"}\nREFERENCE: ${challenge?.referenceActions.join(" → ") ?? "Not available"}`;
     retryButton.hidden = false;
     startButton.textContent = "RESET CHALLENGE";
     renderBoard();
@@ -339,6 +342,11 @@ function mount(): void {
   function resetChallenge(): void {
     if (frameHandle) cancelAnimationFrame(frameHandle);
     challenge = createFinesseChallenge();
+    referenceList.replaceChildren(...challenge.referenceActions.map((action) => {
+      const item = document.createElement("li");
+      item.textContent = action;
+      return item;
+    }));
     simulation = challenge.initialState;
     active = true;
     locked = false;
