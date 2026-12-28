@@ -3,7 +3,7 @@
 - [x] Add factual replay-review language for temporary upstack recovery, gated by measured peak and final stack height rather than a heuristic grade.
 - [x] Integrate the explanation into the multi-piece recovery coach focus.
 - [x] Add unit cases for true temporary upstack and a route whose final height does not justify that label.
-- [x] Strengthen the four-O route fixture: three setup placements must raise the stack while preserving the original garbage row; the fourth clears it; measured peak/final height deltas are asserted.
+- [x] Strengthen the four-O route fixture: three setup placements raise the stack while preserving the original garbage row; the fourth clears it. Actual comparison: peak max height +1 cell, final max-height delta 0 (returns to starting maximum height).
 - [x] Assert the bottom-row objective follows the lower row's distinct column-8 hole after the upper column-4 row clears/refills.
 - [ ] Run exact-head simulation/web-input tests, replay-review unit tests, browser build and Chromium E2E on `5ccee7d887b1d697ddeee5f7f5349659b9c3d601`. No run is currently visible; local execution was unavailable.
 - [ ] Review the resulting board-stage explanation against a real player replay and verify that the route's displayed pieces, intermediate height and final clear match the canonical board sequence.
