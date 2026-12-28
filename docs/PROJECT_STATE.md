@@ -1531,3 +1531,12 @@ PR #25 (`feat/visual-first-replay-review`) is the active draft for visual-first 
 - Exact-head UTetris CI #353 on `b89ba92a7a0bd5ccd4544d6c20ab39002b8b0c53` failed the continuation regression because the objective retained full-preview paths that never cleared original garbage. This let non-downstack paths consume the bounded route cap.
 - The objective now requires a real original-garbage clear before a full-horizon route is retained (unless the configured challenge completes). Existing objective stop conditions remain unchanged.
 - Exact-head validation is pending. The Blockfish adapter and 30-position benchmark passed on the prior head, but do not validate this sim-core correction.
+
+
+## 2026-12-28 — Blockfish three-seed compatibility result
+
+- Exact-head [Blockfish adapter smoke #134](https://github.com/sixtoast/Utetris-clean/actions/runs/52340946543) passed for source commit `092910b241af0856b16d80bf9a0f63546962cc3e` using pinned Blockfish revision `739953f9331b7648f269fc52cff5aae330108ccd`.
+- Three controlled synthetic 100L positions yielded 45 suggestions; 45/45 reproduced and fully applied, with 0 rejected, 0 blocked paths and 0 HOLD classification mismatches.
+- 31/45 suggestions diverged in landing after exact refill; 0 suggestions cleared bottom garbage. UTetris found no bottom-objective route on the three positions; none of those route searches reported completion. These are compatibility observations, not route-quality evidence or proof that routes do not exist.
+- Full UTetris CI #355 and Blockfish 30-position benchmark #176 remain in progress at this checkpoint. The exact-head known-piece-horizon regression is not yet validated.
+- PR #25 remains draft/open/unmerged. No deployment. Downstack coaching remains incomplete.
