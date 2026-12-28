@@ -1,0 +1,86 @@
+# Finesse Training Workstream
+
+**Status:** First playable milestone in implementation.
+**Branch:** `feat/finesse-foundations`
+**Base:** Clean `main` snapshot `f4c61827cc209a5f22b25f093628956d0686b0a2`.
+**Scope:** Sprint 40 v0.1.0; web first, keyboard and touch.
+**Budget:** R0. No paid services or new dependencies.
+
+## Owner decision and isolation
+
+The owner explicitly authorised finesse training to proceed concurrently with downstack coaching. This is a deliberate exception to the sequencing gate in `AGENTS.md`; it does not mark downstack complete or lower its acceptance standard.
+
+This branch starts from `main`, not the Downstack PR branch. Keep all finesse work in finesse-specific source/test files and this document. The only shared integration point is a separate module script in `apps/web/index.html`; do not modify the main game loop, simulation, replay-review or Downstack files. If a shared-engine defect is discovered, document it and coordinate a narrowly scoped change rather than editing shared mechanics here.
+
+## Product outcome
+
+Teach the player to place a specified tetromino at a specified target with a deliberate, repeatable input sequence. Build muscle memory through correct movement, both rotation directions, wall charging and tap-back, and combined movement/rotation where valid.
+
+The player should see the active piece and target, practise one placement at a time with keyboard and touch, receive immediate feedback after a confirmed lock, compare observed actions with a lesson reference, retry and track verified local practice history.
+
+Do not turn this into a speed test first. Accuracy precedes time pressure. Do not make a raw key count, key-down count or arbitrary heuristic a finesse grade.
+
+## Research and reuse decisions
+
+- [TetrisWiki — Movement finesse](https://tetris.wiki/Movement_Finesse) and [2-step finesse](https://tetris.wiki/2_step_finesse) describe common SRS input routes. Their assumptions are mechanics-specific and are references, not proof of optimality for UTetris.
+- [Hard Drop — Finesse](https://harddrop.com/wiki/Finesse) describes wall charging and tap-back as useful techniques. Every example must be checked against UTetris's actual DAS/ARR and SRS behaviour.
+- [TETR.IO community FAQ](https://tetrio.team2xh.net/?t=faq) recommends using both rotation directions and DAS; this is community guidance, not a universal input contract.
+- [How to Tetris — Finesse Training](https://howtotetris.com/10-finesse-training-bookd/) recommends repeatable and mirrored practice patterns; this is coaching material, not controlled evidence.
+- [d-002/finesse](https://github.com/d-002/finesse) is a useful interaction reference: configurable piece/position/rotation drills, keybinds, DAS/ARR, mobile controls and progress feedback. Its README describes a mobile layout and per-piece settings. Its `package.json` declares ISC, but no repository LICENSE file was found in the inspected tree; the source has no declared test suite, and the implementation uses its own collision/rotation model rather than UTetris's SRS kick engine. **Do not copy or depend on its code.** Reuse only general product ideas, with UTetris mechanics and original implementation.
+
+## UTetris mechanics contract
+
+The canonical `packages/sim-core` engine is authoritative:
+- SRS wall-kick rotation and exact piece-cell geometry;
+- immediate horizontal movement on key-down, then 40 ticks DAS and 8 ticks ARR;
+- gravity, soft drop, lock delay and HOLD processed by canonical ticks;
+- replay events preserve ordered external key transitions, not derived repeats.
+
+The existing `docs/FINESSE_EVIDENCE_MODEL.md` remains the design gate for any future efficiency comparison. Do not publish a finesse grade until reference and observed paths use the same explicit cost model and are replayed through the canonical engine.
+
+## Measurement contract
+
+### Stage 1 — guided lesson, no grade
+
+A lesson may demonstrate a reference route and verify that the exact target cells were locked. It must not claim that the route is globally optimal or publish a numerical finesse score. Feedback should say whether the target was matched and show the observed actions beside the lesson actions.
+
+### Stage 2 — versioned reference comparison
+
+Before any efficiency score:
+1. Identify a target by piece type and exact final four-cell set, not x-coordinate alone.
+2. Capture exact starting board, active/spawn piece, HOLD and timing state.
+3. Pin ruleset, simulation, rotation and input-profile versions.
+4. Define separate observable counts for key transitions, successful movements/rotations, drops and simulated ticks.
+5. Search deterministically over legal inputs using the canonical simulation; document bounds and return `complete`, `incomplete` or `unavailable`.
+6. Replay both observed and reference sequences and compare exact locked cells and resulting board.
+7. Cover wall/floor/stack kicks, HOLD, failed inputs, DAS/ARR, gravity and lock-delay interactions.
+
+Never label a bounded result as proven optimal.
+
+## First milestone — Finesse Foundations
+
+- One fixed, deterministic open-field placement.
+- Visible active piece and target landing cells.
+- Keyboard and touch controls using the existing input mapping and canonical simulation.
+- A pass requires a confirmed lock matching the exact target four-cell set.
+- On completion, show observed actions beside the lesson reference and allow retry.
+- Record only completed, versioned attempts locally; abandoned attempts do not count.
+- No time leaderboard, overall rating or arbitrary efficiency score.
+
+The initial UI is isolated in `apps/web/src/finesse-training.ts`; reference challenge construction is isolated in `apps/web/src/finesse-scenarios.ts`. The separate module entry is loaded from `apps/web/index.html`. No Downstack files or shared simulation/input files are changed.
+
+## Expansion sequence
+
+1. Open-field placements for all seven pieces and mirrored targets.
+2. Both rotation directions and combined movement/rotation sequences.
+3. Wall charging and tap-back.
+4. Wall/floor kick and stack-obstructed placements with explicit mechanics fixtures.
+5. Only after accurate execution is repeatable, consider timing practice and a versioned efficiency comparison.
+
+## Validation and handover
+
+- Focused scenario tests, browser build and keyboard/touch E2E.
+- Inspect narrow viewports, keyboard focus, touch targets and reduced motion.
+- Physical iPhone Safari validation is separate; Chromium mobile emulation is not device testing.
+- State exactly what is implemented, locally tested, CI-validated, merged and physically device-tested.
+- Do not merge or deploy without the required approval.
