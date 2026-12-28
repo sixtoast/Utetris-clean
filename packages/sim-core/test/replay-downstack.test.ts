@@ -270,6 +270,13 @@ test("executes a two-piece route through canonical queue progression and garbage
     assert.equal(breadthFirstExecution.finalState.garbageRowsCleared, 1);
     assert.deepEqual(Array.from(breadthFirstExecution.finalState.board), breadthFirstWitness.route![1]!.board);
   }
+  const targetDirectedExecution = executeDownstackRouteWithSimulation(startingState, targetDirectedWitness.route!);
+  assert.equal(targetDirectedExecution.status, "executable");
+  if (targetDirectedExecution.status === "executable") {
+    assert.equal(targetDirectedExecution.finalState.piecesLocked, 2);
+    assert.equal(targetDirectedExecution.finalState.garbageRowsCleared, 1);
+    assert.deepEqual(Array.from(targetDirectedExecution.finalState.board), targetDirectedWitness.route![1]!.board);
+  }
   assert.equal(execution.finalState.status, "complete");
   assert.deepEqual(Array.from(execution.finalState.board), witness.route![1]!.board);
   assert.deepEqual(
