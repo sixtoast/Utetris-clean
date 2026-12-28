@@ -779,6 +779,7 @@ export function inspectMultiPieceDownstackRoute(
   let budgetExhausted = false;
   let discoveryBudgetReached = false;
   let routeLimitReached = false;
+  let beamPruned = false;
   // Beam search may generate many children before selecting the next layer.
   // Bound queued/discovered states separately from the expansion budget.
   const maxDiscoveredStates = searchStrategy === "beam" ? maxNodes * maxCandidatesPerNode : maxNodes;
@@ -1092,6 +1093,7 @@ export function inspectMultiPieceDownstackRoute(
         }
       }
       const selected = selectDiverseBeam(layer);
+      if (selected.length < layer.length) beamPruned = true;
       for (const next of selected) {
         if (nodesExpanded >= maxNodes || budgetExhausted) break;
         search(next.node, next.depth);
@@ -1112,7 +1114,7 @@ export function inspectMultiPieceDownstackRoute(
     if (discoveryBudgetReached) budgetExhausted = true;
   }
 
-  const searchComplete = !budgetExhausted && !candidateSamplingLimited && !routeLimitReached;
+  const searchComplete = !budgetExhausted && !candidateSamplingLimited && !routeLimitReached && !beamPruned;
   const comparisons = routes.map((route): DownstackRouteComparison => {
     const finalStep = route[route.length - 1];
     const finalBoard = Uint8Array.from(finalStep.board);
