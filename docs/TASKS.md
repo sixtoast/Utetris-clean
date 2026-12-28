@@ -746,3 +746,10 @@ Added commit `e41f93efcf4453b56fee45d23f08e47845090709` with a simulation regres
 - PR #25 remains draft/open/unmerged. No deployment. CircleCI integration remains unconfirmed; validation is GitHub Actions.
 
 - [ ] Fix known-piece-horizon route retention: no-clear full-preview paths must not consume the route cap; require a garbage-clear witness before recording a horizon route. CI #353 identified this defect on `b89ba92`; correction pending exact-head CI.
+
+
+## 2026-12-28 — latest validation checkpoint
+
+- [Blockfish adapter smoke #134](https://github.com/sixtoast/Utetris-clean/actions/runs/52340946543) passed on source commit `092910b241af0856b16d80bf9a0f63546962cc3e`: 45/45 suggestions from three synthetic 100L positions reproduced and fully applied; 0 rejected, 0 blocked paths, 0 HOLD classification mismatches.
+- Important limitation: 31/45 exact-refill landing divergences, 0 bottom-garbage clears, and 0 UTetris bottom-objective routes found. All three corpus positions are synthetic; route searches did not report completion. Do not interpret this as evidence of route absence or strategy quality.
+- Exact-head UTetris CI #355 and Blockfish 30-position benchmark #176 are still running. Wait for exact results before accepting the full-preview test or drawing further conclusions.
