@@ -3454,3 +3454,15 @@ Added Lesson 02 as a mirrored open-field T placement. Its reference inputs rotat
 - The authored Finesse unit and browser tests have not been executed on this exact head in an accepted environment. No local build/test, CircleCI pass, physical iPhone Safari test, merge or deployment is claimed.
 - No source code, dependencies, paid services or deployment settings were changed in this checkpoint. This was a review/documentation continuation only.
 - Next action: establish an approved no-cost execution path for the existing focused unit test, production build and keyboard/touch Playwright journey on the exact current head. Fix any reproduced failures, then reassess whether to expand the deterministic seven-piece scenario set. Keep Downstack separate and do not merge or deploy without the required approval.
+
+
+## 2026-12-29 — FOUR full-catalogue research audit
+
+- Reviewed the FOUR homepage and all 61 visible linked catalogue pages plus its About page. Categories covered: Openers, Methods, Mid-game, Stacking, Perfect Clears, SRS, Tetris Effect and Misc.
+- Created [docs/FOUR_REFERENCE_RESEARCH.md](./FOUR_REFERENCE_RESEARCH.md), a 24k-character structured synthesis and source index. It captures the main technique families, prerequisites, queue dependencies, strategic trade-offs, training implications, and a priority map for UTetris.
+- Important product finding: FOUR is a broad knowledge map, not only a finesse resource. It can inform later SRS/T-Spin teaching, Tetris counting, donation/skimming decisions, stacking, opener recognition, perfect-clear practice, combo patterns and optional solo challenges.
+- Important engineering finding: its routes, kick examples, spin rules, attack values and success percentages are conditional on its assumed Guideline mechanics and exact queue/hold state. UTetris must revalidate every adopted concept through versioned sim-core and explicit input/ruleset assumptions.
+- FOUR's About page explicitly says its content is all rights reserved and may not be redistributed or adapted without permission. No FOUR prose, diagrams, images, Fumen, videos, code or assets were copied. The repository contains original paraphrased research notes and source links only.
+- Review limitation: text-visible catalogue content was reviewed, including all category pages; linked visual examples and videos were not independently replayed, and published percentages were not independently recomputed. Some S/Z/I kick pages are marked work in progress; situational finesse is labelled theoretical. The site's footer carries a 2018–2022 copyright range, so freshness must be rechecked when implementing a specific mechanic.
+- No gameplay source code or dependencies changed in this research increment. No tests, build, merge or deployment are claimed from this documentation-only step.
+- Next: preserve the current Finesse validation gate; then use the documented roadmap to choose one focused, engine-verified player-facing improvement. Do not turn the research catalogue into an oversized implementation backlog.
