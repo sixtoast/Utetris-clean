@@ -3406,3 +3406,22 @@ Added Lesson 02 as a mirrored open-field T placement. Its reference inputs rotat
 - **Docs:** this work is recorded in the Finesse plan, project state and task list.
 - **Validation:** the new Lesson 02 tests are authored but not yet executed. GitHub Actions run `52415817683` was in progress at this checkpoint and is supplementary only; CircleCI remains the required CI and no accepted CircleCI result is recorded. Local clone/test execution is blocked by this environment's GitHub DNS failure.
 - **PR #26** remains draft/open; no merge, deployment or physical iPhone Safari test.
+
+
+## 2026-12-29 — Extensive finesse guide research and curriculum decision
+
+**Repository:** `sixtoast/Utetris-clean`  
+**Branch:** `feat/finesse-foundations`  
+**PR:** [#26](https://github.com/sixtoast/Utetris-clean/pull/26)
+
+- Added [`docs/FINESSE_GUIDE_RESEARCH.md`](./FINESSE_GUIDE_RESEARCH.md) as a durable research register. It records source links, findings, applicability, limitations, licensing/reuse decisions and follow-up experiments.
+- Reviewed TetrisWiki's movement-finesse overview, per-piece 0G/60 Hz SRS table links and 20G SRS wall-finesse examples; Hard Drop's finesse/DAS tap-back guidance; How to Tetris' practical guide; TETR.IO's unofficial handling FAQ; Orz's video description and named drill categories; d-002/finesse trainer README; FOUR's situational-finesse article; Galactoid's guide; and two academic Tetris skill-acquisition papers.
+- Important mechanics finding: the published movement tables distinguish rulesets/gravity/handling assumptions. UTetris's canonical engine and current DAS/ARR timing must remain authoritative. External routes are candidate examples only; each must be replayed in sim-core and verified against exact locked cells.
+- Important curriculum finding: current PR #26's two open-field T-piece placements demonstrate both rotations and the exact-target lesson loop, but do not yet cover the seven-piece movement vocabulary, meaningful column offsets, DAS wall charging, tap-back, wall/floor/stack kicks or timing cases. They should not be described as a complete foundations course.
+- Adopted next sequence: systematic seven-piece open-field coverage; combined movement/rotation and both rotations; wall charge/tap-back; kick/obstruction/timing cases; then mixed hint-hidden transfer practice. Group patterns to avoid overwhelming learners with a memorisation dump. One pass is not mastery; no numerical grade or optimality claim.
+- The part-task versus whole-task Tetris study supports a cautious combination of isolated drills and later integrated play, but does not validate this exact curriculum. This limitation is explicitly documented.
+- No external code, assets, diagrams, dependencies or services were copied or added. TetrisWiki licence caveats and d-002's unconfirmed top-level licence are recorded.
+- PR #26 was at head `a0702d50551728ba83fef086fe5eeface5686f40` before these research commits. It remained open/draft. At review, combined status contained only Vercel build-rate-limit failure; no pull-request workflow runs and no review threads. The PR mergeability response was false at that read. No CircleCI validation is available; no runtime test result is claimed.
+- No merge, deployment or physical iPhone Safari test.
+
+**Next:** use the research register to design the seven-piece open-field scenario matrix. Keep each route generated/verified by sim-core. Do not expand into wall finesse until the current first milestone's tests can be executed on an approved no-cost runner.
