@@ -21,7 +21,7 @@ test("Finesse Foundations verifies an exact open-field placement with keyboard i
   await expect(page.locator("#finesse-history")).toContainText("1 verified pass from 2 completed attempts");
 });
 
-test("Finesse Foundations accepts the same verified placement through touch controls on a narrow viewport", async ({ browser }) => {
+test("Finesse Foundations reuses and restores the gameplay touch controls", async ({ browser }) => {
   const context = await browser.newContext({
     baseURL: "http://127.0.0.1:4173",
     viewport: { width: 390, height: 844 },
@@ -32,15 +32,23 @@ test("Finesse Foundations accepts the same verified placement through touch cont
   const page = await context.newPage();
   try {
     await page.goto("/");
+    const gameplayControls = page.locator("#controls .touch-controls");
+    await expect(gameplayControls).toHaveCount(1);
+
     await page.locator("#finesse-open").tap();
     await expect(page.locator("#finesse-dialog")).toBeVisible();
-    await page.locator('[data-finesse-action="rotate_clockwise"]').tap();
-    await page.locator('[data-finesse-control="right"]').tap();
-    await page.locator('[data-finesse-action="hard_drop"]').tap();
+    await expect(page.locator("#finesse-dialog .touch-controls")).toHaveCount(1);
+    await expect(page.locator("#controls .touch-controls")).toHaveCount(0);
+
+    await page.locator('#finesse-dialog [data-action="rotate_clockwise"]').tap();
+    await page.locator('#finesse-dialog [data-control="right"]').tap();
+    await page.locator('#finesse-dialog [data-action="hard_drop"]').tap();
 
     await expect(page.locator("#finesse-status")).toContainText("TARGET MATCHED", { timeout: 5_000 });
     await expect(page.locator("#finesse-board")).toBeVisible();
-    await expect(page.locator("#finesse-close")).toBeVisible();
+    await page.locator("#finesse-close").tap();
+    await expect(page.locator("#controls .touch-controls")).toHaveCount(1);
+    await expect(page.locator("#finesse-dialog .touch-controls")).toHaveCount(0);
   } finally {
     await context.close().catch(() => undefined);
   }
