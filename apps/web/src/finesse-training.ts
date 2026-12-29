@@ -361,7 +361,7 @@ function mount(): void {
 
   function resetChallenge(): void {
     if (frameHandle) cancelAnimationFrame(frameHandle);
-    challenge = createFinesseChallenge(FINESSE_CHALLENGE_VERSIONS[challengeIndex]);
+    challenge = createFinesseChallenge(FINESSE_CHALLENGE_VERSIONS[challengeIndex] ?? FINESSE_CHALLENGE_VERSIONS[0]);
     lessonLabel.textContent = challenge.lessonLabel;
     lessonTitle.textContent = challenge.title;
     lessonDescription.textContent = challenge.description;
