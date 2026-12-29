@@ -126,7 +126,9 @@ export function describeDownstackRecoveryRoute(
     const opening = summary.coveredOpening;
     const followUp = summary.subsequentGarbageClear;
     return {
-      title: "Clear the cover, then use the next garbage opening",
+      title: followUp
+        ? "Clear the cover, then switch to another garbage opening"
+        : "Clear the cover to reach its original garbage opening",
       explanation:
         "The original garbage hole in column " + (opening.holeColumn + 1) +
         " had " + opening.coverBlocks + " player-built block(s) above it. Placement " +
