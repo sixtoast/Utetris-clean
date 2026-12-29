@@ -3458,7 +3458,7 @@ Added Lesson 02 as a mirrored open-field T placement. Its reference inputs rotat
 
 ## 2026-12-29 — FOUR full-catalogue research audit
 
-- Reviewed the FOUR homepage and all 61 visible linked catalogue pages plus its About page. Categories covered: Openers, Methods, Mid-game, Stacking, Perfect Clears, SRS, Tetris Effect and Misc.
+- Reviewed the FOUR homepage and all 60 visible topic pages plus its About page (61 linked pages in total). Categories covered: Openers, Methods, Mid-game, Stacking, Perfect Clears, SRS, Tetris Effect and Misc.
 - Created [docs/FOUR_REFERENCE_RESEARCH.md](./FOUR_REFERENCE_RESEARCH.md), a 24k-character structured synthesis and source index. It captures the main technique families, prerequisites, queue dependencies, strategic trade-offs, training implications, and a priority map for UTetris.
 - Important product finding: FOUR is a broad knowledge map, not only a finesse resource. It can inform later SRS/T-Spin teaching, Tetris counting, donation/skimming decisions, stacking, opener recognition, perfect-clear practice, combo patterns and optional solo challenges.
 - Important engineering finding: its routes, kick examples, spin rules, attack values and success percentages are conditional on its assumed Guideline mechanics and exact queue/hold state. UTetris must revalidate every adopted concept through versioned sim-core and explicit input/ruleset assumptions.
@@ -3466,3 +3466,14 @@ Added Lesson 02 as a mirrored open-field T placement. Its reference inputs rotat
 - Review limitation: text-visible catalogue content was reviewed, including all category pages; linked visual examples and videos were not independently replayed, and published percentages were not independently recomputed. Some S/Z/I kick pages are marked work in progress; situational finesse is labelled theoretical. The site's footer carries a 2018–2022 copyright range, so freshness must be rechecked when implementing a specific mechanic.
 - No gameplay source code or dependencies changed in this research increment. No tests, build, merge or deployment are claimed from this documentation-only step.
 - Next: preserve the current Finesse validation gate; then use the documented roadmap to choose one focused, engine-verified player-facing improvement. Do not turn the research catalogue into an oversized implementation backlog.
+
+
+## 2026-12-29 — FOUR audit committed; Finesse implementation review continued
+
+- FOUR research document: [docs/FOUR_REFERENCE_RESEARCH.md](./FOUR_REFERENCE_RESEARCH.md), corrected inventory count to 60 topic pages plus About (61 linked pages total; PCO is cross-listed).
+- Re-inspected the active Finesse scenario definitions, canonical target generation, local history, keyboard/touch routing, responsive lesson UI and both Playwright journeys. The two lessons remain intentionally limited to guided T-piece exact-placement examples.
+- Re-read the CircleCI configuration and package scripts. CircleCI is configured for Node 22, deterministic unit tests, production build and Chromium E2E on feature branches. However, no accepted CircleCI run is available for the current head.
+- Attempted a read-only local Git remote check to establish a local test path; the container cannot resolve github.com (DNS/network unavailable). No repository clone or test execution was possible. This is an environment limitation, not a code-test result.
+- No reproducible source defect was identified by static review. No speculative gameplay edit was made. Do not expand the scenario corpus until the focused tests/build/E2E can run on the exact head.
+- Latest research/documentation commit before this checkpoint: a1729b6a752df12d6acefd63a1ef53cf05bbe452. PR #26 remains open/draft. No merge, deployment or physical iPhone test.
+- Next action: restore a no-cost CircleCI execution path or other explicitly accepted test environment, validate current Finesse lessons, then continue with the seven-piece canonical exercise set. Preserve Downstack PR #25 separately.
