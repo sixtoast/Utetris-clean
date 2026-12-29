@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 
 import { createReplayPlayback, executeReplay, type ReplayRecord } from "../src/replay.ts";
-import { inspectReplayDownstackOpportunities } from "../src/replay-downstack.ts";
+import { inspectReplayDownstackOpportunities, MAX_REPLAY_DOWNSTACK_SAMPLE } from "../src/replay-downstack.ts";
 
 const realPlayerReplays = [
   {
@@ -66,11 +66,11 @@ for (const { target, filename } of realPlayerReplays) {
       simulationBuildId: replay.simulation_build_id,
       maxDurationTicks: 300_000,
     });
-    const opportunities = inspectReplayDownstackOpportunities(replay, playback, 12);
+    const opportunities = inspectReplayDownstackOpportunities(replay, playback, MAX_REPLAY_DOWNSTACK_SAMPLE);
 
     assert.equal(
       opportunities.length,
-      Math.min(replay.expected_result?.pieces_locked ?? 0, 12),
+      Math.min(replay.expected_result?.pieces_locked ?? 0, MAX_REPLAY_DOWNSTACK_SAMPLE),
       "the audit must cover the evenly distributed sample of confirmed locks",
     );
     assert.ok(opportunities.length > 0);
