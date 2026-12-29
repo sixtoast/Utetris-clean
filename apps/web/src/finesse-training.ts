@@ -392,12 +392,18 @@ function mount(): void {
 
   function stopMainGameKeyboard(event: KeyboardEvent): boolean {
     if (!dialog.open) return false;
-    event.stopImmediatePropagation();
     if (event.code === "Escape") {
+      event.stopImmediatePropagation();
       event.preventDefault();
       closeLesson();
       return true;
     }
+    // Let native Enter/Space activation reach lesson buttons. main.ts already
+    // ignores those keys on focused buttons, so they cannot trigger gameplay.
+    if (event.target instanceof HTMLButtonElement && (event.code === "Enter" || event.code === "Space")) {
+      return false;
+    }
+    event.stopImmediatePropagation();
     return true;
   }
 
