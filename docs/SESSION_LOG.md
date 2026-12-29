@@ -3425,3 +3425,19 @@ Added Lesson 02 as a mirrored open-field T placement. Its reference inputs rotat
 - No merge, deployment or physical iPhone Safari test.
 
 **Next:** use the research register to design the seven-piece open-field scenario matrix. Keep each route generated/verified by sim-core. Do not expand into wall finesse until the current first milestone's tests can be executed on an approved no-cost runner.
+
+
+## 2026-12-29 — Finesse research expansion 2: practice systems and input fidelity
+
+- Expanded [`docs/FINESSE_GUIDE_RESEARCH.md`](./FINESSE_GUIDE_RESEARCH.md) with nine further sources and a source-grounded audit of UTetris's actual horizontal handling implementation.
+- Reviewed the tetris-io `PRACTICE.md` drill library: 60 packs, technique-specific goals, retry-after-miss, progressive/requested hints, first-try streak tracking, deterministic procedural drill generation, mirroring, rubble variation, hold-order changes and engine-backed validation. Adopted these as UX/design references, not code to copy.
+- Reviewed Tetresse's modular practice-tool architecture; WinterNebs' FAQ on both rotations, intuitive learning and personal controls; TETR.IO's official DAS/ARR/DCD mechanics; TETR.IO/Jstris handling differences; FOUR's SRS kick explanation; and a deterministic DAS/ARR input state-machine test specification.
+- Reviewed adjacent learning evidence: Clark et al. (2022) on structured feedback in Space Fortress (not Tetris); Mayer et al. (2018) on limits to broader cognitive transfer from enhanced Tetris (not evidence against in-game finesse learning). The research register carefully limits claims to what these studies support.
+- Source audit of UTetris `horizontal-repeat.ts`, `simulation.ts` and `input.ts`: 240 Hz; immediate first horizontal move on fresh key-down; DAS=40 ticks (~166.7 ms); ARR=8 ticks (~33.3 ms); release of active direction while opposite remains held starts a fresh DAS interval without immediate movement. This is not TETR.IO's zero-ARR behaviour. Touch taps release horizontal input one tick later; soft-drop tap release is separate.
+- Adopted three distinct learning outcomes: exact correct placement; consistent taught technique; minimum-input finesse proven under a declared cost/search model. Correct but non-minimal placement must not be described as a placement failure.
+- Adopted later UX candidates: retry same scenario after miss; requested/progressive hints; first-try vs assisted vs no-hint tracking; seeded mirrored/mixed cases; eventually integrate short drills with Sprint. These are hypotheses to validate, not proven learning outcomes.
+- New validation checklist includes DAS/ARR boundaries, release/reversal fallback, deterministic mirror generation and exact-cell canonical verification. Minimum-input claims require more than exact target lock.
+- No code, external assets, diagrams, dependencies or paid services added. No player study or external trainer execution claimed.
+- PR #26 was at `ebb73bc6b3017a820502bf9ac981cc0b273ed9e5` before these documentation commits; it was open/draft. No merge/deploy or physical iPhone test. CI remains unverified for current head.
+
+**Next:** use the research to specify a deterministic seven-piece open-field drill set, while ensuring the tests can execute on an approved no-cost runner. Keep DAS wall-finesse as the next advanced topic only after the foundational placements are validated.
