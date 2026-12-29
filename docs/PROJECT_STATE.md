@@ -1,3 +1,15 @@
+## 2026-12-29 — exact stage-level downstack coaching
+
+- Exact-head GitHub Actions run #387 passed on `68fc43029e0df3f19e2d3e60ad6f904b530a29cc`: 580 simulation tests, 95 web-input tests, 14 replay-review tests and 65/65 Chromium E2E. This is GitHub Actions evidence, not CircleCI validation.
+- Real-player audit across 36 sampled positions (12 each from the 10L, 18L and 100L replays): immediate garbage-clearing options were found at 1, 7 and 1 positions respectively; a three-piece route was found at one 18L position; no sampled position showed a covered opening. These samples do not prove that covered openings never occur in play.
+- Corrected replay coaching so a later trace is described as a *different* original hole only when its original row is lower and its hole column differs from the covered opening. If no distinct-hole trace exists, the copy explicitly avoids claiming a switch.
+- Added a route-stage explanation that distinguishes a line clear which removes no original garbage from one which clears original garbage, and reports how many original garbage rows remain after each lock.
+- Added unit coverage for same-hole non-switching and stage-level garbage accounting.
+- Latest branch head: `55e193592d27dbb72b9fcafb5c70b7b7c1f4e37b`. Exact-head validation is pending; the most recent CI run visible at this note was for its parent `55a24e5050d597be2201995340a3a2caa5464798`. Do not claim the latest head passed until its own CI completes.
+- PR #25 remains draft/open/unmerged. No production deployment or physical iPhone Safari validation.
+
+Next: validate the exact head, inspect the three-stage route boards and tick replay, then expand human replay sampling only with evidence-backed criteria. Downstack remains incomplete.
+
 ## 2026-12-29 — covered-opening recovery and hole-switch coaching
 
 - Added a route-level fixture with a player-built cover directly above an upper original-garbage hole (column 4), plus a second surviving original-garbage row with a different hole (column 8).
