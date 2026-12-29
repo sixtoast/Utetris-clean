@@ -4,6 +4,7 @@ import {
   buildReplayRunReview,
   describeReplayPlacement,
   describeDownstackRecoveryRoute,
+  describeDownstackRouteStage,
   findAdjacentReplayKeyMoment,
   findReplayMoveNumber,
   identifyReplayKeyMoments,
@@ -63,6 +64,54 @@ test("explains removal of a covered opening before switching to another garbage 
   assert.match(insight.explanation, /placement 2 then clears that original garbage row/);
   assert.match(insight.explanation, /different original hole in column 9/);
   assert.match(insight.explanation, /clears it on placement 3/);
+});
+
+test("does not claim a different garbage opening when the follow-up uses the same hole", () => {
+  const insight = describeDownstackRecoveryRoute({
+    pieces: ["T", "T", "T"],
+    placementsToFirstGarbageClear: 2,
+    peakMaxHeightIncrease: 0,
+    finalMaxHeightDelta: 0,
+    coveredOpening: {
+      holeColumn: 4,
+      coverBlocks: 1,
+      coverRemovedAtPlacement: 1,
+      garbageRowClearedAtPlacement: 2,
+    },
+    subsequentGarbageClear: { holeColumn: 4, placement: 3 },
+  });
+  assert.doesNotMatch(insight.explanation, /different original hole/);
+  assert.match(insight.nextStep, /Do not assume the route switches/);
+});
+
+test("describes each route stage by original garbage progress, not just line clears", () => {
+  assert.equal(
+    describeDownstackRouteStage({
+      piece: "T",
+      linesCleared: 1,
+      garbageRowsCleared: 0,
+      remainingGarbageRows: 2,
+    }),
+    "The T clears 1 line, but none of the original garbage rows. 2 original garbage rows remain.",
+  );
+  assert.equal(
+    describeDownstackRouteStage({
+      piece: "T",
+      linesCleared: 1,
+      garbageRowsCleared: 1,
+      remainingGarbageRows: 1,
+    }),
+    "The T clears 1 original garbage row across 1 line. 1 original garbage row remain.",
+  );
+  assert.equal(
+    describeDownstackRouteStage({
+      piece: "I",
+      linesCleared: 0,
+      garbageRowsCleared: 0,
+      remainingGarbageRows: 1,
+    }),
+    "The I locks without clearing a line. 1 original garbage row remain.",
+  );
 });
 
 test("does not call a route temporary upstack when its peak is not above its final height", () => {
