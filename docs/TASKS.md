@@ -1,3 +1,13 @@
+## 2026-12-29 — exact stage-level downstack coaching
+
+- [x] Require a distinct original-hole column before coaching says a covered opening is followed by a different opening.
+- [x] Avoid implying hole-switching in the next-step instruction when no distinct-hole trace exists.
+- [x] Explain at each route stage whether original garbage was cleared or only a non-garbage line was cleared; show remaining original garbage-row count.
+- [x] Add unit tests for same-hole non-switching and stage-level garbage accounting.
+- [ ] Validate latest head `55e193592d27dbb72b9fcafb5c70b7b7c1f4e37b` with simulation/web-input tests, replay-review tests, browser build and Chromium E2E.
+- [ ] Inspect actual route boards and canonical tick frames for the covered-opening T → T → T fixture.
+- [ ] Continue varied human Cheese replay evaluation and physical iPhone Safari validation before downstack completion.
+
 ## 2026-12-29 — covered-opening recovery coaching
 
 - [x] Add a deterministic route-level fixture for a player-built cover above one original garbage hole, followed by recovery through that row and a different lower original-garbage hole.
