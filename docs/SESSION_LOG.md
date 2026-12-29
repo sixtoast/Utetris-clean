@@ -3385,3 +3385,12 @@ The regression and CSS correction are committed but remain unexecuted. No runtim
 Static browser-behaviour review found that `dialog.showModal()` moves focus into the modal, normally to its first focusable element. In this lesson that is the Close button, so the keyboard E2E's first Space press could activate Close rather than send a hard-drop input to the simulation. The test now explicitly focuses the focusable lesson canvas before its first gameplay key. The later Retry/Enter native-button activation and return-to-board handoff remain covered.
 
 This corrects the test's initial focus assumption; it is not a runtime test result. The updated Playwright test remains unexecuted pending an approved no-cost runner. No gameplay source change was needed.
+
+
+## 2026-12-29 — Finesse Foundations mirrored lesson increment
+
+**Branch:** `feat/finesse-foundations` · **PR:** [#26](https://github.com/sixtoast/Utetris-clean/pull/26)
+
+Added Lesson 02 as a mirrored open-field T placement. Its reference inputs rotate counter-clockwise, move left once, and hard-drop; the exact target cells are derived by executing those inputs through the canonical simulation. The lesson UI advances only after a completed attempt, changes the reference and instructions, and retains the existing input/control implementation. Added a simulation-backed unit test and extended the keyboard E2E journey to complete both lessons.
+
+**Evidence before this increment:** GitHub Actions run `52414457929` checked out PR merge ref `76ca114114c5760bcf078f7ff7180c1449af2d0b` for head `691df76cadca313d392bb9b7aa7b947ecc84fdf5`; `npm test`, Vite build and 61 Playwright tests passed, including the two existing Finesse tests. This is supplementary evidence, not accepted CircleCI validation. The new Lesson 02 tests have not run. Local clone/test execution remains blocked by DNS resolution of `github.com`; CircleCI usage remains exhausted. No merge, deployment or physical-device test.
