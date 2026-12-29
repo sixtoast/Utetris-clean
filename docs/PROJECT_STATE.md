@@ -1306,3 +1306,15 @@ Player feedback confirmed that, although the reused Sprint touch-control element
 The Finesse modal now uses a full-viewport mobile layout with a separately scrolling lesson body and a fixed-bottom touch-control dock. It mirrors Sprint/Cheese spacing, button sizing, dark dock treatment and `env(safe-area-inset-bottom)` handling. The existing shared touch panel and input routing are unchanged. The mobile E2E journey now checks computed fixed positioning, viewport-bottom alignment before and after scrolling the lesson body, then completes the placement and checks that the panel is restored on close.
 
 The regression and CSS correction are committed but remain unexecuted. No runtime or physical-device validation is claimed.
+
+
+## 2026-12-29 — Finesse Foundations current-head review
+
+- **Repository:** `sixtoast/Utetris-clean`; branch `feat/finesse-foundations`; PR [#26](https://github.com/sixtoast/Utetris-clean/pull/26) remains open, draft and mergeable.
+- **Exact reviewed head:** `691df76cadca313d392bb9b7aa7b947ecc84fdf5`. The PR currently contains the isolated Finesse module, canonical-simulation T-piece scenario, keyboard/touch Playwright coverage, and mobile fixed-bottom dock regression.
+- **Code review:** re-read root `AGENTS.md`, the Finesse source/scenario, focused scenario tests, E2E tests, training plan, and current project/task/session records. No source changes were made to Downstack, replay review, the main game loop or shared simulation/input modules.
+- **Test coverage present:** deterministic target generation and exact four-cell lock unit tests; keyboard wrong-attempt/retry/pass journey; mobile panel relocation, fixed viewport docking before/after lesson scrolling, touch placement and restoration on close.
+- **Execution status:** these tests remain authored but unexecuted in an accepted environment. CircleCI is still recorded as quota-exhausted; no CircleCI result is available for this head. GitHub Actions run [#403](https://github.com/sixtoast/Utetris-clean/actions/runs/52414457929) reports success, but GitHub Actions is explicitly not an accepted UTetris CI provider and is not counted as validation.
+- **Preview status:** Vercel's latest READY preview for this branch is commit `ba5e718daf606ce2514cd01026f44d4d1ccbfac9`, which predates the fixed-bottom dock and latest keyboard correction. The exact reviewed head has a Vercel failure status due to the free build-rate limit. Do not present the older preview as containing the current changes.
+- **Review state:** PR #26 has no outstanding inline review threads. It remains unmerged; no production deployment or physical iPhone Safari validation is claimed.
+- **Next Finesse action:** obtain an approved no-cost execution path for the focused unit test, production build and Playwright E2E on the exact head. Do not expand the lesson set until this first lesson is validated. Downstack remains a separate, incomplete workstream.
