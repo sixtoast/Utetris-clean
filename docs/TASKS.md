@@ -556,3 +556,15 @@ This corrects the test's initial focus assumption; it is not a runtime test resu
 - Generate its target through the canonical simulation; keep exact four-cell lock matching as the sole pass condition.
 - Add unit coverage and extend the keyboard E2E journey through both lessons.
 - Validation for this increment is pending. Previous supplementary GitHub Actions evidence on the prior PR head passed the original two Finesse E2E journeys, all 61 browser tests, `npm test` and the browser build; it is not accepted CircleCI validation.
+
+
+---
+
+## 2026-12-29 — Finesse guide research completed
+
+- Added [docs/FINESSE_GUIDE_RESEARCH.md](./FINESSE_GUIDE_RESEARCH.md), reviewing TetrisWiki movement tables and wall-finesse material, Hard Drop finesse, How to Tetris, TETR.IO's handling FAQ, Orz's practical finesse tutorial, d-002's trainer, FOUR's situational-finesse material, Galactoid's guide and two Tetris skill-acquisition papers.
+- Main finding: route tables are specific to their gravity, rotation and DAS/ARR assumptions. They are useful references, not scripts to copy into UTetris. All UTetris routes must be checked against canonical sim-core and exact locked cells.
+- Curriculum decision: current two T-piece lessons are a small UI/mechanics demonstration, not complete finesse foundations. Next content milestone is canonical open-field coverage for all seven pieces and meaningful target offsets; then teach wall charge/tap-back, wall/floor/stack kicks, timing boundaries and mixed no-hint transfer practice.
+- Group movement patterns progressively rather than presenting a large memorisation table. A single pass is not mastery; no score or global-optimality claim.
+- No external code/media/dependencies copied. Research limitations and licence caveats are recorded in the research document.
+- Current PR #26 head before this research documentation: `a0702d50551728ba83fef086fe5eeface5686f40`. PR remains draft/open. Current-head validation remains unavailable: no accepted CircleCI result, no GitHub Actions run counted, Vercel check blocked by free build-rate limit. No merge, deployment or physical-device validation.
