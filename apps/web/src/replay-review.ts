@@ -137,8 +137,9 @@ export function describeDownstackRecoveryRoute(
             (followUp.holeColumn + 1) + " and clears it on placement " + followUp.placement + "."
           : "") +
         " This is a measured route example, not proof that it is the safest or best option.",
-      nextStep:
-        "Watch the first clear: it removes your own cover, not the garbage. The next placement can then reach the exposed hole. Follow the later board changes to see how the route moves to another opening.",
+      nextStep: followUp
+        ? "Watch the first clear: it removes your own cover, not the garbage. The next placement can then reach the exposed hole. Follow the later board changes to see how the route reaches a different opening."
+        : "Watch the first clear: it removes your own cover, not the garbage. The next placement can then reach the exposed hole. Do not assume the route switches to another original hole unless the later board evidence shows it.",
     };
   }
 
@@ -169,6 +170,33 @@ export function describeDownstackRecoveryRoute(
     nextStep:
       "Follow the displayed boards in order and check what each piece changes before the eventual garbage clear.",
   };
+}
+
+export type DownstackRouteStageSummary = {
+  piece: Piece;
+  linesCleared: number;
+  garbageRowsCleared: number;
+  remainingGarbageRows: number;
+};
+
+/** Explain what one displayed route stage actually clears. */
+export function describeDownstackRouteStage(
+  summary: DownstackRouteStageSummary,
+): string {
+  const rows = summary.remainingGarbageRows + " original garbage row" +
+    (summary.remainingGarbageRows === 1 ? "" : "s") + " remain";
+  if (summary.garbageRowsCleared > 0) {
+    return "The " + summary.piece + " clears " + summary.garbageRowsCleared +
+      " original garbage row" + (summary.garbageRowsCleared === 1 ? "" : "s") +
+      " across " + summary.linesCleared + " line" +
+      (summary.linesCleared === 1 ? "" : "s") + ". " + rows + ".";
+  }
+  if (summary.linesCleared > 0) {
+    return "The " + summary.piece + " clears " + summary.linesCleared +
+      " line" + (summary.linesCleared === 1 ? "" : "s") +
+      ", but none of the original garbage rows. " + rows + ".";
+  }
+  return "The " + summary.piece + " locks without clearing a line. " + rows + ".";
 }
 
 /** Bound the number of review controls while spreading them across the full run. */
