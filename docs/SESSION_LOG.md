@@ -1,3 +1,15 @@
+## 2026-12-29 — Finesse seven-piece open-field curriculum
+
+- Re-read AGENTS.md, Finesse plan, current task/state/session records, scenario generator, trainer UI, focused unit test, and Playwright E2E. Confirmed the workstream is isolated on feat/finesse-foundations / PR #26.
+- Corrected the repository CI standard to GitHub Actions per owner request. Exact migration head 816b7b6c4a1df830b93484abb02459d26d00ffdd passed [workflow run #452](https://github.com/sixtoast/Utetris-clean/actions/runs/52418563327); all workflow steps completed successfully, including npm test, production build and Chromium E2E.
+- Expanded the scenario catalogue from two T-piece lessons to eight lessons covering I/J/L/O/S/T/Z. The two T lessons remain mirrored; O uses movement only because its occupied cells do not change with rotation. Every target is derived from canonical simulation execution.
+- Added a parameterised unit test that replays every reference event sequence through sim-core, requires a confirmed four-cell lock, checks deterministic target generation and verifies all seven piece types. Added E2E progression assertions for all eight lessons and O-piece guidance.
+- New source commits are on the same existing branch; no new branch or PR was created. No Downstack, shared sim-core/input, main game loop or replay-review code was edited.
+- Current expanded exact-head CI has not yet been returned. Run #452 validates only the preceding CI-migration head, not this curriculum expansion. Local execution and physical iPhone Safari validation are not claimed.
+- No merge, deployment, paid service or new dependency. Next: inspect exact-head GitHub Actions results, fix any reproduced route/type/E2E failures, then consider mirrored offsets and wall-charge/tap-back lessons.
+
+---
+
 ## 2026-12-29 — owner switches CI to GitHub Actions (Finesse branch)
 
 - Owner explicitly requested GitHub Actions instead of CircleCI.
