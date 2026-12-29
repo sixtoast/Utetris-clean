@@ -146,7 +146,20 @@ UTetris application:
 
 Pages: https://four.lol/srs/kicks-overview/ ; https://four.lol/srs/t-spin/ ; https://four.lol/srs/t-kicks/ ; https://four.lol/srs/j-kicks/ ; https://four.lol/srs/l-kicks/ ; https://four.lol/srs/s-kicks/ ; https://four.lol/srs/z-kicks/ ; https://four.lol/srs/i-kicks/
 
-### 7. Tetris Effect: Connected-specific material
+
+
+### 7. Puyo Puyo Tetris-specific notes and tools
+
+FOUR's Puyo Puyo Tetris page is a separate ruleset reference, not standard Guideline Tetris. It records Tetris-vs-Puyo attack-gauge conversion, nuisance-Puyo thresholds, combo/attack batching, garbage insertion behaviour, Puzzle League progression/rating labels, and PC-version notes. It also lists community tools for replay extraction, board/queue editing, next-piece visualisation, scoring and training bots such as Cold Clear and Zetris.
+
+UTetris application:
+- Do not import its attack tables, garbage conversion, hole-change probabilities, rank labels or VSync advice into UTetris core; these are Puyo Puyo Tetris/version/platform-specific and may be dated.
+- The useful general product pattern is the ecosystem around a game: replay tooling, editable deterministic practice positions, queue visualisers, score analysis and bots. UTetris already has replay capture/review and bot research; the page reinforces those as future player tools, not as dependencies to copy.
+- If UTetris ever adds a Puyo-like crossover or a special garbage mode, specify it as an isolated ruleset with its own engine tests, attack table and replay version.
+
+Page: https://four.lol/mid-game/puyo-puyo-tetris/
+
+### 8. Tetris Effect: Connected-specific material
 
 The site also includes Tetris Effect All Clear Mode solutions and a long boss-abilities guide for Tetris Effect: Connected. The latter documents boss-specific and area-shared attacks, their effects on the player's board/pieces, and suggested survival responses. Examples include altered fields, hold restrictions, unusual/unstable pieces, and other mode-specific effects.
 
@@ -154,7 +167,7 @@ This material is **not a Guideline Tetris rules reference**. It may be useful mu
 
 Pages: https://four.lol/tetris-effect/all-clear/ ; https://four.lol/tetris-effect/boss-abilities/
 
-### 8. Miscellaneous and experimental topics
+### 9. Miscellaneous and experimental topics
 
 The Misc catalogue includes 4-Wide 6-residual patterns and situational finesse alongside niche opener/method material already catalogued above. The 6-residual page references a high-combo example and external base data. Situational finesse is theoretical and explicitly not recommended for beginners. Sailboat, Single Double PC, Triple Triple PC, Black Tea Cannon, Sakana's TSD→PC and Viper are also marked miscellaneous or not beginner priorities on their pages.
 
