@@ -42,8 +42,28 @@ test("Finesse Foundations reuses and restores the gameplay touch controls", asyn
 
     await page.locator("#finesse-open").tap();
     await expect(page.locator("#finesse-dialog")).toBeVisible();
-    await expect(page.locator("#finesse-dialog .touch-controls")).toHaveCount(1);
+    const finesseTouchControls = page.locator("#finesse-dialog .touch-controls");
+    await expect(finesseTouchControls).toHaveCount(1);
     await expect(page.locator("#controls .touch-controls")).toHaveCount(0);
+
+    const initialDock = await finesseTouchControls.evaluate((element) => {
+      const rect = element.getBoundingClientRect();
+      return { position: getComputedStyle(element).position, bottomGap: window.innerHeight - rect.bottom };
+    });
+    expect(initialDock.position).toBe("fixed");
+    expect(initialDock.bottomGap).toBeLessThanOrEqual(2);
+
+    // Scroll the lesson content: the touch panel must remain docked to the
+    // viewport instead of scrolling away with the board and instructions.
+    await page.locator("#finesse-dialog .finesse-dialog-inner").evaluate((element) => {
+      element.scrollTop = element.scrollHeight;
+    });
+    const scrolledDock = await finesseTouchControls.evaluate((element) => {
+      const rect = element.getBoundingClientRect();
+      return { bottomGap: window.innerHeight - rect.bottom, height: rect.height };
+    });
+    expect(scrolledDock.bottomGap).toBeLessThanOrEqual(2);
+    expect(scrolledDock.height).toBeGreaterThan(100);
 
     await page.locator('#finesse-dialog [data-action="rotate_clockwise"]').tap();
     await page.locator('#finesse-dialog [data-control="right"]').tap();
