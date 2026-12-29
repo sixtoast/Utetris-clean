@@ -7,6 +7,9 @@ test("Finesse Foundations verifies an exact open-field placement with keyboard i
 
   const dialog = page.locator("#finesse-dialog");
   await expect(dialog).toBeVisible();
+  // A native dialog initially focuses its first button (Close). Focus the
+  // lesson board so Space is interpreted as gameplay hard drop, not Close.
+  await page.locator("#finesse-board").focus();
   await page.keyboard.press("Space");
   await expect(page.locator("#finesse-status")).toContainText("PLACEMENT NOT MATCHED", { timeout: 5_000 });
   await expect(page.locator("#finesse-history")).toContainText("0 verified passes from 1 completed attempt");
