@@ -591,3 +591,14 @@ This corrects the test's initial focus assumption; it is not a runtime test resu
 - The authored Finesse unit and browser tests have not been executed on this exact head in an accepted environment. No local build/test, CircleCI pass, physical iPhone Safari test, merge or deployment is claimed.
 - No source code, dependencies, paid services or deployment settings were changed in this checkpoint. This was a review/documentation continuation only.
 - Next action: establish an approved no-cost execution path for the existing focused unit test, production build and keyboard/touch Playwright journey on the exact current head. Fix any reproduced failures, then reassess whether to expand the deterministic seven-piece scenario set. Keep Downstack separate and do not merge or deploy without the required approval.
+
+
+## 2026-12-29 — FOUR reference audit and roadmap mapping
+
+- [x] Review FOUR's complete visible top-level catalogue and document the research synthesis in [FOUR_REFERENCE_RESEARCH.md](./FOUR_REFERENCE_RESEARCH.md).
+- [x] Record source scope, topic inventory, teaching implications, evidence limitations, and the site's explicit all-rights-reserved restriction.
+- [ ] Current Finesse gate remains: run focused unit tests, production build and keyboard/touch Playwright journey on the exact PR head through an approved no-cost execution path.
+- [ ] After that gate, expand the deterministic seven-piece open-field exercise set, then wall/tap-back routes under UTetris handling.
+- [ ] Later curriculum candidates informed by FOUR: SRS kick visualiser/T-Spin detection; Tetris counting and stacking; donation/skimming decision drills; queue-aware opener recognition; PC solver-backed practice; advanced LST/ST/4-Wide and optional challenge modes.
+- [ ] For every opener/PC coverage claim, enumerate the exact bag/hold state space and publish denominator and assumptions. For every mechanic, verify against canonical sim-core. Do not reuse FOUR media, diagrams, Fumen, prose or code without permission.
+- Priority remains playable core and the currently authorised Finesse continuation; advanced catalogue breadth must not displace Downstack's outstanding completion evidence or core gameplay quality.
