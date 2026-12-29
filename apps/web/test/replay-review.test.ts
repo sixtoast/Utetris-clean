@@ -58,7 +58,7 @@ test("explains removal of a covered opening before switching to another garbage 
     },
     subsequentGarbageClear: { holeColumn: 8, placement: 3 },
   });
-  assert.equal(insight.title, "Clear the cover, then use the next garbage opening");
+  assert.equal(insight.title, "Clear the cover, then switch to another garbage opening");
   assert.match(insight.explanation, /hole in column 5/);
   assert.match(insight.explanation, /Placement 1 clears the row containing that cover/);
   assert.match(insight.explanation, /placement 2 then clears that original garbage row/);
@@ -80,6 +80,7 @@ test("does not claim a different garbage opening when the follow-up uses the sam
     },
     subsequentGarbageClear: { holeColumn: 4, placement: 3 },
   });
+  assert.equal(insight.title, "Clear the cover to reach its original garbage opening");
   assert.doesNotMatch(insight.explanation, /different original hole/);
   assert.match(insight.nextStep, /Do not assume the route switches/);
 });
