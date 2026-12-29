@@ -27,6 +27,21 @@ test("Finesse Foundations verifies an exact open-field placement with keyboard i
   await expect(page.locator("#finesse-status")).toContainText("TARGET MATCHED", { timeout: 5_000 });
   await expect(page.locator("#finesse-observed")).toContainText("Rotate clockwise");
   await expect(page.locator("#finesse-history")).toContainText("1 verified pass from 2 completed attempts");
+
+  await expect(page.locator("#finesse-next")).toBeVisible();
+  await page.locator("#finesse-next").click();
+  await expect(page.locator("#finesse-lesson-label")).toContainText("LESSON 02");
+  await expect(page.locator("#finesse-dialog-title")).toHaveText("Mirror the movement");
+  await expect(page.locator("#finesse-status")).toContainText("counter-clockwise");
+  await page.locator("#finesse-board").focus();
+  await page.keyboard.press("z");
+  await page.keyboard.press("ArrowLeft");
+  await page.keyboard.press("Space");
+
+  await expect(page.locator("#finesse-status")).toContainText("TARGET MATCHED", { timeout: 5_000 });
+  await expect(page.locator("#finesse-observed")).toContainText("Rotate counter-clockwise");
+  await expect(page.locator("#finesse-observed")).toContainText("Move left");
+  await expect(page.locator("#finesse-history")).toContainText("2 verified passes from 3 completed attempts");
 });
 
 test("Finesse Foundations reuses and restores the gameplay touch controls", async ({ browser }) => {
