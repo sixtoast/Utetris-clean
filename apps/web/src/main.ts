@@ -28,7 +28,7 @@ import { deriveReplayAnalytics } from "../../../packages/sim-core/src/replay-ana
 import { inspectReplayHoldSwaps, inspectReplayRotationPlacements, inspectReplayLineClears, inspectReplayMultiLineClears, inspectReplayHardDrops, inspectReplaySoftDrops, inspectReplayHorizontalRepeats, inspectReplayCleanStackPlacements } from "../../../packages/sim-core/src/replay-drills.ts";
 import { inspectReplayPlacementOpportunities } from "../../../packages/sim-core/src/replay-placement-opportunity.ts";
 import { inspectReplayStacking, measureStackingBoard, type ReplayStackingObservation } from "../../../packages/sim-core/src/replay-stacking.ts";
-import { buildReplayRunReview, describeDownstackRecoveryRoute, findAdjacentReplayKeyMoment, findReplayMoveNumber, type ReplayKeyMoment, type ReplayMoveReview, type ReplayDownstackKeyMomentEvidence } from "./replay-review.ts";
+import { buildReplayRunReview, describeDownstackRecoveryRoute, describeDownstackRouteStage, findAdjacentReplayKeyMoment, findReplayMoveNumber, type ReplayKeyMoment, type ReplayMoveReview, type ReplayDownstackKeyMomentEvidence } from "./replay-review.ts";
 import { createCoachFeedbackEntry, createCoachFeedbackExport, type CoachFeedbackAssessment, type CoachFeedbackEntry } from "./replay-review-feedback.ts";
 import { executeDownstackRouteWithSimulation, inspectGarbageOpenings, inspectNextPieceGarbageOpportunities, inspectTwoPieceSetupRoutes, inspectThreePieceRecoveryRoute, inspectReplayDownstackOpportunities, type DownstackRouteStep } from "../../../packages/sim-core/src/replay-downstack.ts";
 import { isReplayStepDisabled } from "./replay-controls.ts";
@@ -1392,10 +1392,12 @@ function renderCoachRouteDemonstration(
     }
     const detail = document.createElement("span");
     detail.className = "replay-coach-route-detail";
-    detail.textContent = step.linesCleared > 0
-      ? "This placement clears " + step.linesCleared + " line" + (step.linesCleared === 1 ? "" : "s") +
-        (step.objectiveComplete ? " and reaches the garbage-clear goal." : ".")
-      : "The " + step.piece + " locks here. The next board shows how the route develops.";
+    detail.textContent = describeDownstackRouteStage({
+      piece: step.piece,
+      linesCleared: step.linesCleared,
+      garbageRowsCleared: step.garbageRowsCleared,
+      remainingGarbageRows: step.remainingGarbageRows,
+    });
     panel.append(label, board, detail);
     return panel;
   });
@@ -1651,6 +1653,7 @@ function renderCheeseDownstackCoaching(
     const subsequentTrace = coveredTrace
       ? comparison?.residueTraces.find(trace =>
           trace.initialGarbageRow > coveredTrace.initialGarbageRow &&
+          trace.holeColumn !== coveredTrace.holeColumn &&
           trace.garbageRowClearedAtPlacement !== null,
         )
       : undefined;
