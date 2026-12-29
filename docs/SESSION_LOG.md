@@ -3394,3 +3394,15 @@ This corrects the test's initial focus assumption; it is not a runtime test resu
 Added Lesson 02 as a mirrored open-field T placement. Its reference inputs rotate counter-clockwise, move left once, and hard-drop; the exact target cells are derived by executing those inputs through the canonical simulation. The lesson UI advances only after a completed attempt, changes the reference and instructions, and retains the existing input/control implementation. Added a simulation-backed unit test and extended the keyboard E2E journey to complete both lessons.
 
 **Evidence before this increment:** GitHub Actions run `52414457929` checked out PR merge ref `76ca114114c5760bcf078f7ff7180c1449af2d0b` for head `691df76cadca313d392bb9b7aa7b947ecc84fdf5`; `npm test`, Vite build and 61 Playwright tests passed, including the two existing Finesse tests. This is supplementary evidence, not accepted CircleCI validation. The new Lesson 02 tests have not run. Local clone/test execution remains blocked by DNS resolution of `github.com`; CircleCI usage remains exhausted. No merge, deployment or physical-device test.
+
+
+## 2026-12-29 — Finesse Lesson 02 handover checkpoint
+
+- **Implementation snapshot:** `f89ee0fd525f170ddb06904433e86eef9cf32623`.
+- **Scenario definition:** `0b0e3dfb6d01ff77c551059e568216dfb907bd56`.
+- **Lesson UI/progression:** `9ae723c98b23c67a69bcf894412569b06780826c`, with safe scenario-index fallback in `f89ee0fd525f170ddb06904433e86eef9cf32623`.
+- **Unit test:** `82009fdf653ec475a673431b497a222a306f6923`.
+- **Keyboard E2E progression:** `81e72076484c650464eb4baddb8ea6f6582d4a21`.
+- **Docs:** this work is recorded in the Finesse plan, project state and task list.
+- **Validation:** the new Lesson 02 tests are authored but not yet executed. GitHub Actions run `52415817683` was in progress at this checkpoint and is supplementary only; CircleCI remains the required CI and no accepted CircleCI result is recorded. Local clone/test execution is blocked by this environment's GitHub DNS failure.
+- **PR #26** remains draft/open; no merge, deployment or physical iPhone Safari test.
