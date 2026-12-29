@@ -151,3 +151,14 @@ All external tables are references, not executable specifications. TetrisWiki's 
 
 
 **Terminology clarification:** Lessons 01–02 currently demonstrate exact-target placements using one rotation, one horizontal movement and hard drop. They do not establish a minimum-input route or a two-step-finesse optimum. The commonly cited two-step movement count excludes hard drop and is tied to its ruleset assumptions. Until UTetris has a bounded, complete canonical reference search under a declared cost model, describe these as guided placement examples only.
+
+
+## Research expansion 2 — trainer design and UTetris handling fidelity
+
+The second research pass is recorded in [FINESSE_GUIDE_RESEARCH.md](./FINESSE_GUIDE_RESEARCH.md). New references include the tetris-io 60-pack practice system, Tetresse, WinterNebs' TETRIS-FAQ, TETR.IO's official mechanics FAQ, FOUR's SRS kick overview, a deterministic DAS/ARR engineering specification, and adjacent studies of deliberate practice and Tetris transfer.
+
+**New product decisions:** separate (1) exact correct placement, (2) repeatable taught technique and (3) proven minimum-input finesse. Do not mark a correct but non-minimal placement as a failed placement. Use focused drills followed by mixed/mirrored seeded cases; repeat a missed scenario, provide optional/progressive hints and later test no-hint transfer. Do not claim general cognitive benefits from finesse practice.
+
+**UTetris handling contract confirmed from source:** 240 Hz simulation; fresh horizontal key-down moves immediately; DAS 40 ticks (~166.7 ms); ARR 8 ticks (~33.3 ms); releasing the active direction while the opposite remains held starts a fresh DAS interval without an immediate move. This differs from TETR.IO's zero-ARR handling. Future wall-finesse routes must be modelled against this exact contract, not imported from external games.
+
+**Scenario/validation decision:** include DAS/ARR boundary and direction-fallback tests, deterministic mirrored drill generation, and canonical exact-cell verification. A minimum-input claim additionally requires a declared cost model and complete bounded search. The current two T-piece examples remain guided exact-placement demonstrations, not minimum-input examples.
