@@ -611,3 +611,14 @@ This corrects the test's initial focus assumption; it is not a runtime test resu
 - [ ] Later curriculum candidates informed by FOUR: SRS kick visualiser/T-Spin detection; Tetris counting and stacking; donation/skimming decision drills; queue-aware opener recognition; PC solver-backed practice; advanced LST/ST/4-Wide and optional challenge modes.
 - [ ] For every opener/PC coverage claim, enumerate the exact bag/hold state space and publish denominator and assumptions. For every mechanic, verify against canonical sim-core. Do not reuse FOUR media, diagrams, Fumen, prose or code without permission.
 - Priority remains playable core and the currently authorised Finesse continuation; advanced catalogue breadth must not displace Downstack's outstanding completion evidence or core gameplay quality.
+
+
+## 2026-12-29 — Finesse seven-piece open-field expansion
+
+- [x] Expand the isolated Finesse curriculum to eight deterministic lessons covering all seven tetrominoes, retaining mirrored T-piece routes and adding a no-rotation O-piece lesson.
+- [x] Generate target cells through canonical sim-core and preserve exact four-cell lock verification.
+- [x] Add unit coverage that executes every route, verifies exact locks, checks determinism and asserts all seven piece types are present.
+- [x] Extend keyboard E2E coverage to navigate all eight lessons and inspect the O-piece guidance.
+- [ ] Validate this expanded exact PR #26 head through GitHub Actions; previous CI migration head #452 passed but does not cover these new changes.
+- [ ] After validation, add additional target offsets and mirrored routes before advancing to wall-charge/tap-back drills.
+- Keep this work isolated to Finesse. Do not change Downstack, shared sim-core or replay review.
