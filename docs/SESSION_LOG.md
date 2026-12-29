@@ -1,3 +1,15 @@
+## 2026-12-29 — precise route-stage and hole-switch coaching
+
+- Exact-head GitHub Actions run #387 passed on `68fc43029e0df3f19e2d3e60ad6f904b530a29cc`: 580 simulation tests, 95 web-input tests, 14 replay-review tests and 65/65 Chromium E2E. This is GitHub Actions evidence, not CircleCI validation.
+- Real-player audit across 36 sampled positions (12 each from the 10L, 18L and 100L Cheese replays): immediate garbage-clearing options were found at 1, 7 and 1 positions respectively; a three-piece route was found at one 18L position; no sampled position showed a covered opening. These samples do not prove that covered openings never occur in play.
+- Corrected the same-hole overclaim in two places: the replay-review helper only accepts a follow-up with a different hole column, and the real-replay integration also requires a later original row. When a switch is not proven, the title and next step describe only reaching the original hole.
+- Added per-stage replay coaching that distinguishes a line clear without original-garbage removal from a line clear that removes original garbage, and reports the number of original garbage rows remaining.
+- Added unit coverage for same-hole wording and stage-level garbage accounting.
+- Current source head: `6c8616edb915106fbbe0e82732314b38e5d89d43`. Exact-head CI is pending; the latest completed validation is still the earlier successful run #387 on `68fc430`. Do not claim the latest changes passed until exact-head validation completes.
+- PR #25 remains draft/open/unmerged. No production deployment or physical iPhone Safari validation.
+
+Next: validate the exact head, inspect the route boards and canonical tick frames for the covered-opening T → T → T fixture, then continue varied human Cheese replay evaluation. Downstack remains incomplete.
+
 ## 2026-12-29 — exact stage-level downstack coaching
 
 - Exact-head GitHub Actions run #387 passed on `68fc43029e0df3f19e2d3e60ad6f904b530a29cc`: 580 simulation tests, 95 web-input tests, 14 replay-review tests and 65/65 Chromium E2E. This is GitHub Actions evidence, not CircleCI validation.
