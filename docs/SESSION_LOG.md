@@ -3725,3 +3725,10 @@ A focused regression was added to the existing deterministic board with five adj
 The test now asserts those measurements explicitly and logs only compact comparison fields rather than serialising full residue traces. This is a geometric known-piece-horizon comparison; it does not yet prove canonical tick-engine executability for both alternatives, nor does it replace the separate canonical T → T → T covered-upper-hole / lower-hole-switch fixture. Those acceptance items remain open.
 
 The prior PR #25 head `68fc43029e0df3f19e2d3e60ad6f904b530a29cc` had GitHub Actions UTetris CI run #387 pass (including 65/65 Chromium E2E), Blockfish adapter smoke #160 pass and benchmark #203 pass. The project-required CircleCI validation was not observed; GitHub Actions is supplementary evidence only. The current exact PR #25 preview was READY at that prior head: https://utetris-clean-i4d3gw47u-sixtoast1.vercel.app . New comparison assertions are on commit `5737f27e4b0cd09fb03127caaa7e2bf644008ce1` and have not been executed. PR #25 remains draft/open/unmerged; no production deployment or physical iPhone Safari validation.
+
+
+## 2026-12-29 — same-hole recovery wording guard
+
+Static review of the new covered-opening coaching found that a non-null follow-up was enough to trigger “different original hole” wording, even when the follow-up used the same column. The route-review helper now treats a follow-up as a hole switch only when its hole column differs from the covered opening. The regression asserts the original-opening title and rejects “different original hole” wording for the same-hole case. The main replay integration also requires a later original row and a different column before supplying a distinct-hole follow-up.
+
+Source fix: `2f72f596ea8e9d58f3b9a0e3f82222a623648646`. The current exact head has no completed accepted CI result; GitHub Actions attempts on earlier rapidly superseded heads were cancelled, and CircleCI was not observed. The latest successful Vercel preview predates these source changes. No merge, deployment or physical iPhone validation. Downstack remains incomplete.
