@@ -515,3 +515,8 @@ Tests remain authored but unexecuted; no local test run or accepted CI validatio
 Static event-flow review found that the lesson's window-capture key handler stopped Enter/Space before focused native lesson buttons could receive their activation. The handler now allows those two keys through for focused buttons; the main game's existing key handler already ignores Enter/Space on focused buttons, preventing accidental gameplay actions. Escape and gameplay keys remain isolated while the modal is open. The keyboard E2E journey now focuses Retry and activates it with Enter before continuing the successful placement route.
 
 This is a targeted source/test correction. The regression is authored but has not been executed; no runtime validation is claimed.
+
+
+## 2026-12-29 — keyboard E2E focus handoff
+
+The keyboard regression now explicitly returns focus from the Retry button to the lesson board after verifying native Enter activation. This ensures the following X / ArrowRight / Space sequence is interpreted as gameplay input rather than a second native button activation. The E2E is authored only; it has not been executed.
