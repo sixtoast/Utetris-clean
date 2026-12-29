@@ -1276,3 +1276,12 @@ PR #24 (`fix/cheese-result-actions`) is still open and unmerged. Its initial exa
 - **Preview:** Vercel status for the source head was `success` and its preview deployment reached `READY`; this proves preview build availability only, not test correctness. Preview: https://utetris-clean-qzdk7h5qi-sixtoast1.vercel.app.
 - **Not done:** no merge, no production deployment, no physical iPhone Safari test. No paid service was used.
 - **Next:** obtain an approved no-cost runner or local execution path, run the focused unit test, browser build and keyboard/touch E2E on the exact updated head, fix failures, then review the final diff. Do not expand lesson coverage until this first milestone is validated. Downstack work must continue independently.
+
+
+## 2026-12-29 — Finesse now reuses the gameplay touch panel
+
+The Finesse lesson temporarily moves the existing Sprint `.touch-controls` element into its modal and restores that same element on close. Capture-phase input routing sends touch events to the isolated lesson simulation before main-game handlers can enqueue them. The full existing control set remains available, including left/right, soft drop, both rotations, HOLD and hard drop. Shared `controlTapReleaseTick` timing is used for soft-drop taps. An E2E regression now checks panel relocation, target completion and restoration.
+
+Source commit: `61f27319cbb8b03682088fc508deffe1d6a31f76`. E2E update: `7b20b45e197a979bf6e30ba8b3e38aba7ac29ced`. Research/implementation note: `docs/FINESSE_TRAINING_PLAN.md`.
+
+Tests remain authored but unexecuted; no local test run or accepted CI validation is claimed. No merge or production deployment. Downstack work was not modified and remains incomplete.
