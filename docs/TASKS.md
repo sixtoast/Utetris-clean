@@ -840,3 +840,15 @@ Added commit `e41f93efcf4453b56fee45d23f08e47845090709` with a simulation regres
 - [ ] Produce a canonical-engine temporary-cover or hole-switching example with a measured better continuation under an explicitly stated objective.
 - [ ] Complete physical iPhone Safari validation.
 - Downstack coaching remains incomplete; do not move to finesse/lookahead/T-spins/openers. PR #25 remains draft/open/unmerged; no deployment.
+
+
+
+### 2026-12-29 — temporary-cover comparison progress
+
+- Added same-start/same-queue T → O → I continuation assertions: two retained routes share the same three-covered/two-open first-placement access, clear the same garbage row after two placements, and have matching peak metrics; terminal outcomes differ by final aggregate-height delta (+3 vs +4) and holes (1 vs 2).
+- This is a narrow measured comparison, not a weighted route grade. It is not yet canonical-engine verification for both alternatives and does not complete the lower-hole-switch comparison requirement.
+- Commit: `5737f27e4b0cd09fb03127caaa7e2bf644008ce1`. Tests not executed for this commit.
+- [ ] Canonically execute both comparison alternatives from the same exact simulation state and queue.
+- [ ] Add a measured alternative comparison for the two-original-garbage-hole switch fixture.
+- [ ] Obtain more varied human Cheese replays and human review of route/coaching claims.
+- [ ] Complete physical iPhone Safari validation.
