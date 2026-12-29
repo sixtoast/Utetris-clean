@@ -3357,3 +3357,12 @@ This is a targeted source/test correction. The regression is authored but has no
 ## 2026-12-29 — keyboard E2E focus handoff
 
 The keyboard regression now explicitly returns focus from the Retry button to the lesson board after verifying native Enter activation. This ensures the following X / ArrowRight / Space sequence is interpreted as gameplay input rather than a second native button activation. The E2E is authored only; it has not been executed.
+
+
+## 2026-12-29 — Finesse mobile touch controls stay docked
+
+Player feedback confirmed that, although the reused Sprint touch-control element worked inside Finesse, it scrolled away with the lesson content. Root cause: the main game's fixed-bottom mobile rule is scoped to `.main-content:has(#run-status.status-running) .controls-section .touch-controls`; moving the same element into the Finesse modal means it no longer matches that selector.
+
+The Finesse modal now uses a full-viewport mobile layout with a separately scrolling lesson body and a fixed-bottom touch-control dock. It mirrors Sprint/Cheese spacing, button sizing, dark dock treatment and `env(safe-area-inset-bottom)` handling. The existing shared touch panel and input routing are unchanged. The mobile E2E journey now checks computed fixed positioning, viewport-bottom alignment before and after scrolling the lesson body, then completes the placement and checks that the panel is restored on close.
+
+The regression and CSS correction are committed but remain unexecuted. No runtime or physical-device validation is claimed.
