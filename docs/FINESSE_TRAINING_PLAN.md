@@ -175,3 +175,8 @@ The second research pass is recorded in [FINESSE_GUIDE_RESEARCH.md](./FINESSE_GU
 - The authored Finesse unit and browser tests have not been executed on this exact head in an accepted environment. No local build/test, CircleCI pass, physical iPhone Safari test, merge or deployment is claimed.
 - No source code, dependencies, paid services or deployment settings were changed in this checkpoint. This was a review/documentation continuation only.
 - Next action: establish an approved no-cost execution path for the existing focused unit test, production build and keyboard/touch Playwright journey on the exact current head. Fix any reproduced failures, then reassess whether to expand the deterministic seven-piece scenario set. Keep Downstack separate and do not merge or deploy without the required approval.
+
+
+## FOUR reference integration — 2026-12-29
+
+The broader FOUR audit is recorded in [FOUR_REFERENCE_RESEARCH.md](./FOUR_REFERENCE_RESEARCH.md). Use its finesse and SRS findings as research references, but do not copy its routes or diagrams. FOUR assumes its own Guideline handling; all UTetris routes must be verified against sim-core and the 240 Hz / DAS 40 / ARR 8 input contract already documented here. The audit also maps later curriculum candidates across T-Spin recognition, stacking, donation, skimming, Tetris counting, openers, perfect clears and optional combo/challenge content. It does not change the current Finesse validation gate or authorise a claim of minimum-input optimality.
