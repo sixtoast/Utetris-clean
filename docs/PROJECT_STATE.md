@@ -1332,3 +1332,13 @@ This corrects the test's initial focus assumption; it is not a runtime test resu
 PR #26's exact prior head `691df76cadca313d392bb9b7aa7b947ecc84fdf5` received a successful supplementary GitHub Actions run on merge ref `76ca114114c5760bcf078f7ff7180c1449af2d0b`: `npm test`, the Vite production build and 61 Playwright E2E tests passed, including both Finesse Lesson 01 keyboard and mobile-dock journeys. This is not accepted CircleCI validation. The local execution environment still cannot resolve GitHub, and CircleCI usage remains recorded as exhausted.
 
 The Finesse branch now adds a second canonical-simulation-generated mirrored T-piece lesson (counter-clockwise rotation + one left movement). Exact four-cell lock verification remains unchanged; the unit and keyboard E2E coverage for Lesson 02 is authored but not yet executed. No merge, production deployment or physical iPhone test is claimed.
+
+
+## 2026-12-29 — Finesse research update
+
+- Durable research register: [`docs/FINESSE_GUIDE_RESEARCH.md`](./FINESSE_GUIDE_RESEARCH.md). It reviews TetrisWiki, Hard Drop, How to Tetris, TETR.IO community handling guidance, Orz's finesse tutorial, d-002's trainer, FOUR situational finesse, Galactoid and Tetris skill-acquisition research.
+- The current two open-field T-piece lessons are a useful guided-lesson prototype, not a complete finesse foundations course. They cover two simple T placements and both rotation directions, but not the seven-piece movement vocabulary, broad column offsets, DAS charge, tap-back, wall/floor/stack kicks or timing cases.
+- Adopted progression: all seven pieces in canonical open-field placements; both rotations and combined movement/rotation; wall charge/tap-back; kick, obstruction and timing cases; then mixed hint-hidden practice integrated into Sprint-like play.
+- External finesse tables are handling/gravity-specific references. UTetris sim-core remains the source of truth; all reference routes must be independently verified by canonical simulation and exact four-cell lock. No grade or global optimality claim.
+- No external code/media/dependencies copied. Licence caveats and research limitations are documented.
+- Research documentation commits are on `feat/finesse-foundations`; PR #26 remains open and draft. Current-head tests have not been executed in an accepted environment. No merge, production deployment or physical iPhone Safari validation is claimed.
