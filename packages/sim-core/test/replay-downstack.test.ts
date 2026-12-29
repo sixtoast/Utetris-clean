@@ -1771,9 +1771,9 @@ test("returns distinct downstack routes with factual side-by-side comparisons", 
   }
   assert.notDeepEqual(result.routes[0][0].board, result.routes[1][0].board);
 
-  // Continue the exact same start through one more known piece. This measures
-  // whether the two first-clear alternatives remain different after the
-  // remaining preview; it deliberately does not assign a better/worse grade.
+  // Continue the exact same start through one more known piece. Compare
+  // retained terminal outcomes without collapsing their trade-offs into a
+  // weighted grade.
   const horizon = inspectMultiPieceDownstackRoute(board, garbageMask, ["T", "O", "I"], {
     objective: "known-piece-horizon",
     // Keep this regression representative but bounded: the adjacent two-piece
@@ -1844,7 +1844,23 @@ test("returns distinct downstack routes with factual side-by-side comparisons", 
     routeLimitReached: horizon.routeLimitReached,
     terminalBoards: terminalBoards.size,
     terminalOutcomes: terminalOutcomes.size,
-    comparisons: horizon.comparisons,
+    comparisons: horizon.comparisons.slice(0, 2).map((comparison) => ({
+      placementsToFirstGarbageClear: comparison.placementsToFirstGarbageClear,
+      coveredOpenings: comparison.firstPlacementOpeningAccess.filter(
+        (opening) => opening.status === "covered-by-first-placement",
+      ).length,
+      stillOpen: comparison.firstPlacementOpeningAccess.filter(
+        (opening) => opening.status === "still-open",
+      ).length,
+      totalLinesCleared: comparison.totalLinesCleared,
+      originalGarbageRowsCleared: comparison.originalGarbageRowsCleared,
+      finalRemainingGarbageRows: comparison.finalRemainingGarbageRows,
+      peakAggregateHeightIncrease: comparison.peakAggregateHeightIncrease,
+      finalAggregateHeightDelta: comparison.finalAggregateHeightDelta,
+      peakMaxHeightIncrease: comparison.peakMaxHeightIncrease,
+      finalMaxHeightDelta: comparison.finalMaxHeightDelta,
+      finalHoles: comparison.finalHoles,
+    })),
   }));
 });
 
