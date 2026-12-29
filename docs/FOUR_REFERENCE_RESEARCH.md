@@ -7,7 +7,7 @@
 
 ## Scope and review method
 
-Reviewed the FOUR homepage and its complete visible top-level catalogue: 61 linked pages across Openers, Methods, Mid-game, Stacking, Perfect Clears, SRS, Tetris Effect and Misc, plus the About page. The homepage is the catalogue index: https://four.lol/ . Page inventory and findings below cover all of those linked topics. Some pages are explicitly marked as works in progress; some material is visual and depends on diagrams, embedded video or linked Fumen sequences. The text review therefore does not claim to have independently replayed every visual sequence or validated every probability.
+Reviewed the FOUR homepage and its complete visible top-level catalogue: 60 topic pages across Openers, Methods, Mid-game, Stacking, Perfect Clears, SRS, Tetris Effect and Misc, plus the About page (61 linked pages in total). The homepage is the catalogue index: https://four.lol/ . Page inventory and findings below cover all of those linked topics. Some pages are explicitly marked as works in progress; some material is visual and depends on diagrams, embedded video or linked Fumen sequences. The text review therefore does not claim to have independently replayed every visual sequence or validated every probability.
 
 FOUR describes itself as a fan-made guide to modern official Guideline Tetris, written by davdav1233 and cosin307, with contributions and source material credited to community players and authors. Its About page says content is all rights reserved and may not be redistributed or adapted without permission. **Do not copy FOUR's prose, diagrams, screenshots, Fumen sequences, videos, or other media into UTetris.** Use the research only to identify concepts, formulate independently authored teaching goals, and design our own canonical tests and visualisations. Seek permission and review terms before any direct reuse. Source: https://four.lol/about/
 
@@ -165,7 +165,7 @@ UTetris application:
 
 ## Full top-level catalogue reviewed
 
-The following is the visible FOUR homepage catalogue. This inventory is retained so future UTetris work can locate the relevant source without re-discovering the site.
+The following is the visible FOUR homepage catalogue (60 topic pages; PCO is cross-listed under Openers and Perfect Clears). This inventory is retained so future UTetris work can locate the relevant source without re-discovering the site.
 
 - **Openers:** Practical Tetris Openers; TKI; DT Cannon; Perfect Clear Opener; Hachispin; MKO; C-Spin; BT Cannon; Mr. T-Spin's STD; Albatross.
 - **Methods:** T-Spin Triple; Triple Double; DT Cannon; Fractal; Imperial Cross; Parapet; Kaidan; STMB Cave; STSD; Shachiku Train; Polymer T-Spins; Yoshihiro SD; Anchor Set.
