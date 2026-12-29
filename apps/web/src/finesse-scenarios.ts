@@ -10,6 +10,13 @@ import { createSpawnState, pieceCells, type PieceState } from "../../../packages
 import type { SeedWordsHex } from "../../../packages/sim-core/src/randomiser.ts";
 
 export const FINESSE_CHALLENGE_VERSION = "open-field-t-v1";
+export const FINESSE_MIRROR_CHALLENGE_VERSION = "open-field-t-mirror-v1";
+export const FINESSE_CHALLENGE_VERSIONS = [
+  FINESSE_CHALLENGE_VERSION,
+  FINESSE_MIRROR_CHALLENGE_VERSION,
+] as const;
+export type FinesseChallengeVersion = (typeof FINESSE_CHALLENGE_VERSIONS)[number];
+
 export const FINESSE_CHALLENGE_SEED: SeedWordsHex = [
   "00000001",
   "00000002",
@@ -20,7 +27,11 @@ export const FINESSE_CHALLENGE_SEED: SeedWordsHex = [
 export type FinesseCell = { x: number; y: number };
 
 export type FinesseChallenge = {
-  version: typeof FINESSE_CHALLENGE_VERSION;
+  version: FinesseChallengeVersion;
+  lessonLabel: string;
+  title: string;
+  description: string;
+  readyMessage: string;
   initialState: SimulationState;
   targetPose: PieceState;
   targetCells: FinesseCell[];
@@ -28,12 +39,46 @@ export type FinesseChallenge = {
   referenceActions: readonly string[];
 };
 
-const REFERENCE_EVENTS: readonly SimulationEvent[] = [
-  { tick: 0, seq: 0, type: "press", action: "rotate_clockwise" },
-  { tick: 0, seq: 1, type: "key_down", control: "right" },
-  { tick: 1, seq: 0, type: "key_up", control: "right" },
-  { tick: 2, seq: 0, type: "press", action: "hard_drop" },
-];
+type FinesseScenarioDefinition = {
+  pieceType: "T";
+  lessonLabel: string;
+  title: string;
+  description: string;
+  readyMessage: string;
+  referenceEvents: readonly SimulationEvent[];
+  referenceActions: readonly string[];
+};
+
+const SCENARIOS: Record<FinesseChallengeVersion, FinesseScenarioDefinition> = {
+  [FINESSE_CHALLENGE_VERSION]: {
+    pieceType: "T",
+    lessonLabel: "LESSON 01 · OPEN FIELD",
+    title: "Rotate, shift, place",
+    description: "Place the T piece on the outlined target. Follow the reference route, then hard drop. The target is verified from the exact four locked cells, not from the number of buttons pressed.",
+    readyMessage: "Ready. Rotate clockwise, move right once, then hard drop.",
+    referenceEvents: [
+      { tick: 0, seq: 0, type: "press", action: "rotate_clockwise" },
+      { tick: 0, seq: 1, type: "key_down", control: "right" },
+      { tick: 1, seq: 0, type: "key_up", control: "right" },
+      { tick: 2, seq: 0, type: "press", action: "hard_drop" },
+    ],
+    referenceActions: ["Rotate clockwise", "Move right once", "Hard drop"],
+  },
+  [FINESSE_MIRROR_CHALLENGE_VERSION]: {
+    pieceType: "T",
+    lessonLabel: "LESSON 02 · MIRRORED OPEN FIELD",
+    title: "Mirror the movement",
+    description: "Match the outlined T-piece target on the opposite side. This mirrored placement practises counter-clockwise rotation and leftward movement.",
+    readyMessage: "Ready. Rotate counter-clockwise, move left once, then hard drop.",
+    referenceEvents: [
+      { tick: 0, seq: 0, type: "press", action: "rotate_counter_clockwise" },
+      { tick: 0, seq: 1, type: "key_down", control: "left" },
+      { tick: 1, seq: 0, type: "key_up", control: "left" },
+      { tick: 2, seq: 0, type: "press", action: "hard_drop" },
+    ],
+    referenceActions: ["Rotate counter-clockwise", "Move left once", "Hard drop"],
+  },
+};
 
 export function finesseCellKey(cells: readonly FinesseCell[]): string {
   return cells
@@ -53,21 +98,24 @@ export function finesseCellsMatch(
 }
 
 /**
- * Build the lesson target by executing its documented reference inputs through
- * the canonical engine. This is a verified example route, not an optimality claim.
+ * Build a lesson target by executing its documented reference inputs through
+ * the canonical engine. These are verified example routes, not optimality claims.
  */
-export function createFinesseChallenge(): FinesseChallenge {
+export function createFinesseChallenge(
+  version: FinesseChallengeVersion = FINESSE_CHALLENGE_VERSION,
+): FinesseChallenge {
+  const scenario = SCENARIOS[version];
   const queueSource = createSimulation(FINESSE_CHALLENGE_SEED);
   const initialState = createPreparedSimulation(FINESSE_CHALLENGE_SEED, {
     board: createEmptyBoard(),
-    activePiece: { ...createSpawnState("T"), y: 20 },
+    activePiece: { ...createSpawnState(scenario.pieceType), y: 20 },
     queue: queueSource.queue,
   });
 
   let state = initialState;
   let targetPose: PieceState | null = null;
   for (let tick = 0; tick <= 2; tick += 1) {
-    const events = REFERENCE_EVENTS.filter((event) => event.tick === tick);
+    const events = scenario.referenceEvents.filter((event) => event.tick === tick);
     const transition = advanceSimulationTickWithTransitions(state, events);
     state = transition.state;
     if (transition.lockTransition) targetPose = { ...transition.lockTransition.piece };
@@ -82,11 +130,15 @@ export function createFinesseChallenge(): FinesseChallenge {
   }
 
   return {
-    version: FINESSE_CHALLENGE_VERSION,
+    version,
+    lessonLabel: scenario.lessonLabel,
+    title: scenario.title,
+    description: scenario.description,
+    readyMessage: scenario.readyMessage,
     initialState,
     targetPose,
     targetCells,
-    referenceEvents: REFERENCE_EVENTS,
-    referenceActions: ["Rotate clockwise", "Move right once", "Hard drop"],
+    referenceEvents: scenario.referenceEvents,
+    referenceActions: scenario.referenceActions,
   };
 }
