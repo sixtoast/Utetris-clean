@@ -112,12 +112,29 @@ function appendStyle(): void {
     .finesse-note { color:#8d9bb4; font-size:.82rem; line-height:1.5; }
     .finesse-focus:focus-visible, #finesse-dialog button:focus-visible { outline:3px solid #69e8f3; outline-offset:3px; }
     @media (max-width: 680px) {
-      #finesse-dialog { width:calc(100vw - 12px); max-height:94dvh; border-radius:14px; }
-      .finesse-dialog-inner { padding:14px; max-height:94dvh; }
+      #finesse-dialog { position:fixed; inset:0; width:100vw; height:100dvh; max-width:none; max-height:none; margin:0; border-radius:0; overflow:hidden; }
+      .finesse-dialog-inner { box-sizing:border-box; height:100%; padding:14px 14px calc(210px + env(safe-area-inset-bottom)); max-height:100dvh; overflow-y:auto; overscroll-behavior:contain; }
       .finesse-workspace { grid-template-columns:1fr; gap:12px; }
       .finesse-board-wrap { width:min(62vw, 280px); }
       .finesse-side { grid-template-columns:1fr; }
       .finesse-info-card { padding:11px; }
+      #finesse-dialog .touch-controls {
+        position:fixed; z-index:100; left:0; right:0; bottom:0;
+        display:grid !important; gap:6px; margin:0;
+        padding:9px 12px calc(9px + env(safe-area-inset-bottom));
+        border-top:1px solid rgba(124,153,199,.24);
+        background:rgba(8,14,27,.97);
+        box-shadow:0 -12px 35px rgba(0,0,0,.35);
+        backdrop-filter:blur(16px);
+      }
+      #finesse-dialog .touch-row { gap:8px; }
+      #finesse-dialog .touch-row button {
+        min-width:44px; min-height:52px; border-radius:9px;
+        font-size:20px; touch-action:none; user-select:none; -webkit-user-select:none;
+      }
+      #finesse-dialog .touch-row .touch-secondary,
+      #finesse-dialog .touch-row .touch-drop { font-size:12px; font-weight:750; }
+      #finesse-dialog .touch-row .touch-drop { background:linear-gradient(100deg,#63e3ed,#9b9aff); color:#08111e; border:0; }
     }
     @media (prefers-reduced-motion: reduce) {
       #finesse-dialog, #finesse-dialog * { scroll-behavior:auto !important; animation:none !important; transition:none !important; }
