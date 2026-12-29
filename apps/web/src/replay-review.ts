@@ -184,7 +184,7 @@ export function describeDownstackRouteStage(
   summary: DownstackRouteStageSummary,
 ): string {
   const rows = summary.remainingGarbageRows + " original garbage row" +
-    (summary.remainingGarbageRows === 1 ? "" : "s") + " remain";
+    (summary.remainingGarbageRows === 1 ? " remains" : "s remain");
   if (summary.garbageRowsCleared > 0) {
     return "The " + summary.piece + " clears " + summary.garbageRowsCleared +
       " original garbage row" + (summary.garbageRowsCleared === 1 ? "" : "s") +
