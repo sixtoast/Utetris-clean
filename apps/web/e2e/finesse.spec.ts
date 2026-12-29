@@ -42,6 +42,22 @@ test("Finesse Foundations verifies an exact open-field placement with keyboard i
   await expect(page.locator("#finesse-observed")).toContainText("Rotate counter-clockwise");
   await expect(page.locator("#finesse-observed")).toContainText("Move left");
   await expect(page.locator("#finesse-history")).toContainText("2 verified passes from 3 completed attempts");
+
+  // Verify that the complete open-field curriculum is reachable in order.
+  const remainingLessons = [
+    ["LESSON 03", "Turn the I piece"],
+    ["LESSON 04", "Move without rotating"],
+    ["LESSON 05", "Turn and position the J"],
+    ["LESSON 06", "Mirror the J-piece route"],
+    ["LESSON 07", "Rotate and shift the S"],
+    ["LESSON 08", "Mirror the S-piece route"],
+  ];
+  for (const [label, title] of remainingLessons) {
+    await page.locator("#finesse-next").click();
+    await expect(page.locator("#finesse-lesson-label")).toContainText(label);
+    await expect(page.locator("#finesse-dialog-title")).toHaveText(title);
+  }
+  await expect(page.locator("#finesse-status")).toContainText("O piece does not need a rotation");
 });
 
 test("Finesse Foundations reuses and restores the gameplay touch controls", async ({ browser }) => {
