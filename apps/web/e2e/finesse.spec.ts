@@ -16,6 +16,7 @@ test("Finesse Foundations verifies an exact open-field placement with keyboard i
   await page.locator("#finesse-retry").focus();
   await page.keyboard.press("Enter");
   await expect(page.locator("#finesse-status")).toContainText("Ready.");
+  await page.locator("#finesse-board").focus();
   await page.keyboard.press("x");
   await page.keyboard.press("ArrowRight");
   await page.keyboard.press("Space");
