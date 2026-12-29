@@ -1342,3 +1342,13 @@ The Finesse branch now adds a second canonical-simulation-generated mirrored T-p
 - External finesse tables are handling/gravity-specific references. UTetris sim-core remains the source of truth; all reference routes must be independently verified by canonical simulation and exact four-cell lock. No grade or global optimality claim.
 - No external code/media/dependencies copied. Licence caveats and research limitations are documented.
 - Research documentation commits are on `feat/finesse-foundations`; PR #26 remains open and draft. Current-head tests have not been executed in an accepted environment. No merge, production deployment or physical iPhone Safari validation is claimed.
+
+
+## 2026-12-29 — Finesse research expansion 2
+
+- Research register expanded with practical trainer design, handling fidelity, SRS kick explanation and learning/transfer evidence: [`docs/FINESSE_GUIDE_RESEARCH.md`](./FINESSE_GUIDE_RESEARCH.md).
+- New distinction: exact correct placement, consistent technique and minimum-input finesse are separate outcomes. Only the last requires a declared cost model and complete reference search. Do not mark correct but non-minimal placement as a failed placement.
+- Existing practice-tool references support retrying a missed drill, progressive/requested hints, first-try/assisted/no-hint tracking, deterministic mirrored variations and later mixed practice. These are candidates for UTetris, not proven outcomes.
+- Current UTetris handling source confirms 240 Hz, immediate first shift, DAS 40 ticks (~166.7 ms), ARR 8 ticks (~33.3 ms), and a fresh DAS interval when control falls back to the opposite held direction. This must be used instead of importing TETR.IO/Jstris assumptions.
+- Future test matrix must include DAS/ARR boundary and release/reversal cases, deterministic mirrored generation and exact-cell canonical verification.
+- No code or dependencies changed in this research increment; no player study, external trainer execution, merge, deployment or physical iPhone testing claimed.
