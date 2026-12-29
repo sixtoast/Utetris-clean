@@ -14,6 +14,7 @@ import {
 } from "./input.ts";
 import {
   createFinesseChallenge,
+  FINESSE_CHALLENGE_VERSIONS,
   finesseCellsMatch,
   type FinesseCell,
   type FinesseChallenge,
@@ -155,7 +156,7 @@ function mount(): void {
   launcher.innerHTML = `
     <div class="replay-inspector-heading">
       <div><div class="eyebrow">BUILD CLEAN INPUT HABITS</div><h2 id="finesse-launch-title">Finesse Foundations</h2></div>
-      <span class="controls-note">LESSON 01 · OPEN FIELD</span>
+      <span class="controls-note">LESSONS 01–02 · OPEN FIELD</span>
     </div>
     <p class="finesse-launch-copy">Practise a repeatable piece placement using UTetris's actual SRS and DAS/ARR simulation. Match the exact target, then review the inputs you used. This lesson teaches accuracy, not a speed score.</p>
     <button id="finesse-open" class="primary-button finesse-open" type="button">OPEN FINESSE TRAINING</button>
@@ -169,10 +170,10 @@ function mount(): void {
   dialog.innerHTML = `
     <div class="finesse-dialog-inner">
       <div class="finesse-heading">
-        <div><div class="eyebrow">LESSON 01 · OPEN FIELD</div><h2 id="finesse-dialog-title">Rotate, shift, place</h2></div>
+        <div><div class="eyebrow" id="finesse-lesson-label">LESSON 01 · OPEN FIELD</div><h2 id="finesse-dialog-title">Rotate, shift, place</h2></div>
         <button id="finesse-close" class="finesse-close finesse-focus" type="button" aria-label="Close finesse training">✕</button>
       </div>
-      <p class="finesse-description">Place the T piece on the outlined target. Follow the reference route, then hard drop. The target is verified from the exact four locked cells, not from the number of buttons pressed.</p>
+      <p class="finesse-description" id="finesse-description">Place the T piece on the outlined target. Follow the reference route, then hard drop. The target is verified from the exact four locked cells, not from the number of buttons pressed.</p>
       <div class="finesse-workspace">
         <div>
           <div class="finesse-board-wrap"><canvas id="finesse-board" width="300" height="600" role="img" aria-label="Tetris board showing the active piece, landing shadow and target placement"></canvas></div>
@@ -180,7 +181,7 @@ function mount(): void {
           <p class="finesse-note">Use the same touch controls as a normal game, or the keyboard: ← / → move · ↓ soft drop · Z counter-clockwise · X or ↑ clockwise · Space hard drop · C hold.</p>
         </div>
         <div class="finesse-side">
-          <div class="finesse-info-card"><strong>YOUR TARGET</strong><p>Match the outlined T-piece landing. The board is open, so focus on the movement and rotation sequence.</p></div>
+          <div class="finesse-info-card"><strong>YOUR TARGET</strong><p id="finesse-target-description">Match the outlined T-piece landing. The board is open, so focus on the movement and rotation sequence.</p></div>
           <div class="finesse-info-card"><strong>LESSON REFERENCE</strong><ol id="finesse-reference-actions" class="finesse-reference-list"></ol></div>
           <div class="finesse-info-card"><strong>LOCAL PRACTICE HISTORY</strong><p id="finesse-history">0 passes from 0 completed attempts.</p></div>
         </div>
@@ -189,6 +190,7 @@ function mount(): void {
       <div class="finesse-actions">
         <button id="finesse-retry" class="primary-button" type="button" hidden>RETRY LESSON</button>
         <button id="finesse-start" class="secondary-button" type="button">RESET CHALLENGE</button>
+        <button id="finesse-next" class="secondary-button" type="button" hidden>NEXT LESSON</button>
       </div>
       <p id="finesse-observed" class="finesse-observed" aria-live="polite">Your completed input sequence will appear here.</p>
       <p class="finesse-note">A pass means the canonical simulation locked the exact target cells. This lesson does not claim that its reference route is globally optimal and does not calculate a finesse grade. Closing before a confirmed lock does not count as an attempt.</p>
@@ -202,20 +204,26 @@ function mount(): void {
   const observed = dialog.querySelector<HTMLElement>("#finesse-observed");
   const historyElement = dialog.querySelector<HTMLElement>("#finesse-history");
   const referenceList = dialog.querySelector<HTMLOListElement>("#finesse-reference-actions");
+  const lessonLabel = dialog.querySelector<HTMLElement>("#finesse-lesson-label");
+  const lessonTitle = dialog.querySelector<HTMLElement>("#finesse-dialog-title");
+  const lessonDescription = dialog.querySelector<HTMLElement>("#finesse-description");
+  const targetDescription = dialog.querySelector<HTMLElement>("#finesse-target-description");
   const launchHistory = launcher.querySelector<HTMLElement>("#finesse-launch-history");
   const startButton = dialog.querySelector<HTMLButtonElement>("#finesse-start");
+  const nextButton = dialog.querySelector<HTMLButtonElement>("#finesse-next");
   const retryButton = dialog.querySelector<HTMLButtonElement>("#finesse-retry");
   const openButton = launcher.querySelector<HTMLButtonElement>("#finesse-open");
   const closeButton = dialog.querySelector<HTMLButtonElement>("#finesse-close");
   const touchControlSlot = dialog.querySelector<HTMLElement>("#finesse-touch-control-slot");
   const gameplayTouchControls = document.querySelector<HTMLElement>(".controls-section .touch-controls");
-  if (!canvas || !context || !status || !observed || !historyElement || !referenceList || !launchHistory || !startButton || !retryButton || !openButton || !closeButton || !touchControlSlot || !gameplayTouchControls) {
+  if (!canvas || !context || !status || !observed || !historyElement || !referenceList || !lessonLabel || !lessonTitle || !lessonDescription || !targetDescription || !launchHistory || !startButton || !nextButton || !retryButton || !openButton || !closeButton || !touchControlSlot || !gameplayTouchControls) {
     throw new Error("Finesse training UI could not be mounted");
   }
 
   let touchControlsPlaceholder: Comment | null = null;
   canvas.tabIndex = 0;
 
+  let challengeIndex = 0;
   let challenge: FinesseChallenge | null = null;
   let simulation: SimulationState | null = null;
   let active = false;
@@ -308,6 +316,7 @@ function mount(): void {
     status.textContent = message;
     observed.textContent = `YOUR INPUTS: ${actualActions.length ? actualActions.join(" → ") : "No recognised inputs"}\nREFERENCE: ${challenge?.referenceActions.join(" → ") ?? "Not available"}`;
     retryButton.hidden = false;
+    nextButton.hidden = challengeIndex >= FINESSE_CHALLENGE_VERSIONS.length - 1;
     startButton.textContent = "RESET CHALLENGE";
     renderBoard();
   }
@@ -352,7 +361,13 @@ function mount(): void {
 
   function resetChallenge(): void {
     if (frameHandle) cancelAnimationFrame(frameHandle);
-    challenge = createFinesseChallenge();
+    challenge = createFinesseChallenge(FINESSE_CHALLENGE_VERSIONS[challengeIndex]);
+    lessonLabel.textContent = challenge.lessonLabel;
+    lessonTitle.textContent = challenge.title;
+    lessonDescription.textContent = challenge.description;
+    targetDescription.textContent = challenge.version === "open-field-t-mirror-v1"
+      ? "The target mirrors Lesson 01. Focus on counter-clockwise rotation and leftward movement."
+      : "The board is open, so focus on the movement and rotation sequence.";
     referenceList.replaceChildren(...challenge.referenceActions.map((action) => {
       const item = document.createElement("li");
       item.textContent = action;
@@ -368,9 +383,10 @@ function mount(): void {
     heldKeys = new Set();
     touchPointers = new Map();
     status.dataset.state = "ready";
-    status.textContent = "Ready. Rotate clockwise, move right once, then hard drop.";
+    status.textContent = challenge.readyMessage;
     observed.textContent = "Your completed input sequence will appear here.";
     retryButton.hidden = true;
+    nextButton.hidden = true;
     startButton.textContent = "RESET CHALLENGE";
     renderBoard();
     canvas.focus({ preventScroll: true });
@@ -530,6 +546,11 @@ function mount(): void {
   openButton.addEventListener("click", openLesson);
   startButton.addEventListener("click", resetChallenge);
   retryButton.addEventListener("click", resetChallenge);
+  nextButton.addEventListener("click", () => {
+    if (challengeIndex + 1 >= FINESSE_CHALLENGE_VERSIONS.length) return;
+    challengeIndex += 1;
+    resetChallenge();
+  });
   closeButton.addEventListener("click", closeLesson);
   dialog.addEventListener("cancel", (event) => {
     event.preventDefault();
