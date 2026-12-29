@@ -508,3 +508,10 @@ The Finesse lesson temporarily moves the existing Sprint `.touch-controls` eleme
 Source commit: `61f27319cbb8b03682088fc508deffe1d6a31f76`. E2E update: `7b20b45e197a979bf6e30ba8b3e38aba7ac29ced`. Research/implementation note: `docs/FINESSE_TRAINING_PLAN.md`.
 
 Tests remain authored but unexecuted; no local test run or accepted CI validation is claimed. No merge or production deployment. Downstack work was not modified and remains incomplete.
+
+
+## 2026-12-29 — Finesse lesson keyboard accessibility correction
+
+Static event-flow review found that the lesson's window-capture key handler stopped Enter/Space before focused native lesson buttons could receive their activation. The handler now allows those two keys through for focused buttons; the main game's existing key handler already ignores Enter/Space on focused buttons, preventing accidental gameplay actions. Escape and gameplay keys remain isolated while the modal is open. The keyboard E2E journey now focuses Retry and activates it with Enter before continuing the successful placement route.
+
+This is a targeted source/test correction. The regression is authored but has not been executed; no runtime validation is claimed.
