@@ -515,3 +515,11 @@ Next evidence gate:
 - Compare the actual terminal board, garbage provenance, line clears, remaining openings, residue above openings, peak/final height and number of placements. Do not assign a single weighted score or call one route better without an explicit supported objective.
 - Test hole switching and temporary cover separately; distinguish a changed hole column from merely clearing an upper row.
 - Continue collecting varied human Cheese replay samples and request human review of coaching claims.
+
+
+
+## 2026-12-29 — measured temporary-cover continuation comparison
+
+The deterministic T → O → I known-piece-horizon fixture now asserts a same-start/same-queue comparison between two retained three-placement routes. Both share the same first-placement cover pattern (three original opening columns covered, two open), clear the same original-garbage row after two placements, and match on line/garbage clears and peak-height metrics. One retained continuation ends with aggregate-height delta +3 and one hole; the other ends at +4 and two holes. The comparison is deliberately limited to those measured outcomes; it is not a weighted grade or a universal route ranking. The regression also emits compact metrics rather than the full residue-trace payload.
+
+This closes part of the controlled temporary-cover comparison requirement only. Both alternatives have not yet been checked through canonical tick-engine execution from an exact simulation state, and the separate two-original-hole switch fixture still needs an alternative-route comparison. The new assertions are committed but unexecuted. Do not mark downstack complete.
