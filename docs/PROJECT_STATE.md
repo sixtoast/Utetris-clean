@@ -1,3 +1,10 @@
+## Research update — 2026-12-29 (FOUR reference audit)
+
+- Full visible FOUR catalogue audit documented in [docs/FOUR_REFERENCE_RESEARCH.md](./FOUR_REFERENCE_RESEARCH.md): 61 linked pages plus About, spanning openers, mid-game methods, finesse, stacking, perfect clears, SRS, Tetris Effect and miscellaneous topics.
+- FOUR is adopted as a long-term learning/research reference, not as an implementation spec. Its mechanics and routes must be checked against UTetris sim-core and handling/ruleset. Its About page reserves all rights; no content/media/code was copied.
+- Future learning-path candidates include T-Spin/SRS teaching, Tetris counting, donation/skimming, stacking, queue-aware openers, solver-backed PC drills and advanced optional combo/challenge modes. These do not change the current validation gate or the priority of core playability.
+- Research limitations: visual examples/videos not independently replayed; success percentages not independently recomputed; some pages explicitly incomplete or theoretical; source freshness needs rechecking.
+
 ## Authoritative current status — 2026-12-27 (mobile post-run fix merged; Cloudflare production deployed)
 
 - **Repository:** `sixtoast/Utetris-clean`; `main` includes merge commit `55c5ded13a0366823ce54004fa3c416ec0ba71e0` (PR #21).
