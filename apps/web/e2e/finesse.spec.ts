@@ -56,8 +56,10 @@ test("Finesse Foundations verifies an exact open-field placement with keyboard i
     await page.locator("#finesse-next").click();
     await expect(page.locator("#finesse-lesson-label")).toContainText(label);
     await expect(page.locator("#finesse-dialog-title")).toHaveText(title);
+    if (label === "LESSON 04") {
+      await expect(page.locator("#finesse-status")).toContainText("O piece does not need a rotation");
+    }
   }
-  await expect(page.locator("#finesse-status")).toContainText("O piece does not need a rotation");
 });
 
 test("Finesse Foundations reuses and restores the gameplay touch controls", async ({ browser }) => {
