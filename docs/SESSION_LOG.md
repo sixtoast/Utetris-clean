@@ -3477,3 +3477,10 @@ Added Lesson 02 as a mirrored open-field T placement. Its reference inputs rotat
 - No reproducible source defect was identified by static review. No speculative gameplay edit was made. Do not expand the scenario corpus until the focused tests/build/E2E can run on the exact head.
 - Latest research/documentation commit before this checkpoint: a1729b6a752df12d6acefd63a1ef53cf05bbe452. PR #26 remains open/draft. No merge, deployment or physical iPhone test.
 - Next action: restore a no-cost CircleCI execution path or other explicitly accepted test environment, validate current Finesse lessons, then continue with the seven-piece canonical exercise set. Preserve Downstack PR #25 separately.
+
+
+## 2026-12-29 — FOUR catalogue cross-check
+
+- Re-opened FOUR's Puyo Puyo Tetris notes to ensure the Mid-game category was represented accurately in the research synthesis. Added a distinct ruleset-specific section to FOUR_REFERENCE_RESEARCH.md covering its attack/garbage tables, Puzzle League notes and player-tool ecosystem (replay/board/queue tooling and bots).
+- Explicitly recorded that Puyo Puyo Tetris attack, garbage and platform details must not be transferred into UTetris core. The reusable product insight is the value of replay, queue, board-editing, score-analysis and bot-training tools, not the external game's implementation.
+- Updated research document commit: 8a45100014f09e06e49fbc12f5ee7492e3a21093.
