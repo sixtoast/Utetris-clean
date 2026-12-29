@@ -104,3 +104,10 @@ The isolated first lesson is now authored:
 The Finesse lesson no longer creates a second set of touch buttons. It temporarily reparents the existing Sprint touch-control panel into the lesson and restores the same DOM element to its original location on close. Capture-phase event routing prevents the already-installed main-game handlers from consuming lesson input; lesson events use the canonical input mapping and shared soft-drop tap timing. The keyboard path remains on the shared mapping. The E2E touch journey now asserts that the existing panel moves into the dialog, completes the exact target placement, and returns to the Controls section after closing.
 
 This is a source/test change only. Automated tests have been authored but have not yet run; do not claim runtime validation for this update. Downstack implementation remains untouched and incomplete.
+
+
+## 2026-12-29 — Finesse lesson keyboard accessibility correction
+
+Static event-flow review found that the lesson's window-capture key handler stopped Enter/Space before focused native lesson buttons could receive their activation. The handler now allows those two keys through for focused buttons; the main game's existing key handler already ignores Enter/Space on focused buttons, preventing accidental gameplay actions. Escape and gameplay keys remain isolated while the modal is open. The keyboard E2E journey now focuses Retry and activates it with Enter before continuing the successful placement route.
+
+This is a targeted source/test correction. The regression is authored but has not been executed; no runtime validation is claimed.
