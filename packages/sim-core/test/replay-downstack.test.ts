@@ -1800,6 +1800,44 @@ test("returns distinct downstack routes with factual side-by-side comparisons", 
   })));
   assert.ok(terminalBoards.size >= 2, "full-preview routes should retain distinct terminal boards");
   assert.ok(terminalOutcomes.size >= 2, "full-preview routes should expose distinct factual outcomes");
+
+  // Compare two routes from this exact same board and T -> O -> I queue.
+  // Both temporarily cover the same three original opening columns, clear
+  // the same garbage row after two placements, and reach the same peak height.
+  // The first retained continuation finishes with fewer holes and a lower
+  // aggregate-height delta. This is a measured comparison, not a universal
+  // route grade or proof that every temporary cover is worthwhile.
+  const measuredCoverContinuation = horizon.comparisons[0]!;
+  const measuredAlternative = horizon.comparisons[1]!;
+  assert.deepEqual(
+    measuredCoverContinuation.firstPlacementOpeningAccess,
+    measuredAlternative.firstPlacementOpeningAccess,
+  );
+  assert.equal(
+    measuredCoverContinuation.firstPlacementOpeningAccess.filter(
+      (opening) => opening.status === "covered-by-first-placement",
+    ).length,
+    3,
+  );
+  assert.equal(
+    measuredCoverContinuation.firstPlacementOpeningAccess.filter(
+      (opening) => opening.status === "still-open",
+    ).length,
+    2,
+  );
+  for (const comparison of [measuredCoverContinuation, measuredAlternative]) {
+    assert.equal(comparison.placementsToFirstGarbageClear, 2);
+    assert.equal(comparison.totalLinesCleared, 1);
+    assert.equal(comparison.originalGarbageRowsCleared, 1);
+    assert.equal(comparison.finalRemainingGarbageRows, 0);
+    assert.equal(comparison.peakAggregateHeightIncrease, 4);
+    assert.equal(comparison.peakMaxHeightIncrease, 1);
+    assert.equal(comparison.finalMaxHeightDelta, 1);
+  }
+  assert.equal(measuredCoverContinuation.finalAggregateHeightDelta, 3);
+  assert.equal(measuredAlternative.finalAggregateHeightDelta, 4);
+  assert.equal(measuredCoverContinuation.finalHoles, 1);
+  assert.equal(measuredAlternative.finalHoles, 2);
   console.log("KNOWN-HORIZON-COMPARISON", JSON.stringify({
     routeCount: horizon.routes.length,
     searchComplete: horizon.searchComplete,
