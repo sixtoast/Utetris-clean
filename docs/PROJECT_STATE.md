@@ -1352,3 +1352,16 @@ The Finesse branch now adds a second canonical-simulation-generated mirrored T-p
 - Current UTetris handling source confirms 240 Hz, immediate first shift, DAS 40 ticks (~166.7 ms), ARR 8 ticks (~33.3 ms), and a fresh DAS interval when control falls back to the opposite held direction. This must be used instead of importing TETR.IO/Jstris assumptions.
 - Future test matrix must include DAS/ARR boundary and release/reversal cases, deterministic mirrored generation and exact-cell canonical verification.
 - No code or dependencies changed in this research increment; no player study, external trainer execution, merge, deployment or physical iPhone testing claimed.
+
+
+## 2026-12-29 — Finesse current-head continuation checkpoint
+
+- Repository: `sixtoast/Utetris-clean`; branch: `feat/finesse-foundations`; PR [#26](https://github.com/sixtoast/Utetris-clean/pull/26).
+- Exact reviewed head at checkpoint: `2678dacfe37e714d3c44f9f24ce35c09b8fe9e1d`.
+- The research register `docs/FINESSE_GUIDE_RESEARCH.md` contains the two completed research passes (21 source-register entries), including mechanics applicability, evidence limits, licensing/reuse decisions and the UTetris 240 Hz / DAS 40 / ARR 8 source audit.
+- Re-read `AGENTS.md`, the Finesse plan, task/state/session records, scenario generator, lesson input routing, focused unit tests and Playwright journeys. Static review found no sufficiently evidenced defect to justify a source edit. The lesson corpus remains at two guided T-piece placements; no seven-piece expansion was made because the first milestone's exact-head validation gate is still unmet.
+- Live repository check: default branch is `main`; PR #26 is open, draft and currently reported mergeable; PR #25 remains the separate Downstack workstream. No review threads were returned for PR #26.
+- Exact-head combined status currently reports only the Vercel `build-rate-limit` failure. No accepted CircleCI result is available for this head. GitHub Actions run [#441](https://github.com/sixtoast/Utetris-clean/actions/runs/52416388709) was in progress at the time of inspection, but GitHub Actions is not an accepted UTetris CI provider and is not counted as validation.
+- The authored Finesse unit and browser tests have not been executed on this exact head in an accepted environment. No local build/test, CircleCI pass, physical iPhone Safari test, merge or deployment is claimed.
+- No source code, dependencies, paid services or deployment settings were changed in this checkpoint. This was a review/documentation continuation only.
+- Next action: establish an approved no-cost execution path for the existing focused unit test, production build and keyboard/touch Playwright journey on the exact current head. Fix any reproduced failures, then reassess whether to expand the deterministic seven-piece scenario set. Keep Downstack separate and do not merge or deploy without the required approval.
