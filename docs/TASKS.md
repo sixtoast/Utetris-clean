@@ -1,3 +1,12 @@
+## 2026-12-29 — CI platform migration
+
+- [x] Standardise the repository on GitHub Actions via `.github/workflows/ci.yml`.
+- [x] Add a manual `workflow_dispatch` trigger while preserving pull-request and main-branch push validation.
+- [x] Remove the obsolete `.circleci/config.yml` configuration.
+- [x] Confirm PR #25 exact-head GitHub Actions run #421 passed tests, browser build and Chromium E2E.
+- [ ] Confirm PR #26 exact-head GitHub Actions run #450 completes successfully.
+- [ ] Continue the highest-priority player-facing downstack/replay-coaching work; downstack remains incomplete.
+
 ## 2026-12-29 — route-stage and hole-switch coaching precision
 
 - [x] Require a different original-hole column and a later garbage-clear placement before coaching claims a hole switch.

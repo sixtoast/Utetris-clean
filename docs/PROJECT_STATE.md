@@ -1,3 +1,12 @@
+## 2026-12-29 — CI platform standardised on GitHub Actions
+
+- Owner explicitly changed the project CI preference from CircleCI to GitHub Actions.
+- `.github/workflows/ci.yml` is the canonical validation workflow. It runs simulation/web-input tests, the browser production build and Chromium E2E on pull requests to `main` and pushes to `main`; a manual `workflow_dispatch` trigger is now available.
+- Removed the obsolete `.circleci/config.yml` so the repository no longer advertises a competing CircleCI pipeline.
+- PR #25 exact head `de6760b038ef56a6f3d33d4633658b0463d85936` passed GitHub Actions run [#421](https://github.com/sixtoast/Utetris-clean/actions/runs/52415612933): tests, browser build and Chromium E2E.
+- PR #26 exact head `55d071696cf64b1edc3b9fb026b0b30c8039357a` is being validated by GitHub Actions run [#450](https://github.com/sixtoast/Utetris-clean/actions/runs/52417613507); do not claim it passed until the run completes.
+- No production deployment or merge is authorised by this CI change. Downstack coaching remains incomplete.
+
 ## 2026-12-29 — route-stage and hole-switch coaching precision
 
 - Exact-head GitHub Actions run #387 passed on `68fc43029e0df3f19e2d3e60ad6f904b530a29cc`: 580 simulation tests, 95 web-input tests, 14 replay-review tests and 65/65 Chromium E2E. This is GitHub Actions evidence, not CircleCI validation.

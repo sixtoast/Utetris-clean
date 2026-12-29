@@ -25,6 +25,7 @@ These instructions apply to all coding agents working in UTetris. The repository
 - For UI changes, inspect realistic worst cases: narrow viewports, long labels, missing/empty data, large counts, unusual but valid values, keyboard navigation, focus visibility, touch targets and reduced-motion preferences.
 - For animation, prefer `transform` and `opacity`; never use `transition: all`. Identify the cause of jank before optimising, and distinguish code inspection from real-device performance verification.
 - Run the smallest relevant checks first, then broader checks when available. State exactly what ran and its result. Distinguish **passed**, **failed**, **not run**, **unavailable** and **blocked**. Never imply that static review is equivalent to test execution.
+- GitHub Actions is the sole CI platform for this repository. Maintain `.github/workflows/ci.yml` as the canonical validation workflow; do not configure or invoke CircleCI.
 - CI is useful evidence, not a reason to invent a green result or add unnecessary workflow complexity. If CI or local execution is unavailable, continue only with work that can be responsibly reviewed, record the limitation, and do not claim runtime validation.
 - Stop when the acceptance criteria are proven. Do not add unrelated polish, tests, refactors or infrastructure after the task is complete.
 

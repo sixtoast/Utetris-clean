@@ -1,3 +1,12 @@
+## 2026-12-29 — owner switches CI to GitHub Actions
+
+- Owner explicitly requested GitHub Actions instead of CircleCI.
+- Updated `.github/workflows/ci.yml` with a manual `workflow_dispatch` trigger; existing PR-to-main and main-push validation remain.
+- Updated `AGENTS.md` to make GitHub Actions the sole CI provider and removed obsolete `.circleci/config.yml`.
+- PR #25 exact head `de6760b038ef56a6f3d33d4633658b0463d85936`: GitHub Actions run #421 passed the test, build and Chromium E2E steps.
+- PR #26 exact head `55d071696cf64b1edc3b9fb026b0b30c8039357a`: run #450 was in progress at this checkpoint; exact-head outcome remains pending.
+- No runtime game code changed in this migration. No merge, deployment or physical-device validation is claimed. Downstack remains incomplete.
+
 ## 2026-12-29 — route-stage and hole-switch coaching precision
 
 - Exact-head GitHub Actions run #387 passed on `68fc43029e0df3f19e2d3e60ad6f904b530a29cc`: 580 simulation tests, 95 web-input tests, 14 replay-review tests and 65/65 Chromium E2E. This is GitHub Actions evidence, not CircleCI validation.
