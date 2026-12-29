@@ -11,7 +11,11 @@ test("Finesse Foundations verifies an exact open-field placement with keyboard i
   await expect(page.locator("#finesse-status")).toContainText("PLACEMENT NOT MATCHED", { timeout: 5_000 });
   await expect(page.locator("#finesse-history")).toContainText("0 verified passes from 1 completed attempt");
 
-  await page.locator("#finesse-retry").click();
+  // Focused lesson buttons must retain native keyboard activation; the global
+  // game keyboard handler must not swallow Enter/Space before the button click.
+  await page.locator("#finesse-retry").focus();
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#finesse-status")).toContainText("Ready.");
   await page.keyboard.press("x");
   await page.keyboard.press("ArrowRight");
   await page.keyboard.press("Space");
