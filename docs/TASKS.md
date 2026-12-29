@@ -548,3 +548,11 @@ The regression and CSS correction are committed but remain unexecuted. No runtim
 Static browser-behaviour review found that `dialog.showModal()` moves focus into the modal, normally to its first focusable element. In this lesson that is the Close button, so the keyboard E2E's first Space press could activate Close rather than send a hard-drop input to the simulation. The test now explicitly focuses the focusable lesson canvas before its first gameplay key. The later Retry/Enter native-button activation and return-to-board handoff remain covered.
 
 This corrects the test's initial focus assumption; it is not a runtime test result. The updated Playwright test remains unexecuted pending an approved no-cost runner. No gameplay source change was needed.
+
+
+## 2026-12-29 — Finesse Foundations Lesson 02
+
+- Add the mirrored open-field T-piece exercise: counter-clockwise rotation, one leftward movement, then hard drop.
+- Generate its target through the canonical simulation; keep exact four-cell lock matching as the sole pass condition.
+- Add unit coverage and extend the keyboard E2E journey through both lessons.
+- Validation for this increment is pending. Previous supplementary GitHub Actions evidence on the prior PR head passed the original two Finesse E2E journeys, all 61 browser tests, `npm test` and the browser build; it is not accepted CircleCI validation.
