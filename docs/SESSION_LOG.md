@@ -5,7 +5,7 @@
 - Coaching now claims a hole switch only when the follow-up is on a lower original garbage row, has a different hole column, and clears after the covered row's garbage clear. Same-hole or earlier-clear traces cannot trigger the switch explanation.
 - Each displayed route stage distinguishes clearing original garbage from clearing a non-garbage line and reports the remaining original garbage-row count.
 - Unit tests cover same-hole, out-of-order follow-up and stage-level garbage accounting.
-- Source head before this documentation update: `07f07594c4325bb2610af21f5c3d8959c42714c9`. Exact-head validation is pending; the latest completed full test/build/E2E result remains run #387 on `68fc430`. Do not claim these later changes passed until exact-head CI completes.
+- Source head before this documentation update: `77c178bb7eed215e0eb06a4cc0bbb06e4f2a8790`. Exact-head validation is pending; the latest completed full test/build/E2E result remains run #387 on `68fc430`. Do not claim these later changes passed until exact-head CI completes.
 - PR #25 remains draft/open/unmerged. No production deployment or physical iPhone Safari validation.
 
 Next: validate the exact head, inspect the route boards and canonical tick frames for the covered-opening T → T → T fixture, then continue varied human Cheese replay evaluation. Downstack remains incomplete.

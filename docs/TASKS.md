@@ -5,7 +5,7 @@
 - [x] Explain at each route stage whether original garbage was cleared or only a non-garbage line was cleared; show remaining original garbage-row count.
 - [x] Add unit tests for same-hole, out-of-order follow-up and stage-level garbage accounting.
 - [x] Validate the corrected covered-hole fixture on exact head `68fc43029e0df3f19e2d3e60ad6f904b530a29cc`: 580 simulation tests, 95 web-input tests, 14 replay-review tests and 65/65 Chromium E2E passed in GitHub Actions run #387.
-- [ ] Validate latest coaching changes and documentation on exact head `07f07594c4325bb2610af21f5c3d8959c42714c9` with simulation/web-input tests, replay-review tests, browser build and Chromium E2E.
+- [ ] Validate latest coaching changes and documentation on exact head `77c178bb7eed215e0eb06a4cc0bbb06e4f2a8790` with simulation/web-input tests, replay-review tests, browser build and Chromium E2E.
 - [ ] Inspect actual route boards and canonical tick frames for the covered-opening T → T → T fixture.
 - [ ] Continue varied human Cheese replay evaluation and physical iPhone Safari validation before downstack completion.
 

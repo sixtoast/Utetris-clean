@@ -88,7 +88,7 @@ test("does not claim a different garbage opening when the follow-up uses the sam
 test("does not describe an earlier clear as a later hole switch", () => {
   const insight = describeDownstackRecoveryRoute({
     pieces: ["T", "T", "T"],
-    placementsToFirstGarbageClear: 1,
+    placementsToFirstGarbageClear: 2,
     peakMaxHeightIncrease: 0,
     finalMaxHeightDelta: 0,
     coveredOpening: {
