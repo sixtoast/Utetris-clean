@@ -96,11 +96,12 @@ function appendStyle(): void {
     .finesse-info-card strong { display:block; margin-bottom:7px; font-size:.78rem; letter-spacing:.08em; color:#8ea3c5; }
     .finesse-info-card p { margin:0; color:#dce6f7; line-height:1.5; }
     .finesse-reference-list { margin:8px 0 0; padding-left:20px; color:#dce6f7; line-height:1.8; }
-    .finesse-controls { display:grid; gap:8px; margin-top:14px; }
-    .finesse-control-row { display:flex; justify-content:center; gap:8px; }
-    .finesse-control-row button { min-width:54px; min-height:48px; border:1px solid rgba(148,166,202,.24); border-radius:11px; background:#17243a; color:#f2f5ff; font-weight:700; touch-action:none; }
-    .finesse-control-row button:active { background:#29405f; }
-    .finesse-control-row .finesse-drop { flex:1; max-width:160px; background:#214c61; }
+    #finesse-dialog .touch-controls { display:grid !important; gap:8px; margin-top:14px; }
+    #finesse-dialog .touch-row { display:flex; justify-content:center; gap:8px; }
+    #finesse-dialog .touch-row button { flex:1; min-width:44px; min-height:48px; border:1px solid rgba(148,166,202,.24); border-radius:11px; background:#17243a; color:#f2f5ff; font-weight:700; touch-action:none; }
+    #finesse-dialog .touch-row button:active { background:#29405f; }
+    #finesse-dialog .touch-row .touch-drop { flex:2; background:#214c61; }
+    #finesse-touch-control-slot { margin-top:14px; }
     .finesse-status { min-height:50px; margin:14px 0 0; padding:12px 14px; border-radius:10px; background:rgba(105,232,243,.08); color:#cceff3; line-height:1.5; }
     .finesse-status[data-state="passed"] { background:rgba(75,190,139,.12); color:#b9f3d8; }
     .finesse-status[data-state="failed"] { background:rgba(238,151,110,.1); color:#ffd4c3; }
@@ -157,18 +158,8 @@ function mount(): void {
       <div class="finesse-workspace">
         <div>
           <div class="finesse-board-wrap"><canvas id="finesse-board" width="300" height="600" role="img" aria-label="Tetris board showing the active piece, landing shadow and target placement"></canvas></div>
-          <div class="finesse-controls" aria-label="Touch controls">
-            <div class="finesse-control-row">
-              <button type="button" data-finesse-control="left" aria-label="Move left">←</button>
-              <button type="button" data-finesse-control="right" aria-label="Move right">→</button>
-            </div>
-            <div class="finesse-control-row">
-              <button type="button" data-finesse-action="rotate_counter_clockwise" aria-label="Rotate counter-clockwise">↶</button>
-              <button type="button" data-finesse-action="rotate_clockwise" aria-label="Rotate clockwise">↷</button>
-              <button type="button" data-finesse-action="hard_drop" class="finesse-drop">HARD DROP ↓</button>
-            </div>
-          </div>
-          <p class="finesse-note">Keyboard: ← / → move · Z counter-clockwise · X or ↑ clockwise · Space hard drop.</p>
+          <div id="finesse-touch-control-slot" aria-label="Gameplay touch controls"></div>
+          <p class="finesse-note">Use the same touch controls as a normal game, or the keyboard: ← / → move · ↓ soft drop · Z counter-clockwise · X or ↑ clockwise · Space hard drop · C hold.</p>
         </div>
         <div class="finesse-side">
           <div class="finesse-info-card"><strong>YOUR TARGET</strong><p>Match the outlined T-piece landing. The board is open, so focus on the movement and rotation sequence.</p></div>
@@ -198,10 +189,13 @@ function mount(): void {
   const retryButton = dialog.querySelector<HTMLButtonElement>("#finesse-retry");
   const openButton = launcher.querySelector<HTMLButtonElement>("#finesse-open");
   const closeButton = dialog.querySelector<HTMLButtonElement>("#finesse-close");
-  if (!canvas || !context || !status || !observed || !historyElement || !referenceList || !launchHistory || !startButton || !retryButton || !openButton || !closeButton) {
+  const touchControlSlot = dialog.querySelector<HTMLElement>("#finesse-touch-control-slot");
+  const gameplayTouchControls = document.querySelector<HTMLElement>(".controls-section .touch-controls");
+  if (!canvas || !context || !status || !observed || !historyElement || !referenceList || !launchHistory || !startButton || !retryButton || !openButton || !closeButton || !touchControlSlot || !gameplayTouchControls) {
     throw new Error("Finesse training UI could not be mounted");
   }
 
+  let touchControlsPlaceholder: Comment | null = null;
   canvas.tabIndex = 0;
 
   let challenge: FinesseChallenge | null = null;
@@ -214,7 +208,7 @@ function mount(): void {
   let actualActions: string[] = [];
   let pending = new Map<number, PendingInput[]>();
   let heldKeys = new Set<string>();
-  let touchPointers = new Map<number, string>();
+  let touchPointers = new Map<number, { control: "left" | "right" | "soft_drop"; startTick: number }>();
   let history = readHistory();
 
   function renderHistory(): void {
@@ -274,9 +268,8 @@ function mount(): void {
     }
   }
 
-  function queueInput(input: PendingInput): void {
-    if (!active || locked || !simulation || simulation.status !== "active") return;
-    const tick = simulation.nextTick;
+  function queueInput(input: PendingInput, tick = simulation?.nextTick): void {
+    if (!active || locked || !simulation || simulation.status !== "active" || tick === undefined) return;
     const events = pending.get(tick) ?? [];
     events.push(input);
     pending.set(tick, events);
@@ -372,6 +365,11 @@ function mount(): void {
       launchHistory.textContent = "PAUSE OR FINISH THE ACTIVE GAME FIRST. Finesse practice runs separately so it cannot receive the same inputs as a Sprint.";
       return;
     }
+    if (!touchControlsPlaceholder && gameplayTouchControls.parentNode) {
+      touchControlsPlaceholder = document.createComment("UTetris gameplay touch controls return here after training");
+      gameplayTouchControls.parentNode.insertBefore(touchControlsPlaceholder, gameplayTouchControls);
+    }
+    touchControlSlot.append(gameplayTouchControls);
     renderHistory();
     if (!dialog.open) dialog.showModal();
     resetChallenge();
@@ -385,6 +383,10 @@ function mount(): void {
     touchPointers.clear();
     pending.clear();
     if (dialog.open) dialog.close();
+    if (touchControlsPlaceholder?.parentNode) {
+      touchControlsPlaceholder.replaceWith(gameplayTouchControls);
+      touchControlsPlaceholder = null;
+    }
   }
 
   function stopMainGameKeyboard(event: KeyboardEvent): boolean {
@@ -433,40 +435,73 @@ function mount(): void {
     heldKeys.clear();
   });
 
-  for (const button of dialog.querySelectorAll<HTMLButtonElement>("[data-finesse-control]")) {
-    const control = button.dataset.finesseControl;
-    if (control !== "left" && control !== "right") continue;
-    button.addEventListener("pointerdown", (event) => {
-      event.preventDefault();
-      button.setPointerCapture(event.pointerId);
-      if (!active || locked) return;
-      touchPointers.set(event.pointerId, control);
-      const input: PendingInput = { type: "key_down", control };
-      queueInput(input);
-      actualActions.push(control === "left" ? "Move left" : "Move right");
-    });
-    const release = (event: PointerEvent) => {
-      const held = touchPointers.get(event.pointerId);
-      if (!held) return;
-      touchPointers.delete(event.pointerId);
-      queueInput({ type: "key_up", control: held });
-    };
-    button.addEventListener("pointerup", release);
-    button.addEventListener("pointercancel", release);
-    button.addEventListener("lostpointercapture", release);
+  function finesseTouchButton(event: Event): HTMLButtonElement | null {
+    if (!dialog.open || !(event.target instanceof Element)) return null;
+    const button = event.target.closest<HTMLButtonElement>(".touch-controls button[data-control], .touch-controls button[data-action]");
+    return button && gameplayTouchControls.contains(button) ? button : null;
   }
 
-  for (const button of dialog.querySelectorAll<HTMLButtonElement>("[data-finesse-action]")) {
-    button.addEventListener("click", () => {
-      if (!active || locked) return;
-      const action = button.dataset.finesseAction;
-      if (action !== "rotate_clockwise" && action !== "rotate_counter_clockwise" && action !== "hard_drop") return;
-      const input: PendingInput = { type: "press", action };
-      queueInput(input);
+  // The real gameplay touch panel is moved into the modal while this lesson is
+  // open. Capture its events before main.ts can enqueue them into the Sprint.
+  window.addEventListener("pointerdown", (event) => {
+    const button = finesseTouchButton(event);
+    const control = button?.dataset.control;
+    if (control !== "left" && control !== "right" && control !== "soft_drop") return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    if (!active || locked || !simulation) return;
+    button!.setPointerCapture(event.pointerId);
+    const startTick = simulation.nextTick;
+    touchPointers.set(event.pointerId, { control, startTick });
+    const input: PendingInput = { type: "key_down", control };
+    queueInput(input, startTick);
+    const label = actionLabel(input);
+    if (label) actualActions.push(label);
+  }, true);
+
+  const releaseTouchControl = (event: PointerEvent) => {
+    const held = touchPointers.get(event.pointerId);
+    if (!held) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    touchPointers.delete(event.pointerId);
+    if (!active || locked || !simulation) return;
+    const releaseTick = held.control === "soft_drop" &&
+      simulation.nextTick < controlTapReleaseTick(held.startTick, held.control)
+      ? controlTapReleaseTick(held.startTick, held.control)
+      : simulation.nextTick;
+    queueInput({ type: "key_up", control: held.control }, releaseTick);
+  };
+  window.addEventListener("pointerup", releaseTouchControl, true);
+  window.addEventListener("pointercancel", releaseTouchControl, true);
+  window.addEventListener("lostpointercapture", releaseTouchControl, true);
+
+  window.addEventListener("click", (event) => {
+    const button = finesseTouchButton(event);
+    if (!button) return;
+    const control = button.dataset.control;
+    const action = button.dataset.action;
+    if (control === "left" || control === "right" || control === "soft_drop") {
+      event.stopImmediatePropagation();
+      if (event.detail !== 0 || !active || locked || !simulation) return;
+      event.preventDefault();
+      const tick = simulation.nextTick;
+      const input: PendingInput = { type: "key_down", control };
+      queueInput(input, tick);
+      queueInput({ type: "key_up", control }, controlTapReleaseTick(tick, control));
       const label = actionLabel(input);
       if (label) actualActions.push(label);
-    });
-  }
+      return;
+    }
+    if (action !== "hard_drop" && action !== "hold" && action !== "rotate_clockwise" && action !== "rotate_counter_clockwise") return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    if (!active || locked) return;
+    const input: PendingInput = { type: "press", action };
+    queueInput(input);
+    const label = actionLabel(input);
+    if (label) actualActions.push(label);
+  }, true);
 
   openButton.addEventListener("click", openLesson);
   startButton.addEventListener("click", resetChallenge);
