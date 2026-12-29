@@ -6,6 +6,7 @@ import {
 } from "../../../packages/sim-core/src/simulation.ts";
 import { pieceCells } from "../../../packages/sim-core/src/pieces.ts";
 import {
+  controlTapReleaseTick,
   keyboardDownInput,
   keyboardUpInput,
   stampPendingEvents,
