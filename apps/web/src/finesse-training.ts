@@ -156,7 +156,7 @@ function mount(): void {
   launcher.innerHTML = `
     <div class="replay-inspector-heading">
       <div><div class="eyebrow">BUILD CLEAN INPUT HABITS</div><h2 id="finesse-launch-title">Finesse Foundations</h2></div>
-      <span class="controls-note">LESSONS 01–02 · OPEN FIELD</span>
+      <span class="controls-note">LESSONS 01–08 · ALL SEVEN PIECES</span>
     </div>
     <p class="finesse-launch-copy">Practise a repeatable piece placement using UTetris's actual SRS and DAS/ARR simulation. Match the exact target, then review the inputs you used. This lesson teaches accuracy, not a speed score.</p>
     <button id="finesse-open" class="primary-button finesse-open" type="button">OPEN FINESSE TRAINING</button>
@@ -365,9 +365,7 @@ function mount(): void {
     lessonLabel.textContent = challenge.lessonLabel;
     lessonTitle.textContent = challenge.title;
     lessonDescription.textContent = challenge.description;
-    targetDescription.textContent = challenge.version === "open-field-t-mirror-v1"
-      ? "The target mirrors Lesson 01. Focus on counter-clockwise rotation and leftward movement."
-      : "The board is open, so focus on the movement and rotation sequence.";
+    targetDescription.textContent = `Match the outlined ${challenge.targetPose.type}-piece landing. Follow the reference route, then hard drop.`;
     referenceList.replaceChildren(...challenge.referenceActions.map((action) => {
       const item = document.createElement("li");
       item.textContent = action;
