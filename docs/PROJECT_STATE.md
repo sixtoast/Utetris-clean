@@ -1318,3 +1318,10 @@ The regression and CSS correction are committed but remain unexecuted. No runtim
 - **Preview status:** Vercel's latest READY preview for this branch is commit `ba5e718daf606ce2514cd01026f44d4d1ccbfac9`, which predates the fixed-bottom dock and latest keyboard correction. The exact reviewed head has a Vercel failure status due to the free build-rate limit. Do not present the older preview as containing the current changes.
 - **Review state:** PR #26 has no outstanding inline review threads. It remains unmerged; no production deployment or physical iPhone Safari validation is claimed.
 - **Next Finesse action:** obtain an approved no-cost execution path for the focused unit test, production build and Playwright E2E on the exact head. Do not expand the lesson set until this first lesson is validated. Downstack remains a separate, incomplete workstream.
+
+
+## 2026-12-29 — Finesse keyboard E2E initial focus correction
+
+Static browser-behaviour review found that `dialog.showModal()` moves focus into the modal, normally to its first focusable element. In this lesson that is the Close button, so the keyboard E2E's first Space press could activate Close rather than send a hard-drop input to the simulation. The test now explicitly focuses the focusable lesson canvas before its first gameplay key. The later Retry/Enter native-button activation and return-to-board handoff remain covered.
+
+This corrects the test's initial focus assumption; it is not a runtime test result. The updated Playwright test remains unexecuted pending an approved no-cost runner. No gameplay source change was needed.
