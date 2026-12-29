@@ -1,3 +1,13 @@
+## 2026-12-29 — Finesse curriculum expansion and GitHub Actions validation
+
+- Owner has explicitly scoped this conversation to Finesse. The Finesse branch remains isolated from Downstack and other training workstreams.
+- GitHub Actions is the sole repository CI provider. .github/workflows/ci.yml runs simulation/web-input tests, production build and Chromium E2E for pull requests to main, pushes to main, and manual dispatch. .circleci/config.yml is removed from the Finesse branch.
+- Exact CI migration head 816b7b6c4a1df830b93484abb02459d26d00ffdd passed GitHub Actions [run #452](https://github.com/sixtoast/Utetris-clean/actions/runs/52418563327): dependency installation, simulation/web-input tests, browser build and Chromium E2E all completed successfully.
+- Since that run, the Finesse curriculum has expanded from two mirrored T-piece lessons to eight guided lessons covering all seven tetrominoes. New unit coverage executes every reference route through canonical sim-core and checks exact four-cell locks; keyboard E2E now checks navigation through all eight lessons.
+- Expanded curriculum exact-head validation is pending. Do not reuse run #452 as evidence for the newer source changes.
+- PR [#26](https://github.com/sixtoast/Utetris-clean/pull/26) remains draft/open/unmerged. No merge or deployment has been authorised. Physical iPhone Safari validation remains outstanding.
+- No Downstack source, shared simulation/input code, replay-review code, paid service or dependency was changed in this Finesse increment.
+
 ## 2026-12-29 — CI platform standardised on GitHub Actions
 
 - Owner explicitly changed the project CI preference from CircleCI to GitHub Actions.
