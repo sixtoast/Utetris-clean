@@ -85,6 +85,24 @@ test("does not claim a different garbage opening when the follow-up uses the sam
   assert.match(insight.nextStep, /Do not assume the route switches/);
 });
 
+test("does not describe an earlier clear as a later hole switch", () => {
+  const insight = describeDownstackRecoveryRoute({
+    pieces: ["T", "T", "T"],
+    placementsToFirstGarbageClear: 1,
+    peakMaxHeightIncrease: 0,
+    finalMaxHeightDelta: 0,
+    coveredOpening: {
+      holeColumn: 4,
+      coverBlocks: 1,
+      coverRemovedAtPlacement: 1,
+      garbageRowClearedAtPlacement: 2,
+    },
+    subsequentGarbageClear: { holeColumn: 8, placement: 1 },
+  });
+  assert.equal(insight.title, "Clear the cover to reach its original garbage opening");
+  assert.doesNotMatch(insight.explanation, /different original hole/);
+});
+
 test("describes each route stage by original garbage progress, not just line clears", () => {
   assert.equal(
     describeDownstackRouteStage({

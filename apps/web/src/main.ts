@@ -1654,7 +1654,8 @@ function renderCheeseDownstackCoaching(
       ? comparison?.residueTraces.find(trace =>
           trace.initialGarbageRow > coveredTrace.initialGarbageRow &&
           trace.holeColumn !== coveredTrace.holeColumn &&
-          trace.garbageRowClearedAtPlacement !== null,
+          trace.garbageRowClearedAtPlacement !== null &&
+          trace.garbageRowClearedAtPlacement > coveredTrace.garbageRowClearedAtPlacement!,
         )
       : undefined;
     const insight = describeDownstackRecoveryRoute({

@@ -125,7 +125,8 @@ export function describeDownstackRecoveryRoute(
   if (summary.coveredOpening) {
     const opening = summary.coveredOpening;
     const followUp = summary.subsequentGarbageClear &&
-      summary.subsequentGarbageClear.holeColumn !== opening.holeColumn
+      summary.subsequentGarbageClear.holeColumn !== opening.holeColumn &&
+      summary.subsequentGarbageClear.placement > opening.garbageRowClearedAtPlacement
       ? summary.subsequentGarbageClear
       : undefined;
     return {
