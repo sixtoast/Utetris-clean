@@ -568,3 +568,13 @@ This corrects the test's initial focus assumption; it is not a runtime test resu
 - Group movement patterns progressively rather than presenting a large memorisation table. A single pass is not mastery; no score or global-optimality claim.
 - No external code/media/dependencies copied. Research limitations and licence caveats are recorded in the research document.
 - Current PR #26 head before this research documentation: `a0702d50551728ba83fef086fe5eeface5686f40`. PR remains draft/open. Current-head validation remains unavailable: no accepted CircleCI result, no GitHub Actions run counted, Vercel check blocked by free build-rate limit. No merge, deployment or physical-device validation.
+
+
+## 2026-12-29 — Finesse research expansion 2
+
+- Expanded [`docs/FINESSE_GUIDE_RESEARCH.md`](./FINESSE_GUIDE_RESEARCH.md) with the tetris-io practice-pack system, Tetresse, WinterNebs' TETRIS-FAQ, TETR.IO mechanics and handling, FOUR SRS kick visuals, a deterministic DAS/ARR engineering spec, and adjacent learning/transfer research.
+- New design finding: separate exact correct placement, consistent technique and proven minimum-input finesse. A correct non-minimal placement must not be marked as an incorrect placement.
+- New drill-design evidence: repeat missed drills, progressive/requested hints, first-try/assisted/no-hint tracking, deterministic mirrored cases and mixed transfer practice are promising patterns from existing practice tools; they remain product hypotheses until tested with UTetris players.
+- Audited UTetris source: 240 Hz; immediate movement on fresh horizontal key-down; DAS 40 ticks (~166.7 ms); ARR 8 ticks (~33.3 ms); opposite-direction fallback after release starts a fresh DAS without immediate movement. External TETR.IO/Jstris handling recommendations are not portable.
+- Next test matrix must include DAS/ARR deadlines, release/reversal cases, mirrored seeded drills and canonical exact-cell verification. Minimum-input labels additionally require explicit cost and complete search.
+- No external code, diagrams, assets, dependencies or paid services copied/added. No player study or external trainer execution claimed.
