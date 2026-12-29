@@ -101,7 +101,7 @@ test("describes each route stage by original garbage progress, not just line cle
       garbageRowsCleared: 1,
       remainingGarbageRows: 1,
     }),
-    "The T clears 1 original garbage row across 1 line. 1 original garbage row remain.",
+    "The T clears 1 original garbage row across 1 line. 1 original garbage row remains.",
   );
   assert.equal(
     describeDownstackRouteStage({
@@ -110,7 +110,7 @@ test("describes each route stage by original garbage progress, not just line cle
       garbageRowsCleared: 0,
       remainingGarbageRows: 1,
     }),
-    "The I locks without clearing a line. 1 original garbage row remain.",
+    "The I locks without clearing a line. 1 original garbage row remains.",
   );
 });
 
