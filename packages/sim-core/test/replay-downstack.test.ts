@@ -1838,6 +1838,42 @@ test("returns distinct downstack routes with factual side-by-side comparisons", 
   assert.equal(measuredAlternative.finalAggregateHeightDelta, 4);
   assert.equal(measuredCoverContinuation.finalHoles, 1);
   assert.equal(measuredAlternative.finalHoles, 2);
+
+  // The two geometric continuations must both be executable from the exact
+  // same active piece and T -> O -> I queue in the canonical tick engine.
+  const executionBase = createCheeseSimulation(seed, 1);
+  const executionStart: SimulationState = {
+    ...executionBase,
+    board,
+    garbageMask,
+    activePiece: createSpawnState("T"),
+    queue: {
+      ...executionBase.queue,
+      pending: ["O", "I", ...executionBase.queue.pending.slice(2)] as typeof executionBase.queue.pending,
+    },
+    garbageRowsTarget: 2,
+    garbageRowsCleared: 0,
+    garbageCellsCleared: 0,
+  };
+  const firstCanonical = executeDownstackRouteWithSimulation(executionStart, horizon.routes[0]!);
+  const secondCanonical = executeDownstackRouteWithSimulation(executionStart, horizon.routes[1]!);
+  if (firstCanonical.status !== "executable") assert.fail(firstCanonical.reason);
+  if (secondCanonical.status !== "executable") assert.fail(secondCanonical.reason);
+  for (const [execution, route] of [
+    [firstCanonical, horizon.routes[0]!],
+    [secondCanonical, horizon.routes[1]!],
+  ] as const) {
+    assert.equal(execution.finalState.piecesLocked, 3);
+    assert.equal(execution.finalState.garbageRowsCleared, 1);
+    assert.deepEqual(Array.from(execution.finalState.board), route[2]!.board);
+    assert.deepEqual(Array.from(execution.finalState.garbageMask!), route[2]!.garbageMask);
+  }
+  assert.notDeepEqual(
+    Array.from(firstCanonical.finalState.board),
+    Array.from(secondCanonical.finalState.board),
+    "the measured terminal alternatives must remain distinct after canonical execution",
+  );
+
   console.log("KNOWN-HORIZON-COMPARISON", JSON.stringify({
     routeCount: horizon.routes.length,
     searchComplete: horizon.searchComplete,

@@ -1,3 +1,10 @@
+## 2026-12-29 — canonical downstack route comparison
+
+- [x] Extend the same-start/same-queue T → O → I comparison to execute two distinct full-preview alternatives through the canonical tick engine.
+- [x] Assert each route's three locks, original-garbage clear count, exact terminal board and garbage provenance; assert the final boards remain distinct.
+- [ ] Validate the new regression on the exact current head with GitHub Actions simulation/web-input tests, production build and Chromium E2E.
+- [ ] Continue varied human Cheese replay review and physical iPhone Safari validation. Downstack remains incomplete.
+
 ## 2026-12-29 — CI platform migration
 
 - [x] Standardise the repository on GitHub Actions via `.github/workflows/ci.yml`.

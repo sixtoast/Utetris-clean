@@ -1,3 +1,10 @@
+## 2026-12-29 — canonical tick execution added to route comparison
+
+- Extended the deterministic same-board/same-queue T → O → I temporary-cover regression to execute both measured three-placement alternatives from the same active-T simulation state through the canonical tick engine.
+- The test checks three locks, one original-garbage row cleared, exact terminal board and garbage provenance for both alternatives, and that the terminal boards remain distinct.
+- Exact-head GitHub Actions validation is pending; do not claim this new regression passed until the current branch head completes simulation tests, browser build and Chromium E2E.
+- PR #25 remains draft/open/unmerged. PR #26's previous exact head passed run #450 (564 simulation, 91 web-input, 14 adapter tests, build and 61/61 E2E); its CI migration commit is separately awaiting exact-head validation. No merge or deployment.
+
 ## 2026-12-29 — CI platform standardised on GitHub Actions
 
 - Owner explicitly changed the project CI preference from CircleCI to GitHub Actions.

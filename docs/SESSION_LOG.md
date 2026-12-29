@@ -1,3 +1,11 @@
+## 2026-12-29 — canonical execution for downstack route alternatives
+
+- Read the current `AGENTS.md`, project state, task list and downstack analysis plan; continued on the existing `feat/visual-first-replay-review` branch and PR #25.
+- The same-board/same-queue T → O → I test previously compared geometric terminal outcomes but did not prove both alternatives were executable under UTetris gravity, input handling, lock delay and canonical line-clear transitions.
+- Added canonical tick-engine execution for the first two distinct full-preview route witnesses from one identical active-T state and O → I queue. Assertions require three locks, one original-garbage clear, exact terminal board/provenance, and distinct final boards.
+- Exact-head GitHub Actions validation is pending. The test is authored, not yet validated. No runtime gameplay code changed in this increment.
+- CI platform migration is complete in the PR #25 branch and has been ported to PR #26; each branch's new head must pass its own GitHub Actions run. No merge or deployment. Downstack remains incomplete.
+
 ## 2026-12-29 — owner switches CI to GitHub Actions
 
 - Owner explicitly requested GitHub Actions instead of CircleCI.

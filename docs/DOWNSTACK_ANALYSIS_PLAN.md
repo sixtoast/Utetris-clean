@@ -1,3 +1,10 @@
+## 2026-12-29 — canonical execution of same-queue route alternatives
+
+- Extended the same-start/same-board T → O → I temporary-cover comparison to execute its first two distinct full-preview witnesses through `executeDownstackRouteWithSimulation`.
+- Both alternatives now start from one identical active-T simulation state and identical O → I queue, and must lock all three pieces, clear the same original-garbage row, and reproduce their exact geometric terminal board and garbage provenance through canonical gravity, input, lock and line-clear ticks.
+- The test asserts the two terminal boards remain distinct after canonical execution. The comparison still reports factual per-route measurements, not a universal best-route grade.
+- Exact-head GitHub Actions validation is pending. This proves these two synthetic witnesses are tick-executable if the test passes; it does not complete downstack coaching or replace varied human replay review and physical iPhone Safari validation.
+
 ## 2026-12-29 — route-level covered-opening recovery
 
 A new deterministic route fixture is intended to prove a recovery sequence that the earlier residue tracker alone could not establish:
