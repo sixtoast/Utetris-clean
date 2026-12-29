@@ -1,3 +1,12 @@
+## 2026-12-29 — CI platform standardised on GitHub Actions
+
+- Owner explicitly changed the project CI preference from CircleCI to GitHub Actions.
+- `.github/workflows/ci.yml` is the canonical validation workflow. It runs simulation/web-input tests, the browser production build and Chromium E2E on pull requests to `main` and pushes to `main`; a manual `workflow_dispatch` trigger is available.
+- Removed the obsolete `.circleci/config.yml` from this branch so it cannot reintroduce a competing CircleCI pipeline.
+- Exact PR #26 head `55d071696cf64b1edc3b9fb026b0b30c8039357a` passed GitHub Actions run [#450](https://github.com/sixtoast/Utetris-clean/actions/runs/52417613507): 564 simulation tests, 91 web-input tests, 14 adapter tests, Vite production build and 61/61 Chromium E2E.
+- PR #26 remains draft/open/unmerged. The latest source validation does not include the CI migration commit below; validate that new exact head before treating the branch as ready.
+- No production deployment or merge is authorised by this CI change. Downstack coaching remains incomplete.
+
 ## Research update — 2026-12-29 (FOUR reference audit)
 
 - Full visible FOUR catalogue audit documented in [docs/FOUR_REFERENCE_RESEARCH.md](./FOUR_REFERENCE_RESEARCH.md): 60 topic pages plus the About page (61 linked pages in total), spanning openers, mid-game methods, finesse, stacking, perfect clears, SRS, Tetris Effect and miscellaneous topics.

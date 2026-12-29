@@ -1,3 +1,12 @@
+## 2026-12-29 — CI platform migration
+
+- [x] Standardise the repository on GitHub Actions via `.github/workflows/ci.yml`.
+- [x] Add a manual `workflow_dispatch` trigger while preserving pull-request and main-branch push validation.
+- [x] Remove the obsolete `.circleci/config.yml` configuration from the Finesse branch.
+- [x] Confirm exact PR #26 head run #450 passed 564 simulation, 91 web-input, 14 adapter tests, production build and 61/61 Chromium E2E.
+- [ ] Validate the CI migration commit on this branch with a new exact-head GitHub Actions run.
+- [ ] Continue Finesse only within the explicitly authorised isolated workstream; do not imply Downstack is complete.
+
 ## 2026-12-27 — mobile post-run fix merged; Cloudflare production deployed
 
 - [x] Merge PR [#21](https://github.com/sixtoast/Utetris-clean/pull/21) after explicit owner approval; merge commit `55c5ded13a0366823ce54004fa3c416ec0ba71e0`.

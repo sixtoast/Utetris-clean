@@ -1,3 +1,10 @@
+## 2026-12-29 — owner switches CI to GitHub Actions (Finesse branch)
+
+- Owner explicitly requested GitHub Actions instead of CircleCI.
+- Mirrored the CI migration on `feat/finesse-foundations`: added `workflow_dispatch`, documented GitHub Actions as the sole CI provider, and removed `.circleci/config.yml`.
+- Before this migration, exact PR #26 head `55d071696cf64b1edc3b9fb026b0b30c8039357a` passed GitHub Actions run #450: 564 simulation tests, 91 web-input tests, 14 adapter tests, production build and 61/61 Chromium E2E.
+- The migration itself is a new commit and requires its own exact-head validation. No gameplay code changed in this CI migration. No merge, deployment or physical-device validation is claimed.
+
 ## 2026-12-27 — PR #21 merged; Cloudflare Pages production release succeeded
 
 **Repository:** `sixtoast/Utetris-clean`  
