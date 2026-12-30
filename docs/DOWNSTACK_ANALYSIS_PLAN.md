@@ -1,3 +1,20 @@
+## 2026-12-30 — expanded real-player audit result
+
+The audit now uses the production cap of 32 evenly distributed confirmed lock positions per replay, or all confirmed positions when fewer are available. Exact source head `2d5477cf323a06f3e44ab684c19704de6ce22408` passed GitHub Actions run #454 (580 simulation, 98 web-input and 14 adapter tests; browser build; 65/65 Chromium E2E).
+
+| Replay | Confirmed locks | Sampled | Immediate clear | Two-piece setup | Three-piece recovery | Multi-piece route found | Bounded no-route | Covered opening |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| 10L | 307 | 32 | 1 | 0 | 0 | 0 | 30 | 0 |
+| 18L | 14 | 14 | 7 | 2 | 0 | 1 | 4 | 0 |
+| 100L | 91 | 32 | 1 | 0 | 0 | 0 | 30 | 0 |
+| **Total** | **412** | **78** | **9** | **2** | **0** | **1** | **64** | **0** |
+
+Placement-impact samples were 31/32, 13/14 and 31/32; primary witness positions were 1, 9 and 1. The 18L replay contains the only found multi-piece route in this corpus. Search-bounded no-route outcomes are not proofs of impossibility. Zero covered openings in these 78 sampled positions does not establish that covered openings never occur; the synthetic covered-opening fixture remains a separate constructed correctness example.
+
+The three replay executions also verified their recorded terminal results: 10L 307 locks/116 lines/7 garbage rows cleared; 18L 14 locks/5 lines/3 garbage rows; 100L 91 locks/32 lines/3 garbage rows before hidden-row top-out (not a completed 100L clear).
+
+Next evidence gate: manually inspect the 18L route from exact captured state through each intermediate board and garbage-provenance transition, and review the explanation for player usefulness. Then add more varied human replays. Physical iPhone Safari validation and broader human review remain outstanding. Downstack coaching is not complete.
+
 ## 2026-12-29 — canonical execution of same-queue route alternatives
 
 - Extended the same-start/same-board T → O → I temporary-cover comparison to execute its first two distinct full-preview witnesses through `executeDownstackRouteWithSimulation`.
