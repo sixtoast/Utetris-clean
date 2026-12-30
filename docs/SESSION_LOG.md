@@ -1,3 +1,16 @@
+## 2026-12-30 — expanded real-player audit validated on exact source head
+
+- Read `AGENTS.md`, current project state, task tracker, session log and `docs/DOWNSTACK_ANALYSIS_PLAN.md`; continued on `feat/visual-first-replay-review` and PR #25. PR #25 is still open/draft/unmerged with head `2d5477cf323a06f3e44ab684c19704de6ce22408`.
+- GitHub Actions run [#454](https://github.com/sixtoast/Utetris-clean/actions/runs/52560764566) completed successfully for the PR merge checkout containing that exact head. Logs show 580/580 simulation tests, 98/98 web-input tests, 14/14 Blockfish-adapter tests, successful production browser build and 65/65 Chromium E2E. E2E included all three real-player review flows and mobile 10L/18L/100L result export/retry touch journeys. This is Chromium evidence, not physical iPhone testing.
+- Canonical replay verification:
+  - 10L: 213,858 duration ticks, 116 lines, 307 locks, 7 original garbage rows/63 garbage cells cleared, hidden-row top-out.
+  - 18L: 7,740 duration ticks, 5 lines, 14 locks, 3 original garbage rows/27 garbage cells cleared, hidden-row top-out.
+  - 100L: 66,347 duration ticks, 32 lines, 91 locks, 3 original garbage rows/27 garbage cells cleared, hidden-row top-out. This is not a completed 100-line clear.
+- Expanded audit sampled 32 10L positions, all 14 18L confirmed positions, and 32 100L positions (78 total). Immediate clear positions: 1/32, 7/14, 1/32. Two-piece setup: 0, 2, 0. Three-piece recovery: 0, 0, 0. Multi-piece route found: 0, 1, 0. Multi-piece searches bounded without route: 30, 4, 30. Covered openings: 0/78. Placement-impact samples: 31, 13, 31. Primary witness positions: 1, 9, 1.
+- Interpretation: the 18L replay contains the only found multi-piece route in this small corpus. A bounded search that finds no route does not prove no route exists. No covered opening appeared in these sampled positions; this is not evidence that covered openings never occur.
+- No runtime code changed in this increment. Updated durable evidence records. No merge, deployment or physical iPhone Safari test. Downstack remains incomplete.
+- Next: inspect the 18L route's exact starting board, known queue, every intermediate canonical board and explanation. Human-review it before treating it as a useful lesson; then broaden the human replay corpus and complete device validation.
+
 ## 2026-12-29 — canonical execution for downstack route alternatives
 
 - Read the current `AGENTS.md`, project state, task list and downstack analysis plan; continued on the existing `feat/visual-first-replay-review` branch and PR #25.
