@@ -1,3 +1,13 @@
+## 2026-12-30 — expanded real-player downstack audit and exact-head validation
+
+- Source head: `2d5477cf323a06f3e44ab684c19704de6ce22408`, PR #25 head confirmed unchanged.
+- GitHub Actions run [#454](https://github.com/sixtoast/Utetris-clean/actions/runs/52560764566) passed on the PR merge checkout containing that exact head: 580 simulation tests, 98 web-input tests, 14 Blockfish-adapter tests, production browser build and 65/65 Chromium E2E. Blockfish benchmark run #? and adapter smoke run #? also passed; retain their concrete run IDs in the session record when available. (The main CI job itself is run ID 52560764566.)
+- Canonical simulation verified all three supplied replays: 10L 307 locks/116 lines/7 original garbage rows; 18L 14 locks/5 lines/3 original garbage rows; 100L 91 locks/32 lines/3 original garbage rows before hidden-row top-out. The 100L replay did not complete a 100-line clear.
+- Expanded downstack audit sampled 32 positions in 10L, all 14 confirmed positions in 18L, and 32 in 100L (78 total). Immediate-clear opportunities: 1/32, 7/14, 1/32. Two-piece setup positions: 0, 2, 0. Three-piece recovery positions: 0, 0, 0. Multi-piece route found: 0, 1, 0. Bounded searches without a route: 30, 4, 30. Covered openings: 0/78. Placement-impact samples: 31, 13, 31. Primary witness positions: 1, 9, 1.
+- The 18L replay is the only one of these three with a found multi-piece route. The 10L/100L bounded no-route outcomes are not proof of route absence. No covered opening was observed in these finite samples; this does not invalidate the synthetic covered-opening fixture or prove such situations never occur.
+- PR #25 remains draft/open/unmerged. No deployment and no physical iPhone Safari validation. Downstack remains incomplete.
+- Next: inspect and human-review the actual 18L multi-piece witness and its exact board stages; broaden the real-player corpus beyond one replay per target; retain bounded-search caveats; complete physical iPhone Safari review.
+
 ## 2026-12-29 — canonical tick execution added to route comparison
 
 - Extended the deterministic same-board/same-queue T → O → I temporary-cover regression to execute both measured three-placement alternatives from the same active-T simulation state through the canonical tick engine.
