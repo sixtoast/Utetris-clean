@@ -1,3 +1,14 @@
+## 2026-12-30 — expanded real-player audit and exact-head CI
+
+- [x] Expand the real-player audit from 12 to the production sample cap of 32 positions per replay (or all confirmed positions when fewer exist).
+- [x] Verify the three supplied Cheese replays against canonical simulation.
+- [x] Validate exact source head `2d5477cf323a06f3e44ab684c19704de6ce22408` in GitHub Actions run #454: 580 simulation, 98 web-input and 14 adapter tests passed; production browser build passed; Chromium E2E 65/65 passed.
+- [x] Record expanded sample findings: 10L 32 sampled/1 immediate/0 two-piece/0 route; 18L 14 sampled/7 immediate/2 two-piece/1 route; 100L 32 sampled/1 immediate/0 two-piece/0 route. No covered opening in 78 sampled positions.
+- [ ] Human-review the 18L multi-piece witness, including exact starting state, queue, every intermediate board, garbage provenance and whether the explanation teaches a useful repeatable idea.
+- [ ] Add more varied human Cheese replays across targets, queues, stack states and outcomes; keep target strata separate.
+- [ ] Physically validate replay review, route stepping and touch controls on iPhone Safari.
+- [ ] Complete the remaining downstack acceptance review before moving to finesse. Bounded no-route results are not proof of impossibility.
+
 ## 2026-12-29 — canonical downstack route comparison
 
 - [x] Extend the same-start/same-queue T → O → I comparison to execute two distinct full-preview alternatives through the canonical tick engine.
