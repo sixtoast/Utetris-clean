@@ -20,6 +20,17 @@ const realPlayerReplays = [
   },
 ] as const;
 
+function renderAuditBoard(board: ArrayLike<number>, garbageMask: ArrayLike<number>): string[] {
+  return Array.from({ length: 40 }, (_, row) => {
+    const start = row * 10;
+    return Array.from({ length: 10 }, (_, column) => {
+      const index = start + column;
+      if (board[index] !== 1) return ".";
+      return garbageMask[index] === 1 ? "G" : "#";
+    }).join("");
+  });
+}
+
 for (const { target, filename } of realPlayerReplays) {
   test(`replays the owner's ${target} Cheese run through the canonical simulation and matches its recorded result`, () => {
     const replay = JSON.parse(readFileSync(
@@ -115,5 +126,40 @@ for (const { target, filename } of realPlayerReplays) {
     );
 
     console.log(`REAL_PLAYER_${target}_DOWNSTACK_AUDIT ` + JSON.stringify(summary));
+    if (target === "18L") {
+      const witness = opportunities.find(
+        item => item.multiPieceRoute?.status === "found" && item.routeStartState !== null,
+      );
+      if (witness?.multiPieceRoute?.route && witness.routeStartState) {
+        const state = witness.routeStartState;
+        console.log("REAL_PLAYER_18L_DOWNSTACK_ROUTE_WITNESS " + JSON.stringify({
+          tick: witness.tick,
+          precedingLockedPiece: witness.lockedPiece,
+          start: {
+            activePiece: state.activePiece,
+            queue: state.queue.pending,
+            garbageRowsRemaining: Math.max(0, (state.garbageRowsTarget ?? 0) - (state.garbageRowsCleared ?? 0)),
+            board: renderAuditBoard(state.board, state.garbageMask!),
+          },
+          search: {
+            pieces: witness.multiPieceRoute.pieces,
+            nodesExpanded: witness.multiPieceRoute.nodesExpanded,
+            candidatesExamined: witness.multiPieceRoute.candidatesExamined,
+            searchComplete: witness.multiPieceRoute.searchComplete,
+            candidateSamplingLimited: witness.multiPieceRoute.candidateSamplingLimited,
+          },
+          route: witness.multiPieceRoute.route.map(step => ({
+            piece: step.piece,
+            landing: step.landing,
+            inputPath: step.inputPath,
+            linesCleared: step.linesCleared,
+            garbageRowsCleared: step.garbageRowsCleared,
+            garbageRowsFed: step.garbageRowsFed,
+            remainingGarbageRows: step.remainingGarbageRows,
+            board: renderAuditBoard(step.board, step.garbageMask),
+          })),
+        }));
+      }
+    }
   });
 }
