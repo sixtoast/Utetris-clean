@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 
 import { createReplayPlayback, executeReplay, type ReplayRecord } from "../src/replay.ts";
-import { inspectReplayDownstackOpportunities, MAX_REPLAY_DOWNSTACK_SAMPLE } from "../src/replay-downstack.ts";
+import { executeDownstackRouteWithSimulation, inspectReplayDownstackOpportunities, MAX_REPLAY_DOWNSTACK_SAMPLE } from "../src/replay-downstack.ts";
 
 const realPlayerReplays = [
   {
@@ -181,6 +181,23 @@ for (const { target, filename } of realPlayerReplays) {
         };
         const actualFirstLock = captureNextActualLock();
         const actualSecondLock = actualFirstLock.locked ? captureNextActualLock() : null;
+        const firstRouteStep = witness.multiPieceRoute.route[0]!;
+        assert.ok(actualSecondLock?.transition, "the replay must contain the first post-witness O lock");
+        assert.equal(actualSecondLock.transition.piece.type, firstRouteStep.piece);
+        assert.deepEqual(actualSecondLock.transition.piece, firstRouteStep.landing);
+        assert.deepEqual(actualSecondLock.board, renderAuditBoard(firstRouteStep.board, firstRouteStep.garbageMask));
+        const canonicalRoute = executeDownstackRouteWithSimulation(state, witness.multiPieceRoute.route);
+        console.log("REAL_PLAYER_18L_CANONICAL_ROUTE_EXECUTION " + JSON.stringify({
+          status: canonicalRoute.status,
+          ...("reason" in canonicalRoute ? { reason: canonicalRoute.reason } : {}),
+          ticksAdvanced: canonicalRoute.ticksAdvanced,
+          locks: canonicalRoute.frames.flatMap(frame => frame.lockedPiece ? [{
+            piece: frame.lockedPiece,
+            garbageRowsCleared: frame.state.garbageRowsCleared,
+            garbageRowsRemaining: Math.max(0, (frame.state.garbageRowsTarget ?? 0) - (frame.state.garbageRowsCleared ?? 0)),
+            board: renderAuditBoard(frame.state.board, frame.state.garbageMask!),
+          }] : []),
+        }));
         console.log("REAL_PLAYER_18L_ACTUAL_CONTINUATION " + JSON.stringify({
           fromTick: actualPlayback.processedTicks,
           first: actualFirstLock,
