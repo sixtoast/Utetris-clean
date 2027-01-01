@@ -1,3 +1,13 @@
+## 2027-01-02 — 18L route witness: actual first placement and canonical follow-up pending
+
+The 18L route witness at tick 5,502 begins with O active and proposes O at (x=5,y=21), followed by T at orientation 3, x=3, y=22. The bounded geometric search expanded 69 nodes and 825 candidates but did not complete and sampling was limited.
+
+The actual replay comparison must account for the seek boundary: the L lock reported at tick 5,502 is the preceding lock, not a new post-capture placement. The next actual lock is O at (x=5,y=21), and its resulting board matches the route's first O step. This confirms the first setup placement against real play; it does not yet confirm the T follow-up.
+
+A new regression assertion checks the actual O landing and board. A diagnostic now runs the entire geometric route from the captured replay state through the canonical tick engine, including gravity, input, lock delay, line clears and garbage provenance. Source commit `9e647e207c93d0fe987a20348b89091a940572ca` is pending exact-head GitHub Actions validation; the canonical execution result must be inspected before treating the route as a reliable counterfactual.
+
+The route is not proven optimal. Human review, a broader varied replay corpus and physical iPhone Safari validation remain outstanding. Downstack coaching is not complete.
+
 ## 2026-12-30 — expanded real-player audit result
 
 The audit now uses the production cap of 32 evenly distributed confirmed lock positions per replay, or all confirmed positions when fewer are available. Exact source head `2d5477cf323a06f3e44ab684c19704de6ce22408` passed GitHub Actions run #454 (580 simulation, 98 web-input and 14 adapter tests; browser build; 65/65 Chromium E2E).
