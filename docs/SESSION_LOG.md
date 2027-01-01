@@ -1,3 +1,13 @@
+## 2027-01-02 — 18L route witness compared with actual play
+
+- Read `AGENTS.md`, current project state, task tracker, session log and downstack analysis plan; continued on `feat/visual-first-replay-review` and PR #25.
+- PR #25 remains open/draft/unmerged. Its code head `0f6294a05414c0adf40a4d2410c9225d81fdafce` passed GitHub Actions main CI [#53212467584](https://github.com/sixtoast/Utetris-clean/actions/runs/53212467584), including simulation/web-input tests, production browser build and 65/65 Chromium E2E. Blockfish benchmark #53212467694 and adapter smoke #53212467667 passed.
+- Inspected `REAL_PLAYER_18L_DOWNSTACK_ROUTE_WITNESS` and `REAL_PLAYER_18L_ACTUAL_CONTINUATION` logs. At tick 5,502, the L transition is the preceding lock at the seek boundary, not a new placement after the captured state. The next actual lock is O at (x=5,y=21); its landing and board match the route's first O step exactly. No original garbage is cleared by this setup placement, matching the route witness.
+- The route's second T placement and full canonical execution were not yet established. The search remains incomplete (69 nodes, 825 candidates, candidate sampling limited), so no optimality claim is justified.
+- Added an exact actual-O landing/board assertion and a diagnostic to execute the full route from the captured 18L state through `executeDownstackRouteWithSimulation`. Code commit `9e647e207c93d0fe987a20348b89091a940572ca` is pending exact-head CI; canonical outcome is pending.
+- No merge, deployment or physical iPhone Safari validation. Downstack remains incomplete.
+- Next: validate exact head, inspect canonical execution and the T follow-up, then human-review route usefulness before any player-facing lesson; broaden human replay corpus and complete device testing.
+
 ## 2026-12-30 — expanded real-player audit validated on exact source head
 
 - Read `AGENTS.md`, current project state, task tracker, session log and `docs/DOWNSTACK_ANALYSIS_PLAN.md`; continued on `feat/visual-first-replay-review` and PR #25. PR #25 is still open/draft/unmerged with head `2d5477cf323a06f3e44ab684c19704de6ce22408`.
