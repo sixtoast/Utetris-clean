@@ -1,3 +1,12 @@
+## 2027-01-02 — 18L replay witness comparison and exact-head CI
+
+- Source head `0f6294a05414c0adf40a4d2410c9225d81fdafce` passed GitHub Actions main CI run [#53212467584](https://github.com/sixtoast/Utetris-clean/actions/runs/53212467584): simulation/web-input tests, browser production build and 65/65 Chromium E2E. Blockfish benchmark [#53212467694](https://github.com/sixtoast/Utetris-clean/actions/runs/53212467694) and adapter smoke [#53212467667](https://github.com/sixtoast/Utetris-clean/actions/runs/53212467667) also passed.
+- The 18L route witness starts at tick 5,502 with O active and proposes O at (x=5,y=21), then T at orientation 3, x=3, y=22. The geometric route clears one original garbage row on its second placement (16 remaining → 15). Search expanded 69 nodes/825 candidates and was incomplete with candidate sampling limited; this is a witness, not an optimality claim.
+- Replay-seek semantics matter: the first captured lock transition at tick 5,502 is the preceding L lock already identified by the witness. The next actual lock is O at (x=5,y=21), matching the route's first placement and board exactly. It clears no garbage, consistent with the route's first step. The follow-up T has not yet been confirmed against the actual player's continuation.
+- Added a regression assertion that the actual post-witness O lock matches the first route step, plus a diagnostic that executes the complete geometric route from the captured state through the canonical tick engine. This new code commit `9e647e207c93d0fe987a20348b89091a940572ca` has not yet been validated by CI; its canonical execution outcome is pending.
+- PR #25 remains draft/open/unmerged. No merge, deployment or physical iPhone Safari test. Downstack remains incomplete.
+- Next: validate the new exact head; inspect canonical route execution and the T follow-up; human-review whether the full route is a useful counterfactual lesson; expand varied human replay evidence and complete physical iPhone Safari validation.
+
 ## 2026-12-30 — expanded real-player downstack audit and exact-head validation
 
 - Source head: `2d5477cf323a06f3e44ab684c19704de6ce22408`, PR #25 head confirmed unchanged.
