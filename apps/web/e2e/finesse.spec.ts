@@ -43,23 +43,31 @@ test("Finesse Foundations verifies an exact open-field placement with keyboard i
   await expect(page.locator("#finesse-observed")).toContainText("Move left");
   await expect(page.locator("#finesse-history")).toContainText("2 verified passes from 3 completed attempts");
 
-  // Verify that the complete open-field curriculum is reachable in order.
+  // Each subsequent lesson is gated by a verified lock. Complete its
+  // documented reference route before expecting Next Lesson to appear.
   const remainingLessons = [
-    ["LESSON 03", "Turn the I piece"],
-    ["LESSON 04", "Move without rotating"],
-    ["LESSON 05", "Turn and position the J"],
-    ["LESSON 06", "Mirror the J-piece route"],
-    ["LESSON 07", "Rotate and shift the S"],
-    ["LESSON 08", "Mirror the S-piece route"],
+    { label: "LESSON 03", title: "Turn the I piece", rotation: "x", movement: "ArrowLeft" },
+    { label: "LESSON 04", title: "Move without rotating", rotation: null, movement: "ArrowRight" },
+    { label: "LESSON 05", title: "Turn and position the J", rotation: "x", movement: "ArrowRight" },
+    { label: "LESSON 06", title: "Mirror the J-piece route", rotation: "z", movement: "ArrowLeft" },
+    { label: "LESSON 07", title: "Rotate and shift the S", rotation: "x", movement: "ArrowRight" },
+    { label: "LESSON 08", title: "Mirror the S-piece route", rotation: "z", movement: "ArrowLeft" },
   ];
-  for (const [label, title] of remainingLessons) {
+  for (const lesson of remainingLessons) {
     await page.locator("#finesse-next").click();
-    await expect(page.locator("#finesse-lesson-label")).toContainText(label);
-    await expect(page.locator("#finesse-dialog-title")).toHaveText(title);
-    if (label === "LESSON 04") {
+    await expect(page.locator("#finesse-lesson-label")).toContainText(lesson.label);
+    await expect(page.locator("#finesse-dialog-title")).toHaveText(lesson.title);
+    if (lesson.label === "LESSON 04") {
       await expect(page.locator("#finesse-status")).toContainText("O piece does not need a rotation");
     }
+    await page.locator("#finesse-board").focus();
+    if (lesson.rotation) await page.keyboard.press(lesson.rotation);
+    await page.keyboard.press(lesson.movement);
+    await page.keyboard.press("Space");
+    await expect(page.locator("#finesse-status")).toContainText("TARGET MATCHED", { timeout: 5_000 });
+    await expect(page.locator("#finesse-next")).toBeVisible();
   }
+  await expect(page.locator("#finesse-next")).toBeHidden();
 });
 
 test("Finesse Foundations reuses and restores the gameplay touch controls", async ({ browser }) => {
