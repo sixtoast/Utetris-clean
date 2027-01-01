@@ -159,6 +159,33 @@ for (const { target, filename } of realPlayerReplays) {
             board: renderAuditBoard(step.board, step.garbageMask),
           })),
         }));
+
+        const actualPlayback = playback.seek(witness.tick);
+        const captureNextActualLock = () => {
+          const before = playback.snapshot();
+          let after = before;
+          while (after.state.status === "active" && after.state.piecesLocked === before.state.piecesLocked) {
+            after = playback.step();
+          }
+          const locked = after.state.piecesLocked > before.state.piecesLocked;
+          return {
+            locked,
+            status: after.state.status,
+            ...(locked && after.lockTransition ? {
+              transition: after.lockTransition,
+              garbageRowsCleared: (after.state.garbageRowsCleared ?? 0) - (before.state.garbageRowsCleared ?? 0),
+            } : {}),
+            garbageRowsRemaining: Math.max(0, (after.state.garbageRowsTarget ?? 0) - (after.state.garbageRowsCleared ?? 0)),
+            board: renderAuditBoard(after.state.board, after.state.garbageMask!),
+          };
+        };
+        const actualFirstLock = captureNextActualLock();
+        const actualSecondLock = actualFirstLock.locked ? captureNextActualLock() : null;
+        console.log("REAL_PLAYER_18L_ACTUAL_CONTINUATION " + JSON.stringify({
+          fromTick: actualPlayback.processedTicks,
+          first: actualFirstLock,
+          second: actualSecondLock,
+        }));
       }
     }
   });
