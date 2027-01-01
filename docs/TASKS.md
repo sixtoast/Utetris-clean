@@ -1,3 +1,15 @@
+## 2027-01-02 — 18L actual-versus-route comparison
+
+- [x] Validate prior source head `0f6294a05414c0adf40a4d2410c9225d81fdafce` with GitHub Actions main CI #53212467584, Blockfish benchmark #53212467694 and adapter smoke #53212467667.
+- [x] Clarify replay seek boundary: tick 5,502's L lock is the preceding lock; the next actual lock is O at (5,21), matching the geometric witness's first O placement and board.
+- [x] Add regression assertions for the actual O landing/board and a canonical tick-engine execution diagnostic for the full 18L route.
+- [ ] Validate the new code commit `9e647e207c93d0fe987a20348b89091a940572ca` on the exact head with GitHub Actions.
+- [ ] Inspect whether the route's T follow-up is canonically executable and whether the actual replay later matches it.
+- [ ] Human-review the complete route and decide whether it teaches a useful, repeatable recovery idea; do not present it as a lesson until reviewed.
+- [ ] Add more varied human Cheese replays across targets, queues, stack states and outcomes; keep target strata separate.
+- [ ] Physically validate replay review, route stepping and touch controls on iPhone Safari.
+- [ ] Complete the remaining downstack acceptance review before moving to finesse. Bounded no-route results are not proof of impossibility.
+
 ## 2026-12-30 — expanded real-player audit and exact-head CI
 
 - [x] Expand the real-player audit from 12 to the production sample cap of 32 positions per replay (or all confirmed positions when fewer exist).
