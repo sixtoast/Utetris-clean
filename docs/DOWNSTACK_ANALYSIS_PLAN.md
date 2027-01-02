@@ -1,3 +1,13 @@
+## 2027-01-02 — 18L route witness: actual O → T continuation confirmed
+
+The exact-head source commit `3a248dd7887f35ac4728dbcbe718073feb26133e` passed GitHub Actions main CI #53310169049 (580 simulation tests, 98 web-input tests, 14 adapter tests, production browser build and 65 Chromium E2E).
+
+At the witness state (tick 5,502), the bounded geometric route proposes O at orientation 0, x=5, y=21, then T at orientation 3, x=3, y=22. Replay seek semantics mean the L transition at the capture tick is the preceding lock. The next actual lock is O, and its landing and resulting board match the route's first step exactly. The following actual lock is T, and its landing and resulting board also match the route's second step exactly. That T clears one original garbage row, reducing remaining original garbage from 16 to 15.
+
+The route was also executed from the captured state through `executeDownstackRouteWithSimulation`; it returned executable after four ticks. This is stronger evidence than a geometric-only route: the two placements are legal under canonical tick simulation and match the player's actual next two placements. It is still not evidence that the route is better than the player's choice, that it is safest or fastest, or that it is optimal. Search expanded 69 nodes/825 candidates and remained incomplete with candidate sampling limited.
+
+Next: obtain human review of whether the route is an understandable and useful counterfactual coaching example. Expand varied human replay coverage and physically test the replay/coaching experience on iPhone Safari. Downstack coaching remains incomplete.
+
 ## 2027-01-02 — 18L route witness: actual first placement and canonical follow-up pending
 
 The 18L route witness at tick 5,502 begins with O active and proposes O at (x=5,y=21), followed by T at orientation 3, x=3, y=22. The bounded geometric search expanded 69 nodes and 825 candidates but did not complete and sampling was limited.
