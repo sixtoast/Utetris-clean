@@ -1,3 +1,375 @@
+## 2027-01-02 — exact-head 18L route comparison and CI result
+
+- Continued on `feat/visual-first-replay-review`, PR #25. Read `AGENTS.md`, project state, task tracker, session log and downstack analysis plan before editing.
+- Exact source head `3a248dd7887f35ac4728dbcbe718073feb26133e` passed GitHub Actions main CI #53310169049: 580/580 simulation tests, 98/98 web-input tests, 14/14 adapter tests, production browser build and 65/65 Chromium E2E.
+- The 18L witness at tick 5,502 proposes O then T. The actual next lock is O at (5,21), with identical landing and board. The following actual lock is T orientation 3 at (3,22), also with identical landing and board. The actual T clears one original garbage row, reducing remaining original garbage from 16 to 15.
+- Canonical execution reports the two-step route executable with four ticks advanced. This establishes reproducibility of the route under the canonical engine and exact agreement with this replay's next two locks. It does not establish that the counterfactual is strategically better, safer or faster.
+- The bounded search expanded 69 nodes and 825 candidates and was candidate-sampling limited. No optimality claim.
+- Blockfish benchmark #53310169043 and adapter smoke #53310169123 passed; their compatibility-only interpretation remains unchanged.
+- No merge, deployment or physical iPhone Safari validation. PR #25 remains draft/open/unmerged; downstack remains incomplete.
+- Next: human-review the route's teaching value, broaden varied human replay evidence and complete physical iPhone Safari validation.
+
+## 2027-01-02 — 18L route witness compared with actual play
+
+- Read `AGENTS.md`, current project state, task tracker, session log and downstack analysis plan; continued on `feat/visual-first-replay-review` and PR #25.
+- PR #25 remains open/draft/unmerged. Its code head `0f6294a05414c0adf40a4d2410c9225d81fdafce` passed GitHub Actions main CI [#53212467584](https://github.com/sixtoast/Utetris-clean/actions/runs/53212467584), including simulation/web-input tests, production browser build and 65/65 Chromium E2E. Blockfish benchmark #53212467694 and adapter smoke #53212467667 passed.
+- Inspected `REAL_PLAYER_18L_DOWNSTACK_ROUTE_WITNESS` and `REAL_PLAYER_18L_ACTUAL_CONTINUATION` logs. At tick 5,502, the L transition is the preceding lock at the seek boundary, not a new placement after the captured state. The next actual lock is O at (x=5,y=21); its landing and board match the route's first O step exactly. No original garbage is cleared by this setup placement, matching the route witness.
+- The route's second T placement and full canonical execution were not yet established. The search remains incomplete (69 nodes, 825 candidates, candidate sampling limited), so no optimality claim is justified.
+- Added an exact actual-O landing/board assertion and a diagnostic to execute the full route from the captured 18L state through `executeDownstackRouteWithSimulation`. Code commit `9e647e207c93d0fe987a20348b89091a940572ca` is pending exact-head CI; canonical outcome is pending.
+- No merge, deployment or physical iPhone Safari validation. Downstack remains incomplete.
+- Next: validate exact head, inspect canonical execution and the T follow-up, then human-review route usefulness before any player-facing lesson; broaden human replay corpus and complete device testing.
+
+## 2026-12-30 — expanded real-player audit validated on exact source head
+
+- Read `AGENTS.md`, current project state, task tracker, session log and `docs/DOWNSTACK_ANALYSIS_PLAN.md`; continued on `feat/visual-first-replay-review` and PR #25. PR #25 is still open/draft/unmerged with head `2d5477cf323a06f3e44ab684c19704de6ce22408`.
+- GitHub Actions run [#454](https://github.com/sixtoast/Utetris-clean/actions/runs/52560764566) completed successfully for the PR merge checkout containing that exact head. Logs show 580/580 simulation tests, 98/98 web-input tests, 14/14 Blockfish-adapter tests, successful production browser build and 65/65 Chromium E2E. E2E included all three real-player review flows and mobile 10L/18L/100L result export/retry touch journeys. This is Chromium evidence, not physical iPhone testing.
+- Canonical replay verification:
+  - 10L: 213,858 duration ticks, 116 lines, 307 locks, 7 original garbage rows/63 garbage cells cleared, hidden-row top-out.
+  - 18L: 7,740 duration ticks, 5 lines, 14 locks, 3 original garbage rows/27 garbage cells cleared, hidden-row top-out.
+  - 100L: 66,347 duration ticks, 32 lines, 91 locks, 3 original garbage rows/27 garbage cells cleared, hidden-row top-out. This is not a completed 100-line clear.
+- Expanded audit sampled 32 10L positions, all 14 18L confirmed positions, and 32 100L positions (78 total). Immediate clear positions: 1/32, 7/14, 1/32. Two-piece setup: 0, 2, 0. Three-piece recovery: 0, 0, 0. Multi-piece route found: 0, 1, 0. Multi-piece searches bounded without route: 30, 4, 30. Covered openings: 0/78. Placement-impact samples: 31, 13, 31. Primary witness positions: 1, 9, 1.
+- Interpretation: the 18L replay contains the only found multi-piece route in this small corpus. A bounded search that finds no route does not prove no route exists. No covered opening appeared in these sampled positions; this is not evidence that covered openings never occur.
+- No runtime code changed in this increment. Updated durable evidence records. No merge, deployment or physical iPhone Safari test. Downstack remains incomplete.
+- Next: inspect the 18L route's exact starting board, known queue, every intermediate canonical board and explanation. Human-review it before treating it as a useful lesson; then broaden the human replay corpus and complete device validation.
+
+## 2026-12-29 — canonical execution for downstack route alternatives
+
+- Read the current `AGENTS.md`, project state, task list and downstack analysis plan; continued on the existing `feat/visual-first-replay-review` branch and PR #25.
+- The same-board/same-queue T → O → I test previously compared geometric terminal outcomes but did not prove both alternatives were executable under UTetris gravity, input handling, lock delay and canonical line-clear transitions.
+- Added canonical tick-engine execution for the first two distinct full-preview route witnesses from one identical active-T state and O → I queue. Assertions require three locks, one original-garbage clear, exact terminal board/provenance, and distinct final boards.
+- Exact-head GitHub Actions validation is pending. The test is authored, not yet validated. No runtime gameplay code changed in this increment.
+- CI platform migration is complete in the PR #25 branch and has been ported to PR #26; each branch's new head must pass its own GitHub Actions run. No merge or deployment. Downstack remains incomplete.
+
+## 2026-12-29 — owner switches CI to GitHub Actions
+
+- Owner explicitly requested GitHub Actions instead of CircleCI.
+- Updated `.github/workflows/ci.yml` with a manual `workflow_dispatch` trigger; existing PR-to-main and main-push validation remain.
+- Updated `AGENTS.md` to make GitHub Actions the sole CI provider and removed obsolete `.circleci/config.yml`.
+- PR #25 exact head `de6760b038ef56a6f3d33d4633658b0463d85936`: GitHub Actions run #421 passed the test, build and Chromium E2E steps.
+- PR #26 exact head `55d071696cf64b1edc3b9fb026b0b30c8039357a`: run #450 was in progress at this checkpoint; exact-head outcome remains pending.
+- No runtime game code changed in this migration. No merge, deployment or physical-device validation is claimed. Downstack remains incomplete.
+
+## 2026-12-29 — route-stage and hole-switch coaching precision
+
+- Exact-head GitHub Actions run #387 passed on `68fc43029e0df3f19e2d3e60ad6f904b530a29cc`: 580 simulation tests, 95 web-input tests, 14 replay-review tests and 65/65 Chromium E2E. This is GitHub Actions evidence, not CircleCI validation.
+- Real-player audit across 36 sampled positions (12 each from the 10L, 18L and 100L Cheese replays): immediate garbage-clearing options were found at 1, 7 and 1 positions respectively; a three-piece route was found at one 18L position; no sampled position showed a covered opening. These samples do not prove that covered openings never occur in play.
+- Coaching now claims a hole switch only when the follow-up is on a lower original garbage row, has a different hole column, and clears after the covered row's garbage clear. Same-hole or earlier-clear traces cannot trigger the switch explanation.
+- Each displayed route stage distinguishes clearing original garbage from clearing a non-garbage line and reports the remaining original garbage-row count.
+- Unit tests cover same-hole, out-of-order follow-up and stage-level garbage accounting.
+- Source head before this documentation update: `77c178bb7eed215e0eb06a4cc0bbb06e4f2a8790`. Exact-head validation is pending; the latest completed full test/build/E2E result remains run #387 on `68fc430`. Do not claim these later changes passed until exact-head CI completes.
+- PR #25 remains draft/open/unmerged. No production deployment or physical iPhone Safari validation.
+
+Next: validate the exact head, inspect the route boards and canonical tick frames for the covered-opening T → T → T fixture, then continue varied human Cheese replay evaluation. Downstack remains incomplete.
+
+## 2026-12-29 — precise route-stage and hole-switch coaching
+
+- Exact-head GitHub Actions run #387 passed on `68fc43029e0df3f19e2d3e60ad6f904b530a29cc`: 580 simulation tests, 95 web-input tests, 14 replay-review tests and 65/65 Chromium E2E. This is GitHub Actions evidence, not CircleCI validation.
+- Real-player audit across 36 sampled positions (12 each from the 10L, 18L and 100L Cheese replays): immediate garbage-clearing options were found at 1, 7 and 1 positions respectively; a three-piece route was found at one 18L position; no sampled position showed a covered opening. These samples do not prove that covered openings never occur in play.
+- Corrected the same-hole overclaim in two places: the replay-review helper only accepts a follow-up with a different hole column, and the real-replay integration also requires a later original row. When a switch is not proven, the title and next step describe only reaching the original hole.
+- Added per-stage replay coaching that distinguishes a line clear without original-garbage removal from a line clear that removes original garbage, and reports the number of original garbage rows remaining.
+- Added unit coverage for same-hole wording and stage-level garbage accounting.
+- Current source head: `6c8616edb915106fbbe0e82732314b38e5d89d43`. Exact-head CI is pending; the latest completed validation is still the earlier successful run #387 on `68fc430`. Do not claim the latest changes passed until exact-head validation completes.
+- PR #25 remains draft/open/unmerged. No production deployment or physical iPhone Safari validation.
+
+Next: validate the exact head, inspect the route boards and canonical tick frames for the covered-opening T → T → T fixture, then continue varied human Cheese replay evaluation. Downstack remains incomplete.
+
+## 2026-12-29 — exact stage-level downstack coaching
+
+- Exact-head GitHub Actions run #387 passed on `68fc43029e0df3f19e2d3e60ad6f904b530a29cc`: 580 simulation tests, 95 web-input tests, 14 replay-review tests and 65/65 Chromium E2E. This is GitHub Actions evidence, not CircleCI validation.
+- Real-player audit across 36 sampled positions (12 each from the 10L, 18L and 100L replays): immediate garbage-clearing options were found at 1, 7 and 1 positions respectively; a three-piece route was found at one 18L position; no sampled position showed a covered opening. These samples do not prove that covered openings never occur in play.
+- Corrected replay coaching so a later trace is described as a *different* original hole only when its original row is lower and its hole column differs from the covered opening. If no distinct-hole trace exists, the copy explicitly avoids claiming a switch.
+- Added a route-stage explanation that distinguishes a line clear which removes no original garbage from one which clears original garbage, and reports how many original garbage rows remain after each lock.
+- Added unit coverage for same-hole non-switching and stage-level garbage accounting.
+- Latest branch head: `55e193592d27dbb72b9fcafb5c70b7b7c1f4e37b`. Exact-head validation is pending; the most recent CI run visible at this note was for its parent `55a24e5050d597be2201995340a3a2caa5464798`. Do not claim the latest head passed until its own CI completes.
+- PR #25 remains draft/open/unmerged. No production deployment or physical iPhone Safari validation.
+
+Next: validate the exact head, inspect the three-stage route boards and tick replay, then expand human replay sampling only with evidence-backed criteria. Downstack remains incomplete.
+
+## 2026-12-29 — covered-opening route witness and player-facing explanation
+
+- Added a deterministic three-piece route fixture: a player-built row covers the upper original-garbage hole at column 4; I clears that cover row; T clears the upper garbage row; a second T clears the lower original-garbage row at column 8.
+- The test checks the exact cleared rows, original-garbage rows remaining after each lock, residue cleared at placement 1, upper garbage row cleared at placement 2 and lower garbage row cleared at placement 3.
+- Replay coach now consumes measured `residueTraces` and explains the cover removal and later different hole only when the route evidence supports those claims. User-facing columns are one-based.
+- Added helper unit coverage for the explanation.
+- Commit: `94d2b6d15e0a931af2317f83f6fb80e19917aeae`. Exact-head CI is pending; no local tests, browser build, E2E or physical device validation are claimed. PR #25 remains draft/open/unmerged. No deployment.
+
+## 2026-12-29 — corrected four-O recovery fixture expectation
+
+- Exact-head CI #373 on `abca7f4b842349b884b07f122461395f1012f9b4` failed one simulation test: 578/579 passed. The four-O recovery route correctly showed a +1 cell temporary peak, but its final max-height delta is 0, not -1. Remaining setup cells survive the clear, leaving the tallest stack at its starting height. Browser build and Chromium E2E were skipped after the simulation test failed.
+- Corrected the test expectation on `79f64523175d83fd7f2a60ddddc153f57778ede6`. The route is still a valid temporary-upstack example because its measured peak (+1) exceeds its final delta (0).
+- Exact-head validation for the correction is pending. No test pass, merge or deployment is claimed.
+
+## 2026-12-28 — downstack coaching resumed; temporary upstack explained
+
+- Owner explicitly rejected the current learning experience as insufficient and asked to resume downstack work. The earlier play-first pause is superseded for this workstream.
+- Added a pure replay-review explanation helper that labels a route as temporary upstack only when its measured peak max-height increase exceeds its final max-height delta and the first garbage clear occurs after multiple placements.
+- Integrated the explanation into the replay coach. The copy describes the measured peak and final height, explains the setup/follow-up relationship, and avoids calling the route best or safest.
+- Added unit coverage for both a genuine temporary upstack and a case that must not receive that label.
+- Strengthened route fixtures for four O pieces (three temporary build-up locks before the original row clears) and two distinct garbage holes (upper column 4 then lower column 8).
+- Commits: `70d25b3`, `0597332`, `01c6b91`, `00d1310`, `5ccee7d`.
+- Current head: `5ccee7d887b1d697ddeee5f7f5349659b9c3d601`. No local execution was possible because the runtime could not reach GitHub; no exact-head CI run is visible yet. Tests/build/E2E are pending, not passed.
+- PR #25 remains draft/open/unmerged; no merge or deployment.
+
+Next: validate the exact head, fix only evidenced failures, then improve the player-facing explanation of a route that covers one opening while recovering through another original-garbage row. Keep route witnesses factual and bounded; do not infer optimality.
+
+## 2026-12-28 — owner requests faster playable delivery
+
+- Owner said they have not yet been able to play UTetris or learn from it and asked to speed up production.
+- Inspected current PR #25 and live Vercel Git integration. Exact branch head `e8f69144d3b9b79fde62ffd27d425f8ed70d71cb` has a Vercel preview deployment reported READY: https://utetris-clean-git-feat-visual-first-replay-review-sixtoast1.vercel.app . This is not production and has not been physically tested on the owner's phone.
+- Latest GitHub Actions: adapter smoke #144 passed; Blockfish benchmark #187 completed; UTetris CI #366 was still running simulation/web-input tests at last check, with browser build and E2E pending.
+- Changed near-term delivery priority: owner access and first playable Sprint → verify controls/result/replay on real devices → make existing beginner training discoverable → focused release candidate. Pause new downstack solver/search experiments and synthetic benchmark expansion until the owner has played. Keep meaningful correctness work and preserve the existing research register.
+- Production deployment remains gated on explicit owner approval. No merge, production deployment or paid service authorised by this request.
+
+---
+
+
+## 2026-12-28 — keyboard gameplay E2E DOM sampling correction
+
+- CI #363 logs confirmed the first keyboard test correction fixed the hidden-spawn timing issue, but the test then failed inside its own DOM sampler: `parentElement` was null when deriving cell indices. The other 64/65 Chromium tests passed; simulation/input tests and production build passed.
+- Replaced parent-child index calculations with each active cell's rendered bounding-box coordinates. Horizontal movement is now compared by coordinate sets; soft-drop progress is compared by rendered Y positions. No runtime code changed.
+- Inspected Blockfish #363 report artifact: 537/537 suggestions reproduced/applied, 85 later exact-refill divergences, 13 full and 524 partial terminal-HOLD-only sequences; 0/30 retained bottom-row routes and all 30 UTetris searches were incomplete due to pruning. Compatibility only, not route quality.
+- New test helper awaits exact-head CI. PR #25 remains draft/open/unmerged; no deployment. Downstack remains incomplete.
+
+---
+
+
+
+## 2026-12-28 — keyboard gameplay E2E selector/timing correction
+
+- Checked exact-head CI #362 logs. Simulation/input tests and browser build passed; Chromium E2E had 64/65 passing. The only failure was the newly added keyboard gameplay test: it sampled `.board-cell.is-active` immediately after spawn and found zero visible cells.
+- Inspected `createSpawnState`, `SPAWN_ORIGINS` and `drawBoard`: spawn is in hidden rows 17–18; the visible board is rows 20–39. The test's immediate-visible-piece assumption was wrong; no game defect was demonstrated.
+- Changed the test to soft-drop for 180ms to bring the piece into view, then verify ArrowRight changes its rendered cells, another 120ms soft-drop moves it down, and Space locks exactly one piece. No runtime code changed.
+- Exact-head Blockfish benchmark #362 and adapter smoke #362 passed. Their evidence remains synthetic compatibility, not downstack route-quality validation.
+- Corrected E2E test awaits fresh exact-head validation. PR #25 remains draft/open/unmerged; no deployment. Downstack remains incomplete.
+
+---
+
+
+
+## 2026-12-28 — exact-head validation and Sprint keyboard-control regression
+
+- Resumed on the existing branch and verified repository guidance, PR #25, roadmap, task tracker and research register.
+- Exact-head UTetris CI #361 passed simulation/web-input tests, browser build and Chromium E2E. Blockfish benchmark #182 and adapter smoke #139 also passed; artifact #182 was downloaded and inspected.
+- The 30-position synthetic benchmark reproduced/applied 537/537 solver suggestions, but had 85 exact-refill landing divergences, 13 complete and 524 terminal HOLD-only partial sequences, and 0 retained initial-bottom-garbage-row routes. All 30 beam searches were incomplete after pruning. No route absence or strategic-quality claim is justified.
+- Sprint audit found no direct browser-level regression covering normal keyboard movement, held soft drop and hard drop as one live gameplay journey. Added that test with a deterministic seed; new commit's CI must validate it.
+- No runtime behaviour was changed. PR remains draft/open/unmerged; no deployment. Downstack remains incomplete.
+
+---
+
+## 2026-12-28 — resumed beam validation and exact-head outcome
+
+- Resumed from commit `33fb500ff5a7b2a787102c9b10fcc9bcd57b7843` on existing branch `feat/visual-first-replay-review`; no new branch created.
+- The earlier timeout left UTetris CI #347, Blockfish benchmark #168 and adapter smoke #125 running. All three subsequently completed successfully. UTetris CI #347 passed simulation/web-input tests, browser production build and Chromium E2E.
+- Downloaded and inspected benchmark artifact [18047485555](https://github.com/sixtoast/Utetris-clean/actions/runs/52287143994/artifacts/18047485555). Beam width 128, 30 synthetic positions: 0 routes; all searches incomplete from beam pruning; 12,258 expanded nodes; 392,450 candidates; no candidate sampling limits. This is not exhaustive failure evidence. Keep beam experimental; DFS remains production default.
+- Blockfish adapter smoke #125 passed. Benchmark #168 reproduced/applied 537/537 suggestions, with 13 completed sequences, 524 terminal HOLD-only partial sequences and 85 later exact-refill landing divergences. Compatibility evidence only.
+- Corrected the stale test assertion so the small no-pruning fixture expects complete search. No runtime code change in that fix.
+- PR #25 remains draft/open/unmerged. No deployment. CircleCI integration remains unconfirmed; observed checks were GitHub Actions.
+- Next: add/verify missing deterministic edge-case fixtures, then focus on varied real-player samples, human review of coaching and physical iPhone Safari testing. Downstack remains incomplete.
+
+---
+
+## 2026-12-28 — research register and target-directed benchmark outcome
+
+- Created [docs/RESEARCH.md](RESEARCH.md) as the durable research index. It consolidates prior useful findings (Guideline-Tetris-AI SRS pathfinder/beam, Tetris Analyzer board geometry, Todd Gaunt bitboards/DFS, smartspot2 reachable-state enumeration/cache, Stanford MCTS, Blockfish/DFS/BFS comparisons) with source URLs, licence/maintenance caveats, transferability and limitations.
+- Target-directed best-first benchmark #153 passed on the fixed 30-position synthetic corpus. Result: 0/30 routes, 30/30 budget exhausted, 504,008 candidates; about 1.1% fewer than BFS and 6.8% fewer than DFS from earlier runs, but no route discovery improvement. Retain as benchmark-only; production remains DFS.
+- Blockfish adapter smoke #110 passed: 537 suggestions reproduced and fully applied as input paths, zero rejects/blocked paths. This is not route-quality validation; exact 100L refill diverges from Blockfish's no-refill assumptions in 85 later landings and its terminal HOLD-only tail is not a canonical UTetris spawn.
+- UTetris CI #332 was still running when this entry was written; no exact-head full CI result claimed.
+- Recommended next experiment: deterministic bounded per-depth beam search with diversity buckets and transposition/deduplication preserving board, garbage provenance, target-row and refill state. Compare on identical fixed corpus and total node budget. MCTS remains a later option.
+- Standing workflow: when struggling or facing a consequential algorithm choice, research established solutions, document sources and caveats, record the hypothesis and measurable comparison, then document results and decision. Never equate bounded search exhaustion with proof that no route exists.
+
+---
+
+## 2026-12-28 — online Tetris AI search research and target-directed experiment
+
+- Searched public Tetris AI implementations and reviewed their documented search designs. Main findings: (1) generate genuinely reachable SRS placements first, including tucks/spins; (2) search the resulting multi-piece board tree with a capped beam/heuristic rather than exhaustive breadth-first expansion; (3) use compact state representations/hashes and caching; (4) account for gravity/lock delay when deriving executable inputs.
+- Applied the research to UTetris's narrower objective. Added an experimental `target-directed` best-first search order that prioritises fewer occupied cells above the tracked original-garbage hole, fewer original-garbage rows above it, then lines cleared and safer peak board metrics. This is a heuristic ordering, not an admissible A* heuristic or proof of optimality.
+- Added deterministic two-piece target-directed fixture and canonical simulation execution assertions. Configured the offline Blockfish benchmark to compare this strategy on the same 30-position synthetic 100L corpus. Production default remains DFS.
+- Latest source head: pending confirmation after documentation commits. Exact-head CI and benchmark are pending; no results claimed yet. PR #25 remains draft/open/unmerged; no deployment. Downstack coaching remains incomplete.
+
+---## 2026-12-28 — breadth-first experiment and exact-head CI completed (PR #25)
+
+- Continued on existing `feat/visual-first-replay-review`; no new branch or PR. Source head: `136742b6d2b57736801ca7afdb5a71a8f66b09b1`.
+- Exact-head UTetris CI [#323](https://github.com/sixtoast/Utetris-clean/actions/runs/52280245816), Blockfish benchmark [#144](https://github.com/sixtoast/Utetris-clean/actions/runs/52280245777), and Blockfish adapter smoke [#101](https://github.com/sixtoast/Utetris-clean/actions/runs/52280245836) all passed. Benchmark artifact [18044052512](https://github.com/sixtoast/Utetris-clean/actions/runs/52280245777/artifacts/18044052512) downloaded and inspected.
+- Compared BFS #144 to DFS #142 on the same 30-position, three-seed synthetic 100L corpus. Both strategies: 0/30 initial-bottom-garbage-row routes found, 30/30 searches exhausted the 512-node budget, 0/30 candidate-sampling-limited. BFS examined 509,844 candidates; DFS examined 541,041, a 5.8% reduction. Both expanded 512 nodes at every position. Thus BFS reduces candidate processing but does not discover a route in this corpus; keep DFS as production default and BFS as benchmark-only.
+- Blockfish produced 537 suggestions; all 537 reproduced and fully applied, with zero rejects or blocked paths. Exact-refill sequence outcomes: 13 completed within known queue, 524 partial due to terminal HOLD-only extensions, 85 later landing divergences. Compatibility evidence only; Blockfish ratings are not grades or proof of optimality. Corpus is synthetic, not human play.
+- Next: instrument per-depth expansion/frontier and test a deterministic target-progress-aware search order under the same budget; add missing acceptance fixtures for non-linear/dirty setups, temporary upstack, covered-hole recovery and target-row compaction/refill. No arbitrary node-budget increase.
+- PR #25 remains draft/open/unmerged. No deployment, physical iPhone Safari test or human coaching review claimed. Downstack coaching remains incomplete.
+
+---
+
+## 2026-12-28 — candidate-ordering validation and benchmark comparison (PR #25)
+
+- Continued on existing `feat/visual-first-replay-review`; no branch or PR created.
+- Confirmed exact source head `32d509c7881298b597432d88b51bd5b255264675`. [UTetris CI #320](https://github.com/sixtoast/Utetris-clean/actions/runs/52214366340) passed simulation/web-input tests, production build and 64/64 Chromium E2E. The new candidate-cap regression passed.
+- [Blockfish benchmark #141](https://github.com/sixtoast/Utetris-clean/actions/runs/52214366327) passed; artifact [18016094938](https://github.com/sixtoast/Utetris-clean/actions/runs/52214366327/artifacts/18016094938) downloaded and inspected. Compared its JSON report with #138's artifact on the same 30 positions. Both reports: 0 bottom-objective routes, 30/30 node-budget exhausted, 0 candidate-sampling-limited, 5,805–21,348 candidates examined per position. Thus candidate-ordering change did not alter these corpus results; no route-discovery gain is claimed.
+- The constrained candidate-cap regression remains useful: when cap=1, a direct garbage-hole landing is retained. Benchmark corpus uses a 64-candidate cap and did not hit it.
+- Next technical investigation: compare deterministic bounded search strategies within the existing node budget using the fixed corpus, measuring route discovery, runtime, route fidelity and coverage. Do not increase the budget without measurement.
+- PR #25 remains draft/open/unmerged. No production deployment, local test or physical iPhone Safari test claimed. Human coaching review and broader real-player samples remain outstanding. Downstack coaching is not complete.
+
+---
+
+## Expanded six-lock downstack validation — 2026-12-28 (PR #25 head 079b9aa)
+
+- Exact-head [UTetris CI #317](https://github.com/sixtoast/Utetris-clean/actions/runs/52211543346) passed on `079b9aa501407e5a7417f668b230744b7243e800`: 574 simulation-core tests, 92 web-input tests, production browser build and **64/64 Chromium E2E**. This includes all three real-player replay review journeys, 390×844 layout/overflow checks, retry stale-analysis handling, and replay move-number regression coverage.
+- The expanded synthetic solver-guided test passed: **12 traces** (four deterministic seeds × 10L/18L/100L), **71 observed locks and 71 route searches**. Of those locks, **54** followed a bounded multi-piece witness (route depths 1–5), **5** used direct-clear witnesses, and **12** used fallback placements when no qualifying witness was found. Ten traces remained active after six locks; two 18L traces terminated after five locks. All 12 traces cleared between one and three original-garbage rows. This is controlled synthetic, solver-guided evidence, not human gameplay or a route-quality grade.
+- Exact-head [Blockfish benchmark #138](https://github.com/sixtoast/Utetris-clean/actions/runs/52211543367) passed and published [artifact](https://github.com/sixtoast/Utetris-clean/actions/runs/52211543367/artifacts/18015823057). The report contains 30 synthetic 100L positions (three seeds × ten locks), 537/537 suggestions reproduced and fully applied, 13 full sequences completed within the known queue and 524 partial sequences ending at Blockfish's terminal HOLD-only extension. **All 30 Blockfish searches hit the 50,000-node frontier cap; all 30 UTetris bottom-garbage route searches hit their 512-node cap; no bottom-garbage route was retained and no bottom-garbage clear was observed.** Exact-refill replay had 85 later landing divergences. This is compatibility evidence only; it provides no route-quality or optimality validation.
+- PR [#25](https://github.com/sixtoast/Utetris-clean/pull/25) remains draft/open/unmerged. No production deployment. Chromium checks are not physical iPhone Safari validation; no human coaching review has been completed. Broader real-player runs remain outstanding. Downstack coaching is not complete.
+
+---
+
+## Expanded downstack corpus validation — 2026-12-28
+
+- Exact source head `24fb225b5dfe15ee602acb42e79b60eb1b54bfa7` passed [UTetris CI #315](https://github.com/sixtoast/Utetris-clean/actions/runs/52133204283): 574 simulation-core tests, 92 web-input tests, 14 Blockfish-adapter tests, browser production build and **64/64 Chromium E2E**.
+- Exact-head [Blockfish benchmark #136](https://github.com/sixtoast/Utetris-clean/actions/runs/52133204291) passed pinned solver build, three-seed synthetic 100L corpus generation, canonical comparison, coverage/report and artifact upload. [Artifact](https://github.com/sixtoast/Utetris-clean/actions/runs/52133204291/artifacts/17985856096). It remains bounded compatibility evidence, not an optimality oracle.
+- The 12-case controlled corpus now spans four deterministic seeds × three Cheese targets (10L, 18L, 100L). The solver-guided trace test searched all 36 exact post-lock positions: 33 placements followed a bounded multi-piece route witness (depths 1–5), 3 used a direct-clear witness, and 0 fell back to an arbitrary placement. All 12 traces were still active after their three tested locks and each cleared 1–3 garbage rows. This is synthetic, solver-guided evidence only; it does not represent human behaviour or route quality.
+- Follow-up source head `5fc19643503b1ed1b846f7699c9dbbd35ec88ac1` extends each solver-guided trace from at most three to at most six locks and requires at least 48 observed placements across the same 12 seed/target cases. Exact-head UTetris CI #316 and Blockfish #137 are running; no result is claimed yet.
+- PR [#25](https://github.com/sixtoast/Utetris-clean/pull/25) remains draft/open/unmerged. No deployment, local test or physical iPhone Safari test is claimed. Human review and broader real-player runs remain outstanding; downstack coaching is not complete.
+
+---
+
+## 2026-12-27 — PR #25 exact-head CI #311 and Blockfish #132 passed
+
+- Continued on the existing `feat/visual-first-replay-review` branch; no new branch was created.
+- Exact source head: `9a80966f77b73267666e081f58395fbf15680a90`. PR [#25](https://github.com/sixtoast/Utetris-clean/pull/25) remains draft/open/unmerged.
+- [UTetris CI #311](https://github.com/sixtoast/Utetris-clean/actions/runs/52127849795) completed successfully. Job steps confirm simulation/web-input tests, browser build and Chromium browser tests all passed. The logs report 574 simulation-core tests, 92 web-input tests, 14 Blockfish-adapter tests and 64/64 Chromium E2E tests.
+- The corrected E2E assertion checks practice origin according to scenario type: sampled-alternative starts before the selected placement; downstack route practice starts after it. Commit `9a80966f77b73267666e081f58395fbf15680a90` changed only this test assertion; no runtime behaviour changed.
+- [Blockfish benchmark #132](https://github.com/sixtoast/Utetris-clean/actions/runs/52127849794) passed its pinned solver build, three-seed synthetic 100L corpus generation, canonical comparison, coverage/report and artifact upload. [Artifact](https://github.com/sixtoast/Utetris-clean/actions/runs/52127849794/artifacts/17983785652), ID `17983785652`, SHA-256 `4086cea2e5fd6b55cd24705390f598618e4ce9d84e011fe58254ef1acc859b51`. This does not prove route quality or optimality.
+- No merge, production deployment, local test or physical iPhone Safari test is claimed. The exact-head checks used GitHub Actions; CircleCI project integration remains unconfirmed.
+- Remaining downstack acceptance work: broaden the real-player corpus across varied queues/boards/outcomes; human-review multiple coaching moments and route demonstrations; physically test replay route review on iPhone Safari. The deeper analysis remains bounded to 32 sampled positions. Downstack is not complete.
+
+---
+
+## 2026-12-27 — PR #25 exact-head validation passed after move-number test correction
+
+- Latest source head: `290911183ca030c0cc243f6531b045ad3130b0aa` on existing branch `feat/visual-first-replay-review`; PR [#25](https://github.com/sixtoast/Utetris-clean/pull/25) remains draft/open/unmerged.
+- The move-number regression test now expects the correct `Executed` import status for a replay with no `expected_result`. No replay-import behaviour was changed.
+- Exact-head [UTetris CI #307](https://github.com/sixtoast/Utetris-clean/actions/runs/52123088387) passed simulation/web-input tests, browser production build and **64/64 Chromium E2E**. The delayed-lock move-number test passed, as did whole-run review of the real 10L, 18L and 100L replays and mobile Cheese export/retry tests.
+- Exact-head [Blockfish benchmark #128](https://github.com/sixtoast/Utetris-clean/actions/runs/52123088383) passed pinned solver build, three-seed canonical 100L corpus generation, comparison, coverage/report and artifact upload. [Benchmark artifact](https://github.com/sixtoast/Utetris-clean/actions/runs/52123088383/artifacts/17980839124).
+- Blockfish is an offline compatibility comparison on a bounded synthetic corpus, not proof of route optimality or coaching quality.
+- No merge, deployment, local test or physical iPhone Safari test is claimed. CI evidence is GitHub Actions; CircleCI project integration remains unconfirmed.
+- Downstack coaching remains incomplete. Still required: varied real-player samples, human review of multiple explanations/routes, and physical iPhone Safari route-review testing.
+
+---
+
+## 2026-12-27 — PR #25 mobile layout regression checks passed
+
+- Continued on existing branch `feat/visual-first-replay-review`; no new branch.
+- Tested code head: `afa10e629be8104f4619264e9360922a6bd6ab5f`.
+- Added 390×844 layout assertions to the real-player 18L and 100L browser review tests: the review panel must stay inside the viewport, document width must not exceed viewport width, and the move list must not introduce horizontal overflow.
+- [UTetris CI #302](https://github.com/sixtoast/Utetris-clean/actions/runs/52118424664) passed simulation/web-input tests, production build and **63/63 Chromium E2E**. Logs show the 10L, 18L and 100L whole-run review tests all passed; the 18L/100L tests include the phone-sized assertions.
+- [Blockfish benchmark #123](https://github.com/sixtoast/Utetris-clean/actions/runs/52118424671) passed its pinned solver build, three-seed 100L corpus generation, comparison, coverage/report and artifact upload. [Artifact](https://github.com/sixtoast/Utetris-clean/actions/runs/52118424671/artifacts/17979697621).
+- Browser automation is not physical iPhone Safari testing. No local test or device test is claimed. No merge or deployment.
+- CircleCI configuration is present, but live project integration/status has not been confirmed; current exact-head evidence is GitHub Actions.
+- Downstack coaching remains incomplete. Need more diverse human runs and human review of the explanations/routes before completion.
+
+---
+
+## 2026-12-27 — PR #25 exact-head CI #299 and Blockfish #120 passed
+
+- Continued on existing branch `feat/visual-first-replay-review`; no new branch. PR #25 remains draft/open/unmerged.
+- Exact code head: `732112efc550b7b5c0f598e46e05b3a5284ee7ef`.
+- [UTetris CI #299](https://github.com/sixtoast/Utetris-clean/actions/runs/52112866457) passed. Job log confirms simulation/web-input tests and browser production build passed, followed by **63 passed** Chromium E2E tests.
+- Crucially, the added browser tests passed against the actual uploaded replay files:
+  - 18L: all 14 placement entries available; selecting placement 14 updates the review label and run metrics.
+  - 100L garbage challenge: all 91 placement entries available; selecting placement 91 updates the review label and run metrics.
+- Existing 10L whole-run review test also passed, including the visual summary and all 307 placement entries.
+- [Blockfish benchmark #120](https://github.com/sixtoast/Utetris-clean/actions/runs/52112866535) passed its pinned solver build, three-seed canonical corpus generation, comparison, coverage/report and artifact upload. The artifact was published by the workflow.
+- This validates deterministic replay handling and review navigation in Chromium. It does not establish human coaching quality, route optimality or physical iPhone Safari compatibility.
+- No local tests, merge or production deployment are claimed. Current workflow used GitHub Actions; CircleCI preference still needs reconciliation. Downstack coaching remains incomplete.
+
+---
+
+## 2026-12-27 — all three uploaded real-player Cheese replays pass canonical simulation (PR #25)
+
+- Continued on the existing `feat/visual-first-replay-review` branch; no new branch created. PR [#25](https://github.com/sixtoast/Utetris-clean/pull/25) remains draft/open/unmerged.
+- Extended `packages/sim-core/test/real-player-cheese-replay.test.ts` from the real 10L replay to all three owner-uploaded replay files already committed at the repository root.
+- Each replay is re-executed with its own recorded simulation build ID and a bounded duration ceiling. Assertions compare terminal status, `hidden_row_topout` failure reason, elapsed ticks, lines cleared, pieces locked, garbage rows/cells cleared and the final board against the replay's recorded expected result.
+- Exact source head: `92338ef38b98c9461eac2aea9aa039d6a8fdd8ad`.
+- Exact-head [UTetris CI #296](https://github.com/sixtoast/Utetris-clean/actions/runs/52111448187) completed successfully. Its single job passed simulation/web-input tests, browser production build and Chromium E2E; the E2E log reports **61 passed**. Existing real 10L review, stale deferred-analysis retry, and touchscreen-emulated 10L/18L/100L result actions passed too.
+- Replay outcomes in the canonical simulation:
+  - 10L: 307 locked pieces; 116 lines cleared.
+  - 18L: 14 locked pieces; 5 lines cleared.
+  - 100L challenge: 91 locked pieces; 32 lines cleared before hidden-row top-out. This is a 100-garbage-row challenge replay, not a completed 100-line Sprint.
+- Exact-head pinned Blockfish benchmark [#117](https://github.com/sixtoast/Utetris-clean/actions/runs/52111448219) also passed: pinned solver build, three-seed canonical 100L corpus generation, comparison, coverage/report and artifact upload. This remains synthetic compatibility evidence, not proof of optimality or coaching quality.
+- Remaining evidence gaps: one failed real-player run per target is not a broad or representative corpus; collect varied queues/stack states/outcomes and human-review multiple explanations/routes. Physical iPhone Safari route playback remains untested.
+- No local test execution, merge or production deployment is claimed. GitHub Actions supplied this validation; CircleCI integration/provider discrepancy remains unresolved. Downstack coaching remains incomplete.
+
+---
+
+## 2026-12-27 — PR #25 exact-head CI and Blockfish benchmark passed
+
+- Continued on existing `feat/visual-first-replay-review`; no new branch created.
+- Polled exact PR source head `e92f39be5f7615422c9ba0a6887ca2512d4ec4b8`. UTetris CI run [#292](https://github.com/sixtoast/Utetris-clean/actions/runs/52108116999) completed successfully: simulation-core, web-input and Blockfish-adapter tests passed; Vite production build passed; Chromium E2E passed **61/61**.
+- Read the CI job log. The 61 browser tests include the owner's real 10L Cheese replay review (307/307 placements, multiple key moments, whole-run metrics and route panel), 390×844 route-panel layout/control checks, deferred analysis discarded after immediate retry, and touchscreen-emulated Cheese 10L/18L/100L export/retry.
+- Pinned Blockfish benchmark [#114](https://github.com/sixtoast/Utetris-clean/actions/runs/52108116992) completed successfully through solver build, three-seed 100L corpus generation, comparisons and coverage/report steps. This is synthetic offline comparison evidence, not proof of optimality or human coaching quality.
+- Updated PR #25's description to replace stale pending-CI claims with the exact-head evidence and remaining acceptance gaps. PR remains draft/open/unmerged.
+- Human review of multiple moments, consented real-player 18L/100L and broader varied-run samples, and physical iPhone Safari route playback remain outstanding. Downstack is not complete.
+- CI provider discrepancy recorded: exact-head run used GitHub Actions despite the CircleCI preference; existing `.circleci/config.yml` was inspected, but no CI workflow/provider configuration was changed without confirming the active integration and preserving a working validation path.
+- No local test run, merge or production deployment is claimed.
+
+---
+
+## 2026-12-27 — narrow-screen route review and stale Cheese analysis validated
+
+- Continued on the existing `feat/visual-first-replay-review` branch and PR #25; no new branch created.
+- Fixed a real deferred-analysis race: `startRun` now increments a review generation, invalidating queued analysis from the previous Cheese run. It also resets the hidden View Run Analysis button's disabled state and label.
+- Added a browser regression that dispatches View Run Analysis and Run It Back synchronously before the zero-delay analysis callback runs. It verifies the retry remains active and the old review status is not written into the new run.
+- Added 390×844 responsive Chromium assertions to the real 10L review journey: route panel does not overflow horizontally; visible route controls stay within viewport bounds and are at least 38px high.
+- Exact-head UTetris CI [#292](https://github.com/sixtoast/Utetris-clean/actions/runs/52108116999) passed on `e92f39be5f7615422c9ba0a6887ca2512d4ec4b8`: 572 simulation-core, 91 web-input and 14 Blockfish adapter tests; production browser build; 61/61 Chromium E2E.
+- Exact-head Blockfish benchmark [#114](https://github.com/sixtoast/Utetris-clean/actions/runs/52108116992) passed on the same head. It reproduced and fully applied all 537 suggestions across 30 synthetic 100L positions. All 30 UTetris bottom-row searches exhausted 512 nodes; 85 later exact-refill landing divergences occurred; 13 known-queue sequences completed and 524 ended with terminal HOLD-only extensions. These are compatibility observations, not optimality evidence.
+- Remaining: consented real-player 18L/100L runs and broader sample coverage, human review of multiple coaching explanations and physical iPhone Safari verification. Downstack remains incomplete. No merge or deployment.
+
+---
+
+## 2026-12-27 — route execution regression suite green; mobile review check added
+
+- Continued on the existing `feat/visual-first-replay-review` branch and PR #25; no new branch created.
+- Exact-head CI #290 on `4286fb74ab6905abe6f5fec8bd27801782d2b5d0` passed 572 simulation-core tests, 91 web-input tests, 14 Blockfish adapter tests, the browser build and 60/60 Chromium E2E.
+- Blockfish #112 passed on the same head. Its artifact covers 30 synthetic 100L positions and 537 suggestions. All suggestions reproduced/applied; all 30 UTetris bottom-row route searches exhausted 512 nodes; 85 later landing divergences occurred with exact refill; 13 complete known-queue sequences and 524 terminal HOLD-only extensions were reported. These results do not establish route optimality or impossibility.
+- Confirmed executor regression coverage for due/recurring soft drops, stale held horizontal input, mismatched landing, gravity-induced divergence, lock-delay expiry, two-piece queue progression and exact 100L refill progression.
+- Added 390×844 responsive Chromium assertions to the real 10L replay-review route demonstration: no horizontal panel overflow, visible controls remain within viewport bounds and retain at least 38px height. Exact-head CI for this additional test is pending.
+- Remaining: real-player 18L/100L replays and broader 10L/18L/100L coverage, human review of multiple coaching explanations, explicit stale-analysis/retry regression, and physical iPhone Safari verification. No merge/deployment. Downstack remains incomplete.
+
+---
+
+## 2026-12-27 — canonical route execution prototype in progress (PR #25)
+
+- Repository: `sixtoast/Utetris-clean`; active branch: `feat/visual-first-replay-review`; [PR #25](https://github.com/sixtoast/Utetris-clean/pull/25) remains draft, open and unmerged.
+- The simulation core now has `executeDownstackRouteWithSimulation`, which starts from the exact captured `SimulationState` and advances the canonical tick engine for each route action. It checks actual locked poses, resulting boards, garbage provenance, line clears, per-step garbage clears/refills and the next active piece.
+- The executor respects gravity, soft-drop cadence, SRS and lock delay. It releases controls left held by the source replay before applying fresh route actions. A route that diverges, locks early, tops out or exceeds the tick budget is rejected.
+- The replay-review UI animates frames only for a route that passes the complete canonical execution check. Otherwise it labels the result as a static geometric witness and gives the reason; it does not present untimed geometry as playable.
+- Regression fixtures cover a successful timed soft-drop route, a mismatched landing, an already-due held soft drop and a held horizontal key whose ARR repeat would otherwise change the route.
+- Validation boundary: earlier CI on commit `84108d0` passed simulation/web-input tests and the browser build, but it predates the latest UI and held-input changes. Exact-head CI [run #52096184911](https://github.com/sixtoast/Utetris-clean/actions/runs/52096184911) was still running on the immediately preceding code head when this documentation update was prepared. Do not claim current-head CI or Chromium E2E success until a fresh run completes.
+- Blockfish benchmark [run #52095076235](https://github.com/sixtoast/Utetris-clean/actions/runs/52095076235) passed on commit `84108d0`; it is an offline synthetic 100L benchmark, not proof of route optimality or live execution.
+- Still outstanding: exact 100L refill-route fixture, gravity/lock-delay divergence fixtures, multi-piece queue progression coverage, varied consented real-player 10L/18L/100L replay corpus, and human review of multiple coaching moments.
+- No merge or production deployment has occurred. Downstack coaching remains incomplete; do not move to finesse/lookahead/T-spins.
+
+---
+
+
+## 2026-12-27 — complete move coverage and full-run key-moment timeline (PR #25 in progress)
+
+- The replay review now builds a selectable entry for **every confirmed placement**, with no 500-move ceiling. The scrollable move list retains the original move numbers and lets each placement jump the canonical replay board to its post-lock state.
+- The review also displays a scrollable list of **all evidence-backed key moments** found across the full replay. Selecting a moment jumps to its exact move; previous/next navigation remains available.
+- Whole-run metrics are derived from the complete replay analytics, not the selected coaching focus. They include time, lines, pieces, average lines per piece and recorded input totals.
+- Both Cheese downstack and placement-continuation samples now have a default maximum of **32 positions** (previous defaults were 12). The UI requests 32. This remains a bounded sample, not an analysis of every placement; move-by-move factual observations and key-moment detection do cover every confirmed lock.
+- A found multi-piece route can be replayed as actual one-cell moves, SRS rotations and locks when the route input path is verified against the exact starting state. Gravity, DAS/ARR and lock-delay timing remain excluded; otherwise the UI falls back to static board stages and does not claim an execution replay.
+- **Validation:** latest code head is pending exact-head UTetris CI and the separate pinned Blockfish synthetic 100L benchmark. No merge or production deployment has occurred. The preview remains preview-only.
+- **Still incomplete:** varied consented real-player 10L/18L/100L replay coverage, human review of multiple coaching moments, and timed-route/survivability evidence. Downstack is not complete; do not move to finesse.
+
+---
+
+## 2026-12-27 — full-run coaching and playable route demonstration (PR #25 in progress)
+
+- Replay stacking analysis already records every confirmed lock. The player-facing move list now displays up to 500 placements; the key-moment scan runs over **all** confirmed placements, including moments between any bounded list entries.
+- Cheese downstack and placement-continuation searches now inspect up to 32 evenly distributed positions rather than 8. These deeper geometric searches remain bounded samples, not exhaustive analysis of every placement.
+- The run recap reports how many placements are listed and how many full-run key moments were flagged. Placement explanations use simpler language (for example, “more trapped gaps” rather than raw metric terminology).
+- A playable step-through has been added for a found multi-piece route witness: Back, Play Demonstration and Next Move show each resulting board in sequence. It is a board-by-board replay of the solver's untimed geometric witness, not a timed-input replay or proof that the sequence is fastest, safest or executable under live gravity/lock delay.
+- **Validation:** implementation is on feat/visual-first-replay-review, PR [#25](https://github.com/sixtoast/Utetris-clean/pull/25), still open/draft. Exact-head CI is pending after these edits. No merge or production deployment has occurred.
+- **Still incomplete:** human review of explanations, varied real-player 10L/18L/100L replay coverage, and proof that recommended continuations are useful and faithful. Downstack is not complete; do not move to finesse.
+
+---
+
 ## 2026-12-27 — PR #21 merged; Cloudflare Pages production release succeeded
 
 **Repository:** `sixtoast/Utetris-clean`  
@@ -3320,3 +3692,118 @@ The owner clarified that the result-screen freeze is most persistent on 10L and 
 - Code inspection of `createReplayPlayback()` showed that it validates replay structure and prepares the initial simulation state; it does not execute the recorded event stream to the terminal tick. Full expected-result verification happens only when playback reaches the end.
 - Updated the Cheese result status and E2E expectations to say **captured** rather than **verified** before terminal playback. Export remains available after structural validation; no claim is made that the replay has already been fully re-executed.
 - New wording/test commit requires a fresh exact-head CI run. No local tests or physical iPhone Safari test are claimed. PR remains open/unmerged; no production deployment has been made.
+
+
+## 2026-12-27 — 10L real-player replay and visual-first review
+
+- Found the owner's 10L Cheese replay committed on `main`: `utetris-cheese-failed-2026-12-27T01-03-00-026Z.json`. The recorded result is top-out after 7/10 original garbage rows, 116 lines and 307 locked pieces.
+- PR #24 was found merged at `43a4ceda2c559254abf9b042d650e41262a8ed24`; its PR description and docs still incorrectly said open/unmerged, so the current status is being corrected. Owner confirmed 10L/18L/100L result actions on the Cloudflare preview using iPhone. No production deployment or independent physical-device test is claimed.
+- PR #25 (`feat/visual-first-replay-review`) adds a canonical replay execution test, final-board/result equality checks, an eight-position downstack diagnostic, visual-first summary markup, side-by-side placement outcomes and closed-by-default advanced details.
+- Follow-up hardening adds a plain-language recap from the replay's recorded expected result, aligns the selected focus with a position that has a comparable board when available, and prevents the practice button from silently jumping to a different position.
+- Added a browser journey that imports the uploaded 10L replay with only `simulation_build_id` rebound to the current CI build; recorded events, challenge and expected result remain unchanged. The sim-core test executes the original replay metadata. Latest exact-head CI run: `52038981231`, pending at this log update. No local tests were run; CI is the validation path. No merge or production deployment has occurred for PR #25.
+
+
+## 2026-12-27 — sampled alternative practice follow-up (PR #25)
+
+- Added line-clear counts to sampled placement continuation evidence so an alternative can be replayed and checked against the canonical engine.
+- The visual review prioritises a position with a measurable increase in immediate next-piece geometric landing options when one exists, and offers **TRY THIS ALTERNATIVE**.
+- Practice starts from the exact pre-lock state and actual queue. The resulting pose, lines and board are compared with the sampled target; feedback labels it as a sampled alternative rather than the player's recorded move. Returning restores the original replay.
+- Added a real-player 10L E2E journey for this practice path and a unit test for alternative-specific scenario copy. Exact-head CI is pending. No local test run, merge, deployment or physical iPhone test is claimed.
+- PR #24's merge push automatically triggered Cloudflare Pages deployment `https://f03964a9.utetris.pages.dev`; no manual deployment action was taken. PR #25 remains preview-only.
+
+
+### CI finding — PR #25 run 52040552213
+
+- Simulation/web-input tests and the browser production build passed. Chromium E2E passed 59/60 tests.
+- The new 10L real-player sampled-alternative practice journey passed, including start from the pre-lock position, one canonical placement and return to the review.
+- The 100L downstack test failed because it assumed the visual practice CTA and the independent downstack drill evidence referred to the same tick. The selected visual CTA can now represent a sampled alternative while the downstack drill remains a separate action. Corrected the test to click its own downstack evidence rather than coupling the two.
+- Exact-head CI must run again. No local tests, merge, production deployment or physical iPhone test are claimed.
+
+
+### Exact-head validation — PR #25 run 52041107657
+
+- Passed on commit `2ac97cc9caeb1eb06c4d7556619578878e9b4878`: simulation/web-input tests, browser production build and 60/60 Chromium E2E tests.
+- The real-player 10L journey passed with sampled-alternative practice from the exact pre-lock state and return to review. The 100L downstack practice test passed after its selector was decoupled from the separate visual alternative-practice CTA.
+- Cloudflare Pages PR preview check passed. No production deployment or merge occurred; no physical iPhone Safari testing of the visual review is claimed.
+- PR #25 remains draft. Next: human review and varied 10L/18L/100L replay validation; downstack coaching is not complete.
+
+## 2026-12-27 — correct already-due soft-drop tick regression (PR #25)
+
+- Exact-head CI run [#52100056793](https://github.com/sixtoast/Utetris-clean/actions/runs/52100056793) ran 568 simulation tests: 567 passed and one failed at `packages/sim-core/test/replay-downstack.test.ts:99`. The browser build and Chromium E2E were skipped after that failure.
+- Failure analysis: the fixture explicitly starts with soft drop held and due at `startingState.nextTick`. The first requested drop is consumed on that starting tick while stale horizontal controls are released. The second drop is consumed 12 ticks later, followed by the hard-drop tick: 14 ticks total. The prior expected value of 26 incorrectly charged a 12-tick wait before an already-due first drop.
+- Corrected the test expectation to 14 and added an explanation. Kept assertions for exactly two soft-drop attempts, their 12-tick spacing and the exact final board; no gameplay code or behavioural assertion was weakened.
+- Commit: `c44aa0d622b0de602f2c850c65cc101a6a9863e8` on `feat/visual-first-replay-review`. Exact-head CI for this correction is pending.
+- PR #25 remains draft/open/unmerged. No production deployment. Next: verify exact-head CI; if green, proceed with missing gravity-divergence, lock-delay, multi-piece progression and exact 100L refill execution tests. Downstack is not complete.
+
+## 2026-12-27 — exact 100L route execution fixture (PR #25)
+
+- Read the current `AGENTS.md`, project state, task list and downstack analysis plan before editing. Continued on the existing `feat/visual-first-replay-review` branch.
+- Inspected Blockfish benchmark artifact from run [#52100551677](https://github.com/sixtoast/Utetris-clean/actions/runs/52100551677), exact code commit `1318b6ed118cb4a03311043fc1e26f22903cbc51`: 30 synthetic 100L positions; all 30 solver frontiers reached their limit; 537/537 suggestions reproduced and fully applied; 13 full lines completed within the known queue, 524 ended with terminal HOLD-only extensions; 85 later landing divergences occurred with exact UTetris refill. UTetris's separate initial-bottom-garbage-row search exhausted its 512-node budget on all 30 positions and retained no qualifying route. No route-impossibility or optimality claim is supported.
+- Added a focused test to `packages/sim-core/test/replay-downstack.test.ts`: build a deterministic 100L Cheese Race state, create a geometric one-piece witness, execute it through the canonical tick engine, and assert exact next-hole refill, generated/cleared counts and board/provenance. Commit `e41f93efcf4453b56fee45d23f08e47845090709`.
+- Exact-head CI run [#52101187105](https://github.com/sixtoast/Utetris-clean/actions/runs/52101187105) is pending; Blockfish rerun [#52101187074](https://github.com/sixtoast/Utetris-clean/actions/runs/52101187074) is in progress. Earlier CI [#52100551642](https://github.com/sixtoast/Utetris-clean/actions/runs/52100551642) passed simulation/web-input tests and browser build; Chromium E2E remained in progress at last poll.
+- PR #25 remains draft/open/unmerged. No production deployment. Next: validate exact 100L test, then add gravity divergence, lock-delay/survivability and multi-piece queue tests. Human replay corpus and mobile acceptance remain outstanding; downstack is not complete.
+
+
+
+## 2026-12-28 — real-player audit and known-piece continuation follow-up
+
+- Read `AGENTS.md`, project state, task list, research register and downstack plan. Continued on `feat/visual-first-replay-review`; no new branch.
+- Verified source commit `284548507682a52909f4df7b468e3222d1ec2bfb`: [UTetris CI #351](https://github.com/sixtoast/Utetris-clean/actions/runs/52292100744) passed simulation/web-input, production browser build and 64/64 Chromium E2E. The audit sampled 12 lock positions each from 10L, 18L and 100L; primary witnesses were 1/12, 8/12 and 1/12. Many 10L/100L searches were bounded without a route.
+- [Blockfish benchmark #172](https://github.com/sixtoast/Utetris-clean/actions/runs/52292100726) and [adapter smoke #129](https://github.com/sixtoast/Utetris-clean/actions/runs/52292100756) passed. Benchmark artifact [18047104082](https://github.com/sixtoast/Utetris-clean/actions/runs/52292100726/artifacts/18047104082). The synthetic 30-position comparison retained 0/30 UTetris bottom-row routes; all Blockfish frontiers were limited. Thirteen full-line suggestions completed with exact refill. Compatibility evidence only.
+- Reviewed player strategy sources on non-linear/dirty downstacking, skimming, temporary cover/upstack and preview planning. Recorded source URLs, limitations and implications in `docs/RESEARCH.md`.
+- Identified a concrete gap: existing default route comparisons stop at the first original-garbage clear, so they cannot compare what happens through the remaining known preview.
+- Added opt-in `known-piece-horizon` objective to `inspectMultiPieceDownstackRoute`. It continues through the supplied queue and records end-of-horizon route witnesses, or terminates on challenge completion/top-out. It does not add a weighted grade or alter the default objective/DFS production strategy.
+- Added a same-board/same-`T,O,I`-queue regression comparing the existing two-piece first-clear result with a three-piece full continuation. Exact-head CI for this code/doc commit is pending; no local test is claimed.
+- Remaining: construct strategic temporary-cover/upstack examples with a measurable continuation difference; broaden human replay corpus; human review; physical iPhone Safari. Downstack coaching remains incomplete.
+- PR #25 remains draft/open/unmerged. No merge or deployment.
+
+
+## 2026-12-28 — continuation objective CI correction
+
+- Exact-head UTetris CI #352 on `30cc7fb440553fc4891e4d0c404ff5e1c64fa08f` failed one new regression assertion: the test incorrectly assumed every full-horizon route cleared garbage on placement two. The route search legitimately returns distinct full-preview continuations whose first garbage clear can occur on different placements.
+- Corrected the test to require three-piece witnesses, retain the exact third known piece, and verify at least one witness/comparison actually clears original garbage without imposing identical clear timing on every route.
+- Scoped challenge-completion stopping to the new `known-piece-horizon` objective so the two existing objective stop conditions remain behaviour-compatible.
+- Clarified that top-out branches are rejected, not retained as terminal viable witnesses. Exact-head CI for the correction is pending. PR #25 remains draft/open/unmerged; no deployment.
+
+
+## 2026-12-28 — known-piece-horizon witness validity fix
+
+- Inspected exact-head CI #353 failure: 578/579 simulation tests passed; the only failure was the new continuation regression. The failed assertion showed all retained horizon routes were full-length but none cleared original garbage.
+- Root cause: the horizon objective treated any non-top-out path at the last known piece as a valid route. DFS could fill `maxRoutes` with no-clear paths before reaching a garbage-clear continuation.
+- Corrective change requires a real original-garbage clear before retaining a full-horizon route (or configured challenge completion). No-clear paths no longer consume the route cap. Existing first-clear and initial-bottom-row semantics remain unchanged.
+- Exact-head CI for the correction is pending. No local test is claimed; no merge or deployment.
+
+
+## 2026-12-28 — three-seed Blockfish compatibility checkpoint
+
+- Exact-head [Blockfish adapter smoke #134](https://github.com/sixtoast/Utetris-clean/actions/runs/52340946543) passed on the PR merge checkout containing source commit `092910b241af0856b16d80bf9a0f63546962cc3e`.
+- Pinned Blockfish revision `739953f9331b7648f269fc52cff5aae330108ccd` processed three synthetic deterministic 100L positions and returned 45 suggestions. All 45 reproduced and fully applied in the canonical engine; 0 rejected, 0 blocked input paths, 0 HOLD classification mismatches.
+- Exact-refill landing diverged for 31/45 suggestions; 0 suggestions cleared bottom garbage. UTetris found no bottom-objective route on these three positions, and none of the route searches reported completion. This is adapter compatibility evidence only, not strategic quality evidence. The corpus is synthetic and Blockfish frontiers were limited.
+- Exact-head UTetris CI #355 and the 30-position Blockfish benchmark #176 are still running. No local test is claimed. The full-preview regression remains unvalidated.
+- PR #25 remains draft/open/unmerged. No merge or deployment. Downstack coaching remains incomplete.
+
+
+## 2026-12-28 — benchmark #177 and full-preview test follow-up
+
+- [Benchmark #177](https://github.com/sixtoast/Utetris-clean/actions/runs/52341494348) passed on head `10968b9773899e3bd33b5e1aef7f71f88808444d`. Its 30-position synthetic report recorded 537/537 suggestions reproduced/applied, 85 exact-refill landing divergences, 13 completed full sequences and 524 partial HOLD-only terminal extensions.
+- No Blockfish suggestion cleared bottom garbage; UTetris retained no initial-bottom-row routes. All 30 bounded beam searches were incomplete after pruning. No route-absence or strategy-quality claim is warranted.
+- UTetris CI #355 completed simulation/input tests and browser build; Chromium E2E remained in progress at the last poll.
+- Reduced the additional full-preview comparison fixture's node budget from 512 to 96 in commit `5b997319687ba4c101796f9cf9da114fcea3466f`. This is a test-runtime control, not a production search-policy change. Exact-head validation for this latest commit is still required.
+- Added research notes on hole switching and temporary-cover residue from How to Tetris. These are qualitative coaching hypotheses, not a numeric route score or proof of optimality.
+- PR #25 remains draft/open/unmerged; no merge or deployment. Downstack coaching remains incomplete.
+
+
+## 2026-12-29 — same-start, same-queue temporary-cover comparison
+
+A focused regression was added to the existing deterministic board with five adjacent openings and the exact T → O → I preview. The bounded known-piece-horizon search retains distinct three-placement terminal witnesses. The first two retained witnesses share the same first-placement access pattern (three original opening columns covered, two still open), clear the same original-garbage row after two placements, and have matching line-clear, garbage-clear, peak aggregate-height and peak max-height measurements. Their terminal outcomes differ: the first has final aggregate-height delta +3 and one hole; the second has +4 and two holes. This supports a narrow factual comparison for this exact board/queue: the first retained continuation finishes with a lower aggregate-height delta and fewer holes, without claiming a universal best route or assigning a weighted score.
+
+The test now asserts those measurements explicitly and logs only compact comparison fields rather than serialising full residue traces. This is a geometric known-piece-horizon comparison; it does not yet prove canonical tick-engine executability for both alternatives, nor does it replace the separate canonical T → T → T covered-upper-hole / lower-hole-switch fixture. Those acceptance items remain open.
+
+The prior PR #25 head `68fc43029e0df3f19e2d3e60ad6f904b530a29cc` had GitHub Actions UTetris CI run #387 pass (including 65/65 Chromium E2E), Blockfish adapter smoke #160 pass and benchmark #203 pass. The project-required CircleCI validation was not observed; GitHub Actions is supplementary evidence only. The current exact PR #25 preview was READY at that prior head: https://utetris-clean-i4d3gw47u-sixtoast1.vercel.app . New comparison assertions are on commit `5737f27e4b0cd09fb03127caaa7e2bf644008ce1` and have not been executed. PR #25 remains draft/open/unmerged; no production deployment or physical iPhone Safari validation.
+
+
+## 2026-12-29 — same-hole recovery wording guard
+
+Static review of the new covered-opening coaching found that a non-null follow-up was enough to trigger “different original hole” wording, even when the follow-up used the same column. The route-review helper now treats a follow-up as a hole switch only when its hole column differs from the covered opening. The regression asserts the original-opening title and rejects “different original hole” wording for the same-hole case. The main replay integration also requires a later original row and a different column before supplying a distinct-hole follow-up.
+
+Source fix: `2f72f596ea8e9d58f3b9a0e3f82222a623648646`. The current exact head has no completed accepted CI result; GitHub Actions attempts on earlier rapidly superseded heads were cancelled, and CircleCI was not observed. The latest successful Vercel preview predates these source changes. No merge, deployment or physical iPhone validation. Downstack remains incomplete.

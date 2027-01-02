@@ -1,11 +1,15 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { BOARD_HEIGHT, BOARD_WIDTH, createEmptyBoard } from "../src/board.ts";
-import { getDownstackRouteRefill, inspectReplayPositionMultiPieceDownstackRoute, inspectDownstackPlacementImpact, inspectDownstackRouteResidue, inspectGarbageOpeningChanges, inspectMultiPieceDownstackRoute, inspectNextPieceGarbageOpportunities, inspectReplayDownstackOpportunities, inspectThreePieceRecoveryRoute, inspectTwoPieceSetupRoutes } from "../src/replay-downstack.ts";
+import { BOARD_HEIGHT, BOARD_WIDTH, createEmptyBoard, hardDrop, lockPiece, movePiece } from "../src/board.ts";
+import { executeDownstackRouteWithSimulation, type DownstackRouteStep, getDownstackRouteRefill, inspectReplayPositionMultiPieceDownstackRoute, inspectDownstackPlacementImpact, inspectDownstackRouteResidue, inspectGarbageOpeningChanges, inspectMultiPieceDownstackRoute, inspectNextPieceGarbageOpportunities, inspectReplayDownstackOpportunities, inspectThreePieceRecoveryRoute, inspectTwoPieceSetupRoutes } from "../src/replay-downstack.ts";
 import { createReplayPlayback, REPLAY_SCHEMA_VERSION, type ReplayRecord } from "../src/replay.ts";
 import { CHEESE_RACE_GARBAGE_GENERATOR_VERSION, pushCheeseGarbageRow } from "../src/cheese-garbage.ts";
-import { advanceSimulationTickWithTransitions, createCheeseRaceSimulation, createCheeseSimulation, RANDOMISER_VERSION, RULESET_ID, RULESET_VERSION, type SimulationEvent, type SimulationState } from "../src/simulation.ts";
+import { advanceSimulationTickWithTransitions, createCheeseRaceSimulation, createCheeseSimulation, createSimulation, RANDOMISER_VERSION, RULESET_ID, RULESET_VERSION, type SimulationEvent, type SimulationState } from "../src/simulation.ts";
+import { pieceCells } from "../src/pieces.ts";
+import { createLockDelayState } from "../src/lock-delay.ts";
+import { createDropTimingState } from "../src/drop-timing.ts";
+import { createSpawnState } from "../src/pieces.ts";
 import type { SeedWordsHex } from "../src/randomiser.ts";
 
 const seed = ["12345678", "9abcdef0", "0badf00d", "c001d00d"] as unknown as SeedWordsHex;
@@ -29,6 +33,415 @@ function cheeseReplay(events: ReplayRecord["events"], durationTicks = 1): Replay
     },
   };
 }
+
+test("executes a downstack route through canonical gravity and soft-drop ticks", () => {
+  const startingState = createSimulation(seed);
+  const landing = hardDrop(startingState.board, startingState.activePiece);
+  const expectedBoard = lockPiece(startingState.board, landing);
+  const step: DownstackRouteStep = {
+    piece: landing.type,
+    landing,
+    landingCells: pieceCells(landing),
+    inputPath: ["down", "hard_drop"],
+    board: Array.from(expectedBoard),
+    garbageMask: Array.from(new Uint8Array(expectedBoard.length)),
+    linesCleared: 0,
+    clearedRows: [],
+    garbageRowsCleared: 0,
+    garbageRowsFed: 0,
+    remainingGarbageRows: 0,
+    objectiveComplete: true,
+    topOut: false,
+  };
+
+  const result = executeDownstackRouteWithSimulation(startingState, [step]);
+  assert.equal(result.status, "executable");
+  if (result.status !== "executable") return;
+  assert.equal(result.finalState.piecesLocked, 1);
+  assert.deepEqual(Array.from(result.finalState.board), Array.from(expectedBoard));
+  assert.ok(result.ticksAdvanced >= 13, "one soft-drop step must respect its 12-tick cadence");
+  assert.ok(result.frames.some((frame) => frame.state.activePiece.y > startingState.activePiece.y));
+  assert.ok(result.frames.some((frame) => frame.lockedPiece !== null));
+
+  const alreadyHeld = {
+    ...startingState,
+    horizontal: {
+      leftHeld: true,
+      rightHeld: false,
+      activeDirection: "left" as const,
+      nextRepeatTick: startingState.nextTick + 1,
+    },
+    dropTiming: {
+      ...startingState.dropTiming,
+      softDropHeld: true,
+      softDropNextTick: startingState.nextTick,
+    },
+  };
+  const heldStep: DownstackRouteStep = {
+    ...step,
+    inputPath: ["down", "down", "hard_drop"],
+  };
+  const heldResult = executeDownstackRouteWithSimulation(alreadyHeld, [heldStep]);
+  assert.equal(heldResult.status, "executable");
+  if (heldResult.status === "executable") {
+    const softDropTicks = heldResult.frames
+      // A due attempt is identified by consuming the deadline that was
+      // already scheduled before this tick. A key-down can also set the next
+      // deadline to tick + 12, but that is not itself a drop attempt.
+      .filter((frame, index, frames) => {
+        const previousDueTick = index === 0
+          ? alreadyHeld.dropTiming.softDropNextTick
+          : frames[index - 1]!.state.dropTiming.softDropNextTick;
+        return frame.state.dropTiming.softDropHeld &&
+          previousDueTick === frame.tick &&
+          frame.state.dropTiming.softDropNextTick === frame.tick + 12;
+      })
+      .map((frame) => frame.tick);
+    assert.equal(softDropTicks.length, 2, "the route must execute both requested soft-drop steps");
+    assert.equal(softDropTicks[1]! - softDropTicks[0]!, 12, "the repeated soft drop must honour its 12-tick cadence");
+    // The first drop is already due on the starting tick; only the second waits 12 ticks, then hard drop advances once more.
+    assert.equal(heldResult.ticksAdvanced, 14, "canonical ticks include the due-now drop, the second 12-tick cadence and the final hard drop");
+    assert.deepEqual(Array.from(heldResult.finalState.board), Array.from(expectedBoard));
+  }
+});
+
+test("rejects a route when exhausted lock delay locks before its planned hard drop", () => {
+  const base = createSimulation(seed);
+  const startingState: SimulationState = {
+    ...base,
+    board: createEmptyBoard(),
+    activePiece: { type: "O", orientation: 0, x: 0, y: BOARD_HEIGHT - 2 },
+    lockDelay: createLockDelayState({
+      grounded: true,
+      elapsedGroundedTicks: 119,
+      resetsUsed: 15,
+    }),
+  };
+  const landing = hardDrop(startingState.board, startingState.activePiece);
+  const expectedBoard = lockPiece(startingState.board, landing);
+  const step: DownstackRouteStep = {
+    piece: "O",
+    landing,
+    landingCells: pieceCells(landing),
+    // The left tap is blocked by the wall. With all resets used, the 120th
+    // grounded tick locks the O before the following hard-drop action.
+    inputPath: ["left", "hard_drop"],
+    board: Array.from(expectedBoard),
+    garbageMask: Array.from(new Uint8Array(expectedBoard.length)),
+    linesCleared: 0,
+    clearedRows: [],
+    garbageRowsCleared: 0,
+    garbageRowsFed: 0,
+    remainingGarbageRows: 0,
+    objectiveComplete: true,
+    topOut: false,
+  };
+
+  const result = executeDownstackRouteWithSimulation(startingState, [step]);
+  assert.equal(result.status, "not-executable");
+  if (result.status === "not-executable") {
+    assert.match(result.reason, /locked before its route hard drop/i);
+    assert.equal(result.ticksAdvanced, 1);
+    assert.equal(result.frames[0]?.lockedPiece?.type, "O");
+    assert.equal(result.frames[0]?.lockedPiece?.x, 0);
+  }
+});
+
+test("rejects a geometric landing when canonical gravity changes the reachable route", () => {
+  const base = createSimulation(seed);
+  const board = createEmptyBoard();
+  // The O can move left at its starting height, but after the due gravity
+  // step the same move is blocked by this cell.
+  board[(30 * BOARD_WIDTH) + 3] = 1;
+  const startingPiece = { type: "O" as const, orientation: 0 as const, x: 3, y: 28 };
+  const geometricLanding = hardDrop(board, startingPiece);
+  const expectedBoard = lockPiece(board, geometricLanding);
+  const startingState: SimulationState = {
+    ...base,
+    board,
+    activePiece: startingPiece,
+    dropTiming: createDropTimingState(239),
+  };
+  const step: DownstackRouteStep = {
+    piece: "O",
+    landing: geometricLanding,
+    landingCells: pieceCells(geometricLanding),
+    // Geometric search assumes the right-then-left path stays at one height.
+    // Canonical gravity drops the piece between those taps, making the left
+    // tap collide with the overhang and changing the eventual landing.
+    inputPath: ["right", "left", "hard_drop"],
+    board: Array.from(expectedBoard),
+    garbageMask: Array.from(new Uint8Array(expectedBoard.length)),
+    linesCleared: 0,
+    clearedRows: [],
+    garbageRowsCleared: 0,
+    garbageRowsFed: 0,
+    remainingGarbageRows: 0,
+    objectiveComplete: true,
+    topOut: false,
+  };
+
+  const result = executeDownstackRouteWithSimulation(startingState, [step]);
+  assert.equal(result.status, "not-executable");
+  if (result.status === "not-executable") {
+    assert.match(result.reason, /landing differs from the geometric witness/i);
+    assert.equal(result.frames[0]?.state.activePiece.y, 29);
+    assert.equal(result.ticksAdvanced, 3);
+  }
+});
+
+test("executes a two-piece route through canonical queue progression and garbage clear", () => {
+  const base = createCheeseSimulation(seed, 1);
+  const board = createEmptyBoard();
+  const garbageMask = new Uint8Array(board.length);
+  const bottom = (BOARD_HEIGHT - 1) * BOARD_WIDTH;
+  for (const x of [0, 1, 2, 7, 8, 9]) {
+    board[bottom + x] = 1;
+    garbageMask[bottom + x] = 1;
+  }
+
+  const pieces = ["O", "O"] as const;
+  const witness = inspectMultiPieceDownstackRoute(board, garbageMask, pieces, {
+    maxNodes: 96,
+    maxCandidatesPerNode: 128,
+    maxRoutes: 32,
+  });
+  assert.equal(witness.status, "found");
+  assert.equal(witness.route?.length, 2);
+  const breadthFirstWitness = inspectMultiPieceDownstackRoute(board, garbageMask, pieces, {
+    maxNodes: 96,
+    maxCandidatesPerNode: 128,
+    maxRoutes: 32,
+    searchStrategy: "breadth-first",
+  });
+  const repeatedBreadthFirstWitness = inspectMultiPieceDownstackRoute(board, garbageMask, pieces, {
+    maxNodes: 96,
+    maxCandidatesPerNode: 128,
+    maxRoutes: 32,
+    searchStrategy: "breadth-first",
+  });
+  assert.equal(breadthFirstWitness.status, "found");
+  assert.equal(breadthFirstWitness.route?.length, 2);
+  assert.deepEqual(breadthFirstWitness, repeatedBreadthFirstWitness);
+  assert.equal(breadthFirstWitness.nodesExpandedByDepth.length, pieces.length);
+  assert.equal(breadthFirstWitness.candidatesExaminedByDepth.length, pieces.length);
+  assert.equal(breadthFirstWitness.nodesExpandedByDepth.reduce((sum, count) => sum + count, 0), breadthFirstWitness.nodesExpanded);
+  assert.equal(breadthFirstWitness.candidatesExaminedByDepth.reduce((sum, count) => sum + count, 0), breadthFirstWitness.candidatesExamined);
+  const targetDirectedWitness = inspectMultiPieceDownstackRoute(board, garbageMask, pieces, {
+    maxNodes: 96,
+    maxCandidatesPerNode: 128,
+    maxRoutes: 32,
+    objective: "initial-bottom-garbage-row-clear",
+    searchStrategy: "target-directed",
+  });
+  const repeatedTargetDirectedWitness = inspectMultiPieceDownstackRoute(board, garbageMask, pieces, {
+    maxNodes: 96,
+    maxCandidatesPerNode: 128,
+    maxRoutes: 32,
+    objective: "initial-bottom-garbage-row-clear",
+    searchStrategy: "target-directed",
+  });
+  assert.equal(targetDirectedWitness.status, "found");
+  assert.equal(targetDirectedWitness.route?.length, 2);
+  assert.deepEqual(targetDirectedWitness, repeatedTargetDirectedWitness);
+  const beamWitness = inspectMultiPieceDownstackRoute(board, garbageMask, pieces, {
+    maxNodes: 96,
+    maxCandidatesPerNode: 128,
+    maxRoutes: 32,
+    searchStrategy: "beam",
+    beamWidth: 16,
+  });
+  const repeatedBeamWitness = inspectMultiPieceDownstackRoute(board, garbageMask, pieces, {
+    maxNodes: 96,
+    maxCandidatesPerNode: 128,
+    maxRoutes: 32,
+    searchStrategy: "beam",
+    beamWidth: 16,
+  });
+  assert.equal(beamWitness.status, "found");
+  assert.equal(beamWitness.route?.length, 2);
+  assert.deepEqual(beamWitness, repeatedBeamWitness);
+  // This small fixture retains the complete frontier.
+  assert.equal(beamWitness.searchComplete, true);
+
+  const prunedBeamWitness = inspectMultiPieceDownstackRoute(board, garbageMask, pieces, {
+    maxNodes: 96,
+    maxCandidatesPerNode: 128,
+    maxRoutes: 32,
+    searchStrategy: "beam",
+    beamWidth: 1,
+  });
+  const repeatedPrunedBeamWitness = inspectMultiPieceDownstackRoute(board, garbageMask, pieces, {
+    maxNodes: 96,
+    maxCandidatesPerNode: 128,
+    maxRoutes: 32,
+    searchStrategy: "beam",
+    beamWidth: 1,
+  });
+  assert.deepEqual(prunedBeamWitness, repeatedPrunedBeamWitness);
+  assert.equal(prunedBeamWitness.searchComplete, false);
+  const startingState: SimulationState = {
+    ...base,
+    board,
+    garbageMask,
+    activePiece: createSpawnState("O"),
+    queue: {
+      ...base.queue,
+      pending: ["O", "O", ...base.queue.pending.slice(2)] as typeof base.queue.pending,
+    },
+    garbageRowsTarget: 1,
+    garbageRowsCleared: 0,
+    garbageCellsCleared: 0,
+  };
+
+  const execution = executeDownstackRouteWithSimulation(startingState, witness.route!);
+  assert.equal(execution.status, "executable");
+  if (execution.status !== "executable") return;
+  assert.equal(execution.finalState.piecesLocked, 2);
+  assert.equal(execution.finalState.garbageRowsCleared, 1);
+  const breadthFirstExecution = executeDownstackRouteWithSimulation(startingState, breadthFirstWitness.route!);
+  assert.equal(breadthFirstExecution.status, "executable");
+  if (breadthFirstExecution.status === "executable") {
+    assert.equal(breadthFirstExecution.finalState.piecesLocked, 2);
+    assert.equal(breadthFirstExecution.finalState.garbageRowsCleared, 1);
+    assert.deepEqual(Array.from(breadthFirstExecution.finalState.board), breadthFirstWitness.route![1]!.board);
+  }
+  const targetDirectedExecution = executeDownstackRouteWithSimulation(startingState, targetDirectedWitness.route!);
+  assert.equal(targetDirectedExecution.status, "executable");
+  if (targetDirectedExecution.status === "executable") {
+    assert.equal(targetDirectedExecution.finalState.piecesLocked, 2);
+    assert.equal(targetDirectedExecution.finalState.garbageRowsCleared, 1);
+    assert.deepEqual(Array.from(targetDirectedExecution.finalState.board), targetDirectedWitness.route![1]!.board);
+  }
+  const beamExecution = executeDownstackRouteWithSimulation(startingState, beamWitness.route!);
+  assert.equal(beamExecution.status, "executable");
+  if (beamExecution.status === "executable") {
+    assert.equal(beamExecution.finalState.piecesLocked, 2);
+    assert.equal(beamExecution.finalState.garbageRowsCleared, 1);
+    assert.deepEqual(Array.from(beamExecution.finalState.board), beamWitness.route![1]!.board);
+  }
+  assert.equal(execution.finalState.status, "complete");
+  assert.deepEqual(Array.from(execution.finalState.board), witness.route![1]!.board);
+  assert.deepEqual(
+    Array.from(execution.finalState.garbageMask!),
+    witness.route![1]!.garbageMask,
+  );
+  assert.ok(execution.frames.some((frame) => frame.lockedPiece?.type === "O"));
+  assert.equal(execution.frames.filter((frame) => frame.lockedPiece !== null).length, 2);
+});
+
+test("executes an exact 100L refill route through the canonical tick engine", () => {
+  const startingState = createCheeseRaceSimulation(seed, 1);
+  const board = createEmptyBoard();
+  const garbageMask = new Uint8Array(board.length);
+  const bottom = (BOARD_HEIGHT - 1) * BOARD_WIDTH;
+
+  // A deterministic four-cell opening lets the I piece clear the tracked row;
+  // the next row must use the second recorded hole, not a generated guess.
+  for (let x = 0; x < BOARD_WIDTH; x += 1) {
+    if (x >= 3 && x <= 6) continue;
+    board[bottom + x] = 1;
+    garbageMask[bottom + x] = 1;
+  }
+  const holes = [...startingState.garbageHoles!];
+  holes[1] = 2;
+  const exactStart: SimulationState = {
+    ...startingState,
+    board,
+    garbageMask,
+    activePiece: { type: "I", orientation: 0, x: 3, y: 17 },
+    garbageRowsTarget: 100,
+    garbageRowsCleared: 0,
+    garbageRowsGenerated: 1,
+    garbageHoles: holes,
+  };
+
+  const witness = inspectMultiPieceDownstackRoute(board, garbageMask, ["I"], {
+    maxNodes: 8,
+    maxCandidatesPerNode: 128,
+    refill: { holes, rowsGenerated: 1, rowsCleared: 0, rowsTarget: 100 },
+  });
+  assert.equal(witness.status, "found");
+  assert.equal(witness.route?.length, 1);
+  const execution = executeDownstackRouteWithSimulation(exactStart, witness.route!);
+
+  assert.equal(execution.status, "executable");
+  if (execution.status !== "executable") return;
+  assert.equal(execution.finalState.garbageRowsCleared, 1);
+  assert.equal(execution.finalState.garbageRowsGenerated, 2);
+  assert.equal(execution.finalState.garbageRowsTarget, 100);
+  assert.equal(execution.finalState.garbageHoles?.[1], 2);
+  assert.equal(execution.finalState.board[bottom + 2], 0);
+  assert.equal(execution.finalState.garbageMask?.[bottom + 2], 0);
+  assert.equal(execution.finalState.board[bottom + 3], 1);
+  assert.equal(execution.finalState.garbageMask?.[bottom + 3], 1);
+});
+
+test("releases controls held by the source replay before applying a fresh route tap", () => {
+  const startingState = createSimulation(seed);
+  const leftHeldState = {
+    ...startingState,
+    horizontal: {
+      leftHeld: true,
+      rightHeld: false,
+      activeDirection: "left" as const,
+      nextRepeatTick: startingState.nextTick + 40,
+    },
+  };
+  const firstMove = movePiece(startingState.board, startingState.activePiece, -1, 0);
+  assert.ok(firstMove);
+  const landing = hardDrop(startingState.board, firstMove!);
+  const expectedBoard = lockPiece(startingState.board, landing);
+  const step: DownstackRouteStep = {
+    piece: landing.type,
+    landing,
+    landingCells: pieceCells(landing),
+    inputPath: ["left", "hard_drop"],
+    board: Array.from(expectedBoard),
+    garbageMask: Array.from(new Uint8Array(expectedBoard.length)),
+    linesCleared: 0,
+    clearedRows: [],
+    garbageRowsCleared: 0,
+    garbageRowsFed: 0,
+    remainingGarbageRows: 0,
+    objectiveComplete: true,
+    topOut: false,
+  };
+
+  const result = executeDownstackRouteWithSimulation(leftHeldState, [step]);
+  assert.equal(result.status, "executable");
+  if (result.status === "executable") {
+    assert.equal(result.frames.find((frame) => frame.lockedPiece)?.lockedPiece?.x, landing.x);
+    assert.deepEqual(Array.from(result.finalState.board), Array.from(expectedBoard));
+  }
+});
+
+test("rejects a geometric route when its expected landing differs from the canonical lock", () => {
+  const startingState = createSimulation(seed);
+  const landing = hardDrop(startingState.board, startingState.activePiece);
+  const expectedBoard = lockPiece(startingState.board, landing);
+  const step: DownstackRouteStep = {
+    piece: landing.type,
+    landing: { ...landing, x: landing.x + 1 },
+    landingCells: pieceCells(landing),
+    inputPath: ["hard_drop"],
+    board: Array.from(expectedBoard),
+    garbageMask: Array.from(new Uint8Array(expectedBoard.length)),
+    linesCleared: 0,
+    clearedRows: [],
+    garbageRowsCleared: 0,
+    garbageRowsFed: 0,
+    remainingGarbageRows: 0,
+    objectiveComplete: true,
+    topOut: false,
+  };
+
+  const result = executeDownstackRouteWithSimulation(startingState, [step]);
+  assert.equal(result.status, "not-executable");
+  if (result.status === "not-executable") {
+    assert.match(result.reason, /landing differs/i);
+  }
+});
 
 test("next-piece downstack opportunities respect the active piece's current side of the field", () => {
   const board = createEmptyBoard();
@@ -118,6 +531,13 @@ test("records actual Cheese board openings and the real next piece after a lock"
     assert.ok(observations[0].multiPieceRoute.route);
     assert.ok(observations[0].multiPieceRoute.route!.length >= 1);
     assert.ok(observations[0].multiPieceRoute.route!.length <= 5);
+    assert.ok(observations[0].routeStartState);
+    assert.equal(
+      observations[0].routeStartState!.activePiece.type,
+      observations[0].multiPieceRoute.pieces[0],
+    );
+  } else {
+    assert.equal(observations[0].routeStartState, null);
   }
   assert.ok(
     observations[0].placementImpact!.sampledAlternativeLandings <= 6,
@@ -148,6 +568,7 @@ test("analyses deterministic multi-lock Cheese replays across 10L, 18L and 100L"
     seed,
     ["87654321", "0fedcba9", "c3d2e1f0", "8796a5b4"] as unknown as SeedWordsHex,
     ["a1b2c3d4", "10293847", "55667788", "90abcdef"] as unknown as SeedWordsHex,
+    ["fedcba98", "76543210", "13579bdf", "2468ace0"] as unknown as SeedWordsHex,
   ] as const;
   const targets = [
     {
@@ -251,7 +672,7 @@ test("analyses deterministic multi-lock Cheese replays across 10L, 18L and 100L"
     }
   }
 
-  assert.equal(replayCount, 9);
+  assert.equal(replayCount, 12);
   assert.equal(observedLockCount, simulatedLockCount);
   assert.ok(observedLockCount >= 24, `expected at least 24 observed locks, received ${observedLockCount}`);
 });
@@ -263,6 +684,7 @@ test("replays solver-guided garbage-directed placements through canonical Cheese
     seed,
     ["87654321", "0fedcba9", "c3d2e1f0", "8796a5b4"] as unknown as SeedWordsHex,
     ["a1b2c3d4", "10293847", "55667788", "90abcdef"] as unknown as SeedWordsHex,
+    ["fedcba98", "76543210", "13579bdf", "2468ace0"] as unknown as SeedWordsHex,
   ] as const;
   const targets = [
     { label: "10L", create: (caseSeed: SeedWordsHex) => createCheeseSimulation(caseSeed, 10), challenge: { mode: "cheese" as const, garbage_height: 10, garbage_generator_version: "utetris.cheese-garbage-v1" as const } },
@@ -274,6 +696,7 @@ test("replays solver-guided garbage-directed placements through canonical Cheese
   let directClearPlacements = 0;
   let fallbackPlacements = 0;
   let lockObservations = 0;
+  let routeSearchCount = 0;
   const routeDepths: number[] = [];
   const runOutcomes: Array<{ target: string; locks: number; garbageRowsCleared: number; status: SimulationState["status"] }> = [];
 
@@ -282,16 +705,16 @@ test("replays solver-guided garbage-directed placements through canonical Cheese
       let state = target.create(caseSeed);
       const events: ReplayRecord["events"][number][] = [];
       let nextSequence = 0;
-      for (let lock = 0; lock < 3 && state.status === "active"; lock += 1) {
-        // Run the expensive bounded route search once per replay. Later locks
-        // still exercise canonical direct-clear and fallback placement handling.
-        const route = lock === 0
-          ? inspectReplayPositionMultiPieceDownstackRoute(state, {
-              maxNodes: 48,
-              maxCandidatesPerNode: 8,
-              maxRoutes: 2,
-            })
-          : null;
+      for (let lock = 0; lock < 6 && state.status === "active"; lock += 1) {
+        // Search from every exact post-lock position, not just the replay start.
+        // The active piece and queue have advanced through canonical simulation,
+        // so each witness is tied to the actual state reached by the prior locks.
+        const route = inspectReplayPositionMultiPieceDownstackRoute(state, {
+          maxNodes: 48,
+          maxCandidatesPerNode: 8,
+          maxRoutes: 2,
+        });
+        routeSearchCount += 1;
         const direct = state.garbageMask
           ? inspectNextPieceGarbageOpportunities(
               state.board,
@@ -373,13 +796,16 @@ test("replays solver-guided garbage-directed placements through canonical Cheese
     }
   }
 
-  assert.equal(replayCount, 9);
+  assert.equal(replayCount, 12);
   const selectedPlacements = routeGuidedPlacements + directClearPlacements + fallbackPlacements;
   assert.equal(selectedPlacements, lockObservations);
+  assert.equal(routeSearchCount, lockObservations, "each observed lock must receive a bounded search from its exact post-lock state");
+  assert.ok(lockObservations >= 48, `expected at least 48 observed placements across the expanded traces, received ${lockObservations}`);
   assert.ok(routeGuidedPlacements + directClearPlacements > 0, "at least one placement should follow a discovered route or direct-clear witness");
   t.diagnostic("Synthetic policy coverage: " + JSON.stringify({
     replayCount,
     lockObservations,
+    routeSearchCount,
     routeGuidedPlacements,
     directClearPlacements,
     fallbackPlacements,
@@ -788,6 +1214,7 @@ test("bottom-row objective continues after an upper garbage row clears and track
     (trace) => trace.initialGarbageRow === bottomRow,
   );
   assert.equal(bottomTrace?.garbageRowClearedAtPlacement, 2);
+  assert.equal(bottomTrace?.holeColumn, 8, "the route must switch from the upper row's column-4 hole to the lower row's column-8 hole");
 });
 
 test("bottom-row objective does not count a clear that immediately tops out", () => {
@@ -810,6 +1237,89 @@ test("bottom-row objective does not count a clear that immediately tops out", ()
 
   assert.equal(result.status, "not-found-within-search");
   assert.equal(result.routes.length, 0);
+});
+
+
+test("removes a player-built cover before switching between two original garbage holes", () => {
+  const board = createEmptyBoard();
+  const garbageMask = new Uint8Array(board.length);
+  const coverRow = BOARD_HEIGHT - 3;
+  const upperGarbageRow = BOARD_HEIGHT - 2;
+  const bottomGarbageRow = BOARD_HEIGHT - 1;
+  const coverStart = coverRow * BOARD_WIDTH;
+  const upperStart = upperGarbageRow * BOARD_WIDTH;
+  const bottomStart = bottomGarbageRow * BOARD_WIDTH;
+
+  // Three adjacent cells are open for the first T. The filled cell at
+  // column 4 genuinely covers the upper garbage hole beneath this row.
+  // The lower original-garbage row has a different hole at column 8.
+  for (let x = 0; x < BOARD_WIDTH; x += 1) {
+    if (x >= 3) board[coverStart + x] = 1;
+    if (x !== 4) {
+      board[upperStart + x] = 1;
+      garbageMask[upperStart + x] = 1;
+    }
+    if (x !== 8) {
+      board[bottomStart + x] = 1;
+      garbageMask[bottomStart + x] = 1;
+    }
+  }
+
+  const result = inspectMultiPieceDownstackRoute(board, garbageMask, ["T", "T", "T"], {
+    maxNodes: 512,
+    maxCandidatesPerNode: 128,
+    maxRoutes: 8,
+    objective: "initial-bottom-garbage-row-clear",
+  });
+
+  assert.equal(result.status, "found");
+  assert.ok(result.route);
+  assert.equal(result.route.length, 3);
+  assert.deepEqual(result.route.map(step => step.piece), ["T", "T", "T"]);
+  assert.deepEqual(result.route.map(step => step.clearedRows), [
+    [coverRow],
+    [upperGarbageRow],
+    [bottomGarbageRow],
+  ]);
+  assert.deepEqual(result.route.map(step => step.garbageRowsCleared), [0, 1, 1]);
+  assert.deepEqual(result.route.map(step => step.remainingGarbageRows), [2, 1, 0]);
+
+  const comparison = result.comparisons[0];
+  const upperTrace = comparison?.residueTraces.find(trace => trace.initialGarbageRow === upperGarbageRow);
+  assert.equal(upperTrace?.holeColumn, 4);
+  assert.equal(upperTrace?.initialPlayerCellsAboveHole, 1);
+  assert.equal(upperTrace?.residueClearedAtPlacement, 1);
+  assert.equal(upperTrace?.residueClearedByLineClear, true);
+  assert.equal(upperTrace?.garbageRowClearedAtPlacement, 2);
+
+  const lowerTrace = comparison?.residueTraces.find(trace => trace.initialGarbageRow === bottomGarbageRow);
+  assert.equal(lowerTrace?.holeColumn, 8);
+  assert.equal(lowerTrace?.garbageRowClearedAtPlacement, 3);
+
+  // The witness must also survive the canonical tick engine from the exact
+  // active-piece and queue state that a player would have at this position.
+  const base = createCheeseSimulation(seed, 2);
+  const startingState: SimulationState = {
+    ...base,
+    board,
+    garbageMask,
+    activePiece: createSpawnState("T"),
+    queue: {
+      ...base.queue,
+      pending: ["T", "T", ...base.queue.pending.slice(2)] as typeof base.queue.pending,
+    },
+    garbageRowsTarget: 2,
+    garbageRowsCleared: 0,
+    garbageCellsCleared: 0,
+  };
+  const execution = executeDownstackRouteWithSimulation(startingState, result.route);
+  assert.equal(execution.status, "executable");
+  if (execution.status === "executable") {
+    assert.equal(execution.finalState.garbageRowsCleared, 2);
+    assert.equal(execution.finalState.piecesLocked, 3);
+    assert.deepEqual(Array.from(execution.finalState.board), result.route[2]!.board);
+    assert.deepEqual(Array.from(execution.finalState.garbageMask!), result.route[2]!.garbageMask);
+  }
 });
 
 test("bottom-row objective advances the exact refill cursor across multiple upper clears", () => {
@@ -887,6 +1397,26 @@ test("finds a genuine four-placement recovery route when four O pieces are requi
   assert.deepEqual(result.route.map(step => step.garbageRowsCleared), [0, 0, 0, 1]);
   assert.equal(result.route[3]?.remainingGarbageRows, 0);
   assert.equal(result.pieces.length, 4);
+  const occupiedHeight = (cells: readonly number[]): number => {
+    for (let row = 0; row < BOARD_HEIGHT; row += 1) {
+      if (cells.slice(row * BOARD_WIDTH, (row + 1) * BOARD_WIDTH).some(cell => cell === 1)) {
+        return BOARD_HEIGHT - row;
+      }
+    }
+    return 0;
+  };
+  const initialHeight = occupiedHeight(board);
+  assert.equal(initialHeight, 1);
+  for (const step of result.route.slice(0, 3)) {
+    assert.equal(step.garbageRowsCleared, 0);
+    assert.equal(step.remainingGarbageRows, 1);
+    assert.ok(
+      occupiedHeight(step.board) > initialHeight,
+      "the setup placements must temporarily build above the original garbage row",
+    );
+  }
+  assert.equal(result.comparisons[0]?.peakMaxHeightIncrease, 1);
+  assert.equal(result.comparisons[0]?.finalMaxHeightDelta, 0, "the remaining setup cells leave the tallest stack at its starting height after the garbage clear");
   assert.ok(result.nodesExpanded <= result.nodeBudget);
   assert.ok(result.nodesDiscovered <= result.nodeBudget);
 });
@@ -1191,6 +1721,22 @@ test("returns distinct downstack routes with factual side-by-side comparisons", 
     maxRoutes: 32,
   });
 
+  console.log("TEMP-COVER-ROUTE-METRICS", JSON.stringify(result.comparisons.map((comparison, index) => ({
+    index,
+    placementsToFirstGarbageClear: comparison.placementsToFirstGarbageClear,
+    totalLinesCleared: comparison.totalLinesCleared,
+    originalGarbageRowsCleared: comparison.originalGarbageRowsCleared,
+    finalRemainingGarbageRows: comparison.finalRemainingGarbageRows,
+    finalOpenings: comparison.finalOpenings,
+    occupiedCellsAboveFinalOpenings: comparison.occupiedCellsAboveFinalOpenings,
+    peakAggregateHeightIncrease: comparison.peakAggregateHeightIncrease,
+    finalAggregateHeightDelta: comparison.finalAggregateHeightDelta,
+    peakMaxHeightIncrease: comparison.peakMaxHeightIncrease,
+    finalMaxHeightDelta: comparison.finalMaxHeightDelta,
+    initialHoles: comparison.initialHoles,
+    finalHoles: comparison.finalHoles,
+    firstPlacementOpeningAccess: comparison.firstPlacementOpeningAccess,
+  }))));
   assert.equal(result.status, "found");
   assert.ok(result.routes.length >= 2);
   assert.equal(result.route, result.routes[0]);
@@ -1224,6 +1770,134 @@ test("returns distinct downstack routes with factual side-by-side comparisons", 
     ).length, 2);
   }
   assert.notDeepEqual(result.routes[0][0].board, result.routes[1][0].board);
+
+  // Continue the exact same start through one more known piece. Compare
+  // retained terminal outcomes without collapsing their trade-offs into a
+  // weighted grade.
+  const horizon = inspectMultiPieceDownstackRoute(board, garbageMask, ["T", "O", "I"], {
+    objective: "known-piece-horizon",
+    // Keep this regression representative but bounded: the adjacent two-piece
+    // fixture already exercises broad candidate coverage; this assertion only
+    // needs distinct three-piece terminal witnesses, not a large exhaustive scan.
+    maxNodes: 96,
+    maxCandidatesPerNode: 128,
+    maxRoutes: 32,
+  });
+  assert.equal(horizon.status, "found");
+  assert.ok(horizon.routes.length >= 2, "expected multiple full-preview continuation witnesses");
+  assert.ok(horizon.routes.every((route) => route.length === 3));
+  assert.ok(horizon.routes.every((route) => route.some((step) => step.garbageRowsCleared > 0)));
+  const terminalBoards = new Set(horizon.routes.map((route) => route.at(-1)!.board.join("")));
+  const terminalOutcomes = new Set(horizon.comparisons.map((comparison) => JSON.stringify({
+    lines: comparison.totalLinesCleared,
+    garbage: comparison.originalGarbageRowsCleared,
+    remaining: comparison.finalRemainingGarbageRows,
+    openings: comparison.finalOpenings,
+    residue: comparison.occupiedCellsAboveFinalOpenings,
+    peakHeight: comparison.peakMaxHeightIncrease,
+    finalHeight: comparison.finalMaxHeightDelta,
+    holes: comparison.finalHoles,
+  })));
+  assert.ok(terminalBoards.size >= 2, "full-preview routes should retain distinct terminal boards");
+  assert.ok(terminalOutcomes.size >= 2, "full-preview routes should expose distinct factual outcomes");
+
+  // Compare two routes from this exact same board and T -> O -> I queue.
+  // Both temporarily cover the same three original opening columns, clear
+  // the same garbage row after two placements, and reach the same peak height.
+  // The first retained continuation finishes with fewer holes and a lower
+  // aggregate-height delta. This is a measured comparison, not a universal
+  // route grade or proof that every temporary cover is worthwhile.
+  const measuredCoverContinuation = horizon.comparisons[0]!;
+  const measuredAlternative = horizon.comparisons[1]!;
+  assert.deepEqual(
+    measuredCoverContinuation.firstPlacementOpeningAccess,
+    measuredAlternative.firstPlacementOpeningAccess,
+  );
+  assert.equal(
+    measuredCoverContinuation.firstPlacementOpeningAccess.filter(
+      (opening) => opening.status === "covered-by-first-placement",
+    ).length,
+    3,
+  );
+  assert.equal(
+    measuredCoverContinuation.firstPlacementOpeningAccess.filter(
+      (opening) => opening.status === "still-open",
+    ).length,
+    2,
+  );
+  for (const comparison of [measuredCoverContinuation, measuredAlternative]) {
+    assert.equal(comparison.placementsToFirstGarbageClear, 2);
+    assert.equal(comparison.totalLinesCleared, 1);
+    assert.equal(comparison.originalGarbageRowsCleared, 1);
+    assert.equal(comparison.finalRemainingGarbageRows, 0);
+    assert.equal(comparison.peakAggregateHeightIncrease, 4);
+    assert.equal(comparison.peakMaxHeightIncrease, 1);
+    assert.equal(comparison.finalMaxHeightDelta, 1);
+  }
+  assert.equal(measuredCoverContinuation.finalAggregateHeightDelta, 3);
+  assert.equal(measuredAlternative.finalAggregateHeightDelta, 4);
+  assert.equal(measuredCoverContinuation.finalHoles, 1);
+  assert.equal(measuredAlternative.finalHoles, 2);
+
+  // The two geometric continuations must both be executable from the exact
+  // same active piece and T -> O -> I queue in the canonical tick engine.
+  const executionBase = createCheeseSimulation(seed, 1);
+  const executionStart: SimulationState = {
+    ...executionBase,
+    board,
+    garbageMask,
+    activePiece: createSpawnState("T"),
+    queue: {
+      ...executionBase.queue,
+      pending: ["O", "I", ...executionBase.queue.pending.slice(2)] as typeof executionBase.queue.pending,
+    },
+    garbageRowsTarget: 2,
+    garbageRowsCleared: 0,
+    garbageCellsCleared: 0,
+  };
+  const firstCanonical = executeDownstackRouteWithSimulation(executionStart, horizon.routes[0]!);
+  const secondCanonical = executeDownstackRouteWithSimulation(executionStart, horizon.routes[1]!);
+  if (firstCanonical.status !== "executable") assert.fail(firstCanonical.reason);
+  if (secondCanonical.status !== "executable") assert.fail(secondCanonical.reason);
+  for (const [execution, route] of [
+    [firstCanonical, horizon.routes[0]!],
+    [secondCanonical, horizon.routes[1]!],
+  ] as const) {
+    assert.equal(execution.finalState.piecesLocked, 3);
+    assert.equal(execution.finalState.garbageRowsCleared, 1);
+    assert.deepEqual(Array.from(execution.finalState.board), route[2]!.board);
+    assert.deepEqual(Array.from(execution.finalState.garbageMask!), route[2]!.garbageMask);
+  }
+  assert.notDeepEqual(
+    Array.from(firstCanonical.finalState.board),
+    Array.from(secondCanonical.finalState.board),
+    "the measured terminal alternatives must remain distinct after canonical execution",
+  );
+
+  console.log("KNOWN-HORIZON-COMPARISON", JSON.stringify({
+    routeCount: horizon.routes.length,
+    searchComplete: horizon.searchComplete,
+    routeLimitReached: horizon.routeLimitReached,
+    terminalBoards: terminalBoards.size,
+    terminalOutcomes: terminalOutcomes.size,
+    comparisons: horizon.comparisons.slice(0, 2).map((comparison) => ({
+      placementsToFirstGarbageClear: comparison.placementsToFirstGarbageClear,
+      coveredOpenings: comparison.firstPlacementOpeningAccess.filter(
+        (opening) => opening.status === "covered-by-first-placement",
+      ).length,
+      stillOpen: comparison.firstPlacementOpeningAccess.filter(
+        (opening) => opening.status === "still-open",
+      ).length,
+      totalLinesCleared: comparison.totalLinesCleared,
+      originalGarbageRowsCleared: comparison.originalGarbageRowsCleared,
+      finalRemainingGarbageRows: comparison.finalRemainingGarbageRows,
+      peakAggregateHeightIncrease: comparison.peakAggregateHeightIncrease,
+      finalAggregateHeightDelta: comparison.finalAggregateHeightDelta,
+      peakMaxHeightIncrease: comparison.peakMaxHeightIncrease,
+      finalMaxHeightDelta: comparison.finalMaxHeightDelta,
+      finalHoles: comparison.finalHoles,
+    })),
+  }));
 });
 
 test("reports when the requested number of route witnesses truncates comparisons", () => {
@@ -1384,6 +2058,28 @@ test("applies the exact supplied 100L refill hole after a route clears original 
   assert.equal(result.route![0].garbageMask[refilledBottom + 3], 1);
 });
 
+test("keeps a direct garbage-hole landing when candidate sampling is capped", () => {
+  const board = createEmptyBoard();
+  const garbageMask = new Uint8Array(board.length);
+  const bottom = (BOARD_HEIGHT - 1) * BOARD_WIDTH;
+  for (let x = 1; x < BOARD_WIDTH; x += 1) {
+    board[bottom + x] = 1;
+    garbageMask[bottom + x] = 1;
+  }
+
+  const result = inspectMultiPieceDownstackRoute(board, garbageMask, ["I"], {
+    maxNodes: 1,
+    maxCandidatesPerNode: 1,
+  });
+
+  assert.equal(result.status, "found");
+  assert.equal(result.candidatesExamined, 1);
+  assert.ok(result.route);
+  assert.ok(result.route![0].landingCells.some((cell) => cell.x === 0 && cell.y === BOARD_HEIGHT - 1));
+  assert.equal(result.route![0].garbageRowsCleared, 1);
+  assert.equal(result.candidateSamplingLimited, true);
+});
+
 test("caps discovered downstack states within the total node budget", () => {
   const board = createEmptyBoard();
   const garbageMask = new Uint8Array(board.length);
@@ -1447,4 +2143,57 @@ test("honours the 100L clear-objective completion before refill and top-out chec
   assert.equal(result.route![0].garbageRowsFed, 0);
   assert.equal(result.route![0].topOut, false);
   assert.equal(result.route![0].remainingGarbageRows, 0);
+});
+
+test("compares the supplied-piece continuation after the first garbage clear", () => {
+  const board = createEmptyBoard();
+  const garbageMask = new Uint8Array(board.length);
+  const row = BOARD_HEIGHT - 1;
+  const holes = [2, 3, 4, 5, 6];
+  const start = row * BOARD_WIDTH;
+  for (let x = 0; x < BOARD_WIDTH; x += 1) {
+    if (holes.includes(x)) continue;
+    board[start + x] = 1;
+    garbageMask[start + x] = 1;
+  }
+
+  const pieces = ["T", "O", "I"] as const;
+  const firstClear = inspectMultiPieceDownstackRoute(board, garbageMask, pieces, {
+    objective: "first-original-garbage-clear",
+    maxNodes: 128,
+    maxCandidatesPerNode: 128,
+    maxRoutes: 4,
+  });
+  const fullContinuation = inspectMultiPieceDownstackRoute(board, garbageMask, pieces, {
+    objective: "known-piece-horizon",
+    maxNodes: 128,
+    maxCandidatesPerNode: 128,
+    maxRoutes: 4,
+  });
+
+  assert.equal(firstClear.status, "found");
+  assert.equal(firstClear.route?.length, 2);
+  assert.equal(fullContinuation.status, "found");
+  assert.ok(fullContinuation.routes.length > 0);
+  for (const route of fullContinuation.routes) {
+    assert.equal(route.length, pieces.length);
+    assert.equal(route[2]?.piece, "I");
+  }
+  assert.ok(
+    fullContinuation.routes.some((route) =>
+      route.some((step) => step.garbageRowsCleared > 0),
+    ),
+    "at least one full-preview witness must clear original garbage",
+  );
+  assert.ok(fullContinuation.comparisons.some((comparison, index) =>
+    fullContinuation.routes[index]?.some((step) => step.garbageRowsCleared > 0) &&
+    comparison.placementsToFirstGarbageClear >= 1 &&
+    comparison.placementsToFirstGarbageClear <= pieces.length &&
+    comparison.originalGarbageRowsCleared >= 1 &&
+    comparison.totalLinesCleared >= comparison.originalGarbageRowsCleared,
+  ));
+  assert.ok(
+    fullContinuation.route === null || fullContinuation.route.length === pieces.length,
+    "the horizon witness must include the third known piece",
+  );
 });

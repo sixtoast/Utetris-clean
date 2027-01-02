@@ -6,7 +6,10 @@ export default defineConfig({
   workers: process.env.CI ? 1 : undefined,
   retries: 0,
   timeout: 30_000,
-  globalTimeout: 180_000,
+  // The expanded replay-review journey now runs alongside the existing full
+  // gameplay suite. Keep per-test limits strict; allow the serial suite enough
+  // wall-clock time to finish rather than aborting healthy tests at five minutes.
+  globalTimeout: 600_000,
   reporter: [
     ["list"],
     ["html", { outputFolder: "playwright-report", open: "never" }],

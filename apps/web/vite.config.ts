@@ -9,7 +9,7 @@ const simulationBuildId =
 export default defineConfig(({ mode }) => ({
   define: {
     __UTETRIS_SIMULATION_BUILD_ID__: JSON.stringify(simulationBuildId),
-    __UTETRIS_E2E__: JSON.stringify(mode === "e2e"),
+    __UTETRIS_E2E_MODE__: JSON.stringify(mode === "e2e"),
   },
   root: "apps/web",
   base: "./",

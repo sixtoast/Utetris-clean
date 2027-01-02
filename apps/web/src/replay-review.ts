@@ -1,5 +1,6 @@
 import type { ReplayStackingObservation } from "../../../packages/sim-core/src/replay-stacking.ts";
 import type { Piece } from "../../../packages/sim-core/src/randomiser.ts";
+import type { DownstackRouteStep, ReplayDownstackOpportunity } from "../../../packages/sim-core/src/replay-downstack.ts";
 
 export type ReplayMoveReviewSource = Pick<
   ReplayStackingObservation,
@@ -54,24 +55,24 @@ export function describeReplayPlacement(
     "This lock did not clear a line. Inspect the resulting surface and the next pieces before deciding what the placement achieved.";
 
   if (holes !== null && holes > 0) {
-    label = "HOLES INCREASED";
-    headline = holes + " more buried hole" + (holes === 1 ? "" : "s");
+    label = "MORE TRAPPED GAPS";
+    headline = holes + " more gap" + (holes === 1 ? "" : "s") + " trapped under blocks";
     explanation =
-      "The measured hole count increased by " + holes +
-      " after this lock. Review the board and upcoming queue; this is a factual cue, not a mistake verdict.";
+      "After this piece locked, the board had " + holes +
+      " more empty space trapped below blocks. That can make future clears harder, but it is not automatically a mistake. Check the next pieces and the board shape.";
   } else if (holes !== null && holes < 0) {
-    label = "HOLES REDUCED";
-    headline = Math.abs(holes) + " fewer buried holes";
+    label = "FEWER TRAPPED GAPS";
+    headline = Math.abs(holes) + " fewer trapped gap" + (Math.abs(holes) === 1 ? "" : "s");
     explanation =
-      "The measured hole count decreased by " + Math.abs(holes) +
-      " after this lock. Check whether the resulting surface still gives the next pieces useful access.";
+      "This placement reduced the number of empty spaces trapped below blocks by " + Math.abs(holes) +
+      ". Check that the next pieces can still reach the openings you need.";
   } else if (height !== null && height > 0) {
-    label = "STACK HEIGHT ROSE";
-    headline = "Highest column +" + height;
+    label = "STACK GOT TALLER";
+    headline = "Tallest column rose " + height + " cell" + (height === 1 ? "" : "s");
     explanation =
-      "The highest column increased by " + height +
+      "The tallest part of the stack rose by " + height +
       " cell" + (height === 1 ? "" : "s") +
-      ". Inspect how the next pieces fit this surface; height alone does not determine placement quality.";
+      ". Check whether the next pieces can fit the surface without trapping more gaps.";
   }
 
   return {
@@ -81,6 +82,128 @@ export function describeReplayPlacement(
     holesText: holes === null ? "Not comparable" : holes > 0 ? "+" + holes : String(holes),
     heightText: height === null ? "Not comparable" : height > 0 ? "+" + height : String(height),
   };
+}
+
+
+export type DownstackRecoveryRouteSummary = {
+  pieces: readonly Piece[];
+  placementsToFirstGarbageClear: number;
+  peakMaxHeightIncrease: number;
+  finalMaxHeightDelta: number;
+  coveredOpening?: {
+    holeColumn: number;
+    coverBlocks: number;
+    coverRemovedAtPlacement: number;
+    garbageRowClearedAtPlacement: number;
+  };
+  subsequentGarbageClear?: {
+    holeColumn: number;
+    placement: number;
+  };
+};
+
+export type DownstackRecoveryRouteInsight = {
+  title: string;
+  explanation: string;
+  nextStep: string;
+};
+
+/**
+ * Explain a recovery route from measured board-height changes.
+ * A temporary upstack is described only when the measured peak exceeds
+ * the final height relative to the starting board.
+ */
+export function describeDownstackRecoveryRoute(
+  summary: DownstackRecoveryRouteSummary,
+): DownstackRecoveryRouteInsight {
+  const route = summary.pieces.join(" → ");
+  const finalHeight = summary.finalMaxHeightDelta < 0
+    ? "ends " + Math.abs(summary.finalMaxHeightDelta) + " cell(s) lower than it started"
+    : summary.finalMaxHeightDelta > 0
+      ? "ends " + summary.finalMaxHeightDelta + " cell(s) higher than it started"
+      : "returns to its starting height";
+
+  if (summary.coveredOpening) {
+    const opening = summary.coveredOpening;
+    const followUp = summary.subsequentGarbageClear &&
+      summary.subsequentGarbageClear.holeColumn !== opening.holeColumn &&
+      summary.subsequentGarbageClear.placement > opening.garbageRowClearedAtPlacement
+      ? summary.subsequentGarbageClear
+      : undefined;
+    return {
+      title: followUp
+        ? "Clear the cover, then switch to another garbage opening"
+        : "Clear the cover to reach its original garbage opening",
+      explanation:
+        "The original garbage hole in column " + (opening.holeColumn + 1) +
+        " had " + opening.coverBlocks + " player-built block(s) above it. Placement " +
+        opening.coverRemovedAtPlacement + " clears the row containing that cover; placement " +
+        opening.garbageRowClearedAtPlacement + " then clears that original garbage row." +
+        (followUp
+          ? " The route then reaches a different original hole in column " +
+            (followUp.holeColumn + 1) + " and clears it on placement " + followUp.placement + "."
+          : "") +
+        " This is a measured route example, not proof that it is the safest or best option.",
+      nextStep: followUp
+        ? "Watch the first clear: it removes your own cover, not the garbage. The next placement can then reach the exposed hole. Follow the later board changes to see how the route reaches a different opening."
+        : "Watch the first clear: it removes your own cover, not the garbage. The next placement can then reach the exposed hole. Do not assume the route switches to another original hole unless the later board evidence shows it.",
+    };
+  }
+
+  if (
+    summary.peakMaxHeightIncrease > summary.finalMaxHeightDelta &&
+    summary.peakMaxHeightIncrease > 0 &&
+    summary.placementsToFirstGarbageClear > 1
+  ) {
+    return {
+      title: "A temporary upstack creates this recovery route",
+      explanation:
+        "This " + summary.pieces.length + "-piece route (" + route +
+        ") temporarily raises the tallest stack by up to " + summary.peakMaxHeightIncrease +
+        " cell(s), then clears original garbage after " + summary.placementsToFirstGarbageClear +
+        " placements. By the end, it " + finalHeight +
+        ". This is a measured route example, not proof that it is the safest or best option.",
+      nextStep:
+        "Compare the intermediate boards with the final clear. The setup pieces build above the garbage; the later placement must actually remove the row. A temporary upstack is only useful when the follow-up works.",
+    };
+  }
+
+  return {
+    title: "A multi-piece recovery route exists",
+    explanation:
+      "A bounded search found a reproducible " + summary.pieces.length +
+      "-piece route (" + route + ") that clears original garbage after " +
+      summary.placementsToFirstGarbageClear + " placements. This is an example, not a fastest, safest or best-move claim.",
+    nextStep:
+      "Follow the displayed boards in order and check what each piece changes before the eventual garbage clear.",
+  };
+}
+
+export type DownstackRouteStageSummary = {
+  piece: Piece;
+  linesCleared: number;
+  garbageRowsCleared: number;
+  remainingGarbageRows: number;
+};
+
+/** Explain what one displayed route stage actually clears. */
+export function describeDownstackRouteStage(
+  summary: DownstackRouteStageSummary,
+): string {
+  const rows = summary.remainingGarbageRows + " original garbage row" +
+    (summary.remainingGarbageRows === 1 ? " remains" : "s remain");
+  if (summary.garbageRowsCleared > 0) {
+    return "The " + summary.piece + " clears " + summary.garbageRowsCleared +
+      " original garbage row" + (summary.garbageRowsCleared === 1 ? "" : "s") +
+      " across " + summary.linesCleared + " line" +
+      (summary.linesCleared === 1 ? "" : "s") + ". " + rows + ".";
+  }
+  if (summary.linesCleared > 0) {
+    return "The " + summary.piece + " clears " + summary.linesCleared +
+      " line" + (summary.linesCleared === 1 ? "" : "s") +
+      ", but none of the original garbage rows. " + rows + ".";
+  }
+  return "The " + summary.piece + " locks without clearing a line. " + rows + ".";
 }
 
 /** Bound the number of review controls while spreading them across the full run. */
@@ -210,9 +333,10 @@ export function identifyReplayKeyMoments(
         tick: observation.tick,
         moveNumber: observation.moveNumber ?? index + 1,
         kind: "hole-change",
-        label: increased ? "HOLES INCREASED" : "HOLES REDUCED",
-        detail: amount + " " + (increased ? "more" : "fewer") +
-          " buried hole" + (amount === 1 ? "" : "s") + " after this lock.",
+        label: increased ? "MORE TRAPPED GAPS" : "FEWER TRAPPED GAPS",
+        detail: "After this lock, the board had " + amount + " " +
+          (increased ? "more" : "fewer") + " empty space" + (amount === 1 ? "" : "s") +
+          " trapped below blocks.",
       });
       return;
     }
@@ -224,8 +348,8 @@ export function identifyReplayKeyMoments(
         tick: observation.tick,
         moveNumber: observation.moveNumber ?? index + 1,
         kind: "height-change",
-        label: increased ? "STACK HEIGHT ROSE" : "STACK HEIGHT FELL",
-        detail: "The tallest column " + (increased ? "rose" : "fell") +
+        label: increased ? "STACK GOT TALLER" : "STACK GOT LOWER",
+        detail: "The tallest part of the stack " + (increased ? "rose" : "fell") +
           " by " + amount + " cell" + (amount === 1 ? "" : "s") + ".",
       });
     }
@@ -247,7 +371,7 @@ export function identifyReplayKeyMoments(
         kind: "direct-garbage-clear",
         label: "DIRECT GARBAGE CLEAR",
         detail: "The next " + evidence.nextPiece.piece + " has " +
-          evidence.nextPiece.placementsClearingGarbage + " untimed landing option(s) that clear original garbage. " +
+          evidence.nextPiece.placementsClearingGarbage + " possible placements that clear original garbage. " +
           "One reproducible example clears " + evidence.nextPiece.example.garbageRowsCleared + " row(s).",
       };
     } else if (evidence.twoPieceSetup?.example && evidence.twoPieceSetup.setupRoutes > 0) {
@@ -277,7 +401,7 @@ export function identifyReplayKeyMoments(
     } else if (
       evidence.multiPieceRoute?.status === "found" &&
       evidence.multiPieceRoute.route &&
-      evidence.multiPieceRoute.route.length >= 4
+      evidence.multiPieceRoute.route.length >= 2
     ) {
       const routeLength = evidence.multiPieceRoute.route.length;
       moment = {
@@ -333,4 +457,54 @@ export function findAdjacentReplayKeyMoment(
     if (moment && moment.tick < processedTicks - 1) return moment;
   }
   return null;
+}
+
+
+/**
+ * Build the player-facing review from every confirmed placement in the replay.
+ * The UI list is scrollable, so no move is silently omitted from long runs.
+ */
+export function buildReplayRunReview(
+  observations: readonly ReplayMoveReviewSource[],
+  downstackEvidence: readonly ReplayDownstackKeyMomentEvidence[] = [],
+): { placements: ReplayMoveReview[]; keyMoments: ReplayKeyMoment[] } {
+  const placements = observations.map((observation, index) => ({
+    ...observation,
+    moveNumber: index + 1,
+    insight: describeReplayPlacement(observation),
+  }));
+  return {
+    placements,
+    keyMoments: identifyReplayKeyMoments(
+      observations.map((observation, index) => ({ ...observation, moveNumber: index + 1 })),
+      downstackEvidence,
+    ),
+  };
+}
+
+
+/** Map a replay simulation tick to its one-based confirmed-placement number. */
+export function findReplayMoveNumber(
+  placements: readonly Pick<ReplayMoveReview, "tick" | "moveNumber">[],
+  tick: number,
+): number | null {
+  return placements.find(placement => placement.tick === tick)?.moveNumber ?? null;
+}
+
+
+/** Return true only when a complete sampled replay contains every route placement as the immediately following actual lock sequence. */
+export function matchesObservedDownstackContinuation(
+  route: readonly Pick<DownstackRouteStep, "piece" | "landing">[],
+  sourceTick: number,
+  observations: readonly Pick<ReplayDownstackOpportunity, "tick" | "lockedPiece">[],
+  maximumSampleCount = 32,
+): boolean {
+  if (!Number.isSafeInteger(sourceTick) || !Number.isSafeInteger(maximumSampleCount) || maximumSampleCount < 1 || observations.length >= maximumSampleCount || route.length === 0) return false;
+  const ordered = [...observations].sort((left, right) => left.tick - right.tick);
+  const sourceIndex = ordered.findIndex(observation => observation.tick === sourceTick);
+  if (sourceIndex < 0 || ordered.length - sourceIndex - 1 < route.length) return false;
+  return route.every((step, index) => {
+    const actual = ordered[sourceIndex + index + 1]?.lockedPiece;
+    return Boolean(actual && actual.type === step.piece && actual.type === step.landing.type && actual.orientation === step.landing.orientation && actual.x === step.landing.x && actual.y === step.landing.y);
+  });
 }

@@ -41,6 +41,7 @@ export type ReplayPlacementScenario = PreparedTrainingScenarioBase & {
   targetPlacements: 1;
   sourceTick: number;
   expectedPlacement: { type: Piece; orientation: number; x: number; y: number };
+  comparison: "recorded" | "sampled-alternative";
   expectedBoard: Uint8Array;
   expectedLinesCleared: number;
 };
@@ -158,6 +159,7 @@ export function createReplayPlacementScenario(
   expectedPlacement: ReplayPlacementScenario["expectedPlacement"],
   expectedBoard: Uint8Array,
   expectedLinesCleared: number,
+  comparison: ReplayPlacementScenario["comparison"] = "recorded",
 ): ReplayPlacementScenario {
   if (
     source.status !== "active" ||
@@ -168,7 +170,8 @@ export function createReplayPlacementScenario(
     !Number.isSafeInteger(expectedPlacement.x) || !Number.isSafeInteger(expectedPlacement.y) ||
     !(expectedBoard instanceof Uint8Array) || expectedBoard.length !== 400 ||
     !expectedBoard.every((cell) => cell === 0 || cell === 1) ||
-    !Number.isSafeInteger(expectedLinesCleared) || expectedLinesCleared < 0 || expectedLinesCleared > 4
+    !Number.isSafeInteger(expectedLinesCleared) || expectedLinesCleared < 0 || expectedLinesCleared > 4 ||
+    (comparison !== "recorded" && comparison !== "sampled-alternative")
   ) {
     throw new TypeError("A valid replay placement and its resulting board are required");
   }
@@ -191,23 +194,26 @@ export function createReplayPlacementScenario(
     ...(source.garbageRowsGenerated !== undefined ? { garbageRowsGenerated: source.garbageRowsGenerated } : {}),
   };
 
+  const comparisonLabel = comparison === "sampled-alternative" ? "sampled alternative" : "recorded landing";
   return {
     id: "replay-placement",
     version: 1,
-    title: "Replay placement retry",
-    objective: "Try the same piece placement from the exact position in your replay.",
+    title: comparison === "sampled-alternative" ? "Try a sampled alternative" : "Replay placement retry",
+    objective: comparison === "sampled-alternative"
+      ? "Try this sampled alternative from the exact position in your replay."
+      : "Try the same piece placement from the exact position in your replay.",
     hintSteps: [
-      "The original replay locked a " + expectedPlacement.type +
+      (comparison === "sampled-alternative" ? "A sampled alternative landing for the " : "The original replay locked a ") + expectedPlacement.type +
         " piece. Study how its shape can fit the current stack before committing.",
-      "The recorded landing used orientation " + expectedPlacement.orientation +
+      "The " + comparisonLabel + " uses orientation " + expectedPlacement.orientation +
         " at column " + (expectedPlacement.x + 1) +
         ". Your retry starts at orientation " + source.activePiece.orientation +
-        "; rotate and position the piece to match the recorded shape.",
-      "Recorded landing: " + expectedPlacement.type + ", orientation " +
+        "; rotate and position the piece to match the target shape.",
+      (comparison === "sampled-alternative" ? "Sampled alternative: " : "Recorded landing: ") + expectedPlacement.type + ", orientation " +
         expectedPlacement.orientation + ", column " + (expectedPlacement.x + 1) +
         ", row " + (expectedPlacement.y + 1) + ". It cleared " +
         expectedLinesCleared + (expectedLinesCleared === 1 ? " line." : " lines.") +
-        " This is a comparison with your replay, not a claim that the landing was optimal.",
+        " This is not a claim that the landing was optimal, globally best or timed-input reachable.",
     ],
     seed: [...source.seed] as unknown as SeedWordsHex,
     initialState: { ...initialState, holdUsedThisPiece: source.holdUsedThisPiece },
@@ -216,6 +222,7 @@ export function createReplayPlacementScenario(
     targetPlacements: 1,
     sourceTick,
     expectedPlacement: { ...expectedPlacement },
+    comparison,
     expectedBoard: expectedBoard.slice(),
     expectedLinesCleared,
   };

@@ -29,6 +29,8 @@ const UTETRIS_ROUTE_CONFIG = {
   maxNodes: 512,
   maxCandidatesPerNode: 64,
   maxRoutes: 32,
+  searchStrategy: "beam",
+  beamWidth: 128,
   objective: "initial-bottom-garbage-row-clear",
 };
 
@@ -363,10 +365,14 @@ export async function runBlockfishCorpusBenchmark(corpus, options = {}) {
       utetrisRouteSearch: {
         status: routeSearch.status,
         objective: routeSearch.objective,
+        searchStrategy: UTETRIS_ROUTE_CONFIG.searchStrategy,
+        beamWidth: UTETRIS_ROUTE_CONFIG.beamWidth ?? null,
         pieces: routeSearch.pieces,
         nodesExpanded: routeSearch.nodesExpanded,
+        nodesExpandedByDepth: routeSearch.nodesExpandedByDepth,
         nodesDiscovered: routeSearch.nodesDiscovered,
         candidatesExamined: routeSearch.candidatesExamined,
+        candidatesExaminedByDepth: routeSearch.candidatesExaminedByDepth,
         searchComplete: routeSearch.searchComplete,
         nodeBudget: routeSearch.nodeBudget,
         candidatesPerNode: routeSearch.candidatesPerNode,

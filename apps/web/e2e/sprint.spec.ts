@@ -127,11 +127,11 @@ test("keeps failed Sprint runs out of personal-best and Foundations records", as
 
   await page.evaluate(({ seed, events }) => {
     const api = (window as Window & {
-      __UTETRIS_E2E__?: {
+      __UTETRIS_E2E_API__?: {
         setNextSeed(seed: string[]): void;
         schedule(events: Array<{ tick: number; input: { type: "press"; action: "hard_drop" } }>): void;
       };
-    }).__UTETRIS_E2E__;
+    }).__UTETRIS_E2E_API__;
     if (!api) throw new Error("E2E-only deterministic input seam is unavailable");
     api.setNextSeed(seed);
     api.schedule(events);
@@ -252,10 +252,10 @@ test("refreshes live Cheese downstack coaching after a piece locks", async ({ pa
   await page.locator("#mode-cheese-button").click();
   await page.evaluate(() => {
     const api = (window as Window & {
-      __UTETRIS_E2E__?: {
+      __UTETRIS_E2E_API__?: {
         schedule(events: Array<{ tick: number; input: unknown }>): void;
       };
-    }).__UTETRIS_E2E__;
+    }).__UTETRIS_E2E_API__;
     if (!api) throw new Error("E2E-only deterministic input seam is unavailable");
     api.schedule([{ tick: 0, input: { type: "press", action: "hard_drop" } }]);
   });
@@ -291,8 +291,8 @@ test("falls back to main-thread Cheese coaching when a worker response cannot be
   await page.locator("#mode-cheese-button").click();
   await page.evaluate(() => {
     const api = (window as Window & {
-      __UTETRIS_E2E__?: { schedule(events: Array<{ tick: number; input: unknown }>): void };
-    }).__UTETRIS_E2E__;
+      __UTETRIS_E2E_API__?: { schedule(events: Array<{ tick: number; input: unknown }>): void };
+    }).__UTETRIS_E2E_API__;
     if (!api) throw new Error("E2E-only deterministic input seam is unavailable");
     api.schedule([{ tick: 0, input: { type: "press", action: "hard_drop" } }]);
   });
@@ -379,6 +379,53 @@ test("starts, pauses and resumes the Sprint from visible controls and the keyboa
   await expect(pause).toBeFocused();
 });
 
+test("keyboard gameplay moves, soft-drops and hard-drops the active piece", async ({ page }) => {
+  const seed = ["12345678", "9abcdef0", "0badf00d", "c001d00d"];
+  await page.evaluate(({ nextSeed }) => {
+    const api = (window as Window & {
+      __UTETRIS_E2E_API__?: { setNextSeed(seed: string[]): void };
+    }).__UTETRIS_E2E_API__;
+    if (!api) throw new Error("E2E-only deterministic input seam is unavailable");
+    api.setNextSeed(nextSeed);
+  }, { nextSeed: seed });
+
+  await page.locator("#start-button").click();
+  await expect(page.locator("#run-status")).toHaveText("RUNNING");
+
+  const activeCellPositions = () => page.locator("#board .board-cell.is-active").evaluateAll((cells) =>
+    cells.map((cell) => {
+      const rect = cell.getBoundingClientRect();
+      return [Math.round(rect.x), Math.round(rect.y)] as const;
+    }).sort((a, b) => a[1] - b[1] || a[0] - b[0]),
+  );
+
+  // Spawn positions begin in the hidden rows, so use a short real soft-drop
+  // input to bring all four cells into the visible playfield before sampling.
+  await page.keyboard.down("ArrowDown");
+  await page.waitForTimeout(180);
+  await page.keyboard.up("ArrowDown");
+  await expect.poll(async () => (await activeCellPositions()).length).toBe(4);
+  const initialCells = await activeCellPositions();
+
+  // Arrow input must move the live piece, not merely map to a queued action.
+  await page.keyboard.press("ArrowRight");
+  await expect.poll(activeCellPositions).not.toEqual(initialCells);
+  const afterMove = await activeCellPositions();
+  const initialBottomY = Math.max(...afterMove.map(([, y]) => y));
+
+  // A second held soft drop must move the now-visible piece farther down.
+  await page.keyboard.down("ArrowDown");
+  await page.waitForTimeout(120);
+  await page.keyboard.up("ArrowDown");
+  await expect.poll(async () => {
+    const cells = await activeCellPositions();
+    return Math.max(...cells.map(([, y]) => y));
+  }).toBeGreaterThan(initialBottomY);
+
+  await page.keyboard.press("Space");
+  await expect(page.locator("#pieces-locked")).toHaveText("1");
+  await expect(page.locator("#board .board-cell.is-locked")).toHaveCount(4);
+});
 test("pauses an active Sprint when the browser window loses focus", async ({ page }) => {
   await page.locator("#start-button").click();
   await expect(page.locator("#run-status")).toHaveText("RUNNING");
@@ -894,10 +941,10 @@ test("completes a live seeded 40-line Sprint through replay capture and baseline
 
   await page.evaluate(({ seed, events }) => {
     const api = (window as Window & {
-      __UTETRIS_E2E__?: {
+      __UTETRIS_E2E_API__?: {
         schedule(events: Array<{ tick: number; input: unknown }>): void;
       };
-    }).__UTETRIS_E2E__;
+    }).__UTETRIS_E2E_API__;
     if (!api) throw new Error("E2E-only deterministic input seam is unavailable");
     api.setNextSeed(seed);
     api.schedule(events);
@@ -1037,11 +1084,11 @@ test("completes a live seeded 40-line Sprint through replay capture and baseline
   // Repeat the same verified run: an equal time must not be labelled a new PB.
   await page.evaluate(({ seed, events }) => {
     const api = (window as Window & {
-      __UTETRIS_E2E__?: {
+      __UTETRIS_E2E_API__?: {
         setNextSeed(seed: string[]): void;
         schedule(events: Array<{ tick: number; input: unknown }>): void;
       };
-    }).__UTETRIS_E2E__;
+    }).__UTETRIS_E2E_API__;
     if (!api) throw new Error("E2E-only deterministic input seam is unavailable");
     api.setNextSeed(seed);
     api.schedule(events);
@@ -1485,6 +1532,7 @@ test("clean-stacking drill passes only when a confirmed lock does not add holes"
   await expect(page.locator("#clean-stack-drill-feedback")).toContainText("Across all 1 eligible placements, accumulated per-placement changes");
   await expect(page.locator("#clean-stack-drill-feedback")).toContainText("aggregate height +");
   await expect(page.locator("#clean-stack-drill-feedback")).toContainText("not a complete stacking assessment or skill rating");
+  await page.locator("#replay-advanced-placement > summary").click();
   await expect(page.locator("#placement-continuation-status")).toHaveText("GEOMETRIC CONTINUATION · 1 / 1 SAMPLED LOCKS");
   await expect(page.locator("#placement-continuation-feedback")).toContainText("next ");
   await expect(page.locator("#placement-continuation-feedback")).toContainText("not ranked moves");
@@ -1537,10 +1585,10 @@ test("clean-stacking drill does not pass without a confirmed piece placement", a
 test("HOLD practice verifies a real swap without recording a Sprint result", async ({ page }) => {
   await page.evaluate(() => {
     const api = (window as Window & {
-      __UTETRIS_E2E__?: {
+      __UTETRIS_E2E_API__?: {
         schedule(events: Array<{ tick: number; input: unknown }>): void;
       };
-    }).__UTETRIS_E2E__;
+    }).__UTETRIS_E2E_API__;
     if (!api) throw new Error("E2E-only deterministic input seam is unavailable");
     api.schedule([{ tick: 0, input: { type: "press", action: "hold" } }]);
   });
@@ -1581,11 +1629,11 @@ test("HOLD practice verifies a real swap without recording a Sprint result", asy
 test("rotation practice verifies a rotated piece is subsequently locked without recording a Sprint result", async ({ page }) => {
   await page.evaluate(() => {
     const api = (window as Window & {
-      __UTETRIS_E2E__?: {
+      __UTETRIS_E2E_API__?: {
         setNextSeed(seed: string[]): void;
         schedule(events: Array<{ tick: number; input: unknown }>): void;
       };
-    }).__UTETRIS_E2E__;
+    }).__UTETRIS_E2E_API__;
     if (!api) throw new Error("E2E-only deterministic input seam is unavailable");
     api.schedule([
       { tick: 0, input: { type: "press", action: "rotate_clockwise" } },
@@ -1741,11 +1789,11 @@ test("offers a fresh seeded Cheese challenge after a terminal run", async ({ pag
   await page.locator("#cheese-100-button").click();
   await page.evaluate(({ seed, events }) => {
     const api = (window as Window & {
-      __UTETRIS_E2E__?: {
+      __UTETRIS_E2E_API__?: {
         setNextSeed(seed: string[]): void;
         schedule(events: Array<{ tick: number; input: { type: "press"; action: "hard_drop" } }>): void;
       };
-    }).__UTETRIS_E2E__;
+    }).__UTETRIS_E2E_API__;
     if (!api) throw new Error("E2E-only deterministic input seam is unavailable");
     api.setNextSeed(seed);
     api.schedule(events);
@@ -1766,8 +1814,8 @@ test("offers a fresh seeded Cheese challenge after a terminal run", async ({ pag
   await expect(page.locator("#overlay-export-replay-button")).toBeInViewport();
   const originalSeed = await page.evaluate(() => {
     const api = (window as Window & {
-      __UTETRIS_E2E__?: { getCurrentSeed(): string[] };
-    }).__UTETRIS_E2E__;
+      __UTETRIS_E2E_API__?: { getCurrentSeed(): string[] };
+    }).__UTETRIS_E2E_API__;
     if (!api) throw new Error("E2E-only deterministic input seam is unavailable");
     return api.getCurrentSeed();
   });
@@ -1776,10 +1824,10 @@ test("offers a fresh seeded Cheese challenge after a terminal run", async ({ pag
 
   await page.evaluate((events) => {
     const api = (window as Window & {
-      __UTETRIS_E2E__?: {
+      __UTETRIS_E2E_API__?: {
         schedule(events: Array<{ tick: number; input: { type: "press"; action: "hard_drop" } }>): void;
       };
-    }).__UTETRIS_E2E__;
+    }).__UTETRIS_E2E_API__;
     if (!api) throw new Error("E2E-only deterministic input seam is unavailable");
     api.schedule(events);
   }, hardDropEvents);
@@ -1787,8 +1835,8 @@ test("offers a fresh seeded Cheese challenge after a terminal run", async ({ pag
   await expect(page.locator("#run-status")).toHaveText("TOP OUT");
   const retrySeed = await page.evaluate(() => {
     const api = (window as Window & {
-      __UTETRIS_E2E__?: { getCurrentSeed(): string[] };
-    }).__UTETRIS_E2E__;
+      __UTETRIS_E2E_API__?: { getCurrentSeed(): string[] };
+    }).__UTETRIS_E2E_API__;
     if (!api) throw new Error("E2E-only deterministic input seam is unavailable");
     return api.getCurrentSeed();
   });
@@ -1797,8 +1845,8 @@ test("offers a fresh seeded Cheese challenge after a terminal run", async ({ pag
 
   await page.evaluate((seed) => {
     const api = (window as Window & {
-      __UTETRIS_E2E__?: { setNextSeed(seed: string[]): void };
-    }).__UTETRIS_E2E__;
+      __UTETRIS_E2E_API__?: { setNextSeed(seed: string[]): void };
+    }).__UTETRIS_E2E_API__;
     if (!api) throw new Error("E2E-only deterministic input seam is unavailable");
     api.setNextSeed(seed);
   }, nextSeed);
@@ -1810,12 +1858,242 @@ test("offers a fresh seeded Cheese challenge after a terminal run", async ({ pag
   await expect(page.locator("#new-challenge-button")).toBeHidden();
   const activeSeed = await page.evaluate(() => {
     const api = (window as Window & {
-      __UTETRIS_E2E__?: { getCurrentSeed(): string[] };
-    }).__UTETRIS_E2E__;
+      __UTETRIS_E2E_API__?: { getCurrentSeed(): string[] };
+    }).__UTETRIS_E2E_API__;
     if (!api) throw new Error("E2E-only deterministic input seam is unavailable");
     return api.getCurrentSeed();
   });
   expect(activeSeed).toEqual(nextSeed);
+});
+
+test("reviews the owner's real 10L Cheese replay with a plain-language recap", async ({ page }) => {
+  test.setTimeout(60_000);
+  const ownerReplay = JSON.parse(readFileSync(
+    new URL("../../../utetris-cheese-failed-2026-12-27T01-03-00-026Z.json", import.meta.url),
+    "utf8",
+  )) as Record<string, unknown>;
+  // Keep the original events, challenge and expected result. Rebind only the
+  // build identifier so the browser accepts this replay under the exact CI
+  // build; deterministic terminal-result verification still has to match.
+  ownerReplay.simulation_build_id = buildGoldenReplay().simulation_build_id;
+  await page.locator("#replay-file-input").setInputFiles({
+    name: "owner-10l-cheese.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify(ownerReplay)),
+  });
+
+  await expect(page.locator("#replay-import-status")).toContainText("Verified Cheese replay owner-10l-cheese.json", { timeout: 45_000 });
+  await expect(page.locator("#replay-coach-visual-summary")).toBeVisible();
+  await expect(page.locator("#replay-coach-run-recap")).toContainText("7 of 10 original garbage rows");
+  await expect(page.locator("#replay-move-review-count")).toContainText("307 / 307 PLACEMENTS REVIEWED");
+  const keyMomentList = page.locator("#replay-key-moment-list");
+  await expect(keyMomentList).toBeVisible();
+  const keyMomentButtons = keyMomentList.locator("[data-key-moment-tick]");
+  expect(await keyMomentButtons.count()).toBeGreaterThan(1);
+  const firstKeyMoment = keyMomentButtons.first();
+  const firstKeyMomentMove = await firstKeyMoment.getAttribute("data-key-moment-move");
+  await firstKeyMoment.click();
+  await expect(page.locator("#replay-move-review-label")).toContainText("PLACEMENT " + firstKeyMomentMove);
+  const downstackPractice = page.locator("#replay-coach-practice");
+  await expect(downstackPractice).toBeVisible();
+  const selectedPlacementLabel = await page.locator("#replay-move-review-label").innerText();
+  const selectedMoveNumber = Number(selectedPlacementLabel.match(/PLACEMENT (\d+)/)?.[1]);
+  expect(Number.isSafeInteger(selectedMoveNumber)).toBe(true);
+  await expect(downstackPractice).toContainText("MOVE " + selectedMoveNumber);
+  const practiceKind = await downstackPractice.getAttribute("data-coach-practice-kind");
+  const practiceNote = page.locator("#replay-coach-practice-note");
+  if (practiceKind === "sampled-alternative") {
+    await expect(practiceNote).toContainText("before move " + selectedMoveNumber);
+  } else {
+    await expect(practiceNote).toContainText("after move " + selectedMoveNumber);
+  }
+  await expect(page.locator("#replay-coach-run-metrics")).toContainText("116");
+  await expect(page.locator("#replay-coach-run-metrics")).toContainText("307");
+  await expect(page.locator("#replay-coach-run-metrics .replay-coach-run-metric")).toHaveCount(11);
+  await expect(page.locator("#replay-coach-run-metrics")).toContainText("LEFT MOVES");
+  await expect(page.locator("#replay-coach-run-metrics")).toContainText("TOTAL ACTION INPUTS");
+  // Exercise the review's route panel at a narrow phone-sized viewport. This is
+  // responsive Chromium coverage, not physical iPhone Safari validation.
+  await page.setViewportSize({ width: 390, height: 844 });
+  const routeDemo = page.locator("#replay-coach-route-demo");
+  await routeDemo.scrollIntoViewIfNeeded();
+  const routeDemoLayout = await routeDemo.evaluate(element => ({
+    clientWidth: element.clientWidth,
+    scrollWidth: element.scrollWidth,
+    viewportWidth: window.innerWidth,
+    renderedWidth: element.getBoundingClientRect().width,
+  }));
+  expect(routeDemoLayout.scrollWidth).toBeLessThanOrEqual(routeDemoLayout.clientWidth);
+  expect(routeDemoLayout.renderedWidth).toBeLessThanOrEqual(routeDemoLayout.viewportWidth);
+  const routeStatus = routeDemo.locator(".replay-coach-route-status");
+  const routeAnimation = routeDemo.locator(".replay-coach-route-animation-board");
+  if (await routeStatus.count()) {
+    await expect(routeDemo).toBeVisible();
+    await expect(routeStatus).toContainText("MOVE 1 OF");
+    const visibleRouteControls = routeDemo.locator(".replay-coach-route-controls button:visible");
+    expect(await visibleRouteControls.count()).toBeGreaterThanOrEqual(2);
+    for (const control of await visibleRouteControls.all()) {
+      await expect(control).toBeVisible();
+      const bounds = await control.boundingBox();
+      expect(bounds).not.toBeNull();
+      expect(bounds!.x).toBeGreaterThanOrEqual(0);
+      expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(390);
+      expect(bounds!.height).toBeGreaterThanOrEqual(38);
+    }
+    if (await routeAnimation.isVisible()) {
+      await expect(routeAnimation).toHaveAttribute("data-route-replay", "verified");
+      await routeDemo.getByRole("button", { name: "PLAY REPLAY" }).click();
+      await expect.poll(async () => routeAnimation.getAttribute("data-route-frame")).toMatch(/^[1-9]\d*$/);
+      await routeDemo.getByRole("button", { name: "PAUSE" }).click();
+    } else {
+      await expect(routeDemo.locator("#replay-coach-route-intro")).toContainText("static geometric witness");
+      await expect(routeDemo.locator(".replay-coach-route-stage").first()).toBeVisible();
+    }
+    await routeDemo.getByRole("button", { name: "NEXT MOVE" }).click();
+    await expect(routeStatus).toContainText("MOVE 2 OF");
+    await routeDemo.getByRole("button", { name: "BACK" }).click();
+    await expect(routeStatus).toContainText("MOVE 1 OF");
+  } else {
+    await expect(routeDemo).toBeVisible();
+    await expect(routeDemo.locator("#replay-coach-route-search-status"))
+      .toContainText(/No multi-piece (route was found within the bounded searches|search was run)/);
+  }
+  const visualSummaryPrecedesMoveReview = await page.evaluate(() => {
+    const summary = document.querySelector("#replay-coach-visual-summary");
+    const moveReview = document.querySelector("#replay-move-review");
+    return Boolean(summary && moveReview &&
+      (summary.compareDocumentPosition(moveReview) & Node.DOCUMENT_POSITION_FOLLOWING));
+  });
+  expect(visualSummaryPrecedesMoveReview).toBe(true);
+  await expect(page.locator("#replay-coach-visual-title")).not.toBeEmpty();
+  await expect(page.locator("#replay-coach-visual-next")).not.toBeEmpty();
+  await expect(page.locator("#replay-advanced-analysis")).not.toHaveAttribute("open", "");
+  await expect(page.locator("#replay-coach-visual-boards .replay-coach-visual-board-panel").first()).toBeVisible();
+  const routeIntro = page.locator("#replay-coach-route-intro");
+  if (await routeIntro.count()) {
+    await expect(routeIntro).toContainText(/canonical|geometric witness/i);
+  }
+
+  const alternativePractice = page.locator("#replay-coach-practice[data-coach-practice-kind='sampled-alternative']");
+  await expect(alternativePractice).toBeVisible();
+  const alternativeTick = Number(await alternativePractice.getAttribute("data-coach-practice-tick"));
+  expect(Number.isSafeInteger(alternativeTick)).toBe(true);
+  await alternativePractice.click();
+  await expect(page.locator("#topbar-mode-label")).toHaveText("REPLAY PLACEMENT RETRY");
+  await expect(page.locator("#complete-line-status")).toHaveText("IN PROGRESS · 0 / 1 PLACEMENTS LOCKED");
+  await page.keyboard.press("Space");
+  await expect(page.locator("#complete-line-status")).toHaveText(/MATCHED SAMPLED ALTERNATIVE|ALTERNATIVE LANDING · REVIEW THE RESULT/);
+  await expect(page.locator("#complete-line-feedback")).toContainText("sampled alternative");
+  await page.locator("#complete-line-return").click();
+  await expect(page.locator("#replay-coach-visual-summary")).toBeVisible();
+});
+
+for (const replayCase of [
+  {
+    target: "18L",
+    filename: "utetris-cheese-failed-2026-12-27T12-41-31-435Z.json",
+    pieces: 14,
+    lines: 5,
+  },
+  {
+    target: "100L",
+    filename: "utetris-cheese-failed-2026-12-27T12-47-52-383Z.json",
+    pieces: 91,
+    lines: 32,
+  },
+]) {
+  test(`reviews the owner's real ${replayCase.target} Cheese replay across every placement`, async ({ page }) => {
+    test.setTimeout(180_000);
+    const ownerReplay = JSON.parse(readFileSync(
+      new URL(`../../../${replayCase.filename}`, import.meta.url),
+      "utf8",
+    )) as Record<string, unknown>;
+    // Preserve the recorded inputs and expected result; only bind the replay
+    // to the current CI simulation build so the browser can verify it.
+    ownerReplay.simulation_build_id = buildGoldenReplay().simulation_build_id;
+    await page.locator("#replay-file-input").setInputFiles({
+      name: `owner-${replayCase.target.toLowerCase()}-cheese.json`,
+      mimeType: "application/json",
+      buffer: Buffer.from(JSON.stringify(ownerReplay)),
+    });
+
+    await expect(page.locator("#replay-import-status"))
+      .toContainText(`Verified Cheese replay owner-${replayCase.target.toLowerCase()}-cheese.json`, { timeout: 120_000 });
+    await expect(page.locator("#replay-coach-visual-summary")).toBeVisible();
+    // The full real-player review must remain navigable at a phone-sized
+    // viewport, not only in the desktop CI layout.
+    await page.setViewportSize({ width: 390, height: 844 });
+    const mobileReviewLayout = await page.evaluate(() => {
+      const review = document.querySelector<HTMLElement>("#replay-move-review");
+      const moveList = document.querySelector<HTMLElement>("#replay-move-review-list");
+      if (!review || !moveList) throw new Error("Replay review layout is unavailable");
+      return {
+        viewportWidth: window.innerWidth,
+        documentWidth: document.documentElement.scrollWidth,
+        reviewLeft: review.getBoundingClientRect().left,
+        reviewRight: review.getBoundingClientRect().right,
+        moveListWidth: moveList.clientWidth,
+        moveListScrollWidth: moveList.scrollWidth,
+      };
+    });
+    expect(mobileReviewLayout.documentWidth).toBeLessThanOrEqual(mobileReviewLayout.viewportWidth);
+    expect(mobileReviewLayout.reviewLeft).toBeGreaterThanOrEqual(0);
+    expect(mobileReviewLayout.reviewRight).toBeLessThanOrEqual(mobileReviewLayout.viewportWidth);
+    expect(mobileReviewLayout.moveListScrollWidth).toBeLessThanOrEqual(mobileReviewLayout.moveListWidth);
+    await expect(page.locator("#replay-move-review-count"))
+      .toContainText(`${replayCase.pieces} / ${replayCase.pieces} PLACEMENTS REVIEWED`);
+
+    const entries = page.locator("#replay-move-review-list .replay-move-review-entry");
+    await expect(entries).toHaveCount(replayCase.pieces);
+    await entries.last().click();
+    await expect(page.locator("#replay-move-review-label"))
+      .toContainText(`PLACEMENT ${replayCase.pieces}`);
+    await expect(page.locator("#replay-coach-run-metrics")).toContainText(String(replayCase.lines));
+    await expect(page.locator("#replay-coach-run-metrics")).toContainText(String(replayCase.pieces));
+  });
+}
+
+test("discards deferred Cheese analysis when the player immediately retries", async ({ page }) => {
+  test.setTimeout(60_000);
+  const fixture = JSON.parse(readFileSync(
+    new URL("../../../docs/fixtures/replay-40line-sprint40-v0.1.json", import.meta.url),
+    "utf8",
+  )) as { seed_words_hex: string[] };
+
+  await page.goto("/");
+  await page.locator("#mode-cheese-button").click();
+  await page.locator("#cheese-100-button").click();
+  await page.evaluate(({ seed }) => {
+    const api = (window as Window & {
+      __UTETRIS_E2E_API__?: {
+        setNextSeed(seed: string[]): void;
+        schedule(events: Array<{ tick: number; input: { type: "press"; action: "hard_drop" } }>): void;
+      };
+    }).__UTETRIS_E2E_API__;
+    if (!api) throw new Error("E2E-only deterministic input seam is unavailable");
+    api.setNextSeed(seed);
+    api.schedule(Array.from({ length: 100 }, (_, tick) => ({
+      tick,
+      input: { type: "press" as const, action: "hard_drop" as const },
+    })));
+  }, { seed: fixture.seed_words_hex });
+
+  await page.locator("#start-button").click();
+  await expect(page.locator("#run-status")).toHaveText("TOP OUT", { timeout: 10_000 });
+  await expect(page.locator("#view-analysis-button")).toBeVisible();
+
+  // Dispatch both actions in one browser task so retry happens before the
+  // zero-delay analysis callback can execute.
+  await page.evaluate(() => {
+    document.querySelector<HTMLButtonElement>("#view-analysis-button")!.click();
+    document.querySelector<HTMLButtonElement>("#start-button")!.click();
+  });
+  await expect(page.locator("#run-status")).toHaveText("RUNNING");
+  await page.waitForTimeout(50);
+  await expect(page.locator("#replay-import-status"))
+    .toHaveText("Complete a Sprint to see its analysis here, or choose a saved replay.");
+  await expect(page.locator("#view-analysis-button")).toBeHidden();
+  await expect(page.locator("#replay-result-summary")).toBeHidden();
 });
 
 test("captures and verifies a terminal 100L Cheese replay with the queued challenge descriptor", async ({ page }) => {
@@ -1833,11 +2111,11 @@ test("captures and verifies a terminal 100L Cheese replay with the queued challe
   await page.locator("#cheese-100-button").click();
   await page.evaluate(({ seed, events }) => {
     const api = (window as Window & {
-      __UTETRIS_E2E__?: {
+      __UTETRIS_E2E_API__?: {
         setNextSeed(seed: string[]): void;
         schedule(events: Array<{ tick: number; input: { type: "press"; action: "hard_drop" } }>): void;
       };
-    }).__UTETRIS_E2E__;
+    }).__UTETRIS_E2E_API__;
     if (!api) throw new Error("E2E-only deterministic input seam is unavailable");
     api.setNextSeed(seed);
     api.schedule(events);
@@ -1871,30 +2149,32 @@ test("captures and verifies a terminal 100L Cheese replay with the queued challe
   await expect(page.locator("#replay-move-review-alternatives-title")).toContainText("Your landing vs alternative landings");
   await expect(page.locator("#replay-move-review-alternatives-boards .replay-move-review-alternative").first()).toContainText("YOUR PLACEMENT");
 
-  const runSummary = page.locator("[data-downstack-run-summary]");
-  await expect(runSummary).toBeVisible();
-  await expect(runSummary).toContainText("NEXT PRACTICE FOCUS");
-  await expect(runSummary).toContainText("Based on this replay only");
+  const visualSummary = page.locator("#replay-coach-visual-summary");
+  await expect(visualSummary).toBeVisible();
+  await expect(page.locator("#replay-coach-visual-title")).not.toBeEmpty();
+  await expect(page.locator("#replay-coach-visual-copy")).not.toBeEmpty();
+  await expect(page.locator("#replay-coach-visual-next")).not.toBeEmpty();
+  await expect(page.locator("#replay-coach-jump")).toBeVisible();
+  await expect(page.locator("#replay-advanced-analysis")).not.toHaveAttribute("open", "");
+  await expect(page.locator("#replay-coach-visual-boards .replay-coach-visual-board-panel").first()).toBeVisible();
 
+  await page.locator("#replay-advanced-analysis > summary").click();
   const downstackReview = await page.locator("#replay-analytics").innerText();
-  // A route description is conditional on the sampled position containing an
-  // immediate-clear witness. The player-facing practice action is the stable
-  // contract: it appears only when a bounded geometric witness exists.
+  // Detailed metrics and per-position evidence remain available, but are
+  // secondary to the plain-language visual review.
   expect(downstackReview).toContain("PRACTISE THIS POSITION");
 
-  const reviewButton = page.locator("[data-downstack-focus]").first();
-  await expect(reviewButton).toBeVisible();
-  const reviewTick = Number(await reviewButton.getAttribute("data-downstack-review-tick"));
-  expect(Number.isSafeInteger(reviewTick)).toBe(true);
-  await reviewButton.click();
-  await expect(page.locator("#replay-tick-position")).toContainText(`TICK ${reviewTick + 1} /`);
+  await page.locator("#replay-coach-jump").click();
+  await expect(page.locator("#replay-tick-position")).not.toContainText("TICK 0 /");
 
-  const practiceButton = page.locator("[data-downstack-practice-tick]").first();
-  await expect(practiceButton).toBeVisible();
-  const scenarioKey = await practiceButton.getAttribute("data-downstack-scenario-key");
+  // This test validates the separate downstack drill; the visual CTA may now
+  // practise a sampled alternative at a different replay position.
+  const practiceEvidence = page.locator("[data-downstack-practice-tick]").first();
+  await expect(practiceEvidence).toBeVisible();
+  const scenarioKey = await practiceEvidence.getAttribute("data-downstack-scenario-key");
   expect(scenarioKey).toBeTruthy();
   const scenarioIdentity = JSON.parse(scenarioKey!);
-  const witnessWindow = Number(await practiceButton.getAttribute("data-downstack-witness-window"));
+  const witnessWindow = Number(await practiceEvidence.getAttribute("data-downstack-witness-window"));
   expect(witnessWindow).toBe(scenarioIdentity.maxPlacements);
   expect(scenarioIdentity.board).toHaveLength(400);
   expect(scenarioIdentity.garbageMask).toHaveLength(400);
@@ -1903,7 +2183,7 @@ test("captures and verifies a terminal 100L Cheese replay with the queued challe
   expect(scenarioIdentity.queue.pending.length).toBeGreaterThanOrEqual(witnessWindow - 1);
   expect(scenarioIdentity.queue.pending.length).toBeLessThanOrEqual(64);
   const garbageGeneratorVersion = scenarioIdentity.garbageGeneratorVersion as string;
-  await practiceButton.click();
+  await practiceEvidence.click();
   await expect(page.locator("#topbar-mode-label")).toHaveText("REPLAY DOWNSTACK PRACTICE");
   await expect(page.locator("#objective-total")).toHaveText("1");
   await expect(page.locator("#objective-unit")).toHaveText("ORIGINAL GARBAGE ROWS");
@@ -1966,7 +2246,7 @@ test("captures and verifies a terminal 100L Cheese replay with the queued challe
 
 test("prepared line-clear lesson verifies the objective and replays its exact solution", async ({ page }) => {
   await page.evaluate(() => {
-    const api = (window as Window & { __UTETRIS_E2E__?: { schedule(events: Array<{ tick: number; input: unknown }>): void } }).__UTETRIS_E2E__;
+    const api = (window as Window & { __UTETRIS_E2E_API__?: { schedule(events: Array<{ tick: number; input: unknown }>): void } }).__UTETRIS_E2E_API__;
     if (!api) throw new Error("E2E-only deterministic input seam is unavailable");
     api.schedule([{ tick: 0, input: { type: "press", action: "hard_drop" } }]);
   });
@@ -2000,7 +2280,7 @@ test("prepared line-clear lesson verifies the objective and replays its exact so
 
 test("prepared line-clear lesson explains a misplaced placement and permits retry", async ({ page }) => {
   await page.evaluate(() => {
-    const api = (window as Window & { __UTETRIS_E2E__?: { schedule(events: Array<{ tick: number; input: unknown }>): void } }).__UTETRIS_E2E__;
+    const api = (window as Window & { __UTETRIS_E2E_API__?: { schedule(events: Array<{ tick: number; input: unknown }>): void } }).__UTETRIS_E2E_API__;
     if (!api) throw new Error("E2E-only deterministic input seam is unavailable");
     api.schedule([
       { tick: 0, input: { type: "key_down", control: "left" } },
@@ -2019,7 +2299,7 @@ test("prepared line-clear lesson explains a misplaced placement and permits retr
 
 test("four-line well lesson verifies its movement, four-line clear and solution replay", async ({ page }) => {
   await page.evaluate(() => {
-    const api = (window as Window & { __UTETRIS_E2E__?: { schedule(events: Array<{ tick: number; input: unknown }>): void } }).__UTETRIS_E2E__;
+    const api = (window as Window & { __UTETRIS_E2E_API__?: { schedule(events: Array<{ tick: number; input: unknown }>): void } }).__UTETRIS_E2E_API__;
     if (!api) throw new Error("E2E-only deterministic input seam is unavailable");
     api.schedule([
       { tick: 0, input: { type: "key_down", control: "right" } },
@@ -2041,7 +2321,7 @@ test("four-line well lesson verifies its movement, four-line clear and solution 
 
 test("four-line well lesson explains a premature drop and restores the prepared board on retry", async ({ page }) => {
   await page.evaluate(() => {
-    const api = (window as Window & { __UTETRIS_E2E__?: { schedule(events: Array<{ tick: number; input: unknown }>): void } }).__UTETRIS_E2E__;
+    const api = (window as Window & { __UTETRIS_E2E_API__?: { schedule(events: Array<{ tick: number; input: unknown }>): void } }).__UTETRIS_E2E_API__;
     if (!api) throw new Error("E2E-only deterministic input seam is unavailable");
     api.schedule([{ tick: 0, input: { type: "press", action: "hard_drop" } }]);
   });
@@ -2054,15 +2334,38 @@ test("four-line well lesson explains a premature drop and restores the prepared 
   await expect(page.locator("#board .is-active")).toHaveCount(4);
 });
 
+test("placement continuation labels confirmed move numbers rather than simulation ticks", async ({ page }) => {
+  const replay = buildGoldenReplay();
+  replay.events = [
+    { tick: 5, seq: 0, type: "press", action: "hard_drop" },
+    { tick: 15, seq: 1, type: "press", action: "hard_drop" },
+    { tick: 25, seq: 2, type: "press", action: "hard_drop" },
+  ];
+  replay.duration_ticks = 26;
+  replay.expected_result = null;
+  await page.locator("#replay-file-input").setInputFiles({
+    name: "delayed-locks.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify(replay)),
+  });
+  await expect(page.locator("#replay-import-status")).toContainText("Executed delayed-locks.json");
+  await page.locator("#replay-advanced-placement > summary").click();
+  const feedback = page.locator("#placement-continuation-feedback");
+  await expect(feedback).toContainText("move 1:");
+  await expect(feedback).toContainText("move 2:");
+  await expect(feedback).not.toContainText("step 6:");
+});
+
 test("replay placement comparison renders the observed board and concrete alternatives", async ({ page }) => {
   await page.locator("#replay-file-input").setInputFiles({
     name: "golden-replay.json", mimeType: "application/json",
     buffer: Buffer.from(JSON.stringify(buildGoldenReplay())),
   });
   await expect(page.locator("#replay-import-status")).toContainText("Verified golden-replay.json");
+  await page.locator("#replay-advanced-placement > summary").click();
   await expect(page.locator("#placement-continuation")).toBeVisible();
   await expect(page.locator("#placement-board-comparison .placement-board-panel").first()).toContainText("YOUR PLACEMENT");
-  await expect(page.locator("#placement-board-comparison .placement-board-panel").first()).toContainText("holes · max height");
+  await expect(page.locator("#placement-board-comparison .placement-board-panel").first()).toContainText("possible landings");
   const previewCells = await page.locator("#placement-board-comparison .placement-board-cell").count();
   expect(previewCells).toBeGreaterThanOrEqual(200);
 });
@@ -2085,11 +2388,11 @@ for (const targetRows of [10, 18, 100] as const) {
       await page.locator(`#cheese-${targetRows}-button`).tap();
       await page.evaluate(({ seed, events }) => {
         const api = (window as Window & {
-          __UTETRIS_E2E__?: {
+          __UTETRIS_E2E_API__?: {
             setNextSeed(seed: string[]): void;
             schedule(events: Array<{ tick: number; input: { type: "press"; action: "hard_drop" } }>): void;
           };
-        }).__UTETRIS_E2E__;
+        }).__UTETRIS_E2E_API__;
         if (!api) throw new Error("E2E-only deterministic input seam is unavailable");
         api.setNextSeed(seed);
         api.schedule(events);

@@ -1,3 +1,41 @@
+## 2026-12-27 — canonical route execution prototype in progress (PR #25)
+
+- Repository: `sixtoast/Utetris-clean`; active branch: `feat/visual-first-replay-review`; [PR #25](https://github.com/sixtoast/Utetris-clean/pull/25) remains draft, open and unmerged.
+- The simulation core now has `executeDownstackRouteWithSimulation`, which starts from the exact captured `SimulationState` and advances the canonical tick engine for each route action. It checks actual locked poses, resulting boards, garbage provenance, line clears, per-step garbage clears/refills and the next active piece.
+- The executor respects gravity, soft-drop cadence, SRS and lock delay. It releases controls left held by the source replay before applying fresh route actions. A route that diverges, locks early, tops out or exceeds the tick budget is rejected.
+- The replay-review UI animates frames only for a route that passes the complete canonical execution check. Otherwise it labels the result as a static geometric witness and gives the reason; it does not present untimed geometry as playable.
+- Regression fixtures cover a successful timed soft-drop route, a mismatched landing, an already-due held soft drop and a held horizontal key whose ARR repeat would otherwise change the route.
+- Validation boundary: earlier CI on commit `84108d0` passed simulation/web-input tests and the browser build, but it predates the latest UI and held-input changes. Exact-head CI [run #52096184911](https://github.com/sixtoast/Utetris-clean/actions/runs/52096184911) was still running on the immediately preceding code head when this documentation update was prepared. Do not claim current-head CI or Chromium E2E success until a fresh run completes.
+- Blockfish benchmark [run #52095076235](https://github.com/sixtoast/Utetris-clean/actions/runs/52095076235) passed on commit `84108d0`; it is an offline synthetic 100L benchmark, not proof of route optimality or live execution.
+- Still outstanding: exact 100L refill-route fixture, gravity/lock-delay divergence fixtures, multi-piece queue progression coverage, varied consented real-player 10L/18L/100L replay corpus, and human review of multiple coaching moments.
+- No merge or production deployment has occurred. Downstack coaching remains incomplete; do not move to finesse/lookahead/T-spins.
+
+---
+
+
+## 2026-12-27 — complete move coverage and full-run key-moment timeline (PR #25 in progress)
+
+- The replay review now builds a selectable entry for **every confirmed placement**, with no 500-move ceiling. The scrollable move list retains the original move numbers and lets each placement jump the canonical replay board to its post-lock state.
+- The review also displays a scrollable list of **all evidence-backed key moments** found across the full replay. Selecting a moment jumps to its exact move; previous/next navigation remains available.
+- Whole-run metrics are derived from the complete replay analytics, not the selected coaching focus. They include time, lines, pieces, average lines per piece and recorded input totals.
+- Both Cheese downstack and placement-continuation samples now have a default maximum of **32 positions** (previous defaults were 12). The UI requests 32. This remains a bounded sample, not an analysis of every placement; move-by-move factual observations and key-moment detection do cover every confirmed lock.
+- A found multi-piece route can be replayed as actual one-cell moves, SRS rotations and locks when the route input path is verified against the exact starting state. Gravity, DAS/ARR and lock-delay timing remain excluded; otherwise the UI falls back to static board stages and does not claim an execution replay.
+- **Validation:** latest code head is pending exact-head UTetris CI and the separate pinned Blockfish synthetic 100L benchmark. No merge or production deployment has occurred. The preview remains preview-only.
+- **Still incomplete:** varied consented real-player 10L/18L/100L replay coverage, human review of multiple coaching moments, and timed-route/survivability evidence. Downstack is not complete; do not move to finesse.
+
+---
+
+## 2026-12-27 — full-run coaching and playable route demonstration (PR #25 in progress)
+
+- Replay stacking analysis already records every confirmed lock. The player-facing move list now displays up to 500 placements; the key-moment scan runs over **all** confirmed placements, including moments between any bounded list entries.
+- Cheese downstack and placement-continuation searches now inspect up to 32 evenly distributed positions rather than 8. These deeper geometric searches remain bounded samples, not exhaustive analysis of every placement.
+- The run recap reports how many placements are listed and how many full-run key moments were flagged. Placement explanations use simpler language (for example, “more trapped gaps” rather than raw metric terminology).
+- A playable step-through has been added for a found multi-piece route witness: Back, Play Demonstration and Next Move show each resulting board in sequence. It is a board-by-board replay of the solver's untimed geometric witness, not a timed-input replay or proof that the sequence is fastest, safest or executable under live gravity/lock delay.
+- **Validation:** implementation is on feat/visual-first-replay-review, PR [#25](https://github.com/sixtoast/Utetris-clean/pull/25), still open/draft. Exact-head CI is pending after these edits. No merge or production deployment has occurred.
+- **Still incomplete:** human review of explanations, varied real-player 10L/18L/100L replay coverage, and proof that recommended continuations are useful and faithful. Downstack is not complete; do not move to finesse.
+
+---
+
 ## Local human-review workflow — 2026-12-26 (exact-head CI passed; not merged)
 
 The Replay Inspector has a local assessment panel for each selected coaching explanation. Reviewers can classify an explanation as accurate, unclear, misleading or unsupported, optionally add a short note, and export versioned JSON.
@@ -135,7 +173,7 @@ The intended review experience has four connected areas:
 3. **Coach explanation:** a concise description of what the selected placement demonstrably changed. It updates as the selected move changes or the replay is scrubbed.
 4. **Supporting evidence:** the existing Cheese downstack route review, next-piece opportunity comparisons and replay-backed drills remain available below the move review.
 
-The move list is capped at 200 evenly distributed placements to keep DOM size bounded for long or imported replays. If a replay contains more than 200 locks, the UI states how many placements are sampled. All placements are shown when there are 200 or fewer.
+The move list contains every confirmed lock, including long or imported replays. Its scrollable viewport limits the visible height, not the number of placements. Key moments are identified from all confirmed placements.
 
 For sampled Cheese positions where the direct, two-piece and three-piece searches find no witness, replay analysis also searches up to five exact known pieces when at least four remain in the preview. It starts from the replay's actual active-piece pose and, for 100L, passes the exact garbage-hole sequence and generated/cleared row cursors. Four-/five-piece witnesses become key moments and display a horizontally scrollable sequence of post-lock board snapshots. This is a bounded, untimed witness, not a best-route recommendation; no future HOLD or hidden queue pieces are invented.
 
@@ -145,7 +183,7 @@ The first interactive review increment is implemented in `apps/web/src/replay-re
 
 Each reviewed lock can show one of these factual labels:
 - **LINE CLEAR:** the lock cleared one or more rows.
-- **HOLES INCREASED / HOLES REDUCED:** the measured buried-hole count changed on a non-line-clearing lock.
+- **MORE TRAPPED GAPS / FEWER TRAPPED GAPS:** the measured empty-space-under-blocks count changed on a non-line-clearing lock.
 - **STACK HEIGHT ROSE:** no line cleared and the maximum column height increased, without a hole-count change.
 - **NO LINE CLEAR:** none of the above narrow observations applied.
 
@@ -172,8 +210,8 @@ The review uses `inspectReplayStacking` from the canonical replay inspection pat
 - These labels are observations, not move grades. UTetris does not currently claim that a placement is best, brilliant, a mistake or a blunder.
 - A line clear compacts rows. Therefore hole-count and height deltas are not attributed to a line-clearing placement.
 - Hole count and maximum height are narrow board measurements; neither alone measures strategic quality, survivability, finesse or future queue compatibility.
-- The move list is sampled only when a replay has more than 200 confirmed locks. Its displayed move number remains the original lock number.
-- Alternative-placement comparisons are independently bounded to the existing 12-position replay sample. If a selected move is outside that sample, the interface says so rather than implying an exhaustive search.
+- Every confirmed lock appears in the move list. Its displayed move number remains the original lock number.
+- Alternative-placement comparisons are independently bounded to 32 evenly distributed positions. If a selected move is outside that sample, the interface says so rather than implying an exhaustive search.
 - Alternative boards are generated by the existing untimed geometric placement enumerator. The comparison reports immediate next-piece flexibility only; it is not a best-move engine, and a larger count is not automatically better.
 - The selected board is the deterministic post-lock state, including the next active piece when the run continues.
 - Existing placement alternatives are untimed geometric comparisons. They omit gravity, DAS/ARR timing and lock-delay constraints and must not be described as engine-best moves.
@@ -198,7 +236,7 @@ The earlier position-balanced downstack evidence commit passed GitLab pipeline [
 
 ### Evidence-based key-moment navigation
 
-The review provides **Previous** and **Next** controls that jump to the nearest replay placement identified by an explicit measured event among the evenly sampled review placements (maximum 200). This keeps the destination visible and selectable in the move list even for long replays:
+The review provides **Previous** and **Next** controls that jump to the nearest replay placement identified by an explicit measured event across every confirmed lock. The complete move list keeps each destination visible and selectable, even on long replays:
 - any confirmed line clear, labelled by the number of lines;
 - a hole-count increase or reduction when the before/after board geometry is comparable;
 - a maximum-column-height change when the hole count is unchanged and geometry is comparable.
@@ -218,3 +256,12 @@ When a Cheese replay exceeds the 200-placement review limit, the move-list sampl
 ### Progressive replay-retry hints
 
 The one-placement replay retry now reveals three progressively specific hints derived from the selected replay lock: first the locked piece and a board-reading prompt, then the recorded orientation/column alongside the retry's starting orientation, and finally the exact recorded pose and line-clear result. The final hint explicitly frames the original landing as a comparison reference, not a strategic best-move claim. These hints are generated from the selected replay evidence rather than a fixed generic sequence. A unit regression test checks the revealed details against a deliberately different recorded pose and line-clear count.
+
+
+## 2026-12-27 — visual-first Cheese review, first real-player replay
+
+The Cheese replay review now opens with a short run recap and one plain-language coaching focus. It shows the observed placement beside a sampled reachable alternative when both can be compared at the same replay tick. Red/green cell differences are relative to the observed resulting board; next-piece landing counts are descriptive evidence, not a move-quality score. The main summary remains visible while detailed per-position metrics and route-search limitations are behind the closed **Advanced analysis** disclosure.
+
+The first real-player fixture is the owner's uploaded 10L Cheese replay. Its recorded result is 7 of 10 original garbage rows cleared before hidden-row top-out, 116 total lines and 307 locked pieces. A dedicated simulation test re-executes it and compares the terminal result and final board with the replay's expected result. The browser journey also imports this exact replay and checks the plain-language recap. A comparison board and practice action must refer to the same selected tick; practice is shown only when a route exists from that exact position.
+
+The alternatives are generated from UTetris's own deterministic simulation and bounded untimed geometric search. They are not Blockfish output, not timed execution guarantees, and not proof of a best move. Downstack coaching remains incomplete until varied real-player replays and human review establish that the guidance is accurate and useful.

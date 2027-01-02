@@ -12,9 +12,9 @@ export type ReplayPlacementContinuationEvidence = {
   /** Range across all current-piece placement candidates. Descriptive, not a ranking. */
   minimumCount: number;
   maximumCount: number;
-  observedPlacement: { x: number; y: number; orientation: Orientation; landingCount: number; resultingBoard: number[] } | null;
-  minimumAlternative: { x: number; y: number; orientation: Orientation; landingCount: number; resultingBoard: number[] };
-  maximumAlternative: { x: number; y: number; orientation: Orientation; landingCount: number; resultingBoard: number[] };
+  observedPlacement: { x: number; y: number; orientation: Orientation; landingCount: number; linesCleared: number; resultingBoard: number[] } | null;
+  minimumAlternative: { x: number; y: number; orientation: Orientation; landingCount: number; linesCleared: number; resultingBoard: number[] };
+  maximumAlternative: { x: number; y: number; orientation: Orientation; landingCount: number; linesCleared: number; resultingBoard: number[] };
 };
 
 export type ReplayPlacementOpportunityResult = {
@@ -35,7 +35,7 @@ export type ReplayPlacementOpportunityResult = {
  * Continuation counts measure immediate geometric flexibility only. They do
  * not rank board quality, prove timed reachability, or predict survivability.
  */
-export const MAX_PLACEMENT_OPPORTUNITY_SAMPLE = 12;
+export const MAX_PLACEMENT_OPPORTUNITY_SAMPLE = 32;
 
 export function inspectReplayPlacementOpportunities(
   replay: Pick<ReplayRecord, "duration_ticks" | "events">,
@@ -112,6 +112,7 @@ export function inspectReplayPlacementOpportunities(
         y: opportunities.candidates[index].landing.y,
         orientation: opportunities.candidates[index].landing.orientation,
         landingCount: continuationCounts[index],
+        linesCleared: opportunities.candidates[index].linesCleared,
         resultingBoard: Array.from(opportunities.candidates[index].resultingBoard),
       });
       continuation = {

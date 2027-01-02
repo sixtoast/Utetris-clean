@@ -599,3 +599,79 @@ kbd{font-family:var(--mono);font-size:9px;color:#c0cbe0;border:1px solid rgba(14
 .replay-coach-feedback-actions button:disabled{opacity:.4;cursor:not-allowed}
 .replay-coach-feedback-status{margin:0;color:#8396b3;font-size:9px;line-height:1.5}
 @media(max-width:600px){.replay-coach-feedback{padding:10px}.replay-coach-feedback-heading{align-items:flex-start;flex-direction:column;gap:5px}.replay-coach-feedback-actions{display:grid;grid-template-columns:1fr}.replay-coach-feedback-actions button{min-height:42px}}
+
+
+/* Visual-first replay coaching: show the takeaway and board evidence before diagnostics. */
+.replay-coach-visual-summary{display:grid;gap:13px;margin:18px 0 22px;padding:15px;border:1px solid rgba(109,228,237,.3);border-radius:9px;background:linear-gradient(145deg,rgba(19,42,58,.82),rgba(10,16,30,.96))}
+.replay-coach-visual-summary[hidden]{display:none}
+.replay-coach-visual-heading .eyebrow{display:block;margin-bottom:6px}
+.replay-coach-visual-heading h3{margin:0 0 7px;color:#e7f7fa;font-size:17px;line-height:1.35}
+.replay-coach-visual-heading p,.replay-coach-next-step p{margin:0;color:#b5c6d8;font-size:12px;line-height:1.65}
+.replay-coach-next-step{display:grid;gap:6px;padding:11px 12px;border-left:3px solid #6de4ed;border-radius:5px;background:rgba(57,103,122,.18)}
+.replay-coach-next-step>strong{color:#9fe7ed;font-family:var(--mono);font-size:9px;letter-spacing:.09em}
+.replay-coach-visual-boards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;min-width:0}
+.replay-coach-visual-board-panel{display:grid;gap:6px;min-width:0;padding:9px;border:1px solid rgba(114,139,184,.2);border-radius:7px;background:rgba(30,43,68,.32)}
+.replay-coach-visual-board-panel>strong{color:#dcebf8;font-family:var(--mono);font-size:9px;line-height:1.4;letter-spacing:.04em}
+.replay-coach-visual-board-panel>span{min-height:25px;color:#9fb0c8;font-size:10px;line-height:1.45}
+.replay-coach-visual-board{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));grid-template-rows:repeat(20,minmax(0,1fr));gap:1px;width:100%;aspect-ratio:1/2;padding:4px;border:1px solid rgba(114,139,184,.14);border-radius:5px;background:#080e1c}
+.replay-coach-visual-cell{min-width:0;min-height:0;border-radius:1px;background:rgba(75,96,133,.08)}
+.replay-coach-visual-cell.is-filled{background:linear-gradient(145deg,#566b91,#354768)}
+.replay-coach-visual-cell.is-added-in-alternative{background:#55c98d;box-shadow:inset 0 0 0 1px rgba(225,255,239,.8)}
+.replay-coach-visual-cell.is-removed-in-alternative{background:#d76e78;box-shadow:inset 0 0 0 1px rgba(255,235,235,.8)}
+.replay-coach-visual-legend,.replay-coach-visual-caveat{margin:0;color:#8fa2bd;font-size:10px;line-height:1.55}
+.replay-coach-visual-actions{display:flex;flex-wrap:wrap;gap:8px}
+.replay-coach-visual-actions button{min-height:40px}
+.replay-advanced-details{margin:12px 0;border:1px solid rgba(114,139,184,.17);border-radius:7px;background:rgba(16,25,43,.55)}
+.replay-advanced-details>summary{padding:12px 14px;color:#aebed3;font-family:var(--mono);font-size:9px;letter-spacing:.07em;cursor:pointer;list-style-position:inside}
+.replay-advanced-details[open]>summary{border-bottom:1px solid rgba(114,139,184,.15);color:#d4e5f6}
+.replay-advanced-details>.hold-drill{margin:12px}
+@media(max-width:600px){.replay-coach-visual-summary{padding:12px}.replay-coach-visual-boards{gap:6px}.replay-coach-visual-board-panel{padding:6px}.replay-coach-visual-board-panel>strong{font-size:8px}.replay-coach-visual-board-panel>span{font-size:9px}}
+@media(max-width:340px){.replay-coach-visual-boards{grid-template-columns:1fr}.replay-coach-visual-board-panel{max-width:220px}}
+
+.replay-coach-run-recap{margin:0;padding:10px 12px;border:1px solid rgba(114,139,184,.18);border-radius:6px;background:rgba(11,20,36,.58);color:#e4eef9;font-size:12px;font-weight:600;line-height:1.55}
+
+
+/* Playable, board-by-board continuation for replay-derived downstack witnesses. */
+.replay-coach-route-demo{display:grid;gap:9px;padding:12px;border:1px solid rgba(109,228,237,.22);border-radius:7px;background:rgba(8,14,28,.55)}
+.replay-coach-route-demo[hidden]{display:none}
+.replay-coach-route-heading{display:grid;gap:5px}
+.replay-coach-route-heading>strong{color:#aeeaf0;font-family:var(--mono);font-size:9px;letter-spacing:.08em}
+.replay-coach-route-heading>p,.replay-coach-route-detail{margin:0;color:#9fb0c8;font-size:10px;line-height:1.55}
+.replay-coach-route-status{margin:0;color:#e2edf9;font-family:var(--mono);font-size:9px;letter-spacing:.07em}
+.replay-coach-route-stage{max-width:260px}
+.replay-coach-route-stage[hidden]{display:none}
+.replay-coach-route-board{max-width:220px}
+.replay-coach-route-controls{display:flex;flex-wrap:wrap;gap:7px}
+.replay-coach-route-controls button{min-height:38px;padding:7px 12px}
+.replay-coach-route-controls button:disabled{opacity:.4;cursor:not-allowed}
+@media(max-width:600px){.replay-coach-route-demo{padding:9px}.replay-coach-route-controls{display:grid;grid-template-columns:1fr 1fr}.replay-coach-route-controls button:nth-child(2){grid-column:1/-1;grid-row:1}.replay-coach-route-stage{max-width:100%}}
+
+
+/* Compact whole-run metrics keep the replay review readable without losing context. */
+.replay-coach-run-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.replay-coach-run-metric{display:grid;gap:4px;min-width:0;padding:9px;border:1px solid rgba(114,139,184,.16);border-radius:6px;background:rgba(30,43,68,.3)}
+.replay-coach-run-metric>span{color:#8f9fbb;font-family:var(--mono);font-size:8px;letter-spacing:.06em}
+.replay-coach-run-metric>strong{color:#e2edf9;font-size:15px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.replay-coach-run-metrics>.replay-coach-visual-caveat{grid-column:1/-1}
+@media(max-width:600px){.replay-coach-run-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.replay-coach-run-metric{padding:8px}.replay-coach-run-metric>strong{font-size:14px}}
+
+
+/* Replay the solver's verified one-cell path, including the active piece on the board. */
+.replay-coach-route-animation-board{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));grid-template-rows:repeat(20,minmax(0,1fr));gap:1px;width:min(100%,260px);aspect-ratio:1/2;padding:4px;border:1px solid rgba(109,228,237,.24);border-radius:6px;background:#080e1c}
+.replay-coach-route-cell{min-width:0;min-height:0;border-radius:1px;background:rgba(75,96,133,.08)}
+.replay-coach-route-cell.is-locked{background:linear-gradient(145deg,#566b91,#354768)}
+.replay-coach-route-cell.is-garbage{background:linear-gradient(145deg,#9a7250,#63462f)}
+.replay-coach-route-cell.is-active{background:#6de4ed;box-shadow:inset 0 0 0 1px rgba(231,255,255,.95)}
+.replay-coach-route-animation-board[hidden]{display:none}
+.replay-coach-route-controls button{min-width:0}
+@media(prefers-reduced-motion:reduce){.replay-coach-route-animation-board *{transition:none!important;animation:none!important}}
+
+
+/* A browsable timeline of every evidence-backed moment across the replay. */
+.replay-key-moment-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:6px;max-height:190px;overflow:auto;padding:2px 3px 3px 0;scrollbar-width:thin}
+.replay-key-moment-item{display:grid;gap:4px;min-width:0;padding:8px;border:1px solid rgba(109,228,237,.14);border-radius:5px;background:rgba(30,43,68,.28);color:#aebdd2;text-align:left;cursor:pointer}
+.replay-key-moment-item:hover,.replay-key-moment-item:focus-visible{border-color:rgba(109,228,237,.58);background:rgba(45,100,115,.28)}
+.replay-key-moment-item:focus-visible{outline:2px solid #6de4ed;outline-offset:2px}
+.replay-key-moment-item strong{color:#d6f1f3;font-family:var(--mono);font-size:8px;letter-spacing:.035em}
+.replay-key-moment-item span{color:#9aabc2;font-size:9px;line-height:1.4}
+@media(max-width:600px){.replay-key-moment-list{grid-template-columns:1fr;max-height:170px}.replay-key-moment-item{min-height:44px}}

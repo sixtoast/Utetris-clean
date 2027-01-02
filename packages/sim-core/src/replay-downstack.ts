@@ -6,9 +6,9 @@ import { measureStackingBoard } from "./replay-stacking.ts";
 import type { ReplayPlaybackSession, ReplayRecord } from "./replay.ts";
 import type { PieceState } from "./pieces.ts";
 import type { Piece } from "./randomiser.ts";
-import type { SimulationState } from "./simulation.ts";
+import { advanceSimulationTickWithTransitions, type LockedPieceTransition, type SimulationEvent, type SimulationState, type SimulationTickTransition } from "./simulation.ts";
 
-export const MAX_REPLAY_DOWNSTACK_SAMPLE = 12;
+export const MAX_REPLAY_DOWNSTACK_SAMPLE = 32;
 
 export type GarbageOpening = {
   /** Zero-based row index from the top of the 40-row simulation board. */
@@ -121,8 +121,10 @@ export type ReplayDownstackOpportunity = {
   threePieceRecovery: ThreePieceRecoveryOpportunity | null;
   /** Four-/five-piece fallback witness, searched only when shorter routes were not found. */
   multiPieceRoute: MultiPieceDownstackRouteResult | null;
-  /** Exact post-lock state from this replay, offered only when a bounded geometric clear witness exists. */
+  /** Exact post-lock state for practising a one-/two-/three-piece witness. */
   practiceState: SimulationState | null;
+  /** Exact starting state for replaying a found four-/five-piece route input path. */
+  routeStartState: SimulationState | null;
   /** Maximum piece placements needed by the observed one-, two- or three-piece witness. */
   practicePlacements: 1 | 2 | 3 | null;
   status: "available" | "run-ended";
@@ -589,7 +591,8 @@ export type DownstackRouteComparison = {
 
 export type MultiPieceDownstackRouteObjective =
   | "first-original-garbage-clear"
-  | "initial-bottom-garbage-row-clear";
+  | "initial-bottom-garbage-row-clear"
+  | "known-piece-horizon";
 
 export type MultiPieceDownstackRouteResult = {
   objective?: MultiPieceDownstackRouteObjective;
@@ -603,6 +606,10 @@ export type MultiPieceDownstackRouteResult = {
   comparisons: DownstackRouteComparison[];
   /** Expanded board/queue states, not individual geometric movement states. */
   nodesExpanded: number;
+  /** Expanded states by known-piece depth, starting with depth zero. */
+  nodesExpandedByDepth: number[];
+  /** Landing candidates simulated by known-piece depth. */
+  candidatesExaminedByDepth: number[];
   /** Total unique states discovered, including the initial position and queued frontier. */
   nodesDiscovered: number;
   /** Landing candidates actually simulated. */
@@ -622,7 +629,7 @@ export type MultiPieceDownstackRouteResult = {
 const MULTI_PIECE_ROUTE_LIMITATIONS = [
   "Uses untimed one-cell movement and SRS geometric reachability; gravity, DAS/ARR, lock delay and per-tick input ordering are not simulated.",
   "Treats the supplied pieces as the exact known sequence. HOLD is not searched or substituted; provide the replay's actual post-HOLD sequence.",
-  "Searches only the supplied preview (maximum five pieces). The default objective stops at the first original-garbage clear; the optional bottom-row objective may continue through other garbage clears.",
+  "Searches only the supplied preview (maximum five pieces). The default objective stops at the first original-garbage clear; the optional bottom-row objective tracks the initial bottom row; known-piece-horizon records the terminal state after the supplied sequence (or earlier challenge completion).",
   "Route comparisons describe the sampled witnesses only. Non-garbage rows cleared are not automatically identified as residue above a particular hole.",
   "Equivalent board/provenance states with matching line-clear and peak-height metrics are merged; alternate input histories with the same signature may be omitted.",
   "Candidate sampling and node budgets can omit routes. A missing route is not proof that no route exists.",
@@ -659,6 +666,9 @@ function downstackSearchStateKey(board: Board, garbageMask: Uint8Array): string 
  * reproducible garbage-clear route. The default objective stops at the first
  * original-garbage clear. The optional initial-bottom-row objective tracks
  * that specific original row through other clears, compaction and exact refill.
+ * The known-piece-horizon objective instead continues through the supplied
+ * queue and records the terminal continuation (unless the challenge completes
+ * or the route tops out first), enabling factual end-state comparisons.
  *
  * For 100L replay positions, pass the exact refill holes and generated-row
  * cursor. The helper never generates or guesses future pieces or garbage holes.
@@ -674,6 +684,8 @@ export function inspectMultiPieceDownstackRoute(
     maxRoutes?: number;
     refill?: DownstackRouteRefill;
     objective?: MultiPieceDownstackRouteObjective;
+    searchStrategy?: "depth-first" | "breadth-first" | "target-directed" | "beam";
+    beamWidth?: number;
   } = {},
 ): MultiPieceDownstackRouteResult {
   if (!Array.isArray(pieces) || pieces.length < 1 || pieces.length > MAX_DOWNSTACK_ROUTE_HORIZON) {
@@ -700,12 +712,23 @@ export function inspectMultiPieceDownstackRoute(
   if (!Number.isSafeInteger(maxCandidatesPerNode) || maxCandidatesPerNode < 1 || maxCandidatesPerNode > 128) {
     throw new RangeError("Downstack route candidate cap must be an integer from 1 to 128");
   }
+  const searchStrategy = options.searchStrategy ?? "depth-first";
+  if (searchStrategy !== "depth-first" && searchStrategy !== "breadth-first" &&
+      searchStrategy !== "target-directed" && searchStrategy !== "beam") {
+    throw new RangeError("Unknown downstack route search strategy");
+  }
+  const beamWidth = options.beamWidth ?? 128;
+  if (!Number.isSafeInteger(beamWidth) || beamWidth < 1 || beamWidth > 128) {
+    throw new RangeError("Downstack route beam width must be an integer from 1 to 128");
+  }
   const maxRoutes = options.maxRoutes ?? DEFAULT_DOWNSTACK_ROUTE_LIMIT;
   const objective = options.objective ?? "first-original-garbage-clear";
   if (!Number.isSafeInteger(maxRoutes) || maxRoutes < 1 || maxRoutes > 32) {
     throw new RangeError("Downstack route limit must be an integer from 1 to 32");
   }
-  if (objective !== "first-original-garbage-clear" && objective !== "initial-bottom-garbage-row-clear") {
+  if (objective !== "first-original-garbage-clear" &&
+      objective !== "initial-bottom-garbage-row-clear" &&
+      objective !== "known-piece-horizon") {
     throw new RangeError("Unknown downstack route objective");
   }
   if (options.initialPieceState && options.initialPieceState.type !== pieces[0]) {
@@ -752,13 +775,121 @@ export function inspectMultiPieceDownstackRoute(
   };
   // Depth-first expansion reaches longer known-piece witnesses within the
   // bounded node budget. Candidate ordering is a search heuristic only; routes
-  // are never ranked or described as optimal.
+  // are never ranked or described as optimal. The known-piece-horizon objective
+  // records only continuations that actually clear original garbage.
   let nodesExpanded = 0;
   let nodesDiscovered = 1;
   let candidatesExamined = 0;
+  const nodesExpandedByDepth = Array.from({ length: pieces.length }, () => 0);
+  const candidatesExaminedByDepth = Array.from({ length: pieces.length }, () => 0);
   let candidateSamplingLimited = false;
   let budgetExhausted = false;
+  let discoveryBudgetReached = false;
   let routeLimitReached = false;
+  let beamPruned = false;
+  // Beam search may generate many children before selecting the next layer.
+  // Bound queued/discovered states separately from the expansion budget.
+  const maxDiscoveredStates = searchStrategy === "beam" ? maxNodes * maxCandidatesPerNode : maxNodes;
+  const targetDirectedPriority = (node: SearchNode): number[] => {
+    if (node.targetGarbageRow === null) return [Number.MAX_SAFE_INTEGER, 0, 0, 0, 0, node.route.length];
+    let targetHoleColumn = -1;
+    const targetStart = node.targetGarbageRow * BOARD_WIDTH;
+    for (let column = 0; column < BOARD_WIDTH; column += 1) {
+      if (node.garbageMask[targetStart + column] === 0 && node.board[targetStart + column] === 0) {
+        targetHoleColumn = column;
+        break;
+      }
+    }
+    let blockersAboveTarget = 0;
+    if (targetHoleColumn >= 0) {
+      for (let row = 0; row < node.targetGarbageRow; row += 1) {
+        if (node.board[row * BOARD_WIDTH + targetHoleColumn] === 1) blockersAboveTarget += 1;
+      }
+    }
+    let originalGarbageRowsAboveTarget = 0;
+    for (let row = 0; row < node.targetGarbageRow; row += 1) {
+      const rowStart = row * BOARD_WIDTH;
+      if (node.garbageMask.subarray(rowStart, rowStart + BOARD_WIDTH).some((cell) => cell === 1)) {
+        originalGarbageRowsAboveTarget += 1;
+      }
+    }
+    // Lexicographic target heuristic: open the tracked hole's column first,
+    // then remove original-garbage rows above it, while preferring safer boards.
+    return [
+      blockersAboveTarget,
+      originalGarbageRowsAboveTarget,
+      -node.totalLinesCleared,
+      node.peakMaxHeight,
+      node.peakAggregateHeight,
+      node.route.length,
+    ];
+  };
+  const compareTargetDirected = (
+    left: { node: SearchNode; depth: number; order: number },
+    right: { node: SearchNode; depth: number; order: number },
+  ): number => {
+    const leftPriority = targetDirectedPriority(left.node);
+    const rightPriority = targetDirectedPriority(right.node);
+    for (let index = 0; index < leftPriority.length; index += 1) {
+      const difference = leftPriority[index]! - rightPriority[index]!;
+      if (difference !== 0) return difference;
+    }
+    return left.order - right.order;
+  };
+  const breadthFirstFrontier: Array<{ node: SearchNode; depth: number; order: number }> = [];
+  let frontierOrder = 0;
+  const beamDiversityKey = (node: SearchNode): string => {
+    const metrics = measureStackingBoard(node.board);
+    let targetHoleColumn = -1;
+    let blockersAboveTarget = 0;
+    let originalGarbageRowsAboveTarget = 0;
+    if (node.targetGarbageRow !== null) {
+      const targetStart = node.targetGarbageRow * BOARD_WIDTH;
+      for (let column = 0; column < BOARD_WIDTH; column += 1) {
+        if (node.garbageMask[targetStart + column] === 0 && node.board[targetStart + column] === 0) {
+          targetHoleColumn = column;
+          break;
+        }
+      }
+      if (targetHoleColumn >= 0) {
+        for (let row = 0; row < node.targetGarbageRow; row += 1) {
+          if (node.board[row * BOARD_WIDTH + targetHoleColumn] === 1) blockersAboveTarget += 1;
+        }
+      }
+      for (let row = 0; row < node.targetGarbageRow; row += 1) {
+        const start = row * BOARD_WIDTH;
+        if (node.garbageMask.subarray(start, start + BOARD_WIDTH).some((cell) => cell === 1)) {
+          originalGarbageRowsAboveTarget += 1;
+        }
+      }
+    }
+    // Coarse contour bands preserve different stack shapes without treating
+    // every one-cell height variation as a separate diversity class.
+    const contour = metrics.columnHeights.map((height) => Math.floor(height / 3)).join(",");
+    return `${node.targetGarbageRow ?? "none"}:${targetHoleColumn}:${blockersAboveTarget}:${originalGarbageRowsAboveTarget}:${node.refillRowsGenerated}:${node.refillRowsCleared}:${contour}`;
+  };
+  const selectDiverseBeam = (
+    layer: Array<{ node: SearchNode; depth: number; order: number }>,
+  ): Array<{ node: SearchNode; depth: number; order: number }> => {
+    layer.sort(compareTargetDirected);
+    const selected: Array<{ node: SearchNode; depth: number; order: number }> = [];
+    const selectedKeys = new Set<string>();
+    const deferred: Array<{ node: SearchNode; depth: number; order: number }> = [];
+    for (const item of layer) {
+      const key = beamDiversityKey(item.node);
+      if (!selectedKeys.has(key) && selected.length < beamWidth) {
+        selectedKeys.add(key);
+        selected.push(item);
+      } else {
+        deferred.push(item);
+      }
+    }
+    for (const item of deferred) {
+      if (selected.length >= beamWidth) break;
+      selected.push(item);
+    }
+    return selected;
+  };
   const routes: DownstackRouteStep[][] = [];
   const seenRouteEnds = new Set<string>();
   const seenByDepth = Array.from({ length: pieces.length + 1 }, () => new Set<string>());
@@ -770,6 +901,7 @@ export function inspectMultiPieceDownstackRoute(
       return;
     }
     nodesExpanded += 1;
+    nodesExpandedByDepth[depth] += 1;
 
     const piece = pieces[depth];
     const opportunities = enumeratePlacementOpportunities(
@@ -779,7 +911,6 @@ export function inspectMultiPieceDownstackRoute(
     );
     if (opportunities.status !== "available") return;
     if (opportunities.candidates.length > maxCandidatesPerNode) candidateSamplingLimited = true;
-    const candidates = samplePlacementCandidates(opportunities.candidates, maxCandidatesPerNode);
 
     const rowsWithOriginalGarbage = new Uint8Array(BOARD_HEIGHT);
     for (let row = 0; row < BOARD_HEIGHT; row += 1) {
@@ -812,11 +943,28 @@ export function inspectMultiPieceDownstackRoute(
       // so the search can clear that row and continue towards the target.
       return targetProgress > 0 ? targetProgress : anyGarbageProgress;
     };
-    candidates.sort((left, right) => openingProgress(right) - openingProgress(left));
+    // Rank every reachable landing before applying the candidate cap. Sampling
+    // first can discard the only placement that fills an original-garbage hole,
+    // leaving the later sort unable to recover that useful candidate.
+    const rankedCandidates = [...opportunities.candidates]
+      .sort((left, right) => openingProgress(right) - openingProgress(left));
+    const progressCandidates = rankedCandidates.filter((candidate) => openingProgress(candidate) > 0);
+    const candidates = rankedCandidates.length <= maxCandidatesPerNode
+      ? rankedCandidates
+      : progressCandidates.length >= maxCandidatesPerNode
+        ? progressCandidates.slice(0, maxCandidatesPerNode)
+        : [
+            ...progressCandidates,
+            ...samplePlacementCandidates(
+              rankedCandidates.filter((candidate) => openingProgress(candidate) === 0),
+              maxCandidatesPerNode - progressCandidates.length,
+            ),
+          ];
 
     for (const candidate of candidates) {
       if (budgetExhausted) return;
       candidatesExamined += 1;
+      candidatesExaminedByDepth[depth] += 1;
       const lockedBoard = lockPiece(node.board, candidate.landing);
       const cleared = clearFullLinesWithGarbage(lockedBoard, node.garbageMask);
       let nextBoard = cleared.board;
@@ -878,9 +1026,15 @@ export function inspectMultiPieceDownstackRoute(
           }
         }
       }
-      const objectiveReached = objective === "initial-bottom-garbage-row-clear"
-        ? targetGarbageRowCleared && !topOut
-        : cleared.garbageRowsCleared > 0;
+      const objectiveReached = objective === "known-piece-horizon"
+        ? objectiveComplete || (
+            depth === pieces.length - 1 &&
+            !topOut &&
+            route.some((routeStep) => routeStep.garbageRowsCleared > 0)
+          )
+        : objective === "initial-bottom-garbage-row-clear"
+          ? targetGarbageRowCleared && !topOut
+          : cleared.garbageRowsCleared > 0;
       if (objectiveReached) {
         const routeEndKey = `${route.length}:${downstackSearchStateKey(nextBoard, nextGarbageMask)}:${totalLinesCleared}:${peakAggregateHeight}:${peakMaxHeight}`;
         if (!seenRouteEnds.has(routeEndKey)) {
@@ -897,13 +1051,17 @@ export function inspectMultiPieceDownstackRoute(
           (objective === "initial-bottom-garbage-row-clear" && nextTargetGarbageRow === null)) continue;
       const key = `${downstackSearchStateKey(nextBoard, nextGarbageMask)}:${nextTargetGarbageRow ?? "none"}:${nextRefillRowsGenerated}:${nextRefillRowsCleared}:${totalLinesCleared}:${peakAggregateHeight}:${peakMaxHeight}`;
       if (seenByDepth[depth + 1]!.has(key)) continue;
-      if (nodesDiscovered >= maxNodes) {
-        budgetExhausted = true;
-        return;
+      if (nodesDiscovered >= maxDiscoveredStates) {
+        if (searchStrategy === "depth-first") {
+          budgetExhausted = true;
+          return;
+        }
+        discoveryBudgetReached = true;
+        continue;
       }
       seenByDepth[depth + 1]!.add(key);
       nodesDiscovered += 1;
-      search({
+      const nextNode: SearchNode = {
         board: nextBoard,
         garbageMask: nextGarbageMask,
         route,
@@ -913,11 +1071,13 @@ export function inspectMultiPieceDownstackRoute(
         targetGarbageRow: nextTargetGarbageRow,
         refillRowsGenerated: nextRefillRowsGenerated,
         refillRowsCleared: nextRefillRowsCleared,
-      }, depth + 1);
+      };
+      if (searchStrategy === "depth-first") search(nextNode, depth + 1);
+      else breadthFirstFrontier.push({ node: nextNode, depth: depth + 1, order: frontierOrder++ });
     }
   };
 
-  search({
+  const initialNode: SearchNode = {
     board: board.slice(),
     garbageMask: garbageMask.slice(),
     route: [],
@@ -927,9 +1087,47 @@ export function inspectMultiPieceDownstackRoute(
     targetGarbageRow: initialTargetGarbageRow,
     refillRowsGenerated: options.refill?.rowsGenerated ?? 0,
     refillRowsCleared: options.refill?.rowsCleared ?? 0,
-  }, 0);
+  };
+  if (searchStrategy === "depth-first") {
+    search(initialNode, 0);
+  } else if (searchStrategy === "beam") {
+    breadthFirstFrontier.push({ node: initialNode, depth: 0, order: frontierOrder++ });
+    while (breadthFirstFrontier.length > 0 && !budgetExhausted) {
+      if (nodesExpanded >= maxNodes) {
+        budgetExhausted = true;
+        break;
+      }
+      let nextDepth = Number.MAX_SAFE_INTEGER;
+      for (const item of breadthFirstFrontier) nextDepth = Math.min(nextDepth, item.depth);
+      const layer: Array<{ node: SearchNode; depth: number; order: number }> = [];
+      for (let index = breadthFirstFrontier.length - 1; index >= 0; index -= 1) {
+        if (breadthFirstFrontier[index]!.depth === nextDepth) {
+          layer.push(breadthFirstFrontier.splice(index, 1)[0]!);
+        }
+      }
+      const selected = selectDiverseBeam(layer);
+      if (selected.length < layer.length) beamPruned = true;
+      for (const next of selected) {
+        if (nodesExpanded >= maxNodes || budgetExhausted) break;
+        search(next.node, next.depth);
+      }
+    }
+    if (discoveryBudgetReached) budgetExhausted = true;
+  } else {
+    breadthFirstFrontier.push({ node: initialNode, depth: 0, order: frontierOrder++ });
+    while (breadthFirstFrontier.length > 0 && !budgetExhausted) {
+      if (nodesExpanded >= maxNodes) {
+        budgetExhausted = true;
+        break;
+      }
+      if (searchStrategy === "target-directed") breadthFirstFrontier.sort(compareTargetDirected);
+      const next = breadthFirstFrontier.shift()!;
+      search(next.node, next.depth);
+    }
+    if (discoveryBudgetReached) budgetExhausted = true;
+  }
 
-  const searchComplete = !budgetExhausted && !candidateSamplingLimited && !routeLimitReached;
+  const searchComplete = !budgetExhausted && !candidateSamplingLimited && !routeLimitReached && !beamPruned;
   const comparisons = routes.map((route): DownstackRouteComparison => {
     const finalStep = route[route.length - 1];
     const finalBoard = Uint8Array.from(finalStep.board);
@@ -1002,8 +1200,10 @@ export function inspectMultiPieceDownstackRoute(
     routes,
     comparisons,
     nodesExpanded,
+    nodesExpandedByDepth,
     nodesDiscovered,
     candidatesExamined,
+    candidatesExaminedByDepth,
     searchComplete,
     nodeBudget: maxNodes,
     candidatesPerNode: maxCandidatesPerNode,
@@ -1420,6 +1620,7 @@ export function inspectReplayDownstackOpportunities(
           threePieceRecovery,
           multiPieceRoute,
           practiceState: practicePlacements === null ? null : after.state,
+          routeStartState: multiPieceRoute?.status === "found" ? after.state : null,
           practicePlacements,
           status: nextPiece ? "available" : "run-ended",
         });
@@ -1431,4 +1632,215 @@ export function inspectReplayDownstackOpportunities(
   }
 
   return observations;
+}
+
+
+export type CanonicalDownstackRouteFrame = {
+  tick: number;
+  state: SimulationState;
+  lockedPiece: PieceState | null;
+};
+
+export type CanonicalDownstackRouteExecution =
+  | {
+      status: "executable";
+      frames: CanonicalDownstackRouteFrame[];
+      finalState: SimulationState;
+      ticksAdvanced: number;
+    }
+  | {
+      status: "not-executable";
+      reason: string;
+      frames: CanonicalDownstackRouteFrame[];
+      finalState: SimulationState;
+      ticksAdvanced: number;
+    };
+
+function sameNumberArray(left: ArrayLike<number>, right: readonly number[]): boolean {
+  if (left.length !== right.length) return false;
+  for (let index = 0; index < left.length; index += 1) {
+    if (left[index] !== right[index]) return false;
+  }
+  return true;
+}
+
+/**
+ * Execute a geometric Cheese route witness through the canonical tick engine.
+ *
+ * Unlike the geometric search, this includes actual gravity, soft-drop cadence,
+ * DAS/ARR scheduling, SRS, lock delay, line clears, top-out and 100L refill.
+ * A route is accepted only when every canonical lock matches the witness.
+ */
+export function executeDownstackRouteWithSimulation(
+  startingState: SimulationState,
+  route: readonly DownstackRouteStep[],
+  options: { maxTicks?: number } = {},
+): CanonicalDownstackRouteExecution {
+  const maxTicks = options.maxTicks ?? 2_400;
+  if (!Number.isSafeInteger(maxTicks) || maxTicks < 1 || maxTicks > 10_000) {
+    throw new RangeError("Canonical route tick budget must be from 1 through 10000");
+  }
+  if (route.length === 0 || route.length > 5) {
+    throw new RangeError("Canonical route execution requires one to five route steps");
+  }
+  if (startingState.status !== "active") {
+    throw new RangeError("Canonical route execution requires an active starting state");
+  }
+
+  let state = startingState;
+  let ticksAdvanced = 0;
+  const frames: CanonicalDownstackRouteFrame[] = [];
+  const fail = (reason: string): CanonicalDownstackRouteExecution => ({
+    status: "not-executable",
+    reason,
+    frames,
+    finalState: state,
+    ticksAdvanced,
+  });
+
+  const advance = (events: readonly SimulationEvent[] = []): SimulationTickTransition | null => {
+    if (ticksAdvanced >= maxTicks) return null;
+    const tick = state.nextTick;
+    const transition = advanceSimulationTickWithTransitions(state, events);
+    state = transition.state;
+    ticksAdvanced += 1;
+    frames.push({
+      tick,
+      state,
+      lockedPiece: transition.lockTransition ? { ...transition.lockTransition.piece } : null,
+    });
+    return transition;
+  };
+
+  for (let stepIndex = 0; stepIndex < route.length; stepIndex += 1) {
+    const step = route[stepIndex]!;
+    if (state.status !== "active" || state.activePiece.type !== step.piece) {
+      return fail("The canonical active piece does not match route step " + (stepIndex + 1) + ".");
+    }
+    const garbageRowsClearedBefore = state.garbageRowsCleared ?? 0;
+    const garbageRowsGeneratedBefore = state.garbageRowsGenerated ?? 0;
+    if (step.inputPath.at(-1) !== "hard_drop") {
+      return fail("Route step " + (stepIndex + 1) + " has no final hard drop.");
+    }
+
+    let lockTransition: LockedPieceTransition | null = null;
+    const runTick = (events: readonly SimulationEvent[] = []): boolean => {
+      const transition = advance(events);
+      if (!transition) return false;
+      if (transition.lockTransition) {
+        if (lockTransition !== null) return false;
+        lockTransition = transition.lockTransition;
+      }
+      return state.status === "active" || stepIndex === route.length - 1;
+    };
+
+    for (const action of step.inputPath) {
+      if (lockTransition) return fail("The piece locked before its route hard drop.");
+      const tick = state.nextTick;
+      let events: SimulationEvent[] = [];
+      let sequence = 0;
+
+      // The geometric witness describes fresh discrete actions, not keys that
+      // happened to remain held in the source replay. Release those controls
+      // on this tick before applying the route action.
+      if (state.horizontal.leftHeld) {
+        events.push({ tick, seq: sequence++, type: "key_up", control: "left" });
+      }
+      if (state.horizontal.rightHeld) {
+        events.push({ tick, seq: sequence++, type: "key_up", control: "right" });
+      }
+      if (action !== "down" && state.dropTiming.softDropHeld) {
+        events.push({ tick, seq: sequence++, type: "key_up", control: "soft_drop" });
+      }
+
+      if (action === "left" || action === "right") {
+        events.push(
+          { tick, seq: sequence++, type: "key_down", control: action },
+          { tick, seq: sequence++, type: "key_up", control: action },
+        );
+        if (!runTick(events)) return fail("The canonical tick budget was exceeded or the run ended during horizontal movement.");
+      } else if (action === "rotate_cw" || action === "rotate_ccw") {
+        events.push({
+          tick,
+          seq: sequence++,
+          type: "press",
+          action: action === "rotate_cw" ? "rotate_clockwise" : "rotate_counter_clockwise",
+        });
+        if (!runTick(events)) return fail("The canonical tick budget was exceeded or the run ended during rotation.");
+      } else if (action === "down") {
+        if (!state.dropTiming.softDropHeld) {
+          events.push({ tick, seq: sequence++, type: "key_down", control: "soft_drop" });
+        }
+        // Releasing stale horizontal holds can require a preparatory tick. If
+        // soft drop was already due on that tick, the engine consumes the
+        // requested step there; do not wait for and consume a second step.
+        const softDropDueNow = state.dropTiming.softDropHeld &&
+          state.dropTiming.softDropNextTick === tick;
+        if (events.length > 0 && !runTick(events)) {
+          return fail("The canonical tick budget was exceeded or the run ended while preparing soft drop.");
+        }
+        if (!softDropDueNow || events.length === 0) {
+          while (state.dropTiming.softDropHeld && state.dropTiming.softDropNextTick !== state.nextTick) {
+            const dueTick = state.dropTiming.softDropNextTick;
+            if (dueTick === null || dueTick < state.nextTick) {
+              return fail("The canonical soft-drop schedule diverged from the expected tick.");
+            }
+            if (!runTick()) return fail("The canonical tick budget was exceeded or the run ended while waiting for soft drop.");
+          }
+          if (state.dropTiming.softDropHeld && !runTick()) {
+            return fail("The canonical tick budget was exceeded or the run ended on the soft-drop tick.");
+          }
+        }
+      } else if (action === "hard_drop") {
+        events.push({ tick, seq: sequence++, type: "press", action: "hard_drop" });
+        if (!runTick(events)) return fail("The canonical tick budget was exceeded or the run ended during hard drop.");
+      }
+      if (state.status === "failed") return fail("The route caused a top-out under canonical simulation.");
+    }
+
+    if (!lockTransition) {
+      return fail("The canonical engine did not lock route step " + (stepIndex + 1) + ".");
+    }
+    if (
+      lockTransition.piece.type !== step.landing.type ||
+      lockTransition.piece.x !== step.landing.x ||
+      lockTransition.piece.y !== step.landing.y ||
+      lockTransition.piece.orientation !== step.landing.orientation
+    ) {
+      return fail("The canonical landing differs from the geometric witness at route step " + (stepIndex + 1) + ".");
+    }
+    if (!sameNumberArray(state.board, step.board)) {
+      return fail("The canonical board differs from the geometric witness after route step " + (stepIndex + 1) + ".");
+    }
+    const actualGarbageMask = state.garbageMask ?? new Uint8Array(state.board.length);
+    if (!sameNumberArray(actualGarbageMask, step.garbageMask)) {
+      return fail("The canonical garbage provenance differs from the geometric witness after route step " + (stepIndex + 1) + ".");
+    }
+    if (lockTransition.linesCleared !== step.linesCleared) {
+      return fail("The canonical line-clear count differs from the geometric witness at route step " + (stepIndex + 1) + ".");
+    }
+    if (
+      state.garbageRowsCleared !== undefined &&
+      state.garbageRowsCleared - garbageRowsClearedBefore !== step.garbageRowsCleared
+    ) {
+      return fail("The canonical original-garbage clear count differs from the route witness at route step " + (stepIndex + 1) + ".");
+    }
+    if (
+      state.garbageRowsGenerated !== undefined &&
+      state.garbageRowsGenerated - garbageRowsGeneratedBefore !== step.garbageRowsFed
+    ) {
+      return fail("The canonical 100L refill count differs from the route witness at route step " + (stepIndex + 1) + ".");
+    }
+    if (step.topOut || state.status === "failed") {
+      return fail("The route witness ends in top-out.");
+    }
+    if (stepIndex < route.length - 1 && state.status !== "active") {
+      return fail("The run became terminal before the route was complete.");
+    }
+    if (stepIndex < route.length - 1 && state.activePiece.type !== route[stepIndex + 1]!.piece) {
+      return fail("The canonical next piece differs from route step " + (stepIndex + 2) + ".");
+    }
+  }
+
+  return { status: "executable", frames, finalState: state, ticksAdvanced };
 }
