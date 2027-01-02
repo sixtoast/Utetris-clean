@@ -1,3 +1,14 @@
+## 2027-01-02 — exact-head 18L route comparison and CI result
+
+- Source head: `3a248dd7887f35ac4728dbcbe718073feb26133e` on `feat/visual-first-replay-review`.
+- Exact-head GitHub Actions main CI [#53310169049](https://github.com/sixtoast/Utetris-clean/actions/runs/53310169049) passed: 580/580 simulation tests, 98/98 web-input tests, 14/14 Blockfish-adapter tests, browser production build and 65/65 Chromium E2E.
+- The 18L witness at tick 5,502 is now compared with the actual continuation. The next actual lock is O at orientation 0, (x=5,y=21), matching the route's first O landing and board. The following actual lock is T at orientation 3, (x=3,y=22), matching the route's second T landing and board exactly. That T clears one additional original garbage row; remaining original garbage decreases from 16 to 15.
+- `executeDownstackRouteWithSimulation` reports the two-step O → T route as executable through the canonical tick engine (4 ticks advanced). The actual continuation comparison independently confirms both route landings and resulting boards. This is a real-player counterfactual witness, not proof the player should have chosen it, that it is safer/faster/better, or that the bounded search found the best route.
+- The geometric search remains incomplete: 69 nodes expanded, 825 candidates examined, candidate sampling limited. It cannot support optimality or route-absence claims.
+- Blockfish benchmark [#53310169043](https://github.com/sixtoast/Utetris-clean/actions/runs/53310169043) and adapter smoke [#53310169123](https://github.com/sixtoast/Utetris-clean/actions/runs/53310169123) passed. Benchmark results remain compatibility-only: 537/537 suggestions reproduced/applied, 85 exact-refill landing divergences, 0/30 bottom-objective routes, and all 30 frontiers limited.
+- PR #25 remains draft/open/unmerged. No deployment or physical iPhone Safari test. Downstack coaching remains incomplete.
+- Next evidence gate: obtain human review of whether this exact O → T counterfactual is a useful explanation; broaden the human replay corpus; physically validate replay review and touch controls on iPhone Safari. Do not expand solver algorithms or synthetic benchmarks without a concrete correctness need.
+
 ## 2027-01-02 — 18L replay witness comparison and exact-head CI
 
 - Source head `0f6294a05414c0adf40a4d2410c9225d81fdafce` passed GitHub Actions main CI run [#53212467584](https://github.com/sixtoast/Utetris-clean/actions/runs/53212467584): simulation/web-input tests, browser production build and 65/65 Chromium E2E. Blockfish benchmark [#53212467694](https://github.com/sixtoast/Utetris-clean/actions/runs/53212467694) and adapter smoke [#53212467667](https://github.com/sixtoast/Utetris-clean/actions/runs/53212467667) also passed.
