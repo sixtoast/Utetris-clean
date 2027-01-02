@@ -1,3 +1,14 @@
+## 2027-01-02 — exact-head 18L route comparison and CI result
+
+- [x] Validate source head `3a248dd7887f35ac4728dbcbe718073feb26133e` with GitHub Actions main CI #53310169049: 580 simulation, 98 web-input and 14 Blockfish-adapter tests; browser build; 65/65 Chromium E2E.
+- [x] Confirm the actual post-witness O placement matches the route's first landing and board.
+- [x] Confirm the actual following T placement matches the route's second landing and board; it clears one additional original garbage row (16 → 15 remaining).
+- [x] Confirm the O → T route is executable through canonical tick simulation (4 ticks advanced).
+- [ ] Human-review whether the route is a useful, understandable counterfactual lesson; do not present it as an endorsed move until reviewed.
+- [ ] Add more varied human Cheese replays across targets, queues, stack states and outcomes; keep target strata separate.
+- [ ] Physically validate replay review, route stepping and touch controls on iPhone Safari.
+- [ ] Complete the remaining downstack acceptance review before moving to other training systems. The bounded route search is incomplete and cannot establish optimality or impossibility.
+
 ## 2027-01-02 — 18L actual-versus-route comparison
 
 - [x] Validate prior source head `0f6294a05414c0adf40a4d2410c9225d81fdafce` with GitHub Actions main CI #53212467584, Blockfish benchmark #53212467694 and adapter smoke #53212467667.
