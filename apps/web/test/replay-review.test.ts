@@ -380,3 +380,27 @@ test("navigates to the adjacent key moment without selecting the current event t
   assert.equal(findAdjacentReplayKeyMoment(moments, 16, "next"), null);
   assert.equal(findAdjacentReplayKeyMoment(moments, 16, "previous")?.tick, 9);
 });
+
+
+test("identifies only a complete observed continuation matching every route landing", () => {
+  const route = [
+    { piece: "O", landing: { type: "O", orientation: 0, x: 5, y: 21 } },
+    { piece: "T", landing: { type: "T", orientation: 3, x: 3, y: 22 } },
+  ] as const;
+  const observations = [
+    { tick: 10, lockedPiece: { type: "L", orientation: 0, x: 4, y: 20 } },
+    { tick: 20, lockedPiece: { type: "O", orientation: 0, x: 5, y: 21 } },
+    { tick: 30, lockedPiece: { type: "T", orientation: 3, x: 3, y: 22 } },
+  ] as const;
+  assert.equal(matchesObservedDownstackContinuation(route, 10, observations), true);
+  const mismatch = observations.map((item, index) => index === 2
+    ? { ...item, lockedPiece: { ...item.lockedPiece, x: 4 } }
+    : item);
+  assert.equal(matchesObservedDownstackContinuation(route, 10, mismatch), false);
+  assert.equal(matchesObservedDownstackContinuation(route, 10, observations.slice(0, 2)), false);
+  const capped = Array.from({ length: 32 }, (_, index) => ({
+    tick: index * 10,
+    lockedPiece: observations[index % observations.length]!.lockedPiece,
+  }));
+  assert.equal(matchesObservedDownstackContinuation(route, 0, capped), false);
+});
