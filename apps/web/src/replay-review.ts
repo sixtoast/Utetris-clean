@@ -1,5 +1,6 @@
 import type { ReplayStackingObservation } from "../../../packages/sim-core/src/replay-stacking.ts";
 import type { Piece } from "../../../packages/sim-core/src/randomiser.ts";
+import type { DownstackRouteStep, ReplayDownstackOpportunity } from "../../../packages/sim-core/src/replay-downstack.ts";
 
 export type ReplayMoveReviewSource = Pick<
   ReplayStackingObservation,
@@ -488,4 +489,22 @@ export function findReplayMoveNumber(
   tick: number,
 ): number | null {
   return placements.find(placement => placement.tick === tick)?.moveNumber ?? null;
+}
+
+
+/** Return true only when a complete sampled replay contains every route placement as the immediately following actual lock sequence. */
+export function matchesObservedDownstackContinuation(
+  route: readonly Pick<DownstackRouteStep, "piece" | "landing">[],
+  sourceTick: number,
+  observations: readonly Pick<ReplayDownstackOpportunity, "tick" | "lockedPiece">[],
+  maximumSampleCount = 32,
+): boolean {
+  if (!Number.isSafeInteger(sourceTick) || !Number.isSafeInteger(maximumSampleCount) || maximumSampleCount < 1 || observations.length >= maximumSampleCount || route.length === 0) return false;
+  const ordered = [...observations].sort((left, right) => left.tick - right.tick);
+  const sourceIndex = ordered.findIndex(observation => observation.tick === sourceTick);
+  if (sourceIndex < 0 || ordered.length - sourceIndex - 1 < route.length) return false;
+  return route.every((step, index) => {
+    const actual = ordered[sourceIndex + index + 1]?.lockedPiece;
+    return Boolean(actual && actual.type === step.piece && actual.type === step.landing.type && actual.orientation === step.landing.orientation && actual.x === step.landing.x && actual.y === step.landing.y);
+  });
 }
