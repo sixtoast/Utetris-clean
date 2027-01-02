@@ -7,6 +7,7 @@ import {
   describeDownstackRouteStage,
   findAdjacentReplayKeyMoment,
   findReplayMoveNumber,
+  matchesObservedDownstackContinuation,
   identifyReplayKeyMoments,
   sampleReplayMoveReview,
   type ReplayDownstackKeyMomentEvidence,
