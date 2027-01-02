@@ -1,3 +1,14 @@
+## 2027-01-02 — exact-head 18L route comparison and CI result
+
+- Continued on `feat/visual-first-replay-review`, PR #25. Read `AGENTS.md`, project state, task tracker, session log and downstack analysis plan before editing.
+- Exact source head `3a248dd7887f35ac4728dbcbe718073feb26133e` passed GitHub Actions main CI #53310169049: 580/580 simulation tests, 98/98 web-input tests, 14/14 adapter tests, production browser build and 65/65 Chromium E2E.
+- The 18L witness at tick 5,502 proposes O then T. The actual next lock is O at (5,21), with identical landing and board. The following actual lock is T orientation 3 at (3,22), also with identical landing and board. The actual T clears one original garbage row, reducing remaining original garbage from 16 to 15.
+- Canonical execution reports the two-step route executable with four ticks advanced. This establishes reproducibility of the route under the canonical engine and exact agreement with this replay's next two locks. It does not establish that the counterfactual is strategically better, safer or faster.
+- The bounded search expanded 69 nodes and 825 candidates and was candidate-sampling limited. No optimality claim.
+- Blockfish benchmark #53310169043 and adapter smoke #53310169123 passed; their compatibility-only interpretation remains unchanged.
+- No merge, deployment or physical iPhone Safari validation. PR #25 remains draft/open/unmerged; downstack remains incomplete.
+- Next: human-review the route's teaching value, broaden varied human replay evidence and complete physical iPhone Safari validation.
+
 ## 2027-01-02 — 18L route witness compared with actual play
 
 - Read `AGENTS.md`, current project state, task tracker, session log and downstack analysis plan; continued on `feat/visual-first-replay-review` and PR #25.
