@@ -28,7 +28,7 @@ import { deriveReplayAnalytics } from "../../../packages/sim-core/src/replay-ana
 import { inspectReplayHoldSwaps, inspectReplayRotationPlacements, inspectReplayLineClears, inspectReplayMultiLineClears, inspectReplayHardDrops, inspectReplaySoftDrops, inspectReplayHorizontalRepeats, inspectReplayCleanStackPlacements } from "../../../packages/sim-core/src/replay-drills.ts";
 import { inspectReplayPlacementOpportunities } from "../../../packages/sim-core/src/replay-placement-opportunity.ts";
 import { inspectReplayStacking, measureStackingBoard, type ReplayStackingObservation } from "../../../packages/sim-core/src/replay-stacking.ts";
-import { buildReplayRunReview, describeDownstackRecoveryRoute, describeDownstackRouteStage, findAdjacentReplayKeyMoment, findReplayMoveNumber, type ReplayKeyMoment, type ReplayMoveReview, type ReplayDownstackKeyMomentEvidence } from "./replay-review.ts";
+import { buildReplayRunReview, describeDownstackRecoveryRoute, describeDownstackRouteStage, findAdjacentReplayKeyMoment, findReplayMoveNumber, matchesObservedDownstackContinuation, type ReplayKeyMoment, type ReplayMoveReview, type ReplayDownstackKeyMomentEvidence } from "./replay-review.ts";
 import { createCoachFeedbackEntry, createCoachFeedbackExport, type CoachFeedbackAssessment, type CoachFeedbackEntry } from "./replay-review-feedback.ts";
 import { executeDownstackRouteWithSimulation, inspectGarbageOpenings, inspectNextPieceGarbageOpportunities, inspectTwoPieceSetupRoutes, inspectThreePieceRecoveryRoute, inspectReplayDownstackOpportunities, type DownstackRouteStep } from "../../../packages/sim-core/src/replay-downstack.ts";
 import { isReplayStepDisabled } from "./replay-controls.ts";
@@ -1248,6 +1248,7 @@ function renderCoachRouteDemonstration(
   sourceTick: number | null,
   startingState: SimulationState | null = null,
   noRouteMessage: string | null = null,
+  matchesActualContinuation = false,
 ): void {
   if (replayCoachRouteDemoTimer !== null) {
     window.clearInterval(replayCoachRouteDemoTimer);
@@ -1354,11 +1355,15 @@ function renderCoachRouteDemonstration(
   const heading = document.createElement("div");
   heading.className = "replay-coach-route-heading";
   const title = document.createElement("strong");
-  title.textContent = routeCanBeReplayed ? "WATCH THE COACH'S VERIFIED ROUTE" : "COACH'S ROUTE · GEOMETRIC WITNESS";
+  title.textContent = matchesActualContinuation && routeCanBeReplayed
+    ? "WATCH THE ROUTE THAT MATCHED YOUR NEXT " + route.length + " LOCKS"
+    : routeCanBeReplayed ? "WATCH THE COACH'S VERIFIED ROUTE" : "COACH'S ROUTE · GEOMETRIC WITNESS";
   const intro = document.createElement("p");
   intro.id = "replay-coach-route-intro";
-  intro.textContent = routeCanBeReplayed
-    ? "Starting from tick " + (sourceTick ?? "—") + ", this route was executed through the same deterministic tick engine as the game. Gravity, soft-drop timing, SRS, lock delay and line clears were applied; any 100L refill used the replay's recorded hole sequence. Every lock matched the route witness."
+  intro.textContent = matchesActualContinuation && routeCanBeReplayed
+    ? "Starting from tick " + (sourceTick ?? "—") + ", every placement in this route matches the next " + route.length + " actual locks in your replay. The route also passes canonical tick simulation, including gravity, input timing, SRS, lock delay and line clears. This confirms what happened, not that it was the best, safest or fastest choice."
+    : routeCanBeReplayed
+      ? "Starting from tick " + (sourceTick ?? "—") + ", this route was executed through the same deterministic tick engine as the game. Gravity, soft-drop timing, SRS, lock delay and line clears were applied; any 100L refill used the replay's recorded hole sequence. Every lock matched the route witness."
     : "Starting from tick " + (sourceTick ?? "—") + ", this route did not pass canonical game simulation: " + routeExecutionFailure + " The boards below are a static geometric witness only, not a playable timed route.";
   heading.append(title, intro);
 
@@ -1596,11 +1601,14 @@ function renderCheeseDownstackCoaching(
         attemptedMultiPieceSearches.reduce((total, result) => total + result.candidatesExamined, 0) +
         " landing candidates."
       : "No multi-piece search was run at the sampled positions: a shorter clear route was already available, or fewer than four known pieces remained. This review does not infer that a longer route is impossible.";
+  const routeDemoRoute = routeDemoObservation?.multiPieceRoute?.route ?? null;
+  const routeMatchesActualContinuation = Boolean(routeDemoObservation && routeDemoRoute && matchesObservedDownstackContinuation(routeDemoRoute, routeDemoObservation.tick, observations));
   renderCoachRouteDemonstration(
-    routeDemoObservation?.multiPieceRoute?.route ?? null,
+    routeDemoRoute,
     routeDemoObservation?.tick ?? null,
     routeDemoObservation?.routeStartState ?? null,
     routeSearchMessage,
+    routeMatchesActualContinuation,
   );
 
   let simpleTitle = "Review this board position";
