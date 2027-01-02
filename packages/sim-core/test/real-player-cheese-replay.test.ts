@@ -181,11 +181,19 @@ for (const { target, filename } of realPlayerReplays) {
         };
         const actualFirstLock = captureNextActualLock();
         const actualSecondLock = actualFirstLock.locked ? captureNextActualLock() : null;
+        const actualThirdLock = actualSecondLock?.locked ? captureNextActualLock() : null;
         const firstRouteStep = witness.multiPieceRoute.route[0]!;
+        const secondRouteStep = witness.multiPieceRoute.route[1]!;
         assert.ok(actualSecondLock?.transition, "the replay must contain the first post-witness O lock");
         assert.equal(actualSecondLock.transition.piece.type, firstRouteStep.piece);
         assert.deepEqual(actualSecondLock.transition.piece, firstRouteStep.landing);
         assert.deepEqual(actualSecondLock.board, renderAuditBoard(firstRouteStep.board, firstRouteStep.garbageMask));
+        assert.ok(actualThirdLock?.transition, "the replay must contain the actual piece following the O setup");
+        assert.equal(actualThirdLock.transition.piece.type, secondRouteStep.piece);
+        const actualThirdMatchesRouteLanding = JSON.stringify(actualThirdLock.transition.piece) === JSON.stringify(secondRouteStep.landing);
+        const actualThirdMatchesRouteBoard = JSON.stringify(actualThirdLock.board) === JSON.stringify(
+          renderAuditBoard(secondRouteStep.board, secondRouteStep.garbageMask),
+        );
         const canonicalRoute = executeDownstackRouteWithSimulation(state, witness.multiPieceRoute.route);
         console.log("REAL_PLAYER_18L_CANONICAL_ROUTE_EXECUTION " + JSON.stringify({
           status: canonicalRoute.status,
@@ -202,6 +210,9 @@ for (const { target, filename } of realPlayerReplays) {
           fromTick: actualPlayback.processedTicks,
           first: actualFirstLock,
           second: actualSecondLock,
+          third: actualThirdLock,
+          thirdMatchesRouteLanding: actualThirdMatchesRouteLanding,
+          thirdMatchesRouteBoard: actualThirdMatchesRouteBoard,
         }));
       }
     }
